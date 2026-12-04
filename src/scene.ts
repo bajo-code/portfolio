@@ -2120,9 +2120,11 @@ function drawEnvelopeFront(canvas: HTMLCanvasElement, album: Album) {
 
 // The fonts the label is written in, loaded before it is drawn again (see makeEnvelope).
 let envelopeFonts: Promise<unknown> | null = null;
-const loadEnvelopeFonts = () => (envelopeFonts ??= Promise.all([
-  'italic 400 40px "Atelier Fleur"', 'italic 400 40px "Instrument Serif"', '400 20px "DM Mono"',
-].map((font) => document.fonts.load(font, 'Entre tupés áéíóú 0123')).concat(document.fonts.ready)).catch(() => undefined));
+const loadEnvelopeFonts = () => (envelopeFonts ??= Promise.all<unknown>([
+  ...['italic 400 40px "Atelier Fleur"', 'italic 400 40px "Instrument Serif"', '400 20px "DM Mono"']
+    .map((font) => document.fonts.load(font, 'Entre tupés áéíóú 0123')),
+  document.fonts.ready,
+]).catch(() => undefined));
 
 function makeEnvelope(shared: SharedResources, album: Album): Envelope {
   const size = C.envelopeSize * MM;
