@@ -4,7 +4,7 @@ import { A, Navigate, Route, Router, useLocation, useNavigate, useParams } from 
 import type { Accessor } from 'solid-js';
 import { GalleryScene, PLAYER_BUTTONS, prefersReducedMotion } from './scene';
 import type { PlayerButton, PointerState } from './scene';
-import { aboutPath, collectionPrefix, galleryLink, galleryModes, galleryPath, loadCollection, moveLegacyLinks, polaroidsPath, sitePath } from './collection';
+import { aboutPath, collectionPrefix, galleryLink, galleryModes, galleryPath, loadCollection, moveLegacyLinks, polaroidsPath, siteBase, sitePath } from './collection';
 import type { Album, Collection, GalleryLink, GalleryMode, Theme } from './collection';
 import type { PageSource } from 'leafthrough';
 import './style.css';
@@ -1656,7 +1656,7 @@ function Root() {
   return (
     <Switch>
       <Match when={view()?.collection} keyed>{(collection) => (
-        <Router base={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
+        <Router base={siteBase.replace(/\/$/, '') || undefined}>
           <Route path={['/', aboutPath, polaroidsPath, `${collectionPrefix}/:album/:mode?`]} matchFilters={{ album: collection.albums.map((album) => album.id), mode: galleryModes }} component={() => <Gallery collection={collection} />} />
           <Route path="*" component={() => <Navigate href="/" />} />
         </Router>

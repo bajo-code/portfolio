@@ -104,7 +104,12 @@ export interface Collection extends Omit<CollectionConfig, 'theme' | 'albums'> {
 
 const defaultTheme: Theme = { background: '#ebe3d4', backgroundCenter: '#f6f0e5', backgroundEdge: '#e1d7c5', ink: '#252521' };
 
-const albumsUrl = (path: string) => new URL(`${import.meta.env.BASE_URL}albums/${path}`, window.location.href);
+// The site's base path, ending in /: the build's, or for a relative build (base './', as for a
+// preview hosted at an address not known in advance) the folder the page was opened from, taken
+// before the router changes the address.
+export const siteBase = import.meta.env.BASE_URL.startsWith('.') ? new URL(import.meta.env.BASE_URL, window.location.href).pathname : import.meta.env.BASE_URL;
+
+const albumsUrl = (path: string) => new URL(`${siteBase}albums/${path}`, window.location.href);
 
 // The artwork is stored as AVIF, with a WebP twin beside each file (scripts/optimize-images.mjs):
 // a third smaller again, and widely decoded since 2023. Whether this browser decodes it, from a
@@ -138,10 +143,11 @@ export function galleryPath(album: string, mode: GalleryMode | null = null): str
 }
 
 // The site's base path ('' at the root of the domain), for links written by hand.
-export const sitePath = (path: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}${path}`;
+export const sitePath = (path: string) => `${siteBase.replace(/\/$/, '')}${path}`;
 
 // Older links still reach the page: the hash routes (#/<id>, #/<id>/booklet, #/about) and before
-// them the query (?album=<id>&open). Moves them to the path at once, without adding a history entry.
+// them the query (?album=<id>&open), and the page's own file (/index.html). Moves them to the path at
+// once, without adding a history entry.
 // An unknown album is left to the router, which goes to the gallery's start.
 export function moveLegacyLinks() {
   const { search, hash } = window.location;
@@ -151,12 +157,12 @@ export function moveLegacyLinks() {
     if (first === 'about') path = aboutPath;
     else if (first === 'polaroids') path = polaroidsPath;
     else path = first ? galleryPath(decodeURIComponent(first), (mode as GalleryMode | undefined) ?? null) : '/';
-  } else if (search) {
+  } else if (new URLSearchParams(search).has('album')) {
     const params = new URLSearchParams(search);
     const album = params.get('album');
     const mode = params.has('listen') ? 'listen' : params.has('open') ? 'open' : null;
     path = album ? galleryPath(album, mode) : '/';
-  }
+  } else if (window.location.pathname.endsWith('/index.html')) path = '/';
   if (path) window.history.replaceState(window.history.state, '', sitePath(path));
 }
 
