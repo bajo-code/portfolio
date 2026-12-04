@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+# The original photos (JPG) stay out of the repository: the site only uses the pages and covers
+# made from them (webp/avif).
+public/albums/temporal/
+public/albums/**/*.jpg
+public/albums/**/*.jpeg

@@ -1,0 +1,281 @@
+/* The page's three typefaces, served from here (public/fonts; see its README) instead of Google
+   Fonts: no stylesheet round trip and no two extra connections before the type can show, and
+   index.html preloads the files. DM Sans is one variable file for both weights in use. */
+@font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('/fonts/dm-sans.woff2') format('woff2'); }
+@font-face { font-family: 'DM Mono'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/dm-mono-400.woff2') format('woff2'); }
+@font-face { font-family: 'DM Mono'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/dm-mono-500.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/instrument-serif.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/instrument-serif-italic.woff2') format('woff2'); }
+/* Atelier Fleur (versión demo, archivos locales en public/fonts). La demo no trae acentos, y el 4 y casi
+   todos los signos (! / - ' & ( ) …) son una marca «DEMO»: el unicode-range solo coge letras sin acento,
+   los demás números, el espacio y , . : ; ?; el resto cae en Instrument Serif, detrás en cada pila. */
+@font-face { font-family: 'Atelier Fleur'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/atelier-fleur-regular.otf') format('opentype'); unicode-range: U+0020, U+002C, U+002E, U+0030-0033, U+0035-003B, U+003F, U+0041-005A, U+0061-007A; }
+@font-face { font-family: 'Atelier Fleur'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/atelier-fleur-italic.otf') format('opentype'); unicode-range: U+0020, U+002C, U+002E, U+0030-0033, U+0035-003B, U+003F, U+0041-005A, U+0061-007A; }
+
+/* The collection's theme (collection.json) sets these; the values here only show before it loads. */
+/* The screen's safe areas (a phone's notch and home indicator): the page runs under the browser's
+   bars (viewport-fit=cover, index.html), so Safari's take the page's colour, and the controls
+   keep clear of them. */
+:root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); }
+:root { --bg: #ebe3d4; --bg-center: #f6f0e5; --bg-edge: #e1d7c5; --ink: #252521; font-family: 'DM Sans', Arial, sans-serif; color: var(--ink); font-synthesis: none; }
+/* The two bars match: the caption (artist and year over the title, in the bottom bar) sets the
+   height of both, and the masthead is a band of that height at the same inset from the top, with
+   the wordmark centred in it, so the wordmark's centre is as far from the top as the caption's is
+   from the bottom. The caption's height is its padding (4 px above and below), the eyebrow's line
+   (1.1), the title's margin (2 px) and the title's line (1.05); keep these in step with .album-name,
+   .eyebrow and .album-title. Set per breakpoint. */
+:root { --bar-inset: 39px; --wordmark-size: 34px; --eyebrow-size: 16px; --title-size: 34px; --caption-height: calc(8px + var(--eyebrow-size) * 1.1 + 2px + var(--title-size) * 1.05); --masthead-top: calc(var(--bar-inset) + (var(--caption-height) - var(--wordmark-size)) / 2); }
+/* One background for every page, on the document itself: switching views fades only the content, so
+   the page never shows a different colour underneath. */
+html { background: radial-gradient(circle at 48% 38%, var(--bg-center) 0, var(--bg) 68%, var(--bg-edge) 100%) fixed var(--bg); }
+/* On phones the browser paints its bars in the page's colour: the theme-color meta tag on Android
+   and iOS before 26, the root background colour on iOS 26 (with viewport-fit=cover, index.html).
+   Both are the flat page tone, so there the vignette fades to it before the edges, and a bar
+   continues the page instead of meeting its darker corner. */
+@media (hover: none) and (pointer: coarse) {
+  html { background-image: radial-gradient(circle at 48% 38%, var(--bg-center) 0, var(--bg) 62%, var(--bg) 100%); }
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; width: 100%; min-height: 100%; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.app-shell { position: relative; min-height: 100svh; overflow: hidden; }
+.load-error { margin: 0; padding: 42px; font: 500 12px 'DM Mono', monospace; }
+/* The grain lies over the whole document, like the background, so neither fades when views switch.
+   Light (15%; at 24% it read as a matte haze over everything). */
+body::before { content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .15; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"); }
+.stage { position: absolute; inset: 0; cursor: grab; touch-action: none; -webkit-touch-callout: none; }
+/* Nothing on the page is to select but the about page's text: a long touch on a phone would
+   otherwise open the selection instead of turning the case (scene.ts, holdFlip). */
+body { -webkit-user-select: none; user-select: none; }
+/* No double-tap zoom on the controls (pinch zoom and panning stay). */
+body { touch-action: manipulation; }
+.about { -webkit-user-select: text; user-select: text; }
+.stage canvas { display: block; width: 100%; height: 100%; }
+.stage { transition: opacity .7s ease; }
+.stage.is-hidden { opacity: 0; }
+.bottom-bar { position: absolute; left: calc(42px + var(--safe-left)); right: calc(42px + var(--safe-right)); bottom: calc(var(--bar-inset) + var(--safe-bottom)); z-index: 3; display: flex; justify-content: center; pointer-events: none; text-align: center; }
+/* The caption leaves room for the arrows on either side. */
+.album-caption { max-width: min(760px, calc(100vw - 220px)); transition: opacity .22s ease; }
+/* The side controls are centred on the caption (artist line and title); the arrow glyph sits low in
+   its line, so the arrows go 2 px higher (measured; not at the landscape size). */
+.album-arrow { position: absolute; top: 50%; translate: 0 calc(-50% - 2px); display: block; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: 400 30px/1 'DM Sans', sans-serif; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+.album-arrow.is-prev { left: -9px; }
+.album-arrow.is-next { right: -9px; }
+/* Arrows and case actions hand over in turn: the outgoing pair fades out, then the other fades in
+   (visible at once, so it can take focus; only the fade waits). */
+.album-arrow.is-shown { opacity: 1; visibility: visible; transition: opacity .3s ease .3s, visibility 0s; }
+.album-arrow.is-shown:disabled { opacity: .25; }
+/* Booklet and Listen (a case is open) and the store links (in the player: Apple and Spotify left,
+   Buy the CD right) take the arrows' places, in the corner buttons' italic. */
+.case-action { position: absolute; top: 50%; translate: 0 -50%; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: italic 400 18px/1.1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; pointer-events: auto; white-space: nowrap; text-decoration: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+.case-action.is-left, .store-links.is-left { left: -10px; }
+.case-action.is-right { right: -10px; }
+/* Two links side by side where one control goes: the group takes the place, the links sit in it. */
+.store-links { position: absolute; top: 50%; translate: 0 -50%; display: flex; gap: 4px; pointer-events: none; }
+.store-links .case-action { position: static; translate: none; }
+.case-action.is-shown { opacity: 1; visibility: visible; transition: opacity .3s ease .3s, visibility 0s; }
+/* The store links come with the transport row once the disc has landed, and fade in as it does:
+   by then the pair before them is long gone, so they don't wait for it. */
+.store-link.is-shown { transition: opacity .5s ease, visibility 0s; }
+.album-caption.is-switching { opacity: 0; }
+/* The caption opens the album on the row, and only names it in the other views: disabled there, it
+   still takes clicks (doing nothing), so a click on the title of an open case isn't a click beside
+   the case, which would close it. Over it the bubble shrinks to the plain dot, as over the plain
+   wordmark. */
+.album-name { display: block; max-width: 100%; margin: 0 auto; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: inherit; text-align: center; pointer-events: auto; }
+.album-name:disabled { cursor: default; }
+.album-name .eyebrow, .album-title { display: block; }
+/* Keyboard focus, the same on every control: a 1 px ink ring 4 px outside a 4 × 10 px padding round
+   the content. Controls carry that padding, cancelled by negative margins or offsets so nothing
+   moves. */
+:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; border-radius: 2px; }
+/* Where the bubble cursor is on (mouse only), it replaces the system cursor. */
+.has-bubble, .has-bubble * { cursor: none !important; }
+.bubble { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; will-change: transform; }
+.bubble-body { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; background: var(--ink); color: var(--bg); opacity: 0; transform: scale(0); transition: transform .35s cubic-bezier(.32,.72,0,1), opacity .2s ease, background-color .25s ease, box-shadow .25s ease; }
+.bubble-body.is-shown { opacity: 1; transform: scale(.14); }
+.bubble-body.is-shown.is-active { transform: scale(.3); }
+.bubble-body.is-shown.is-active.is-pressed { transform: scale(.26); }
+.bubble-body.is-shown.has-label { transform: scale(1); }
+.bubble-body.is-shown.has-label.is-pressed { transform: scale(.9); }
+.bubble-body.is-shown.is-button { transform: scale(.526); }
+/* Over the player's buttons, which light up themselves: a thin ring round the button instead of a
+   dot over it (76 px at .34 is 26 px, the 4.5 px line 1.5 px), in the beige of the symbols so it shows
+   on the dark player, and the label as a tag above the ring. */
+/* Over the 3D player's buttons the dot becomes a ring, half see-through so the button shows through it. */
+.bubble-body.is-shown.is-ring { transform: scale(.34); background: transparent; box-shadow: inset 0 0 0 4.5px color-mix(in srgb, var(--bg-center) 50%, transparent); }
+.bubble-body.is-shown.is-ring.is-pressed { transform: scale(.3); }
+.bubble-tag { position: absolute; left: 0; bottom: 18px; padding: 6px 11px 7px; border-radius: 999px; background: var(--ink); color: var(--bg); font: 500 12px 'DM Sans', sans-serif; letter-spacing: .01em; white-space: nowrap; opacity: 0; transform: translate(-50%, 4px); transition: opacity .2s ease, transform .35s cubic-bezier(.32,.72,0,1); }
+.bubble-tag.is-shown { opacity: 1; transform: translate(-50%, 0); }
+/* Holds a clone of the button under the bubble in the page's beige, clipped to the dot. */
+.bubble-copy { position: fixed; z-index: 6; pointer-events: none; clip-path: circle(0 at 0 0); }
+.bubble-copy * { color: var(--bg) !important; opacity: 1 !important; }
+.bubble-label { font: 500 11px 'DM Mono', monospace; text-transform: uppercase; letter-spacing: .12em; opacity: 0; transition: opacity .2s ease; }
+.has-label .bubble-label { opacity: 1; transition-delay: .08s; }
+.masthead { position: absolute; left: calc(42px + var(--safe-left)); top: calc(var(--masthead-top) + var(--safe-top)); z-index: 3; color: var(--ink); pointer-events: none; white-space: nowrap; transition: opacity .6s ease .3s; }
+.masthead.is-hidden { opacity: 0; }
+.wordmark { display: block; font: italic 400 var(--wordmark-size)/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; translate: 0 -2px; color: inherit; text-decoration: none; }
+/* Only a link while it does something (an open case, the player, the booklet). */
+a.wordmark { pointer-events: auto; }
+/* Back and GitHub are centred on the masthead: the middle of their capitals (cap top to baseline)
+   matches the wordmark's, measured from screenshots (the offsets from the masthead's top, here and
+   per breakpoint). Matching whole ink centres, as first done, counted the wordmark's descenders
+   (g, p, y) and left them 3 to 4 px low. */
+.corner-button { position: absolute; right: calc(32px + var(--safe-right)); top: calc(var(--masthead-top) + .75px + var(--safe-top)); z-index: 4; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: italic 400 18px/1.1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; text-decoration: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+/* Close or Eject; the old word fades out before the new one fades in, as the caption does. */
+.back-label { transition: opacity .2s ease; }
+.back-label.is-switching { opacity: 0; }
+/* Visible at once when shown (only the fade is delayed), so it can take focus straight away. */
+/* Diego, al mismo tamaño y altura que el wordmark de la izquierda. */
+.corner-button.about-link, .corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); padding: 0 10px; font: italic 400 var(--wordmark-size)/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; translate: 0 -2px; }
+.corner-button.is-shown { opacity: 1; visibility: visible; transition-duration: .3s, 0s; transition-delay: .5s, 0s; }
+/* bajoelencuadre: el título a la izquierda, el menú en el centro, «Diego» (About) y Cerrar a la derecha. */
+.site-nav { position: absolute; left: 50%; top: calc(var(--masthead-top) - 3px + var(--safe-top)); z-index: 5; translate: -50% 0; display: flex; align-items: center; gap: 26px; font: 400 20px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; white-space: nowrap; transition: opacity .6s ease .3s, visibility .6s ease .3s; }
+.site-nav.is-hidden { opacity: 0; visibility: hidden; transition-delay: 0s; }
+.nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: none; transition: color .2s ease; }
+.site-nav:hover .nav-link { color: color-mix(in srgb, var(--ink) 55%, var(--bg)); }
+.site-nav .nav-link:hover, .nav-index.is-open > .nav-link { color: var(--ink); }
+.nav-link.is-on::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
+.nav-link svg { width: 11px; height: 11px; transition: transform .3s cubic-bezier(.32,.72,0,1); }
+.nav-index.is-open .nav-link svg { transform: rotate(180deg); }
+.nav-dd { position: absolute; top: calc(100% + 12px); left: 50%; width: 360px; max-width: calc(100vw - 32px); padding-top: 22px; background: color-mix(in srgb, var(--bg-center) 92%, transparent); opacity: 0; visibility: hidden; transform: translate(-50%, -6px); transition: opacity .2s, transform .3s cubic-bezier(.32,.72,0,1), visibility 0s linear .3s; }
+.nav-dd::before { content: ''; position: absolute; left: 0; right: 0; top: -24px; height: 24px; }
+.nav-index.is-open .nav-dd { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .2s, transform .3s cubic-bezier(.32,.72,0,1), visibility 0s; }
+.nav-dd ul { list-style: none; margin: 0 auto; padding: 0 0 26px; width: min(260px, calc(100% - 80px)); max-height: min(320px, 52vh); overflow-y: auto; scrollbar-width: none; }
+.nav-dd a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 4px; color: var(--ink); text-decoration: none; font-size: 19px; line-height: 1.25; }
+.nav-dd a:hover, .nav-dd .is-current a { background: var(--ink); color: var(--bg); }
+.nav-dd-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.nav-dd-year { display: none; font-variant-numeric: tabular-nums; }
+.nav-dd a:hover .nav-dd-year, .nav-dd .is-current .nav-dd-year { display: inline; }
+.about-title { margin: 0 0 .6em; font: italic 400 calc(var(--title-size) * 1.4)/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: var(--ink); }
+/* The about page: a column of text in the middle and the credit at the bottom, where the caption is,
+   as on the old title screen. Over the row, which fades out meanwhile; under the top bar and the
+   bubble, so both keep working. */
+.about { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: calc(var(--masthead-top) + var(--wordmark-size) + 34px + var(--safe-top)) calc(24px + var(--safe-right)) 0 calc(24px + var(--safe-left)); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+.about.is-shown { opacity: 1; visibility: visible; transition: opacity .5s ease .2s, visibility 0s; }
+.about-body { max-width: 30em; margin: auto 0; font: 400 19px/1.45 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: color-mix(in srgb, var(--ink) 72%, var(--bg)); text-wrap: pretty; }
+.about-body p { margin: 0 0 .9em; }
+.about-body p:last-child { margin-bottom: 0; }
+.about-body a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.about-credit { margin: 40px 0 0; padding-bottom: calc(var(--bar-inset) + var(--safe-bottom)); font: 400 12px/1.1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: color-mix(in srgb, var(--ink) 40%, var(--bg)); }
+.about-credit a { padding: 4px 10px; margin: 0 -10px; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.about-credit a:hover { color: var(--ink); }
+.eyebrow { font: italic 400 var(--eyebrow-size)/1.1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: color-mix(in srgb, var(--ink) 72%, var(--bg)); }
+.eyebrow-separator { padding: 0 5px; color: color-mix(in srgb, var(--ink) 35%, var(--bg)); }
+h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: var(--title-size); letter-spacing: -.005em; line-height: 1.05; }
+.bottom-bar { transition: opacity .6s ease .3s, visibility .6s ease .3s; }
+.bottom-bar.is-hidden { opacity: 0; visibility: hidden; }
+/* During a jump the controls go with the view, and come back with the intro. */
+.bottom-bar.is-leaving { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+.preloader { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; pointer-events: none; transition: opacity .5s ease, visibility .5s ease; }
+.preloader.is-done { opacity: 0; visibility: hidden; }
+/* The ring: a faint hairline rail and the ink arc over it, drawn from the top clockwise (the SVG is
+   turned a quarter back); the stroke is 1.3 of the 100 viewBox units, one CSS pixel at 78 px. */
+.preloader-ring { position: relative; display: grid; place-items: center; width: 78px; height: 78px; }
+.preloader-dial { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.preloader-rail, .preloader-arc { fill: none; stroke-width: 1.3; }
+.preloader-rail { stroke: color-mix(in srgb, var(--ink) 15%, var(--bg)); }
+.preloader-arc { stroke: var(--ink); stroke-dasharray: 100; }
+/* Tabular figures, so the count doesn't shift as it changes. */
+.preloader-count { font: italic 400 21px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+/* Player view: the transport row centred just under the player (the page sets its top from the
+   scene): the player's four buttons again, with its symbols in ink, 60% see-through. A press pushes the symbol in and lets it spring back, as on the
+   player. The row fades in once the disc has landed (the scene's `seated`) and out as it leaves. */
+/* Its top is the player's lowest edge (set from the scene); the margin is the gap under the player. */
+.transport { position: absolute; left: 50%; top: 70%; margin-top: 20px; z-index: 3; display: grid; justify-items: center; gap: 6px; translate: -50% 0; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+.transport.is-shown { opacity: 1; visibility: visible; transition: opacity .5s ease, visibility 0s; }
+/* The buttons touch (their spacing is padding), so the pointer goes straight from one to the next
+   and the bubble never drops between them. The row is one see-through layer (40%), not each button
+   fading on its own, which left half-faded symbols round the dot on a quick sweep; the dot's beige
+   copy lies outside it. With a keyboard focus ring on a button the row shows in full. */
+.transport-buttons { display: flex; align-items: center; opacity: .4; transition: opacity .2s ease; }
+.transport-buttons:has(:focus-visible) { opacity: 1; }
+.transport-buttons:has(:disabled) { opacity: .15; }
+.transport-button { display: grid; place-items: center; padding: 8px 15px; border: 0; background: none; color: var(--ink); }
+.transport-button svg { width: 13px; height: 13px; fill: currentColor; transition: scale .22s cubic-bezier(.22,1,.36,1); }
+.transport-button.is-pressed svg { scale: .7; transition-duration: .07s; }
+.transport-track { display: none; transition: opacity .2s ease; }
+.transport-track.is-switching { opacity: 0; }
+.transport-note { margin: 0; font: italic 400 15px/1.3 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: color-mix(in srgb, var(--ink) 60%, var(--bg)); }
+/* bajoelencuadre, the setlist: a tab on the right edge, then a panel over the scene from the same
+   edge, 290 px wide, clear of the booklet; on phones a bar along the bottom, then a sheet. */
+.setlist-tab { position: fixed; right: var(--safe-right); top: 50%; z-index: 4; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 46px; height: 180px; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); border-right: 0; border-radius: 10px 0 0 10px; background: #f3efe6; box-shadow: -8px 10px 24px rgba(40, 30, 20, .12); color: var(--ink); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, translate .3s ease; }
+.setlist-tab.is-shown { opacity: 1; visibility: visible; transition-delay: .2s, 0s, 0s; }
+.setlist-tab:hover { translate: -3px -50%; }
+.setlist-tab-label { writing-mode: vertical-rl; rotate: 180deg; font: italic 400 22px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; }
+.setlist-tab-now { display: none; }
+.setlist-tab-arrow { font: 400 14px/1 'DM Sans', sans-serif; }
+.setlist { position: fixed; top: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; width: 290px; box-sizing: border-box; padding: calc(var(--masthead-top) + var(--wordmark-size) + 50px + var(--safe-top)) calc(30px + var(--safe-right)) calc(28px + var(--safe-bottom)) 30px; background: rgba(243, 239, 230, .97); border-left: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); box-shadow: -18px 0 40px rgba(40, 30, 20, .12); translate: 100% 0; visibility: hidden; transition: translate .4s cubic-bezier(.32,.72,0,1), visibility .4s; }
+.setlist.is-shown { translate: 0 0; visibility: visible; }
+.setlist-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.setlist-label { font: italic 400 22px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: var(--ink); }
+.setlist-close { width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 20px/1 'DM Sans', sans-serif; }
+.setlist-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) transparent; }
+.setlist-all { margin-bottom: 10px; }
+.setlist-item { position: relative; display: block; width: 100%; height: 34px; padding: 0; border: 0; background: none; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 400 19px/34px 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: color-mix(in srgb, var(--ink) 50%, transparent); transition: color .2s ease; }
+.setlist-item:hover { color: var(--ink); }
+.setlist-item.is-on { color: var(--ink); }
+@media (max-width: 650px) {
+  .setlist-tab { top: auto; right: 0; bottom: 0; left: 0; translate: none; flex-direction: row; justify-content: space-between; align-items: center; width: auto; height: calc(58px + var(--safe-bottom)); padding: 0 calc(24px + var(--safe-right)) var(--safe-bottom) calc(24px + var(--safe-left)); border: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 26px rgba(20, 15, 10, .14); }
+  .setlist-tab::before { content: ''; position: absolute; left: 50%; top: 7px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 25%, transparent); }
+  .setlist-tab:hover { translate: none; }
+  .setlist-tab-label { writing-mode: horizontal-tb; rotate: none; font: italic 400 16px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: color-mix(in srgb, var(--ink) 60%, transparent); }
+  .setlist-tab-now { display: block; flex: 1; min-width: 0; margin-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: italic 400 20px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; }
+  .setlist-tab-arrow { margin-left: 8px; rotate: 90deg; }
+  .setlist { top: auto; left: 0; width: auto; max-height: 72%; padding: 14px calc(24px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(24px + var(--safe-left)); border-left: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -14px 36px rgba(20, 15, 10, .18); translate: 0 100%; }
+  .setlist-close { rotate: 90deg; }
+  .setlist-item { height: 42px; font-size: 21px; line-height: 42px; }
+  /* The caption and the page arrows stand clear of the bar. */
+  .app-shell.has-setlist .bottom-bar { bottom: calc(var(--bar-inset) + 58px + var(--safe-bottom)); transition: bottom .3s ease; }
+}
+@media (max-width: 650px) {
+  :root { --bar-inset: 24px; --wordmark-size: 24px; --eyebrow-size: 14px; --title-size: 28px; }
+  .bottom-bar { left: calc(20px + var(--safe-left)); right: calc(20px + var(--safe-right)); }
+  /* No room beside a long title on phones: the side controls sit a row above the caption. */
+  .case-action, .store-links { top: auto; bottom: calc(100% + 12px); translate: none; }
+  /* Big enough for a fingertip (about 51 × 45 px each). */
+  .transport-button { padding: 14px 17px; }
+  .transport-button svg { width: 17px; height: 17px; }
+  .about { padding-top: calc(var(--masthead-top) + var(--wordmark-size) + 30px + var(--safe-top)); padding-left: calc(22px + var(--safe-left)); padding-right: calc(22px + var(--safe-right)); }
+  .about-body { font-size: 17px; }
+  .about-credit { margin-top: 32px; padding-bottom: 24px; font-size: 11px; }
+  /* Links at 16 px (18 on desktop); Back and GitHub 1.1 px lower, which keeps the middle of their
+     box, and so of their capitals, level with the wordmark's as measured at 18 px. */
+  .corner-button, .case-action { font-size: 16px; }
+  .corner-button { right: calc(10px + var(--safe-right)); top: calc(var(--masthead-top) - 2.65px + var(--safe-top)); }
+  .masthead { left: calc(20px + var(--safe-left)); }
+  /* En el móvil el menú va en una segunda línea, bajo el título. */
+  .site-nav { top: calc(var(--masthead-top) + var(--wordmark-size) + 14px + var(--safe-top)); gap: 18px; font-size: 17px; }
+  .album-caption { max-width: calc(100vw - 120px); }
+}
+/* Phones, either way up: the track under the buttons, one line, cut short with an ellipsis. */
+@media (max-width: 650px), (max-height: 500px) and (orientation: landscape) {
+  .transport-track { display: flex; gap: 10px; align-items: baseline; justify-content: center; max-width: calc(100vw - 80px); min-height: 1.3em; margin: 0; font: 400 14px/1.3 'DM Sans', sans-serif; color: color-mix(in srgb, var(--ink) 70%, var(--bg)); white-space: nowrap; }
+  .transport-track-number { font: 400 11px/1 'DM Mono', monospace; color: color-mix(in srgb, var(--ink) 50%, var(--bg)); }
+  .transport-track-title { overflow: hidden; text-overflow: ellipsis; }
+}
+/* Short landscape screens (a phone turned sideways): the type round the graphics smaller and closer
+   to the edges, so the cases and the player get the height (the scene sizes them for it too). */
+/* The bars don't match here: with the wordmark centred on the caption's height the top bar would
+   take 14 px more of a short screen, and the scene already evens the gaps round the picture by
+   raising it (rowRaiseShort, openRaiseShort). */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --bar-inset: 14px; --wordmark-size: 22px; --eyebrow-size: 13px; --title-size: 24px; --masthead-top: 14px; }
+  /* Taller than the screen here, so it scrolls: the text fades out under the top bar. */
+  .about { padding-top: calc(52px + var(--safe-top)); mask-image: linear-gradient(to bottom, transparent 36px, #000 52px); }
+  .about-body { font-size: 15px; line-height: 1.4; }
+  .about-credit { margin-top: 24px; padding-bottom: 14px; }
+  /* The player sits lower here (playerRaiseShort) and the row closer under it, at the same height. */
+  .transport { margin-top: 12px; }
+  .corner-button { font-size: 15px; }
+  .corner-button { right: calc(16px + var(--safe-right)); top: calc(var(--masthead-top) - 4px + var(--safe-top)); }
+  .masthead { left: calc(26px + var(--safe-left)); }
+  .site-nav { font-size: 17px; gap: 18px; }
+  .bottom-bar { left: calc(26px + var(--safe-left)); right: calc(26px + var(--safe-right)); }
+  .case-action { font-size: 15px; }
+  .album-arrow { font-size: 24px; translate: 0 -50%; }
+}
+/* Phones play the motion whatever the setting says (scene.ts, prefersReducedMotion). */
+@media (prefers-reduced-motion: reduce) and (min-width: 651px) { .stage, .masthead, .corner-button, .bottom-bar, .album-caption, .bubble-body, .bubble-label, .bubble-tag, .album-arrow, .case-action, .transport, .transport-track, .preloader, .back-label, .about { transition: none; } }
