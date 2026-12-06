@@ -236,16 +236,18 @@ const C = {
   // Picking an artist in the setlist, the booklet waits on its cover for the new first spread's
   // pages up to bookletSwapWait seconds before it opens on them.
   bookletSwapWait: 0.8, bookletCloseTurns: 3,
-  // bajoelencuadre: the lab envelope each booklet sits in on the row (makeEnvelope), in mm. Kraft,
-  // open on the right, where the booklet shows envelopePeek; a plastic window over the cover
-  // (envelopeWindow: left, top, width and height as shares of the envelope, from its top left) and
-  // the collection's label under it (envelopeLabel). envelopeFront and envelopeBack: how far the
+  // bajoelencuadre: the lab envelope each booklet sits in on the row (makeEnvelope), in mm. Black
+  // paper (envelopeColor, a jet black toward grey), open on the right, where the booklet shows
+  // envelopePeek; a plastic window over the cover (envelopeWindow: left, top, width and height as
+  // shares of the envelope, from its top left) and a small label stuck on by hand at the bottom
+  // right, tilted envelopeLabelTilt degrees, with the collection's title and dates (envelopeLabel,
+  // option B of «Sobre negro» in the design canvas). envelopeFront and envelopeBack: how far the
   // front and back stand from the booklet's centre, clear of its bulge. Hovered, the booklet slides
   // out envelopePull. Opening the booklet (open, 0 to 1): the envelope slides left off it over
   // envelopeSlide, then drops envelopeDrop out of view over envelopeFall; closing runs it backwards.
   envelopeSize: 128, envelopePeek: 4, envelopePull: 30, envelopeFront: 2.2, envelopeBack: 1.6,
-  envelopeWindow: [0.15, 0.13, 0.7, 0.4] as const, envelopeWindowRadius: 7, envelopeLabel: [0.2, 0.6, 0.6, 0.3] as const,
-  envelopeColor: '#c29f72', envelopeInside: '#5c4630',
+  envelopeWindow: [0.15, 0.13, 0.7, 0.4] as const, envelopeWindowRadius: 7, envelopeLabel: [0.44, 0.76, 0.493, 0.187] as const,
+  envelopeLabelTilt: -1.8, envelopeColor: '#1b1b1d', envelopeInside: '#0e0e0f',
   // The booklet in the envelope's shade: its photos darker by envelopeShade inside it, lighter
   // toward the open side over envelopeShadeSoft mm, and as they were once out of it.
   envelopeShade: 0.42, envelopeShadeSoft: 14,
@@ -2011,19 +2013,19 @@ function kraftCanvas(size: number, colour: string) {
     const x = random() * size, y = random() * size, r = (0.05 + random() * 0.2) * size;
     const glow = context.createRadialGradient(x, y, 0, x, y, r);
     const light = random() > 0.5;
-    glow.addColorStop(0, light ? 'rgba(255,240,215,0.07)' : 'rgba(70,45,20,0.07)');
+    glow.addColorStop(0, light ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.12)');
     glow.addColorStop(1, 'rgba(0,0,0,0)');
     context.fillStyle = glow;
     context.fillRect(x - r, y - r, r * 2, r * 2);
   }
   for (let i = 0; i < size * 6; i++) {
-    context.fillStyle = random() > 0.5 ? 'rgba(60,38,16,0.16)' : 'rgba(255,245,225,0.14)';
+    context.fillStyle = random() > 0.5 ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.1)';
     context.fillRect(random() * size, random() * size, 1 + random(), 1 + random());
   }
   context.lineWidth = 1;
   for (let i = 0; i < size / 3; i++) {
     const x = random() * size, y = random() * size, angle = random() * Math.PI, length = 4 + random() * 14;
-    context.strokeStyle = random() > 0.4 ? 'rgba(70,45,20,0.12)' : 'rgba(255,240,210,0.12)';
+    context.strokeStyle = random() > 0.4 ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.09)';
     context.beginPath();
     context.moveTo(x, y);
     context.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
@@ -2053,17 +2055,17 @@ function drawEnvelopeFront(canvas: HTMLCanvasElement, album: Album) {
   context.drawImage(kraftCanvas(size, C.envelopeColor), 0, 0);
   // The flap glued down the left side, and the fold along the bottom.
   const flap = size * 0.07;
-  context.fillStyle = 'rgba(70,45,20,0.08)';
+  context.fillStyle = 'rgba(0,0,0,0.16)';
   context.fillRect(0, 0, flap, size);
   const seam = context.createLinearGradient(flap - 6, 0, flap + 4, 0);
-  seam.addColorStop(0, 'rgba(50,30,12,0)');
-  seam.addColorStop(0.6, 'rgba(50,30,12,0.22)');
-  seam.addColorStop(1, 'rgba(255,240,210,0.12)');
+  seam.addColorStop(0, 'rgba(0,0,0,0)');
+  seam.addColorStop(0.6, 'rgba(0,0,0,0.3)');
+  seam.addColorStop(1, 'rgba(255,255,255,0.1)');
   context.fillStyle = seam;
   context.fillRect(flap - 6, 0, 10, size);
   const fold = context.createLinearGradient(0, size - 10, 0, size);
-  fold.addColorStop(0, 'rgba(50,30,12,0)');
-  fold.addColorStop(1, 'rgba(50,30,12,0.18)');
+  fold.addColorStop(0, 'rgba(0,0,0,0)');
+  fold.addColorStop(1, 'rgba(0,0,0,0.3)');
   context.fillStyle = fold;
   context.fillRect(0, size - 10, size, 10);
   // The plastic shows a little round the window, glued in from behind.
@@ -2074,38 +2076,30 @@ function drawEnvelopeFront(canvas: HTMLCanvasElement, album: Album) {
   context.strokeStyle = 'rgba(255,248,235,0.35)';
   context.lineWidth = 3;
   context.stroke();
-  // The label.
+  // The label: off-white paper with no rule, stuck on by hand a little askew at the bottom right,
+  // with the title (in as many lines as it takes, two at most, as large as fits) at its top left
+  // and the dates (the album's year) at its bottom right, in upright Atelier and black ink.
   const [lx, ly, lw, lh] = C.envelopeLabel.map((share) => share * size);
   context.save();
-  context.shadowColor = 'rgba(40,25,10,0.25)';
-  context.shadowBlur = 6;
-  context.shadowOffsetY = 2;
-  context.fillStyle = '#f4ede0';
-  context.fillRect(lx, ly, lw, lh);
+  context.translate(lx + lw / 2, ly + lh / 2);
+  context.rotate((C.envelopeLabelTilt * Math.PI) / 180);
+  context.translate(-lw / 2, -lh / 2);
+  context.save();
+  context.shadowColor = 'rgba(0,0,0,0.5)';
+  context.shadowBlur = 8;
+  context.shadowOffsetY = 3;
+  context.fillStyle = '#f2ede3';
+  context.fillRect(0, 0, lw, lh);
   context.restore();
-  context.strokeStyle = '#3b3128';
-  context.lineWidth = 3;
-  context.strokeRect(lx + 10, ly + 10, lw - 20, lh - 20);
-  const pad = lx + 30;
-  context.fillStyle = '#3b3128';
-  context.font = `400 ${Math.round(size * 0.02)}px "DM Mono", monospace`;
+  const padX = lw * 0.068, padY = lh * 0.14;
+  const font = (px: number) => `400 ${px}px "Atelier Fleur", "Instrument Serif", Georgia, serif`;
+  context.fillStyle = '#141414';
   context.textBaseline = 'alphabetic';
-  const spacing = context as CanvasRenderingContext2D & { letterSpacing: string };
-  const spaced = (text: string, x: number, y: number) => {
-    spacing.letterSpacing = `${Math.round(size * 0.004)}px`;
-    context.fillText(text, x, y);
-    spacing.letterSpacing = '0px';
-  };
-  spaced('BAJOELENCUADRE · LABORATORIO', pad, ly + 30 + size * 0.022);
-  context.fillRect(pad, ly + 40 + size * 0.03, lw - 60, 2);
-  spaced((album.artist || '').toUpperCase(), pad, ly + lh - 32);
-  // The title, in as many lines as it takes (two at most), as large as fits.
-  context.fillStyle = '#2b241d';
-  const room = lw - 60;
-  let fontSize = Math.round(size * 0.058);
+  const room = lw - padX * 2;
+  let fontSize = Math.round(lh * 0.27);
   let lines: string[] = [];
-  for (; fontSize > size * 0.03; fontSize -= 2) {
-    context.font = `italic 400 ${fontSize}px "Atelier Fleur", "Instrument Serif", Georgia, serif`;
+  for (; fontSize > lh * 0.14; fontSize -= 2) {
+    context.font = font(fontSize);
     lines = [];
     let line = '';
     for (const word of album.title.split(/\s+/)) {
@@ -2118,16 +2112,20 @@ function drawEnvelopeFront(canvas: HTMLCanvasElement, album: Album) {
     if (line) lines.push(line);
     if (lines.length <= 2 && lines.every((each) => context.measureText(each).width <= room)) break;
   }
-  const top = ly + 60 + size * 0.03, bottom = ly + lh - 32 - size * 0.035;
-  const step = fontSize * 1.02;
-  const first = (top + bottom) / 2 - (step * (lines.length - 1)) / 2 + fontSize * 0.3;
-  lines.forEach((line, i) => context.fillText(line, pad, first + i * step));
+  const step = fontSize * 1.05;
+  lines.forEach((line, i) => context.fillText(line, padX, padY + fontSize * 0.8 + i * step));
+  if (album.year) {
+    context.font = font(Math.round(fontSize * 0.75));
+    context.textAlign = 'right';
+    context.fillText(album.year, lw - padX, lh - lh * 0.13);
+  }
+  context.restore();
 }
 
 // The fonts the label is written in, loaded before it is drawn again (see makeEnvelope).
 let envelopeFonts: Promise<unknown> | null = null;
 const loadEnvelopeFonts = () => (envelopeFonts ??= Promise.all<unknown>([
-  ...['italic 400 40px "Atelier Fleur"', 'italic 400 40px "Instrument Serif"', '400 20px "DM Mono"']
+  ...['400 40px "Atelier Fleur"', '400 40px "Instrument Serif"']
     .map((font) => document.fonts.load(font, 'Entre tupés áéíóú 0123')),
   document.fonts.ready,
 ]).catch(() => undefined));

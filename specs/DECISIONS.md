@@ -199,6 +199,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   border along the bend.
 - Dev only: Shift+D opens a slow-motion panel (1×, 0.5×, 0.25×, 0.1×, pause). A scrub slider and a
   motion dashboard with persisted overrides were removed; tuning goes through `C`.
+- bajoelencuadre: on the row each booklet sits in a lab envelope of black paper, a jet black toward
+  grey (`envelopeColor`), with a plastic window over the cover. Its label is small and stuck on by
+  hand, a little askew at the bottom right, not centred: off-white paper with no rule, the title in
+  upright Atelier in black ink and the collection's dates (its `year` in collection.json, «2024 –
+  2026» for the first) at its bottom right (option B of «Sobre negro» in the design canvas). The
+  kraft envelope, and a label with «bajoelencuadre · laboratorio» and «Colección 01», were the first
+  version and were replaced.
 
 ### The player
 
