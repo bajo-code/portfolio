@@ -389,8 +389,6 @@ interface JewelCase extends Push {
   artSmall: boolean;
   // Whether the back insert and the booklet's back page have been asked for (loadInsert).
   insertLoaded: boolean;
-  // bajoelencuadre: settles once they are in place (loadBooklet waits for the back page, see there).
-  insert?: Promise<void>;
   // How the whole page stack bends, including its shadow passes.
   bend: THREE.IUniform<THREE.Vector4>;
   // How far the sheets under the outer one are tucked in, 0 to 1 (see bookletTuck).
@@ -2223,8 +2221,17 @@ function makeCase(shared: SharedResources, album: Album, seed: number, renderer:
   const bookletSources: PageSource[] = Array.from({ length: pageCount }, () => blank);
   // Until the artwork comes, the album's colour stands in for the cover and the disc's print
   // (setAlbums); the generated art (makeFallbackArt) is drawn only if none comes.
-  bookletSources[0] = makeColourCanvas(album.color || '#3b3a36');
-  bookletSources[pageCount - 1] = makeBookletBackCanvas(album);
+  // bajoelencuadre: the outer two as textures, kept for good and drawn over in place as the prints
+  // come (setPrint). LeafThrough frees the images it made itself far from the page in view, so in
+  // the setlist's hundred pages a canvas back page, the last, went blank.
+  const outerPage = (canvas: HTMLCanvasElement) => {
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = shared.anisotropy;
+    return texture;
+  };
+  bookletSources[0] = outerPage(makeColourCanvas(album.color || '#3b3a36'));
+  bookletSources[pageCount - 1] = outerPage(makeBookletBackCanvas(album));
   const bookletModel = new LeafThroughObject({ renderer, camera }, {
     pages: bookletSources, preload: pageCount, layout: 'spread', pageAspect: 1, loop: false,
     paper: { grain: shared.grain, wrinkles: C.bookletWrinkles, bulge: C.bookletBulge, sheetGap: sheetGap / C.bookletSize },
@@ -3385,6 +3392,7 @@ export class GalleryScene {
       });
       item.bookletModel.dispose();
       item.bookletTextures.forEach((texture) => texture.dispose());
+      item.bookletSources.forEach((page) => page instanceof THREE.Texture && page.dispose());
       item.envelope.dispose();
       this.gallery.remove(item.group);
     });
@@ -3422,7 +3430,7 @@ export class GalleryScene {
       // Until the artwork arrives, the booklet's cover from makeCase, the album's colour, stands
       // in for the disc's print and the case's. Not uploaded: the artwork follows within moments,
       // and this is drawn only if the load times out (prepare).
-      const placeholder = item.bookletSources[0] as HTMLCanvasElement;
+      const placeholder = (item.bookletSources[0] as THREE.Texture).image as HTMLCanvasElement;
       this.setArt(item.disc, placeholder);
       this.setPrint(item, 'cover', placeholder);
       // The disc prefers a scan of the printed disc, then the cover. The reveal waits for these
@@ -3499,7 +3507,7 @@ export class GalleryScene {
   private loadInsert(item: JewelCase, album: Album) {
     if (item.insertLoaded) return;
     item.insertLoaded = true;
-    item.insert = Promise.all([this.loadImage(album.back), this.loadImage(album.bookletBack)]).then(([back, bookletBack]) => this.inFrame(() => {
+    void Promise.all([this.loadImage(album.back), this.loadImage(album.bookletBack)]).then(([back, bookletBack]) => this.inFrame(() => {
       if (item.disposed) return;
       this.setPrint(item, 'insert', makeInsertCanvas(album, back));
       this.setPrint(item, 'bookletBack', bookletBack ? makeSquareCanvas(bookletBack, album.bookletBackCrop) : makeBookletBackCanvas(album));
@@ -3525,6 +3533,19 @@ export class GalleryScene {
   // is uploaded from here, through the frame loop's queue (upload).
   private setPrint(item: JewelCase, part: PrintPart, canvas: HTMLCanvasElement) {
     const material = item.prints[part];
+    // bajoelencuadre: the cover and the back page draw over the booklet's own outer pages, which
+    // stay the same textures (see makeCase), so LeafThrough keeps them loaded.
+    if (part === 'cover' || part === 'bookletBack') {
+      const page = item.bookletSources[part === 'cover' ? 0 : item.bookletSources.length - 1] as THREE.Texture;
+      if (material.map !== page) material.map?.dispose();
+      page.image = canvas;
+      page.needsUpdate = true;
+      material.map = page;
+      material.color.set('#ffffff');
+      material.needsUpdate = true;
+      this.request();
+      return;
+    }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = this.shared.anisotropy;
@@ -3533,7 +3554,6 @@ export class GalleryScene {
     material.color.set('#ffffff');
     if (part === 'insert') void this.upload(texture);
     material.needsUpdate = true;
-    if (part === 'cover' || part === 'bookletBack') item.bookletSources[part === 'cover' ? 0 : item.bookletSources.length - 1] = texture;
     this.request();
   }
 
@@ -3962,10 +3982,6 @@ export class GalleryScene {
     const request = ++this.bookletRequest;
     this.loadInsert(item, this.albums[index]);
     (this.bookletPages?.(index, this.bookletSingle) ?? Promise.resolve([])).catch(() => []).then(async (inside) => {
-      // bajoelencuadre: the back page in place first. Given as links, the pages load only near the
-      // one in view: a back page set afterwards, as the last of a hundred, never loaded (blank),
-      // while one already loaded as a texture stays loaded through the change.
-      await item.insert?.catch(() => undefined);
       if (request !== this.bookletRequest || this.destroyed || this.reading !== index) return;
       // The inside pages as textures, kept on the case to free with it; LeafThrough takes a
       // texture as it is. On desktop they go to the GPU one per frame during the flight (upload),
