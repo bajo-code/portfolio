@@ -199,8 +199,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   border along the bend.
 - Dev only: Shift+D opens a slow-motion panel (1×, 0.5×, 0.25×, 0.1×, pause). A scrub slider and a
   motion dashboard with persisted overrides were removed; tuning goes through `C`.
-- bajoelencuadre: on the row each booklet sits in a lab envelope of black paper, a jet black toward
-  grey (`envelopeColor`), with a plastic window over the cover. Its label is small and stuck on by
+- bajoelencuadre: on the row each booklet sits in a lab envelope of graphite paper, a black toward
+  grey (`envelopeColor`; option A's graphite, chosen over jet and charcoal), with a plastic window over the cover. Its label is small and stuck on by
   hand, a little askew at the bottom right, not centred: off-white cotton paper with a fine matte
   grain (`public/envelope/algodon.webp`, chosen over laid, recycled, watercolour, aged, washi and
   satin sticker paper in the canvas) and no rule, the title in

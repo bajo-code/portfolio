@@ -237,8 +237,8 @@ const C = {
   // Picking an artist in the setlist, the booklet waits on its cover for the new first spread's
   // pages up to bookletSwapWait seconds before it opens on them.
   bookletSwapWait: 0.8, bookletCloseTurns: 3,
-  // bajoelencuadre: the lab envelope each booklet sits in on the row (makeEnvelope), in mm. Black
-  // paper (envelopeColor, a jet black toward grey), open on the right, where the booklet shows
+  // bajoelencuadre: the lab envelope each booklet sits in on the row (makeEnvelope), in mm. Graphite
+  // paper (envelopeColor, a black toward grey), open on the right, where the booklet shows
   // envelopePeek; a plastic window over the cover (envelopeWindow: left, top, width and height as
   // shares of the envelope, from its top left) and a small label stuck on by hand at the bottom
   // right, tilted envelopeLabelTilt degrees, with the collection's title and dates (envelopeLabel,
@@ -248,7 +248,7 @@ const C = {
   // envelopeSlide, then drops envelopeDrop out of view over envelopeFall; closing runs it backwards.
   envelopeSize: 128, envelopePeek: 4, envelopePull: 30, envelopeFront: 2.2, envelopeBack: 1.6,
   envelopeWindow: [0.15, 0.13, 0.7, 0.4] as const, envelopeWindowRadius: 7, envelopeLabel: [0.44, 0.76, 0.493, 0.187] as const,
-  envelopeLabelTilt: -1.8, envelopeColor: '#1b1b1d', envelopeInside: '#0e0e0f',
+  envelopeLabelTilt: -1.8, envelopeColor: '#2b2b2e', envelopeInside: '#161618',
   // The booklet in the envelope's shade: its photos darker by envelopeShade inside it, lighter
   // toward the open side over envelopeShadeSoft mm, and as they were once out of it.
   envelopeShade: 0.42, envelopeShadeSoft: 14,
