@@ -208,6 +208,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   2026» for the first) at its bottom right (option B of «Sobre negro» in the design canvas). The
   kraft envelope, and a label with «bajoelencuadre · laboratorio» and «Colección 01», were the first
   version and were replaced.
+- bajoelencuadre: the caption under the front booklet names the collection by its title alone,
+  with only its dates above it (its `year`; «Próximamente» for those still to come, the artist
+  picked while its booklet is read). «Colección 0N / …» was dropped from it.
 
 ### The player
 

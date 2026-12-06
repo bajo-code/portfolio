@@ -1523,7 +1523,9 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           <button class="album-name" classList={{ 'has-bubble': canBubble }} type="button" ref={captionButton} disabled={pointer().opened >= 0}
             aria-label={pointer().opened < 0 ? (selected().soon ? `${selected().title}: próximamente` : `Abrir ${selected().title}`) : undefined}
             onClick={() => { if (!busy()) scene?.openBook(); }} {...cursor.button}>
-            <span class="eyebrow">{selected().artist}<Show when={selected().soon ? 'Próximamente' : bookletOpen() && selected().artists?.length ? artistName() : selected().year}>{(note) => <><span class="eyebrow-separator">/</span>{note()}</>}</Show></span>
+            {/* Over the title only the collection's dates (or Próximamente, or the artist picked while
+                reading its booklet), without «Colección 0N»; a blank line keeps the title in place. */}
+            <span class="eyebrow">{(selected().soon ? 'Próximamente' : bookletOpen() && selected().artists?.length ? artistName() : selected().year) || '\u00a0'}</span>
             <span class="album-title">{selected().title}</span>
           </button>
         </div>
