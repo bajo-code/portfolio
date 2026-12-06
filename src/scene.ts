@@ -3538,6 +3538,9 @@ export class GalleryScene {
     if (part === 'cover' || part === 'bookletBack') {
       const page = item.bookletSources[part === 'cover' ? 0 : item.bookletSources.length - 1] as THREE.Texture;
       if (material.map !== page) material.map?.dispose();
+      // Freed first: on the GPU the texture keeps the size it was first sent at, and the print
+      // is larger than the stand-in; the same object is sent again, at its new size, when next drawn.
+      page.dispose();
       page.image = canvas;
       page.needsUpdate = true;
       material.map = page;
