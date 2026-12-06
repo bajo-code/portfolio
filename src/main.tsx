@@ -1545,12 +1545,17 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
         <span class="setlist-tab-label">Artista</span>
         <span class="setlist-tab-now">{artistName()}</span>
       </button>
+      {/* On phones the list is a setlist taped to the stage floor, over the whole screen: the sheet
+          comes up from the bottom, and a press on the floor around it closes it. */}
       <aside id="setlist" ref={setlistPanel} class="setlist" classList={{ 'is-shown': setlistShown() && setlistOpen() }} aria-label="Artistas"
-        inert={setlistShown() && setlistOpen() ? undefined : true}>
+        inert={setlistShown() && setlistOpen() ? undefined : true} onClick={(event) => { if (event.target === event.currentTarget) setSetlistOpen(false); }}>
+        <div class="setlist-sheet">
+        <span class="setlist-tape is-left" aria-hidden="true" />
+        <span class="setlist-tape is-right" aria-hidden="true" />
         <div class="setlist-head">
-          <span class="setlist-label">Artista</span>
+          <span class="setlist-label"><span class="setlist-wide">Artista</span><span class="setlist-narrow">Seleccionar artista</span></span>
           <button class="setlist-close" classList={{ 'has-bubble': canBubble }} type="button" aria-label="Cerrar artistas" onClick={() => setSetlistOpen(false)} {...cursor.button}>
-            <span aria-hidden="true">›</span>
+            <span class="setlist-wide" aria-hidden="true">›</span><span class="setlist-narrow" aria-hidden="true">Cerrar ×</span>
           </button>
         </div>
         <ul class="setlist-list">
@@ -1567,6 +1572,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             )}
           </For>
         </ul>
+        </div>
       </aside>
       {/* The about page: what the project is (no album count, so it holds whatever the collection
           has), and a credit at the bottom, as on the old title screen. Over the row, which fades out meanwhile and comes back as it was. */}

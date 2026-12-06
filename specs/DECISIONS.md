@@ -333,6 +333,15 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   areas (`--safe-top` and the rest, style.css). Safari 26 paints its bars in the root background
   colour, so on touch devices the page's vignette fades to that flat colour before the edges
   (it met the darker corner otherwise).
+- The artist list of a concert collection (bajoelencuadre): on desktop a tab on the right edge and
+  a 290 px panel beside the booklet. On phones a bar along the bottom opens it over the whole
+  screen as a real object, a setlist taped to the stage floor (D1 of the mobile alternatives in the
+  design canvas): black painted boards, a crumpled sheet folded in four held at its top corners with
+  gaffer tape, the names in marker and the one picked circled, «Seleccionar artista» and
+  «Cerrar ×» at its head. The sheet comes up from the bottom; a press on the floor closes it. The
+  textures are in `public/setlist/` (made procedurally; a photo or scan of a real setlist would be
+  the next step). A plain white sheet with a strip of tape was tried and rejected as dull, as were
+  a jukebox window, a record's back cover and the lab envelope's back.
 
 ### Loading and performance
 

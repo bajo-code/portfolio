@@ -216,15 +216,38 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Se
 .setlist-item { position: relative; display: block; width: 100%; height: 34px; padding: 0; border: 0; background: none; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 400 19px/34px 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: color-mix(in srgb, var(--ink) 50%, transparent); transition: color .2s ease; }
 .setlist-item:hover { color: var(--ink); }
 .setlist-item.is-on { color: var(--ink); }
+.setlist-sheet { display: contents; }
+.setlist-tape, .setlist-narrow { display: none; }
 @media (max-width: 650px) {
   .setlist-tab { top: auto; right: 0; bottom: 0; left: 0; translate: none; flex-direction: row; justify-content: space-between; align-items: center; width: auto; height: calc(58px + var(--safe-bottom)); padding: 0 calc(24px + var(--safe-right)) var(--safe-bottom) calc(24px + var(--safe-left)); border: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 26px rgba(20, 15, 10, .14); }
   .setlist-tab::before { content: ''; position: absolute; left: 50%; top: 7px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 25%, transparent); }
   .setlist-tab:hover { translate: none; }
   .setlist-tab-label { writing-mode: horizontal-tb; rotate: none; font: italic 400 16px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: color-mix(in srgb, var(--ink) 60%, transparent); }
   .setlist-tab-now { display: block; flex: 1; min-width: 0; margin-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: italic 400 20px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; }
-  .setlist { top: auto; left: 0; width: auto; max-height: 72%; padding: 14px calc(24px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(24px + var(--safe-left)); border-left: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -14px 36px rgba(20, 15, 10, .18); translate: 0 100%; }
-  .setlist-close { rotate: 90deg; }
-  .setlist-item { height: 42px; font-size: 21px; line-height: 42px; }
+  /* Open, the setlist taped to the stage floor (D1 in the design canvas): the floor over the whole
+     screen, and a crumpled sheet folded in four, held at its top corners with gaffer tape, coming up
+     from the bottom and running off it. The names are written in marker; the one picked, circled. */
+  .setlist { inset: 0; z-index: 7; width: auto; max-height: none; padding: 0; border: 0; border-radius: 0; background: #1c1b19 url('/setlist/suelo.webp') center / cover; box-shadow: none; translate: none; opacity: 0; transition: opacity .35s ease, visibility .35s; }
+  .setlist.is-shown { opacity: 1; }
+  .setlist-sheet { position: absolute; left: calc(22px + var(--safe-left)); right: calc(22px + var(--safe-right)); top: calc(34px + var(--safe-top)); bottom: -48px; display: flex; flex-direction: column; padding: 58px 24px calc(64px + var(--safe-bottom)) 30px; background: #eeeae0 url('/setlist/papel.webp') center top / cover; box-shadow: 6px 14px 26px rgba(0, 0, 0, .6); rotate: -1.3deg; translate: 0 calc(100% + 60px); transition: translate .55s cubic-bezier(.32,.72,0,1); }
+  .setlist.is-shown .setlist-sheet { translate: 0 0; }
+  .setlist-tape { display: block; position: absolute; top: -16px; z-index: 1; width: 175px; height: 76px; background: url('/setlist/cinta.webp') center / 100% 100% no-repeat; filter: drop-shadow(1px 3px 2px rgba(0, 0, 0, .45)); pointer-events: none; }
+  .setlist-tape.is-left { left: -62px; rotate: -45deg; }
+  .setlist-tape.is-right { right: -62px; rotate: 45deg; scale: -1 1; }
+  .setlist-wide { display: none; }
+  .setlist-narrow { display: inline; }
+  .setlist-head { margin-bottom: 2px; mix-blend-mode: multiply; }
+  .setlist-label { font-size: 18px; color: #151515; -webkit-text-stroke: .35px #151515; opacity: .75; }
+  .setlist-close { width: auto; height: 44px; margin-right: -4px; font: italic 400 22px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: #151515; -webkit-text-stroke: .35px #151515; }
+  .setlist-list { margin: 0 -28px; padding: 2px 28px 10px; mix-blend-mode: multiply; }
+  .setlist-all { margin-bottom: 6px; padding-bottom: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 14'%3E%3Cpath d='M 3 8 C 40 3, 90 11, 136 5' fill='none' stroke='%23151515' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 100% / 140px 14px no-repeat; }
+  .setlist-item { display: inline-block; width: auto; max-width: 100%; height: 37px; overflow: visible; font: italic 400 clamp(20px, 6vw, 25px)/37px 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: #151515; -webkit-text-stroke: .35px #151515; transform-origin: left center; }
+  .setlist-item:hover { color: #151515; }
+  .setlist-all .setlist-item { height: 46px; font-size: 38px; line-height: 46px; }
+  .setlist-item.is-on::after { content: ''; position: absolute; left: -24px; right: -20px; top: -5px; bottom: -6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 230 60' preserveAspectRatio='none'%3E%3Cpath d='M 18 34 C 10 12, 80 2, 150 6 C 205 9, 222 24, 205 42 C 186 58, 70 60, 30 48 C 8 41, 6 26, 40 14' fill='none' stroke='%23151515' stroke-width='3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; pointer-events: none; }
+  .setlist-list li:nth-child(3n + 2) .setlist-item { rotate: -.8deg; translate: 3px 0; }
+  .setlist-list li:nth-child(3n) .setlist-item { rotate: .6deg; translate: -1px 0; }
+  .setlist-list li:nth-child(4n + 1) .setlist-item { rotate: .3deg; translate: 4px 0; }
   /* The caption and the page arrows stand clear of the bar. */
   .app-shell.has-setlist .bottom-bar { bottom: calc(var(--bar-inset) + 58px + var(--safe-bottom)); transition: bottom .3s ease; }
 }
