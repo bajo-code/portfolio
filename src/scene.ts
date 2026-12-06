@@ -493,7 +493,7 @@ const lensDistance = (fov: number) => (C.cameraDistance * Math.tan(THREE.MathUti
 
 // Preserve the intended projected page height under the shared, raised Listen camera.
 // Solve the perspective projection of the tilted page's two vertical endpoints for its size.
-function bookletReadingSize(page: number, cameraY: number, distance: number, pitch: number, readY?: number, raise = C.bookletRaise) {
+function bookletReadingSize(page: number, cameraY: number, distance: number, pitch: number, readY?: number, raise: number = C.bookletRaise) {
   const baseTan = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2));
   const y = baseTan * C.cameraDistance * raise;
   const basePitch = THREE.MathUtils.degToRad(C.bookletTilt);
@@ -3023,7 +3023,7 @@ export class GalleryScene {
   private bookletPage = 1;
   private bookletSingle = false;
   // How far above the middle the booklet is read, a share of the half-height (C.bookletRaise).
-  private get bookletRaise() {
+  private get bookletRaise(): number {
     return this.bookletSingle ? C.bookletRaisePhone : C.bookletRaise;
   }
   private overPage: PageSide | null = null;
