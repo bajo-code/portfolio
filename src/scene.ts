@@ -385,6 +385,8 @@ interface JewelCase extends Push {
   artSmall: boolean;
   // Whether the back insert and the booklet's back page have been asked for (loadInsert).
   insertLoaded: boolean;
+  // bajoelencuadre: settles once they are in place (loadBooklet waits for the back page, see there).
+  insert?: Promise<void>;
   // How the whole page stack bends, including its shadow passes.
   bend: THREE.IUniform<THREE.Vector4>;
   // How far the sheets under the outer one are tucked in, 0 to 1 (see bookletTuck).
@@ -3489,7 +3491,7 @@ export class GalleryScene {
   private loadInsert(item: JewelCase, album: Album) {
     if (item.insertLoaded) return;
     item.insertLoaded = true;
-    void Promise.all([this.loadImage(album.back), this.loadImage(album.bookletBack)]).then(([back, bookletBack]) => this.inFrame(() => {
+    item.insert = Promise.all([this.loadImage(album.back), this.loadImage(album.bookletBack)]).then(([back, bookletBack]) => this.inFrame(() => {
       if (item.disposed) return;
       this.setPrint(item, 'insert', makeInsertCanvas(album, back));
       this.setPrint(item, 'bookletBack', bookletBack ? makeSquareCanvas(bookletBack, album.bookletBackCrop) : makeBookletBackCanvas(album));
@@ -3639,6 +3641,9 @@ export class GalleryScene {
   private bookAfterOpen = false;
   openBook(index = this.activeIndex()) {
     if (!this.ready || this.reading >= 0 || this.albums[index]?.soon) return;
+    // bajoelencuadre: its back page, seen as the booklet comes out and goes back (asked for only
+    // with a link to an open album before, so opened from the row it stayed blank).
+    if (this.cases[index]) this.loadInsert(this.cases[index], this.albums[index]);
     if (index === this.opened) {
       if (this.fullyOpen(this.cases[index])) this.openBooklet();
       else this.bookAfterOpen = true;
@@ -3947,7 +3952,12 @@ export class GalleryScene {
     const item = this.cases[index];
     if (item.bookletLoaded) return;
     const request = ++this.bookletRequest;
+    this.loadInsert(item, this.albums[index]);
     (this.bookletPages?.(index) ?? Promise.resolve([])).catch(() => []).then(async (inside) => {
+      // bajoelencuadre: the back page in place first. Given as links, the pages load only near the
+      // one in view: a back page set afterwards, as the last of a hundred, never loaded (blank),
+      // while one already loaded as a texture stays loaded through the change.
+      await item.insert?.catch(() => undefined);
       if (request !== this.bookletRequest || this.destroyed || this.reading !== index) return;
       // The inside pages as textures, kept on the case to free with it; LeafThrough takes a
       // texture as it is. On desktop they go to the GPU one per frame during the flight (upload),
@@ -4491,6 +4501,7 @@ export class GalleryScene {
     this.inertia = 0;
     this.settle = 0;
     this.spinning = this.press.grabbed;
+    if (this.cases[this.spinning]) this.loadInsert(this.cases[this.spinning], this.albums[this.spinning]);
     // Scrubbing the row closes an open case and turns the front case back to its front.
     if (this.spinning < 0 && !this.press.locked) {
       this.close();
