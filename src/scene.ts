@@ -238,7 +238,8 @@ const C = {
   // pages up to bookletSwapWait seconds before it opens on them.
   bookletSwapWait: 0.8, bookletCloseTurns: 3,
   // bajoelencuadre: the lab envelope each booklet sits in on the row (makeEnvelope), in mm. Graphite
-  // paper (envelopeColor, a black toward grey), open on the right, where the booklet shows
+  // book cloth (envelopeColor, a black toward grey; a linen weave of envelopeWeave px threads at
+  // 1024 px, lightened envelopeClothLift times, clothCanvas), open on the right, where the booklet shows
   // envelopePeek; a plastic window over the cover (envelopeWindow: left, top, width and height as
   // shares of the envelope, from its top left) and a small label stuck on by hand at the bottom
   // right, tilted envelopeLabelTilt degrees, with the collection's title and dates (envelopeLabel,
@@ -248,7 +249,7 @@ const C = {
   // envelopeSlide, then drops envelopeDrop out of view over envelopeFall; closing runs it backwards.
   envelopeSize: 128, envelopePeek: 4, envelopePull: 30, envelopeFront: 2.2, envelopeBack: 1.6,
   envelopeWindow: [0.22, 0.34, 0.56, 0.32] as const, envelopeWindowRadius: 5.6, envelopeLabel: [0.44, 0.76, 0.493, 0.187] as const,
-  envelopeLabelTilt: -1.8, envelopeColor: '#2b2b2e', envelopeInside: '#161618',
+  envelopeLabelTilt: -1.8, envelopeColor: '#2b2b2e', envelopeInside: '#161618', envelopeWeave: 4, envelopeClothLift: 1.22,
   // The booklet in the envelope's shade: its photos darker by envelopeShade inside it, lighter
   // toward the open side over envelopeShadeSoft mm, and as they were once out of it.
   envelopeShade: 0.42, envelopeShadeSoft: 14,
@@ -1999,8 +2000,10 @@ interface Envelope {
 
 const ENVELOPE_PAPER = new Map<string, HTMLCanvasElement>();
 
-// Kraft paper: the colour with a soft mottle, specks and short fibres, the same for every envelope.
-function kraftCanvas(size: number, colour: string) {
+// Book cloth: a dark linen, its warp and weft crossing over and under one another every
+// envelopeWeave px at 1024 px, each thread a little lighter or darker than the next and uneven
+// along its length (slubs), under a soft mottle; the same for every envelope, and it tiles.
+function clothCanvas(size: number, colour: string) {
   const key = `${size}|${colour}`;
   const cached = ENVELOPE_PAPER.get(key);
   if (cached) return cached;
@@ -2008,30 +2011,46 @@ function kraftCanvas(size: number, colour: string) {
   const context = canvas.getContext('2d')!;
   context.fillStyle = colour;
   context.fillRect(0, 0, size, size);
+  const base = context.getImageData(0, 0, 1, 1).data;
   let seed = 7;
   const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  for (let i = 0; i < 90; i++) {
-    const x = random() * size, y = random() * size, r = (0.05 + random() * 0.2) * size;
-    const glow = context.createRadialGradient(x, y, 0, x, y, r);
-    const light = random() > 0.5;
-    glow.addColorStop(0, light ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.12)');
-    glow.addColorStop(1, 'rgba(0,0,0,0)');
-    context.fillStyle = glow;
-    context.fillRect(x - r, y - r, r * 2, r * 2);
+  const pitch = Math.max(2, (C.envelopeWeave * size) / 1024);
+  const threads = Math.round(size / pitch);
+  const step = size / threads;
+  // Each thread's tone, and its slubs: a few thicker, lighter stretches along it.
+  const tone = (count: number) => Array.from({ length: count }, () => (random() - 0.5) * 0.5 + (random() > 0.92 ? 0.35 : 0));
+  const warp = tone(threads), weft = tone(threads);
+  const slubs = (count: number) => Array.from({ length: count }, () => {
+    const marks = new Float32Array(size);
+    for (let n = 0; n < 3; n++) {
+      const at = random() * size, length = 10 + random() * 60, lift = 0.15 + random() * 0.3;
+      for (let i = 0; i < length; i++) marks[Math.floor(at + i) % size] += lift * Math.sin((i / length) * Math.PI);
+    }
+    return marks;
+  });
+  const warpSlubs = slubs(threads), weftSlubs = slubs(threads);
+  // A soft mottle that tiles: a few sines in whole periods.
+  const waves = Array.from({ length: 6 }, () => [1 + Math.floor(random() * 4), 1 + Math.floor(random() * 4), random() * Math.PI * 2, random() * Math.PI * 2]);
+  const waveX = waves.map(([fx, , px]) => Float32Array.from({ length: size }, (_, x) => Math.sin((x / size) * fx * Math.PI * 2 + px)));
+  const waveY = waves.map(([, fy, , py]) => Float32Array.from({ length: size }, (_, y) => Math.sin((y / size) * fy * Math.PI * 2 + py)));
+  const image = context.createImageData(size, size);
+  const data = image.data;
+  for (let y = 0; y < size; y++) {
+    const row = Math.min(threads - 1, Math.floor(y / step)), across = (y / step) % 1;
+    for (let x = 0; x < size; x++) {
+      const column = Math.min(threads - 1, Math.floor(x / step)), along = (x / step) % 1;
+      // Plain weave: on alternate crossings the warp, then the weft, lies on top.
+      const warpOver = (row + column) % 2 === 0;
+      const shade = Math.sin((warpOver ? along : across) * Math.PI);
+      const thread = warpOver ? warp[column] + warpSlubs[column][y] : weft[row] + weftSlubs[row][x];
+      let mottle = 0;
+      for (let w = 0; w < waves.length; w++) mottle += waveX[w][x] * waveY[w][y];
+      const light = C.envelopeClothLift + thread * 0.55 + (shade - 0.65) * 0.6 + mottle * 0.04 + (random() - 0.5) * 0.14;
+      const i = (y * size + x) * 4;
+      data[i] = base[0] * light; data[i + 1] = base[1] * light; data[i + 2] = base[2] * light; data[i + 3] = 255;
+    }
   }
-  for (let i = 0; i < size * 6; i++) {
-    context.fillStyle = random() > 0.5 ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.1)';
-    context.fillRect(random() * size, random() * size, 1 + random(), 1 + random());
-  }
-  context.lineWidth = 1;
-  for (let i = 0; i < size / 3; i++) {
-    const x = random() * size, y = random() * size, angle = random() * Math.PI, length = 4 + random() * 14;
-    context.strokeStyle = random() > 0.4 ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.09)';
-    context.beginPath();
-    context.moveTo(x, y);
-    context.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
-    context.stroke();
-  }
+  context.putImageData(image, 0, 0);
   ENVELOPE_PAPER.set(key, canvas);
   return canvas;
 }
@@ -2053,7 +2072,7 @@ const envelopeRect = (path: THREE.Path | CanvasRenderingContext2D, x: number, y:
 function drawEnvelopeFront(canvas: HTMLCanvasElement, album: Album) {
   const size = canvas.width;
   const context = canvas.getContext('2d')!;
-  context.drawImage(kraftCanvas(size, C.envelopeColor), 0, 0);
+  context.drawImage(clothCanvas(size, C.envelopeColor), 0, 0);
   // The flap glued down the left side, and the fold along the bottom.
   const flap = size * 0.07;
   context.fillStyle = 'rgba(0,0,0,0.16)';
@@ -2157,7 +2176,7 @@ function makeEnvelope(shared: SharedResources, album: Album): Envelope {
     drawEnvelopeFront(frontCanvas, album);
     frontMap.needsUpdate = true;
   });
-  const paperMap = texture(kraftCanvas(512, C.envelopeColor));
+  const paperMap = texture(clothCanvas(512, C.envelopeColor));
   const paper = new THREE.MeshStandardMaterial({ map: paperMap, roughness: 0.95, metalness: 0 });
   const front = new THREE.MeshStandardMaterial({ map: frontMap, roughness: 0.95, metalness: 0 });
   const inside = new THREE.MeshStandardMaterial({ color: C.envelopeInside, roughness: 1, metalness: 0 });

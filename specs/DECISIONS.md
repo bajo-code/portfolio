@@ -199,8 +199,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   border along the bend.
 - Dev only: Shift+D opens a slow-motion panel (1×, 0.5×, 0.25×, 0.1×, pause). A scrub slider and a
   motion dashboard with persisted overrides were removed; tuning goes through `C`.
-- bajoelencuadre: on the row each booklet sits in a lab envelope of graphite paper, a black toward
-  grey (`envelopeColor`; option A's graphite, chosen over jet and charcoal), with a plastic window over the cover: the first version's rectangle, a fifth smaller and centred
+- bajoelencuadre: on the row each booklet sits in a lab envelope of graphite book cloth, a black toward
+  grey (`envelopeColor`; option A's graphite, chosen over jet and charcoal) in a linen weave with
+  uneven threads (`clothCanvas`, `envelopeWeave`, `envelopeClothLift`; it replaced the plain
+  graphite paper, matching a photo of a dark linen-bound cover), with a plastic window over the cover: the first version's rectangle, a fifth smaller and centred
   on the envelope (`envelopeWindow`, chosen over the canvas's ten smaller windows at the top left,
   V1–V10: square, slit, porthole, panorama, frosted, amber, 35 mm frame, oval and diptych). Its label is small and stuck on by
   hand, a little askew at the bottom right, not centred: off-white cotton paper with a fine matte
