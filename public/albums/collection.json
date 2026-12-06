@@ -29,345 +29,881 @@
         {
           "id": "mf_chicken",
           "name": "MFC Chicken",
-          "pages": [
-            "setlist/mf_chicken/01.webp",
-            "setlist/mf_chicken/02.webp",
-            "setlist/mf_chicken/03.webp",
-            "setlist/mf_chicken/04.webp",
-            "setlist/mf_chicken/05.webp",
-            "setlist/mf_chicken/06.webp",
-            "setlist/mf_chicken/07.webp",
-            "setlist/mf_chicken/08.webp",
-            "setlist/mf_chicken/09.webp",
-            "setlist/mf_chicken/10.webp",
-            "setlist/mf_chicken/11.webp",
-            "setlist/mf_chicken/12.webp",
-            "setlist/mf_chicken/13.webp",
-            "setlist/mf_chicken/14.webp",
-            "setlist/mf_chicken/15.webp",
-            "setlist/mf_chicken/16.webp",
-            "setlist/mf_chicken/17.webp",
-            "setlist/mf_chicken/18.webp",
-            "setlist/mf_chicken/19.webp",
-            "setlist/mf_chicken/20.webp",
-            "setlist/mf_chicken/21.webp",
-            "setlist/mf_chicken/22.webp",
-            "setlist/mf_chicken/23.webp",
-            "setlist/mf_chicken/24.webp",
-            "setlist/mf_chicken/25.webp",
-            "setlist/mf_chicken/26.webp"
+          "photos": [
+            {
+              "left": "setlist/mf_chicken/01-l.webp",
+              "right": "setlist/mf_chicken/01-r.webp"
+            },
+            {
+              "left": "setlist/mf_chicken/02-l.webp",
+              "right": "setlist/mf_chicken/02-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/mf_chicken/03-l.webp",
+              "right": "setlist/mf_chicken/03-r.webp",
+              "single": "setlist/mf_chicken/03-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/mf_chicken/04-l.webp",
+              "right": "setlist/mf_chicken/04-r.webp",
+              "single": "setlist/mf_chicken/04-s.webp"
+            },
+            {
+              "left": "setlist/mf_chicken/05-l.webp",
+              "right": "setlist/mf_chicken/05-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/mf_chicken/06-l.webp",
+              "right": "setlist/mf_chicken/06-r.webp",
+              "single": "setlist/mf_chicken/06-s.webp"
+            },
+            {
+              "left": "setlist/mf_chicken/07-l.webp",
+              "right": "setlist/mf_chicken/07-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/mf_chicken/08-l.webp",
+              "right": "setlist/mf_chicken/08-r.webp",
+              "single": "setlist/mf_chicken/08-s.webp"
+            },
+            {
+              "left": "setlist/mf_chicken/09-l.webp",
+              "right": "setlist/mf_chicken/09-r.webp"
+            },
+            {
+              "left": "setlist/mf_chicken/10-l.webp",
+              "right": "setlist/mf_chicken/10-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/mf_chicken/11-l.webp",
+              "right": "setlist/mf_chicken/11-r.webp",
+              "single": "setlist/mf_chicken/11-s.webp"
+            },
+            {
+              "left": "setlist/mf_chicken/12-l.webp",
+              "right": "setlist/mf_chicken/12-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/mf_chicken/13-l.webp",
+              "right": "setlist/mf_chicken/13-r.webp",
+              "single": "setlist/mf_chicken/13-s.webp"
+            },
+            {
+              "left": "setlist/mf_chicken/14-l.webp",
+              "right": "setlist/mf_chicken/14-r.webp"
+            },
+            {
+              "left": "setlist/mf_chicken/15-l.webp",
+              "right": "setlist/mf_chicken/15-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/mf_chicken/16-l.webp",
+              "right": "setlist/mf_chicken/16-r.webp",
+              "single": "setlist/mf_chicken/16-s.webp"
+            },
+            {
+              "left": "setlist/mf_chicken/17-l.webp",
+              "right": "setlist/mf_chicken/17-r.webp"
+            }
           ]
         },
         {
           "id": "claudio_roosters",
           "name": "Claudio & The Roosters",
-          "pages": [
-            "setlist/claudio_roosters/01.webp",
-            "setlist/claudio_roosters/02.webp",
-            "setlist/claudio_roosters/03.webp",
-            "setlist/claudio_roosters/04.webp",
-            "setlist/claudio_roosters/05.webp",
-            "setlist/claudio_roosters/06.webp",
-            "setlist/claudio_roosters/07.webp",
-            "setlist/claudio_roosters/08.webp",
-            "setlist/claudio_roosters/09.webp",
-            "setlist/claudio_roosters/10.webp",
-            "setlist/claudio_roosters/11.webp",
-            "setlist/claudio_roosters/12.webp",
-            "setlist/claudio_roosters/13.webp",
-            "setlist/claudio_roosters/14.webp",
-            "setlist/claudio_roosters/15.webp",
-            "setlist/claudio_roosters/16.webp",
-            "setlist/claudio_roosters/17.webp",
-            "setlist/claudio_roosters/18.webp",
-            "setlist/claudio_roosters/19.webp",
-            "setlist/claudio_roosters/20.webp",
-            "setlist/claudio_roosters/21.webp",
-            "setlist/claudio_roosters/22.webp",
-            "setlist/claudio_roosters/23.webp",
-            "setlist/claudio_roosters/24.webp",
-            "setlist/claudio_roosters/25.webp",
-            "setlist/claudio_roosters/26.webp",
-            "setlist/claudio_roosters/27.webp",
-            "setlist/claudio_roosters/28.webp"
+          "photos": [
+            {
+              "wide": true,
+              "left": "setlist/claudio_roosters/01-l.webp",
+              "right": "setlist/claudio_roosters/01-r.webp",
+              "single": "setlist/claudio_roosters/01-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/claudio_roosters/02-l.webp",
+              "right": "setlist/claudio_roosters/02-r.webp",
+              "single": "setlist/claudio_roosters/02-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/claudio_roosters/03-l.webp",
+              "right": "setlist/claudio_roosters/03-r.webp",
+              "single": "setlist/claudio_roosters/03-s.webp"
+            },
+            {
+              "left": "setlist/claudio_roosters/04-l.webp",
+              "right": "setlist/claudio_roosters/04-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/claudio_roosters/05-l.webp",
+              "right": "setlist/claudio_roosters/05-r.webp",
+              "single": "setlist/claudio_roosters/05-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/claudio_roosters/06-l.webp",
+              "right": "setlist/claudio_roosters/06-r.webp",
+              "single": "setlist/claudio_roosters/06-s.webp"
+            },
+            {
+              "left": "setlist/claudio_roosters/07-l.webp",
+              "right": "setlist/claudio_roosters/07-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/claudio_roosters/08-l.webp",
+              "right": "setlist/claudio_roosters/08-r.webp",
+              "single": "setlist/claudio_roosters/08-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/claudio_roosters/09-l.webp",
+              "right": "setlist/claudio_roosters/09-r.webp",
+              "single": "setlist/claudio_roosters/09-s.webp"
+            },
+            {
+              "left": "setlist/claudio_roosters/10-l.webp",
+              "right": "setlist/claudio_roosters/10-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/claudio_roosters/11-l.webp",
+              "right": "setlist/claudio_roosters/11-r.webp",
+              "single": "setlist/claudio_roosters/11-s.webp"
+            },
+            {
+              "left": "setlist/claudio_roosters/12-l.webp",
+              "right": "setlist/claudio_roosters/12-r.webp"
+            },
+            {
+              "left": "setlist/claudio_roosters/13-l.webp",
+              "right": "setlist/claudio_roosters/13-r.webp"
+            },
+            {
+              "left": "setlist/claudio_roosters/14-l.webp",
+              "right": "setlist/claudio_roosters/14-r.webp"
+            },
+            {
+              "left": "setlist/claudio_roosters/15-l.webp",
+              "right": "setlist/claudio_roosters/15-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/claudio_roosters/16-l.webp",
+              "right": "setlist/claudio_roosters/16-r.webp",
+              "single": "setlist/claudio_roosters/16-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/claudio_roosters/17-l.webp",
+              "right": "setlist/claudio_roosters/17-r.webp",
+              "single": "setlist/claudio_roosters/17-s.webp"
+            }
           ]
         },
         {
           "id": "los_volidos",
           "name": "Los Vólidos",
-          "pages": [
-            "setlist/los_volidos/01.webp",
-            "setlist/los_volidos/02.webp"
+          "photos": [
+            {
+              "wide": true,
+              "left": "setlist/los_volidos/01-l.webp",
+              "right": "setlist/los_volidos/01-r.webp",
+              "single": "setlist/los_volidos/01-s.webp"
+            }
           ]
         },
         {
           "id": "charlie_hightone",
           "name": "Charlie Hightone",
-          "pages": [
-            "setlist/charlie_hightone/01.webp",
-            "setlist/charlie_hightone/02.webp"
+          "photos": [
+            {
+              "wide": true,
+              "left": "setlist/charlie_hightone/01-l.webp",
+              "right": "setlist/charlie_hightone/01-r.webp",
+              "single": "setlist/charlie_hightone/01-s.webp"
+            }
           ]
         },
         {
           "id": "la_perra_blanco",
           "name": "La Perra Blanco",
-          "pages": [
-            "setlist/la_perra_blanco/01.webp",
-            "setlist/la_perra_blanco/02.webp",
-            "setlist/la_perra_blanco/03.webp",
-            "setlist/la_perra_blanco/04.webp",
-            "setlist/la_perra_blanco/05.webp",
-            "setlist/la_perra_blanco/06.webp",
-            "setlist/la_perra_blanco/07.webp",
-            "setlist/la_perra_blanco/08.webp",
-            "setlist/la_perra_blanco/09.webp",
-            "setlist/la_perra_blanco/10.webp",
-            "setlist/la_perra_blanco/11.webp",
-            "setlist/la_perra_blanco/12.webp",
-            "setlist/la_perra_blanco/13.webp",
-            "setlist/la_perra_blanco/14.webp",
-            "setlist/la_perra_blanco/15.webp",
-            "setlist/la_perra_blanco/16.webp",
-            "setlist/la_perra_blanco/17.webp",
-            "setlist/la_perra_blanco/18.webp",
-            "setlist/la_perra_blanco/19.webp",
-            "setlist/la_perra_blanco/20.webp",
-            "setlist/la_perra_blanco/21.webp",
-            "setlist/la_perra_blanco/22.webp",
-            "setlist/la_perra_blanco/23.webp",
-            "setlist/la_perra_blanco/24.webp"
+          "photos": [
+            {
+              "left": "setlist/la_perra_blanco/01-l.webp",
+              "right": "setlist/la_perra_blanco/01-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/la_perra_blanco/02-l.webp",
+              "right": "setlist/la_perra_blanco/02-r.webp",
+              "single": "setlist/la_perra_blanco/02-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/la_perra_blanco/03-l.webp",
+              "right": "setlist/la_perra_blanco/03-r.webp",
+              "single": "setlist/la_perra_blanco/03-s.webp"
+            },
+            {
+              "left": "setlist/la_perra_blanco/04-l.webp",
+              "right": "setlist/la_perra_blanco/04-r.webp"
+            },
+            {
+              "left": "setlist/la_perra_blanco/05-l.webp",
+              "right": "setlist/la_perra_blanco/05-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/la_perra_blanco/06-l.webp",
+              "right": "setlist/la_perra_blanco/06-r.webp",
+              "single": "setlist/la_perra_blanco/06-s.webp"
+            },
+            {
+              "left": "setlist/la_perra_blanco/07-l.webp",
+              "right": "setlist/la_perra_blanco/07-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/la_perra_blanco/08-l.webp",
+              "right": "setlist/la_perra_blanco/08-r.webp",
+              "single": "setlist/la_perra_blanco/08-s.webp"
+            },
+            {
+              "left": "setlist/la_perra_blanco/09-l.webp",
+              "right": "setlist/la_perra_blanco/09-r.webp"
+            },
+            {
+              "left": "setlist/la_perra_blanco/10-l.webp",
+              "right": "setlist/la_perra_blanco/10-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/la_perra_blanco/11-l.webp",
+              "right": "setlist/la_perra_blanco/11-r.webp",
+              "single": "setlist/la_perra_blanco/11-s.webp"
+            },
+            {
+              "left": "setlist/la_perra_blanco/12-l.webp",
+              "right": "setlist/la_perra_blanco/12-r.webp"
+            },
+            {
+              "left": "setlist/la_perra_blanco/13-l.webp",
+              "right": "setlist/la_perra_blanco/13-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/la_perra_blanco/14-l.webp",
+              "right": "setlist/la_perra_blanco/14-r.webp",
+              "single": "setlist/la_perra_blanco/14-s.webp"
+            },
+            {
+              "left": "setlist/la_perra_blanco/15-l.webp",
+              "right": "setlist/la_perra_blanco/15-r.webp"
+            },
+            {
+              "left": "setlist/la_perra_blanco/16-l.webp",
+              "right": "setlist/la_perra_blanco/16-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/la_perra_blanco/17-l.webp",
+              "right": "setlist/la_perra_blanco/17-r.webp",
+              "single": "setlist/la_perra_blanco/17-s.webp"
+            }
           ]
         },
         {
           "id": "los_howlin_ramblers",
           "name": "The Howlin Ramblers",
-          "pages": [
-            "setlist/los_howlin_ramblers/01.webp",
-            "setlist/los_howlin_ramblers/02.webp",
-            "setlist/los_howlin_ramblers/03.webp",
-            "setlist/los_howlin_ramblers/04.webp",
-            "setlist/los_howlin_ramblers/05.webp",
-            "setlist/los_howlin_ramblers/06.webp",
-            "setlist/los_howlin_ramblers/07.webp",
-            "setlist/los_howlin_ramblers/08.webp"
+          "photos": [
+            {
+              "wide": true,
+              "left": "setlist/los_howlin_ramblers/01-l.webp",
+              "right": "setlist/los_howlin_ramblers/01-r.webp",
+              "single": "setlist/los_howlin_ramblers/01-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/los_howlin_ramblers/02-l.webp",
+              "right": "setlist/los_howlin_ramblers/02-r.webp",
+              "single": "setlist/los_howlin_ramblers/02-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/los_howlin_ramblers/03-l.webp",
+              "right": "setlist/los_howlin_ramblers/03-r.webp",
+              "single": "setlist/los_howlin_ramblers/03-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/los_howlin_ramblers/04-l.webp",
+              "right": "setlist/los_howlin_ramblers/04-r.webp",
+              "single": "setlist/los_howlin_ramblers/04-s.webp"
+            }
           ]
         },
         {
           "id": "mfc_chiken_barrence_whitfield",
           "name": "MFC Chicken & Barrence Whitfield",
-          "pages": [
-            "setlist/mfc_chiken_barrence_whitfield/01.webp",
-            "setlist/mfc_chiken_barrence_whitfield/02.webp",
-            "setlist/mfc_chiken_barrence_whitfield/03.webp",
-            "setlist/mfc_chiken_barrence_whitfield/04.webp",
-            "setlist/mfc_chiken_barrence_whitfield/05.webp",
-            "setlist/mfc_chiken_barrence_whitfield/06.webp",
-            "setlist/mfc_chiken_barrence_whitfield/07.webp",
-            "setlist/mfc_chiken_barrence_whitfield/08.webp"
+          "photos": [
+            {
+              "left": "setlist/mfc_chiken_barrence_whitfield/01-l.webp",
+              "right": "setlist/mfc_chiken_barrence_whitfield/01-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/mfc_chiken_barrence_whitfield/02-l.webp",
+              "right": "setlist/mfc_chiken_barrence_whitfield/02-r.webp",
+              "single": "setlist/mfc_chiken_barrence_whitfield/02-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/mfc_chiken_barrence_whitfield/03-l.webp",
+              "right": "setlist/mfc_chiken_barrence_whitfield/03-r.webp",
+              "single": "setlist/mfc_chiken_barrence_whitfield/03-s.webp"
+            },
+            {
+              "left": "setlist/mfc_chiken_barrence_whitfield/04-l.webp",
+              "right": "setlist/mfc_chiken_barrence_whitfield/04-r.webp"
+            }
           ]
         },
         {
           "id": "the_five_cannons",
           "name": "The Five Cannons",
-          "pages": [
-            "setlist/the_five_cannons/01.webp",
-            "setlist/the_five_cannons/02.webp",
-            "setlist/the_five_cannons/03.webp",
-            "setlist/the_five_cannons/04.webp",
-            "setlist/the_five_cannons/05.webp",
-            "setlist/the_five_cannons/06.webp"
+          "photos": [
+            {
+              "wide": true,
+              "left": "setlist/the_five_cannons/01-l.webp",
+              "right": "setlist/the_five_cannons/01-r.webp",
+              "single": "setlist/the_five_cannons/01-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_five_cannons/02-l.webp",
+              "right": "setlist/the_five_cannons/02-r.webp",
+              "single": "setlist/the_five_cannons/02-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_five_cannons/03-l.webp",
+              "right": "setlist/the_five_cannons/03-r.webp",
+              "single": "setlist/the_five_cannons/03-s.webp"
+            }
           ]
         },
         {
           "id": "legacaster_friends",
           "name": "Legacaster & Friends",
-          "pages": [
-            "setlist/legacaster_friends/01.webp",
-            "setlist/legacaster_friends/02.webp",
-            "setlist/legacaster_friends/03.webp",
-            "setlist/legacaster_friends/04.webp",
-            "setlist/legacaster_friends/05.webp",
-            "setlist/legacaster_friends/06.webp",
-            "setlist/legacaster_friends/07.webp",
-            "setlist/legacaster_friends/08.webp",
-            "setlist/legacaster_friends/09.webp",
-            "setlist/legacaster_friends/10.webp",
-            "setlist/legacaster_friends/11.webp",
-            "setlist/legacaster_friends/12.webp",
-            "setlist/legacaster_friends/13.webp",
-            "setlist/legacaster_friends/14.webp",
-            "setlist/legacaster_friends/15.webp",
-            "setlist/legacaster_friends/16.webp",
-            "setlist/legacaster_friends/17.webp",
-            "setlist/legacaster_friends/18.webp"
+          "photos": [
+            {
+              "wide": true,
+              "left": "setlist/legacaster_friends/01-l.webp",
+              "right": "setlist/legacaster_friends/01-r.webp",
+              "single": "setlist/legacaster_friends/01-s.webp"
+            },
+            {
+              "left": "setlist/legacaster_friends/02-l.webp",
+              "right": "setlist/legacaster_friends/02-r.webp"
+            },
+            {
+              "left": "setlist/legacaster_friends/03-l.webp",
+              "right": "setlist/legacaster_friends/03-r.webp"
+            },
+            {
+              "left": "setlist/legacaster_friends/04-l.webp",
+              "right": "setlist/legacaster_friends/04-r.webp"
+            },
+            {
+              "left": "setlist/legacaster_friends/05-l.webp",
+              "right": "setlist/legacaster_friends/05-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/legacaster_friends/06-l.webp",
+              "right": "setlist/legacaster_friends/06-r.webp",
+              "single": "setlist/legacaster_friends/06-s.webp"
+            },
+            {
+              "left": "setlist/legacaster_friends/07-l.webp",
+              "right": "setlist/legacaster_friends/07-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/legacaster_friends/08-l.webp",
+              "right": "setlist/legacaster_friends/08-r.webp",
+              "single": "setlist/legacaster_friends/08-s.webp"
+            },
+            {
+              "left": "setlist/legacaster_friends/09-l.webp",
+              "right": "setlist/legacaster_friends/09-r.webp"
+            },
+            {
+              "left": "setlist/legacaster_friends/10-l.webp",
+              "right": "setlist/legacaster_friends/10-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/legacaster_friends/11-l.webp",
+              "right": "setlist/legacaster_friends/11-r.webp",
+              "single": "setlist/legacaster_friends/11-s.webp"
+            },
+            {
+              "left": "setlist/legacaster_friends/12-l.webp",
+              "right": "setlist/legacaster_friends/12-r.webp"
+            }
           ]
         },
         {
           "id": "nite_howlers",
           "name": "The Nite Howlers",
-          "pages": [
-            "setlist/nite_howlers/01.webp",
-            "setlist/nite_howlers/02.webp",
-            "setlist/nite_howlers/03.webp",
-            "setlist/nite_howlers/04.webp",
-            "setlist/nite_howlers/05.webp",
-            "setlist/nite_howlers/06.webp",
-            "setlist/nite_howlers/07.webp",
-            "setlist/nite_howlers/08.webp",
-            "setlist/nite_howlers/09.webp",
-            "setlist/nite_howlers/10.webp",
-            "setlist/nite_howlers/11.webp",
-            "setlist/nite_howlers/12.webp",
-            "setlist/nite_howlers/13.webp",
-            "setlist/nite_howlers/14.webp"
+          "photos": [
+            {
+              "left": "setlist/nite_howlers/01-l.webp",
+              "right": "setlist/nite_howlers/01-r.webp"
+            },
+            {
+              "left": "setlist/nite_howlers/02-l.webp",
+              "right": "setlist/nite_howlers/02-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/nite_howlers/03-l.webp",
+              "right": "setlist/nite_howlers/03-r.webp",
+              "single": "setlist/nite_howlers/03-s.webp"
+            },
+            {
+              "left": "setlist/nite_howlers/04-l.webp",
+              "right": "setlist/nite_howlers/04-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/nite_howlers/05-l.webp",
+              "right": "setlist/nite_howlers/05-r.webp",
+              "single": "setlist/nite_howlers/05-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/nite_howlers/06-l.webp",
+              "right": "setlist/nite_howlers/06-r.webp",
+              "single": "setlist/nite_howlers/06-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/nite_howlers/07-l.webp",
+              "right": "setlist/nite_howlers/07-r.webp",
+              "single": "setlist/nite_howlers/07-s.webp"
+            },
+            {
+              "left": "setlist/nite_howlers/08-l.webp",
+              "right": "setlist/nite_howlers/08-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/nite_howlers/09-l.webp",
+              "right": "setlist/nite_howlers/09-r.webp",
+              "single": "setlist/nite_howlers/09-s.webp"
+            }
           ]
         },
         {
           "id": "strike_rockabilly",
           "name": "Strike Rockabilly",
-          "pages": [
-            "setlist/strike_rockabilly/01.webp",
-            "setlist/strike_rockabilly/02.webp",
-            "setlist/strike_rockabilly/03.webp",
-            "setlist/strike_rockabilly/04.webp",
-            "setlist/strike_rockabilly/05.webp",
-            "setlist/strike_rockabilly/06.webp",
-            "setlist/strike_rockabilly/07.webp",
-            "setlist/strike_rockabilly/08.webp",
-            "setlist/strike_rockabilly/09.webp",
-            "setlist/strike_rockabilly/10.webp"
+          "photos": [
+            {
+              "wide": true,
+              "left": "setlist/strike_rockabilly/01-l.webp",
+              "right": "setlist/strike_rockabilly/01-r.webp",
+              "single": "setlist/strike_rockabilly/01-s.webp"
+            },
+            {
+              "left": "setlist/strike_rockabilly/02-l.webp",
+              "right": "setlist/strike_rockabilly/02-r.webp"
+            },
+            {
+              "left": "setlist/strike_rockabilly/03-l.webp",
+              "right": "setlist/strike_rockabilly/03-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/strike_rockabilly/04-l.webp",
+              "right": "setlist/strike_rockabilly/04-r.webp",
+              "single": "setlist/strike_rockabilly/04-s.webp"
+            },
+            {
+              "left": "setlist/strike_rockabilly/05-l.webp",
+              "right": "setlist/strike_rockabilly/05-r.webp"
+            },
+            {
+              "left": "setlist/strike_rockabilly/06-l.webp",
+              "right": "setlist/strike_rockabilly/06-r.webp"
+            }
           ]
         },
         {
           "id": "los_torontos",
           "name": "Los Torontos",
-          "pages": [
-            "setlist/los_torontos/01.webp",
-            "setlist/los_torontos/02.webp",
-            "setlist/los_torontos/03.webp",
-            "setlist/los_torontos/04.webp",
-            "setlist/los_torontos/05.webp",
-            "setlist/los_torontos/06.webp",
-            "setlist/los_torontos/07.webp",
-            "setlist/los_torontos/08.webp",
-            "setlist/los_torontos/09.webp",
-            "setlist/los_torontos/10.webp",
-            "setlist/los_torontos/11.webp",
-            "setlist/los_torontos/12.webp",
-            "setlist/los_torontos/13.webp",
-            "setlist/los_torontos/14.webp",
-            "setlist/los_torontos/15.webp",
-            "setlist/los_torontos/16.webp",
-            "setlist/los_torontos/17.webp",
-            "setlist/los_torontos/18.webp",
-            "setlist/los_torontos/19.webp",
-            "setlist/los_torontos/20.webp",
-            "setlist/los_torontos/21.webp",
-            "setlist/los_torontos/22.webp"
+          "photos": [
+            {
+              "wide": true,
+              "left": "setlist/los_torontos/01-l.webp",
+              "right": "setlist/los_torontos/01-r.webp",
+              "single": "setlist/los_torontos/01-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/los_torontos/02-l.webp",
+              "right": "setlist/los_torontos/02-r.webp",
+              "single": "setlist/los_torontos/02-s.webp"
+            },
+            {
+              "left": "setlist/los_torontos/03-l.webp",
+              "right": "setlist/los_torontos/03-r.webp"
+            },
+            {
+              "left": "setlist/los_torontos/04-l.webp",
+              "right": "setlist/los_torontos/04-r.webp"
+            },
+            {
+              "left": "setlist/los_torontos/05-l.webp",
+              "right": "setlist/los_torontos/05-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/los_torontos/06-l.webp",
+              "right": "setlist/los_torontos/06-r.webp",
+              "single": "setlist/los_torontos/06-s.webp"
+            },
+            {
+              "left": "setlist/los_torontos/07-l.webp",
+              "right": "setlist/los_torontos/07-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/los_torontos/08-l.webp",
+              "right": "setlist/los_torontos/08-r.webp",
+              "single": "setlist/los_torontos/08-s.webp"
+            },
+            {
+              "left": "setlist/los_torontos/09-l.webp",
+              "right": "setlist/los_torontos/09-r.webp"
+            },
+            {
+              "left": "setlist/los_torontos/10-l.webp",
+              "right": "setlist/los_torontos/10-r.webp"
+            },
+            {
+              "left": "setlist/los_torontos/11-l.webp",
+              "right": "setlist/los_torontos/11-r.webp"
+            },
+            {
+              "left": "setlist/los_torontos/12-l.webp",
+              "right": "setlist/los_torontos/12-r.webp"
+            },
+            {
+              "left": "setlist/los_torontos/13-l.webp",
+              "right": "setlist/los_torontos/13-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/los_torontos/14-l.webp",
+              "right": "setlist/los_torontos/14-r.webp",
+              "single": "setlist/los_torontos/14-s.webp"
+            },
+            {
+              "left": "setlist/los_torontos/15-l.webp",
+              "right": "setlist/los_torontos/15-r.webp"
+            }
           ]
         },
         {
           "id": "the_radions",
           "name": "The Radions",
-          "pages": [
-            "setlist/the_radions/01.webp",
-            "setlist/the_radions/02.webp",
-            "setlist/the_radions/03.webp",
-            "setlist/the_radions/04.webp",
-            "setlist/the_radions/05.webp",
-            "setlist/the_radions/06.webp",
-            "setlist/the_radions/07.webp",
-            "setlist/the_radions/08.webp",
-            "setlist/the_radions/09.webp",
-            "setlist/the_radions/10.webp",
-            "setlist/the_radions/11.webp",
-            "setlist/the_radions/12.webp",
-            "setlist/the_radions/13.webp",
-            "setlist/the_radions/14.webp",
-            "setlist/the_radions/15.webp",
-            "setlist/the_radions/16.webp",
-            "setlist/the_radions/17.webp",
-            "setlist/the_radions/18.webp",
-            "setlist/the_radions/19.webp",
-            "setlist/the_radions/20.webp"
+          "photos": [
+            {
+              "wide": true,
+              "left": "setlist/the_radions/01-l.webp",
+              "right": "setlist/the_radions/01-r.webp",
+              "single": "setlist/the_radions/01-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_radions/02-l.webp",
+              "right": "setlist/the_radions/02-r.webp",
+              "single": "setlist/the_radions/02-s.webp"
+            },
+            {
+              "left": "setlist/the_radions/03-l.webp",
+              "right": "setlist/the_radions/03-r.webp"
+            },
+            {
+              "left": "setlist/the_radions/04-l.webp",
+              "right": "setlist/the_radions/04-r.webp"
+            },
+            {
+              "left": "setlist/the_radions/05-l.webp",
+              "right": "setlist/the_radions/05-r.webp"
+            },
+            {
+              "left": "setlist/the_radions/06-l.webp",
+              "right": "setlist/the_radions/06-r.webp"
+            },
+            {
+              "left": "setlist/the_radions/07-l.webp",
+              "right": "setlist/the_radions/07-r.webp"
+            },
+            {
+              "left": "setlist/the_radions/08-l.webp",
+              "right": "setlist/the_radions/08-r.webp"
+            },
+            {
+              "left": "setlist/the_radions/09-l.webp",
+              "right": "setlist/the_radions/09-r.webp"
+            },
+            {
+              "left": "setlist/the_radions/10-l.webp",
+              "right": "setlist/the_radions/10-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_radions/11-l.webp",
+              "right": "setlist/the_radions/11-r.webp",
+              "single": "setlist/the_radions/11-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_radions/12-l.webp",
+              "right": "setlist/the_radions/12-r.webp",
+              "single": "setlist/the_radions/12-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_radions/13-l.webp",
+              "right": "setlist/the_radions/13-r.webp",
+              "single": "setlist/the_radions/13-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_radions/14-l.webp",
+              "right": "setlist/the_radions/14-r.webp",
+              "single": "setlist/the_radions/14-s.webp"
+            }
           ]
         },
         {
           "id": "the_kabooms",
           "name": "The Kabooms",
-          "pages": [
-            "setlist/the_kabooms/01.webp",
-            "setlist/the_kabooms/02.webp",
-            "setlist/the_kabooms/03.webp",
-            "setlist/the_kabooms/04.webp",
-            "setlist/the_kabooms/05.webp",
-            "setlist/the_kabooms/06.webp",
-            "setlist/the_kabooms/07.webp",
-            "setlist/the_kabooms/08.webp",
-            "setlist/the_kabooms/09.webp",
-            "setlist/the_kabooms/10.webp",
-            "setlist/the_kabooms/11.webp",
-            "setlist/the_kabooms/12.webp",
-            "setlist/the_kabooms/13.webp",
-            "setlist/the_kabooms/14.webp",
-            "setlist/the_kabooms/15.webp",
-            "setlist/the_kabooms/16.webp",
-            "setlist/the_kabooms/17.webp",
-            "setlist/the_kabooms/18.webp",
-            "setlist/the_kabooms/19.webp",
-            "setlist/the_kabooms/20.webp",
-            "setlist/the_kabooms/21.webp",
-            "setlist/the_kabooms/22.webp",
-            "setlist/the_kabooms/23.webp",
-            "setlist/the_kabooms/24.webp",
-            "setlist/the_kabooms/25.webp",
-            "setlist/the_kabooms/26.webp"
+          "photos": [
+            {
+              "left": "setlist/the_kabooms/01-l.webp",
+              "right": "setlist/the_kabooms/01-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_kabooms/02-l.webp",
+              "right": "setlist/the_kabooms/02-r.webp",
+              "single": "setlist/the_kabooms/02-s.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/03-l.webp",
+              "right": "setlist/the_kabooms/03-r.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/04-l.webp",
+              "right": "setlist/the_kabooms/04-r.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/05-l.webp",
+              "right": "setlist/the_kabooms/05-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_kabooms/06-l.webp",
+              "right": "setlist/the_kabooms/06-r.webp",
+              "single": "setlist/the_kabooms/06-s.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/07-l.webp",
+              "right": "setlist/the_kabooms/07-r.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/08-l.webp",
+              "right": "setlist/the_kabooms/08-r.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/09-l.webp",
+              "right": "setlist/the_kabooms/09-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_kabooms/10-l.webp",
+              "right": "setlist/the_kabooms/10-r.webp",
+              "single": "setlist/the_kabooms/10-s.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/11-l.webp",
+              "right": "setlist/the_kabooms/11-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_kabooms/12-l.webp",
+              "right": "setlist/the_kabooms/12-r.webp",
+              "single": "setlist/the_kabooms/12-s.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/13-l.webp",
+              "right": "setlist/the_kabooms/13-r.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/14-l.webp",
+              "right": "setlist/the_kabooms/14-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_kabooms/15-l.webp",
+              "right": "setlist/the_kabooms/15-r.webp",
+              "single": "setlist/the_kabooms/15-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_kabooms/16-l.webp",
+              "right": "setlist/the_kabooms/16-r.webp",
+              "single": "setlist/the_kabooms/16-s.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/17-l.webp",
+              "right": "setlist/the_kabooms/17-r.webp"
+            },
+            {
+              "left": "setlist/the_kabooms/18-l.webp",
+              "right": "setlist/the_kabooms/18-r.webp"
+            }
           ]
         },
         {
           "id": "the_hot_jivers",
           "name": "The Hot Jivers",
-          "pages": [
-            "setlist/the_hot_jivers/01.webp",
-            "setlist/the_hot_jivers/02.webp",
-            "setlist/the_hot_jivers/03.webp",
-            "setlist/the_hot_jivers/04.webp",
-            "setlist/the_hot_jivers/05.webp",
-            "setlist/the_hot_jivers/06.webp",
-            "setlist/the_hot_jivers/07.webp",
-            "setlist/the_hot_jivers/08.webp",
-            "setlist/the_hot_jivers/09.webp",
-            "setlist/the_hot_jivers/10.webp",
-            "setlist/the_hot_jivers/11.webp",
-            "setlist/the_hot_jivers/12.webp",
-            "setlist/the_hot_jivers/13.webp",
-            "setlist/the_hot_jivers/14.webp",
-            "setlist/the_hot_jivers/15.webp",
-            "setlist/the_hot_jivers/16.webp",
-            "setlist/the_hot_jivers/17.webp",
-            "setlist/the_hot_jivers/18.webp",
-            "setlist/the_hot_jivers/19.webp",
-            "setlist/the_hot_jivers/20.webp"
+          "photos": [
+            {
+              "wide": true,
+              "left": "setlist/the_hot_jivers/01-l.webp",
+              "right": "setlist/the_hot_jivers/01-r.webp",
+              "single": "setlist/the_hot_jivers/01-s.webp"
+            },
+            {
+              "left": "setlist/the_hot_jivers/02-l.webp",
+              "right": "setlist/the_hot_jivers/02-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_hot_jivers/03-l.webp",
+              "right": "setlist/the_hot_jivers/03-r.webp",
+              "single": "setlist/the_hot_jivers/03-s.webp"
+            },
+            {
+              "left": "setlist/the_hot_jivers/04-l.webp",
+              "right": "setlist/the_hot_jivers/04-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_hot_jivers/05-l.webp",
+              "right": "setlist/the_hot_jivers/05-r.webp",
+              "single": "setlist/the_hot_jivers/05-s.webp"
+            },
+            {
+              "left": "setlist/the_hot_jivers/06-l.webp",
+              "right": "setlist/the_hot_jivers/06-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_hot_jivers/07-l.webp",
+              "right": "setlist/the_hot_jivers/07-r.webp",
+              "single": "setlist/the_hot_jivers/07-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_hot_jivers/08-l.webp",
+              "right": "setlist/the_hot_jivers/08-r.webp",
+              "single": "setlist/the_hot_jivers/08-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_hot_jivers/09-l.webp",
+              "right": "setlist/the_hot_jivers/09-r.webp",
+              "single": "setlist/the_hot_jivers/09-s.webp"
+            },
+            {
+              "left": "setlist/the_hot_jivers/10-l.webp",
+              "right": "setlist/the_hot_jivers/10-r.webp"
+            },
+            {
+              "left": "setlist/the_hot_jivers/11-l.webp",
+              "right": "setlist/the_hot_jivers/11-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_hot_jivers/12-l.webp",
+              "right": "setlist/the_hot_jivers/12-r.webp",
+              "single": "setlist/the_hot_jivers/12-s.webp"
+            }
           ]
         },
         {
           "id": "the_rythm_aces",
           "name": "The Rhythm Aces",
-          "pages": [
-            "setlist/the_rythm_aces/01.webp",
-            "setlist/the_rythm_aces/02.webp",
-            "setlist/the_rythm_aces/03.webp",
-            "setlist/the_rythm_aces/04.webp",
-            "setlist/the_rythm_aces/05.webp",
-            "setlist/the_rythm_aces/06.webp",
-            "setlist/the_rythm_aces/07.webp",
-            "setlist/the_rythm_aces/08.webp",
-            "setlist/the_rythm_aces/09.webp",
-            "setlist/the_rythm_aces/10.webp",
-            "setlist/the_rythm_aces/11.webp",
-            "setlist/the_rythm_aces/12.webp",
-            "setlist/the_rythm_aces/13.webp",
-            "setlist/the_rythm_aces/14.webp"
+          "photos": [
+            {
+              "left": "setlist/the_rythm_aces/01-l.webp",
+              "right": "setlist/the_rythm_aces/01-r.webp"
+            },
+            {
+              "left": "setlist/the_rythm_aces/02-l.webp",
+              "right": "setlist/the_rythm_aces/02-r.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_rythm_aces/03-l.webp",
+              "right": "setlist/the_rythm_aces/03-r.webp",
+              "single": "setlist/the_rythm_aces/03-s.webp"
+            },
+            {
+              "wide": true,
+              "left": "setlist/the_rythm_aces/04-l.webp",
+              "right": "setlist/the_rythm_aces/04-r.webp",
+              "single": "setlist/the_rythm_aces/04-s.webp"
+            },
+            {
+              "left": "setlist/the_rythm_aces/05-l.webp",
+              "right": "setlist/the_rythm_aces/05-r.webp"
+            },
+            {
+              "left": "setlist/the_rythm_aces/06-l.webp",
+              "right": "setlist/the_rythm_aces/06-r.webp"
+            },
+            {
+              "left": "setlist/the_rythm_aces/07-l.webp",
+              "right": "setlist/the_rythm_aces/07-r.webp"
+            },
+            {
+              "left": "setlist/the_rythm_aces/08-l.webp",
+              "right": "setlist/the_rythm_aces/08-r.webp"
+            },
+            {
+              "left": "setlist/the_rythm_aces/09-l.webp",
+              "right": "setlist/the_rythm_aces/09-r.webp"
+            },
+            {
+              "left": "setlist/the_rythm_aces/10-l.webp",
+              "right": "setlist/the_rythm_aces/10-r.webp"
+            }
           ]
         }
       ]

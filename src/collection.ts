@@ -72,9 +72,10 @@ export interface AlbumConfig {
   // bajoelencuadre: a collection still to come. Its booklet sits in the row with a "Próximamente"
   // cover and does not open.
   soon?: boolean;
-  // bajoelencuadre: the artists of a concert collection, in date order, with the name the setlist
-  // shows and the booklet's inside pages for each (scratchpad gen/setlist.mjs makes them from the
-  // photos in public/albums/<id>/<folder>/). Without one picked, the booklet holds them all.
+  // bajoelencuadre: the artists of a concert collection, in date order, with the name the list
+  // shows and their photos' pages in date order (made from the photos in public/albums/<id>/<folder>/);
+  // the site lays the booklet out from them (artistPages in main.tsx). Without one picked, it holds
+  // them all.
   artists?: Artist[];
   musicbrainz?: MusicBrainzSource;
 }
@@ -82,7 +83,16 @@ export interface AlbumConfig {
 export interface Artist {
   id: string;
   name: string;
-  pages: string[];
+  photos: ArtistPhoto[];
+}
+
+// A photo's pages: a vertical's on a page of its own, as a left page and as a right one; a
+// landscape's two halves of a spread at full bleed, and on a page of its own (single).
+export interface ArtistPhoto {
+  wide?: boolean;
+  left: string;
+  right: string;
+  single?: string;
 }
 
 export interface CollectionConfig {
@@ -190,7 +200,10 @@ export async function loadCollection(): Promise<Collection> {
         back: resolve(album.back),
         bookletBack: resolve(album.bookletBack),
         bookletScans: album.bookletScans?.map((path) => resolve(path)!),
-        artists: album.artists?.map((artist) => ({ ...artist, pages: artist.pages.map((path) => resolve(path)!) })),
+        artists: album.artists?.map((artist) => ({
+          ...artist,
+          photos: artist.photos.map((photo) => ({ ...photo, left: resolve(photo.left)!, right: resolve(photo.right)!, single: resolve(photo.single) })),
+        })),
       };
     }),
   };

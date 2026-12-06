@@ -198,7 +198,7 @@ const C = {
   // square page taller than wide under the camera's lens shift; 8 read 6% too tall, and tilted to
   // face the camera itself, 10%) and bookletRaise of the half-height up, as large as
   // its open spread fits: bookletFitWidth of the screen's width and bookletFitHeight of its
-  // height (one page at a time on screens narrowWidth px wide or less, bookletFitNarrow of the
+  // height (one page at a time on screens narrowWidth px wide or less, bookletFitPhone of the
   // width). It stays on the cover until a page is turned; the spread then glides to stay
   // centred as it opens and closes (bookletCentreFollow, a rate a second).
   readDuration: 2.4, unreadDuration: 1.9, bookletCylinder: 100, bookletCylinderNarrow: 150,
@@ -209,7 +209,10 @@ const C = {
   bookletPanFrom: 0.4,
   bookletFlightMargin: 64, bookletFlightMarginShort: 44, bookletFlightDepth: 6, bookletClearance: 1, bookletClearanceApron: 10,
   bookletTilt: 0, bookletRaise: 0.03,
-  bookletFitWidth: 0.84, bookletFitHeight: 0.64, bookletFitNarrow: 0.82, bookletCentreFollow: 7,
+  bookletFitWidth: 0.84, bookletFitHeight: 0.64, bookletCentreFollow: 7,
+  // bajoelencuadre: on a phone the page nearly the screen's width (at 0.82 its photos read too
+  // small) and higher up (bookletRaisePhone, not bookletRaise), toward the menu, where there was room.
+  bookletFitPhone: 0.96, bookletRaisePhone: 0.14,
   // Use the same gently formed paper in the lid and reader. Its resting curve fits under
   // the lid without depth compression, so extraction never inflates it into a new shape.
   bookletWrinkles: 0.055, bookletBulge: 0.22,
@@ -304,7 +307,8 @@ export interface SceneOptions {
   onPlayerButton?: (button: PlayerButton) => void;
   // The inside pages of case `index`'s booklet (the scene adds its cover and back page), and which
   // of them show once it is out: the first and last visible page and how many there are.
-  bookletPages?: (index: number) => Promise<PageSource[]>;
+  // bajoelencuadre: single, for a phone's one page at a time (a booklet can be laid out for it).
+  bookletPages?: (index: number, single: boolean) => Promise<PageSource[]>;
   // loops: whether the last page turns too, back onto the cover (see bookletLayout).
   onPage?: (first: number, last: number, count: number, loops: boolean) => void;
   fogColor?: string;
@@ -489,9 +493,9 @@ const lensDistance = (fov: number) => (C.cameraDistance * Math.tan(THREE.MathUti
 
 // Preserve the intended projected page height under the shared, raised Listen camera.
 // Solve the perspective projection of the tilted page's two vertical endpoints for its size.
-function bookletReadingSize(page: number, cameraY: number, distance: number, pitch: number, readY?: number) {
+function bookletReadingSize(page: number, cameraY: number, distance: number, pitch: number, readY?: number, raise = C.bookletRaise) {
   const baseTan = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2));
-  const y = baseTan * C.cameraDistance * C.bookletRaise;
+  const y = baseTan * C.cameraDistance * raise;
   const basePitch = THREE.MathUtils.degToRad(C.bookletTilt);
   const h = page / 2, z = h * Math.sin(basePitch);
   const height = 2 * h * (C.cameraDistance * Math.cos(basePitch) - y * Math.sin(basePitch))
@@ -3018,6 +3022,10 @@ export class GalleryScene {
   // time (narrow screens), set by resize.
   private bookletPage = 1;
   private bookletSingle = false;
+  // How far above the middle the booklet is read, a share of the half-height (C.bookletRaise).
+  private get bookletRaise() {
+    return this.bookletSingle ? C.bookletRaisePhone : C.bookletRaise;
+  }
   private overPage: PageSide | null = null;
   // The press on the stage began on the booklet's pages, so its click is LeafThrough's.
   // The booklet view's light and the floor its shadows fall on, posed with the magazine.
@@ -3953,7 +3961,7 @@ export class GalleryScene {
     if (item.bookletLoaded) return;
     const request = ++this.bookletRequest;
     this.loadInsert(item, this.albums[index]);
-    (this.bookletPages?.(index) ?? Promise.resolve([])).catch(() => []).then(async (inside) => {
+    (this.bookletPages?.(index, this.bookletSingle) ?? Promise.resolve([])).catch(() => []).then(async (inside) => {
       // bajoelencuadre: the back page in place first. Given as links, the pages load only near the
       // one in view: a back page set afterwards, as the last of a hundred, never loaded (blank),
       // while one already loaded as a texture stays loaded through the change.
@@ -4006,6 +4014,23 @@ export class GalleryScene {
       // flight they wait for the landing (animateRead); nothing reads them before that.
       if (this.read >= 1) void this.inFrame(apply);
       else this.pendingPages = apply;
+    });
+  }
+
+  // Whether the booklet is read a page at a time (a phone), not in spreads.
+  get singlePage() {
+    return this.bookletSingle;
+  }
+
+  // bajoelencuadre: the screen turned between spreads and one page at a time: a booklet laid out
+  // for one (the setlist's) takes the other's pages, as when its artist changes; others stay.
+  private relayBooklet(index: number) {
+    const item = this.cases[index];
+    if (!item?.bookletLoaded || !this.bookletPages) return;
+    void this.bookletPages(index, this.bookletSingle).catch(() => [] as PageSource[]).then((inside) => {
+      const now = item.bookletSources.slice(1, 1 + inside.length);
+      if (this.reading !== index || !inside.length || inside.every((page, i) => sourceKeyOf(page) === sourceKeyOf(now[i]))) return;
+      this.setBookletInside(index, inside);
     });
   }
 
@@ -4760,9 +4785,12 @@ export class GalleryScene {
     this.playerBuilt?.group.scale.setScalar(this.playerScale);
     // The booklet's page, as large as its open spread fits, or on phones its single page.
     this.bookletSingle = narrow;
-    this.bookletPage = Math.min(narrow ? halfWidth * 2 * C.bookletFitNarrow : halfWidth * C.bookletFitWidth, halfHeight * 2 * C.bookletFitHeight);
+    this.bookletPage = Math.min(narrow ? halfWidth * 2 * C.bookletFitPhone : halfWidth * C.bookletFitWidth, halfHeight * 2 * C.bookletFitHeight);
     const layout = narrow ? 'single' : 'spread';
-    if (this.bookletShown && this.magazine && this.magazine.layout !== layout) this.magazine.update(bookletLayout(layout));
+    if (this.bookletShown && this.magazine && this.magazine.layout !== layout) {
+      this.magazine.update(bookletLayout(layout));
+      this.relayBooklet(this.reading);
+    }
     // The shadow camera isn't scaled with the rig, so its frustum is in scene units.
     const [across, upDown] = C.bookletShadowReach;
     const page = this.bookletPage;
@@ -5146,7 +5174,7 @@ export class GalleryScene {
     const drop = ease.power3In(this.leave) * C.leaveDrop;
     // Include the lens shift used to raise the case on short screens. The reading centre
     // stays at bookletRaise on screen as that case-only framing disappears.
-    readPosition.set(0, this.camera.position.y + (C.bookletRaise + this.camera.projectionMatrix.elements[9]) * halfHeight, 0);
+    readPosition.set(0, this.camera.position.y + (this.bookletRaise + this.camera.projectionMatrix.elements[9]) * halfHeight, 0);
     // The camera never turns: above the reader it frames it with a lens shift, looking straight
     // ahead. Tip the page back from that view's image plane, not toward the camera: facing a
     // camera about 26 degrees off its axis, the square page drew about 10% taller than wide.
@@ -5299,12 +5327,12 @@ export class GalleryScene {
     // Use the same padded paper bounds at the final reading pose as the size ceiling.
     // This prevents the roll's forward depth or the shared camera from magnifying it past
     // its landing size, and is exactly neutral at the handoff to the reader.
-    const finalY = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance * C.bookletRaise;
+    const finalY = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance * this.bookletRaise;
     const finalDistance = lensDistance(C.playerFOV);
     // Read head-on: the camera doesn't rise for the booklet (see setLens).
     const cameraY = 0;
     const finalPitch = THREE.MathUtils.degToRad(C.bookletTilt);
-    const finalSize = bookletReadingSize(this.bookletPage, cameraY, finalDistance, finalPitch);
+    const finalSize = bookletReadingSize(this.bookletPage, cameraY, finalDistance, finalPitch, undefined, this.bookletRaise);
     const finalTan = Math.tan(THREE.MathUtils.degToRad(C.playerFOV / 2));
     // The paper's own height, without the bulge padding: the padding projects differently as the
     // paper turns, and let the paper itself come in 3% larger than it lands.

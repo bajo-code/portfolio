@@ -776,9 +776,33 @@ function bookletPages(album: Album) {
 
 // bajoelencuadre, the setlist: an artist's inside pages (links, loaded as they come into view), or
 // every artist's one after the other, by date, without one picked.
-function artistPages(album: Album, artist: string | null): PageSource[] {
+// The booklet is laid out here from each photo's pages: on a phone (single, one page at a time)
+// each photo on its own page; in spreads, which start on a left page, a vertical on the page it
+// comes to and a landscape across a spread, or, when it would start on a right page, a vertical
+// from the next few comes first, failing that the landscape goes alone on that page.
+function artistPages(album: Album, artist: string | null, single: boolean): PageSource[] {
   const artists = album.artists ?? [];
-  return artists.find((item) => item.id === artist)?.pages ?? artists.flatMap((item) => item.pages);
+  const chosen = artists.find((item) => item.id === artist);
+  const photos = (chosen ? [chosen] : artists).flatMap((item) => item.photos);
+  if (single) return photos.map((photo) => (photo.wide ? photo.single ?? photo.right : photo.right));
+  const pages: string[] = [];
+  const queue = [...photos];
+  while (queue.length) {
+    const right = pages.length % 2 === 1;
+    const photo = queue[0];
+    if (!photo.wide) pages.push(right ? photo.right : photo.left);
+    else if (!right) pages.push(photo.left, photo.right);
+    else {
+      const pull = queue.slice(1, 5).findIndex((next) => !next.wide);
+      if (pull >= 0) {
+        pages.push(queue.splice(pull + 1, 1)[0].right);
+        continue;
+      }
+      pages.push(photo.single ?? photo.right);
+    }
+    queue.shift();
+  }
+  return pages;
 }
 // The first pages of a pick, fetched and decoded ahead, so they are ready as the booklet opens on them.
 function warmPages(pages: PageSource[]) {
@@ -855,7 +879,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     if (id === artist()) return;
     setArtist(id);
     const index = shown();
-    const pages = artistPages(albums[index], id);
+    const pages = artistPages(albums[index], id, scene?.singlePage ?? false);
     const pick = ++setlistPick;
     void warmPages(pages).then(() => {
       if (pick === setlistPick) scene?.setBookletInside(index, pages);
@@ -1151,7 +1175,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     setArtist(null);
     setlistPick++;
     const index = shown();
-    scene?.setBookletInside(index, artistPages(albums[index], null));
+    scene?.setBookletInside(index, artistPages(albums[index], null, scene.singlePage));
   }, { defer: true }));
   createComputed(on(bookletOpen, (open) => {
     const focused = document.activeElement;
@@ -1311,7 +1335,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       openOnReveal: linked.mode !== null && albums[startIndex]?.id === linked.album,
       listenOnReveal: linked.mode === 'listen',
       readOnReveal: linked.mode === 'booklet',
-      bookletPages: (index) => (albums[index].artists?.length ? Promise.resolve(artistPages(albums[index], untrack(artist))) : bookletPages(albums[index])),
+      bookletPages: (index, single) => (albums[index].artists?.length ? Promise.resolve(artistPages(albums[index], untrack(artist), single)) : bookletPages(albums[index])),
       onPage: (first, last, count, loops) => setBookletPage({ first, last, count, loops }),
       onProgress: (loaded, total) => setLoading({ loaded, total }),
       onPointer: setPointer,
