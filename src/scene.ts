@@ -104,7 +104,9 @@ const C = {
   touchDragSpan: 1.8, touchFlickVelocity: 0.035,
   wheelNoiseFloor: 0.3, wheelStepThreshold: 6, wheelEventCap: 24, wheelEnvelopeTau: 550, wheelRiseFactor: 1.2, wheelTickGap: 34, wheelTickRatio: 1,
   wheelPauseGap: 130, wheelIdleReset: 150, wheelMinStepTick: 90, wheelMinStepFlick: 190, wheelSustainDelay: 480, wheelSustainRatio: 0.8,
-  renderRadius: 5, revealRadius: 1, loadTimeout: 12000, artResolution: 1024, mapResolution: 1024, maxPixels: 8e6, pixelRatioNarrow: 1.5, pixelRatioWide: 2, slowFrame: 0.022, verySlowFrame: 0.04,
+  // bajoelencuadre: phones draw at their screen's density up to pixelRatioNarrow (at 1.5, a phone of
+  // 3 showed the photos and the envelope's label soft); a slow one still steps down (QUALITY).
+  renderRadius: 5, revealRadius: 1, loadTimeout: 12000, artResolution: 1024, mapResolution: 1024, maxPixels: 8e6, pixelRatioNarrow: 3, pixelRatioWide: 2, slowFrame: 0.022, verySlowFrame: 0.04,
   // CD player, in millimetres: a slim, lidless top-loader in glossy graphite, only a little larger
   // than the disc. A glossy top pane with a matte black edge sits playerFrame inside the body's edge,
   // cut round a metal ring (playerRing wide) that slopes down into the well; the disc drops onto the

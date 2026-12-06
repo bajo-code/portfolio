@@ -206,7 +206,6 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Se
 .setlist-tab:hover { translate: -3px -50%; }
 .setlist-tab-label { writing-mode: vertical-rl; rotate: 180deg; font: italic 400 22px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; }
 .setlist-tab-now { display: none; }
-.setlist-tab-arrow { font: 400 14px/1 'DM Sans', sans-serif; }
 .setlist { position: fixed; top: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; width: 290px; box-sizing: border-box; padding: calc(var(--masthead-top) + var(--wordmark-size) + 50px + var(--safe-top)) calc(30px + var(--safe-right)) calc(28px + var(--safe-bottom)) 30px; background: rgba(243, 239, 230, .97); border-left: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); box-shadow: -18px 0 40px rgba(40, 30, 20, .12); translate: 100% 0; visibility: hidden; transition: translate .4s cubic-bezier(.32,.72,0,1), visibility .4s; }
 .setlist.is-shown { translate: 0 0; visibility: visible; }
 .setlist-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
@@ -223,7 +222,6 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Se
   .setlist-tab:hover { translate: none; }
   .setlist-tab-label { writing-mode: horizontal-tb; rotate: none; font: italic 400 16px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: color-mix(in srgb, var(--ink) 60%, transparent); }
   .setlist-tab-now { display: block; flex: 1; min-width: 0; margin-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: italic 400 20px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; }
-  .setlist-tab-arrow { margin-left: 8px; rotate: 90deg; }
   .setlist { top: auto; left: 0; width: auto; max-height: 72%; padding: 14px calc(24px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(24px + var(--safe-left)); border-left: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -14px 36px rgba(20, 15, 10, .18); translate: 0 100%; }
   .setlist-close { rotate: 90deg; }
   .setlist-item { height: 42px; font-size: 21px; line-height: 42px; }

@@ -1168,6 +1168,24 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   let pagesAfterOpen = false;
   let bookletAfterClose = false;
   // Put away, the booklet goes back to every artist for its next opening, and the setlist closes.
+  // Open, the list closes at a press anywhere outside it, which does nothing else (it doesn't turn
+  // a page or drag the booklet), as well as with its close button and Escape.
+  let setlistPanel: HTMLElement | undefined;
+  createEffect(() => {
+    if (!setlistOpen()) return;
+    const outside = (event: PointerEvent) => {
+      if (!setlistPanel || setlistPanel.contains(event.target as Node)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setSetlistOpen(false);
+    };
+    // From the next task, so the press that opened it doesn't close it again.
+    const timer = window.setTimeout(() => document.addEventListener('pointerdown', outside, true));
+    onCleanup(() => {
+      window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', outside, true);
+    });
+  });
   createEffect(on(bookletOpen, (open) => {
     if (open) return;
     setSetlistOpen(false);
@@ -1526,9 +1544,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
         inert={setlistShown() && !setlistOpen() ? undefined : true} onClick={() => setSetlistOpen(true)} {...cursor.button}>
         <span class="setlist-tab-label">Artista</span>
         <span class="setlist-tab-now">{artistName()}</span>
-        <span class="setlist-tab-arrow" aria-hidden="true">‹</span>
       </button>
-      <aside id="setlist" class="setlist" classList={{ 'is-shown': setlistShown() && setlistOpen() }} aria-label="Artistas"
+      <aside id="setlist" ref={setlistPanel} class="setlist" classList={{ 'is-shown': setlistShown() && setlistOpen() }} aria-label="Artistas"
         inert={setlistShown() && setlistOpen() ? undefined : true}>
         <div class="setlist-head">
           <span class="setlist-label">Artista</span>
