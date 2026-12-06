@@ -11,6 +11,7 @@ const rowPageCount = (album: Album) => Math.max(4, album.bookletPageCount ?? ((a
 const sourceKeyOf = (page: PageSource | undefined) => (page && isPageDescriptor(page) ? page.src : page);
 // Pages given as links load around the ones in view (C.bookletPreload); images and canvases, all at once.
 const bookletPreload = (pages: PageSource[]) => (pages.some((page) => typeof sourceKeyOf(page) === 'string') ? C.bookletPreload : pages.length);
+import { siteBase } from './collection';
 import type { Album } from './collection';
 import { GRAIN_SIZE, generateProcedural, valueNoise } from './procedural';
 import type { ProceduralMaps, ProceduralParams } from './procedural';
@@ -2076,7 +2077,8 @@ function drawEnvelopeFront(canvas: HTMLCanvasElement, album: Album) {
   context.strokeStyle = 'rgba(255,248,235,0.35)';
   context.lineWidth = 3;
   context.stroke();
-  // The label: off-white paper with no rule, stuck on by hand a little askew at the bottom right,
+  // The label: off-white cotton paper with no rule (its fine matte grain, public/envelope/
+  // algodon.webp, once loaded), stuck on by hand a little askew at the bottom right,
   // with the title (in as many lines as it takes, two at most, as large as fits) at its top left
   // and the dates (the album's year) at its bottom right, in upright Atelier and black ink.
   const [lx, ly, lw, lh] = C.envelopeLabel.map((share) => share * size);
@@ -2088,9 +2090,12 @@ function drawEnvelopeFront(canvas: HTMLCanvasElement, album: Album) {
   context.shadowColor = 'rgba(0,0,0,0.5)';
   context.shadowBlur = 8;
   context.shadowOffsetY = 3;
-  context.fillStyle = '#f2ede3';
+  context.fillStyle = '#f4f0e7';
   context.fillRect(0, 0, lw, lh);
   context.restore();
+  if (envelopeLabelPaper?.complete && envelopeLabelPaper.naturalWidth) context.drawImage(envelopeLabelPaper, 0, 0, lw, lh);
+  // The ink takes the grain of the paper.
+  context.globalCompositeOperation = 'multiply';
   const padX = lw * 0.068, padY = lh * 0.14;
   const font = (px: number) => `400 ${px}px "Atelier Fleur", "Instrument Serif", Georgia, serif`;
   context.fillStyle = '#141414';
@@ -2122,9 +2127,14 @@ function drawEnvelopeFront(canvas: HTMLCanvasElement, album: Album) {
   context.restore();
 }
 
-// The fonts the label is written in, loaded before it is drawn again (see makeEnvelope).
+// The fonts the label is written in, and its paper, loaded before it is drawn again (see makeEnvelope).
+let envelopeLabelPaper: HTMLImageElement | null = null;
 let envelopeFonts: Promise<unknown> | null = null;
 const loadEnvelopeFonts = () => (envelopeFonts ??= Promise.all<unknown>([
+  new Promise((resolve) => {
+    envelopeLabelPaper = Object.assign(new Image(), { decoding: 'async', onload: resolve, onerror: resolve });
+    envelopeLabelPaper.src = `${siteBase}envelope/algodon.webp`;
+  }),
   ...['400 40px "Atelier Fleur"', '400 40px "Instrument Serif"']
     .map((font) => document.fonts.load(font, 'Entre tupés áéíóú 0123')),
   document.fonts.ready,
