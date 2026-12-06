@@ -247,7 +247,7 @@ const C = {
   // out envelopePull. Opening the booklet (open, 0 to 1): the envelope slides left off it over
   // envelopeSlide, then drops envelopeDrop out of view over envelopeFall; closing runs it backwards.
   envelopeSize: 128, envelopePeek: 4, envelopePull: 30, envelopeFront: 2.2, envelopeBack: 1.6,
-  envelopeWindow: [0.15, 0.13, 0.7, 0.4] as const, envelopeWindowRadius: 7, envelopeLabel: [0.44, 0.76, 0.493, 0.187] as const,
+  envelopeWindow: [0.22, 0.34, 0.56, 0.32] as const, envelopeWindowRadius: 5.6, envelopeLabel: [0.44, 0.76, 0.493, 0.187] as const,
   envelopeLabelTilt: -1.8, envelopeColor: '#2b2b2e', envelopeInside: '#161618',
   // The booklet in the envelope's shade: its photos darker by envelopeShade inside it, lighter
   // toward the open side over envelopeShadeSoft mm, and as they were once out of it.
