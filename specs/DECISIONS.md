@@ -14,7 +14,8 @@ update the section it belongs to rather than appending a dated entry.
 
 ## What is built (31 October 2026)
 
-- **The gallery**: the closed booklets, bare, their covers to the camera, on a shallow arc, browsed
+- **The gallery**: the closed booklets, bare, their covers to the camera, on the diagonal arc of
+  a24.raviklaassens.com (desktop) or a row square to the screen (phones), browsed
   by drag, wheel, arrow keys and touch, with hover tilt, a bubble cursor and a caption under the
   front one. Dragging the front booklet turns it over to show its back cover (`booklet-back`).
 - **The case rig**: an invisible jewel case under each booklet (lid, body, `CASE`, `lidAngle`, the
@@ -62,10 +63,25 @@ licensed ones) before tuning.
   row.
 - Dragging the front booklet (its case, closed) turns it with a soft limit; on release it turns over if past
   halfway or flicked (mouse only, since horizontal touch drags browse), and stays turned until the
-  gallery moves. Layout: `caseScale` 0.78, `hGap` 2.8, gallery tilt −22° (−30° skewed the squares).
+  gallery moves. Layout: `caseScale` 0.78.
+- bajoelencuadre: the row is the diagonal arc of a24.raviklaassens.com, a site by the author of
+  the Discography base this grew from, with the same energy ease and row constants (the user chose
+  its "entrada y arco"). Its unit and camera are this scene's (the 120 mm booklet is its 2-unit
+  disc; camera 4.4 away at 40°), so its numbers are used as they are: row turned −30°, −30°
+  (`galleryRotX`, `galleryRotY`; it was −22°, chosen when −30° skewed the CD cases' squares, now
+  replaced at the user's choice), scaled 1.08, booklet d places out at 0.35·d radians round the
+  arc (`arcStep`), sin of that × 2.3 × 2.4 across (`hGap` 2.3, was 2.8; `arcSpan`), 2.4·(1 − cos)
+  deep, turned back to the middle; the front one raised 0.06, the others 0.12 smaller a place down
+  to 0.8. In the row's space the outer booklets come toward the camera (the reference's sign);
+  with the row's turn the ones on the right come forward and up, the ones on the left go back and
+  down. The open case's pose and the neighbours' way aside are worked out from the row's turn
+  (`turnRow`), so opening and the booklet's flight are the same on screen as before.
 - Phones (650 px and narrower): the case opens into a V (`lidOpenAngleNarrow` 110°;
   120° was compared), the spine in the middle, scaled to the width less 32 px a side (`openFit`).
-  Row gap `hGapNarrow` 0.9 (0.8 too tight, 1.0 pushed the neighbours off). Landscape phones:
+  The row is square to the screen there, not diagonal (the reference does the same on phones):
+  each neighbour `phoneStep` 1.6 across, `phoneDrop` 0.16 down and `phoneRecede` 0.5 back a place,
+  peeking at the screen's edges, the front one `phoneLeadScale` 1.1 larger (replaces `hGapNarrow`
+  0.9 on the turned row). Landscape phones:
   `openFitShortMargin` 100 px, so the case's booklet grows to the reader's size rather than
   shrinking; the picture is raised to even the gaps (`rowRaiseShort`, `openRaiseShort`).
   A touch held still on the front booklet for `flipHoldTime` (0.45 s) turns it over, or back, since
@@ -236,6 +252,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - Artwork is AVIF at the drawn size (covers and booklet backs 1024 px, booklet spreads 2048 px) with a
   WebP twin beside each file; `collection.ts` decodes a 2 × 2 AVIF once and swaps every path to
   `.webp` where that fails. WebP alone is about a third larger at like quality.
+- bajoelencuadre: the intro is a24.raviklaassens.com's entry, played at the reveal (and after a
+  jump): the front booklet rises from below and behind, edge-on, turning to face the camera as it
+  grows (about 0.8 early, then 1) over 1.05 s; the neighbours then grow in outward one by one from
+  depth, 0.9 s starting 0.1 s in, staggered 0.28·min(d, 4)/4, all on the energy ease
+  cubic-bezier(.32, .72, 0, 1). The camera doesn't move; with reduced motion (desktop) the row
+  just shows. Tuning: `introDuration`, `introOthersDelay`, `introOthersDuration`, `introRise`,
+  `introBack`, `introTurn`, `flightStagger*`, `flightRecede`.
 - The reveal waits for the front booklet and its neighbours (`revealRadius` 1): each one's cover.
   The rest of the row's arrive as the intro plays, and the booklet backs once a booklet is turned
   over or opened (`loadBookletBack`). A 12 s timeout reveals with generated art in place of what

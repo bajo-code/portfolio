@@ -40,8 +40,8 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1, S2, S3, S4, S7 | worker: remove the envelope, booklet directly in the row, flip shows the booklet back | pending |
-| T2 | S5, S6, S7 | worker: diagonal arc (desktop) and screen-aligned row (phones), load-in animation | |
+| T1 | S1, S2, S3, S4, S7 | worker: remove the envelope, booklet directly in the row, flip shows the booklet back | f63507e |
+| T2 | S5, S6, S7 | worker: diagonal arc (desktop) and screen-aligned row (phones), load-in animation | pending |
 | T3 | S1–S6 | parent: browser check desktop and phone widths | |
 
 ## Log
@@ -70,3 +70,15 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
   DECISIONS/README updated; BOOKLET_ANIMATION had no envelope text (its "envelope" is the flight's
   depth bound). public/envelope/algodon.webp: deletion staged by mistake with `git rm --cached`,
   the working file is still on disk (untracked) for the parent to remove. Not checked in a browser (T3).
+- L6 (T2 worker): the row already had the reference's arc formula (same author); src/scene.ts now
+  takes its numbers as they are, since unit and camera coincide (60 mm unit: the 120 mm booklet is
+  the 2-unit disc; camera 4.4 at 40°): `galleryRotX`/`galleryRotY` −22 → −30, `hGap` 2.8 → 2.3,
+  literals moved to `C` (`arcStep` 0.35, `arcSpan` 2.4, `inactiveStep` 0.12). Phones (≤ 650 px):
+  row unturned, `phoneStep` 1.6, `phoneDrop` 0.16, `phoneRecede` 0.5, `phoneLeadScale` 1.1
+  (`hGapNarrow` removed). The turn and the open pose/directions derived from it moved to `turnRow`
+  (called by resize), so the open case and the flight (world matrices) are unchanged on screen.
+  Intro: front rises `introRise` 1, `introBack` 0.5, turns from `introTurn` 90°, over
+  `introDuration` 1.05 s; neighbours `introOthersDelay` 0.1 s, `introOthersDuration` 0.9 s, the
+  existing stagger (0.28, max 4) and glide ease. `bun run build`: green, built in 2.41 s. Local z
+  sign kept as the reference (outer booklets toward the camera in the row's space; with the turn
+  the right side comes forward). Not checked in a browser (T3).

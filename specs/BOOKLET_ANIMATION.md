@@ -89,6 +89,11 @@ event when `read >= 1`.
 - During extraction the bound is a direct child of the scene. `updateBooklet` reconstructs its
   source pose from `lid.matrixWorld * bookletRest`, subtracting the gallery's exit translation
   so the extracted paper does not follow the box upward.
+- The row is turned (−30°, −30° on desktop, the A24 diagonal; not at all on phones). The open
+  case's pose (`facing`, square to the camera and tipped back `openTilt`) and the screen's
+  directions (`screenRight`, `toCamera`) are worked out in the row's space from that turn
+  (`turnRow`, on every resize), so the open case, its lid and so the flight's source pose are the
+  same on screen whatever the row's turn; the flight reads only world matrices.
 - During reading the magazine is a direct child of the scene and follows `bookletRig`.
   The rig also positions its lighting and shadow floor.
 

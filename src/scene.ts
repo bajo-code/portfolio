@@ -46,9 +46,18 @@ const C = {
   openDuration: 1.3, lidOpenAngle: 180, lidOpenAngleNarrow: 110, narrowWidth: 650, openFitPadding: 32,
   shortHeight: 500, openFitShortMargin: 100, openTilt: 24, openScale: 0.62, openForward: 0.3, openSpread: 5, openRecede: 1.6,
   rowRaiseShort: 10, openRaiseShort: 17,
-  // hGap spaces the row; on screens narrowWidth px wide or less, hGapNarrow of it, so the
-  // neighbours show beside the front case rather than at the screen's edges.
-  galleryScale: 1.08, hGap: 2.8, hGapNarrow: 0.9, depthGap: 1, activeDiscY: 0.06, galleryRotX: -22, galleryRotY: -22, inactiveScale: 0.8,
+  // The row, after a24.raviklaassens.com's (by the author of the Discography base): its unit and
+  // camera are this scene's (60 mm makes the 120 mm booklet its 2-unit disc; camera 4.4 away at
+  // 40°), so its numbers carry over as they are. On desktop an arc, turned galleryRotX and
+  // galleryRotY degrees (the diagonal) and scaled galleryScale: the booklet d places from the front
+  // sits arcStep·d radians round, its sine times hGap·arcSpan across and depthGap·arcSpan·(1 − cos)
+  // toward the camera in the row's space, turned back to the middle; the front one raised
+  // activeDiscY, the others smaller by inactiveStep a place down to inactiveScale. On phones
+  // (narrowWidth px wide or less) the row is square to the screen: each place phoneStep across,
+  // phoneDrop down and phoneRecede back, the neighbours peeking at the screen's edges, and the
+  // front one phoneLeadScale larger.
+  galleryScale: 1.08, hGap: 2.3, depthGap: 1, arcStep: 0.35, arcSpan: 2.4, activeDiscY: 0.06, galleryRotX: -30, galleryRotY: -30, inactiveScale: 0.8, inactiveStep: 0.12,
+  phoneStep: 1.6, phoneDrop: 0.16, phoneRecede: 0.5, phoneLeadScale: 1.1,
   // Keep the near plane outside the scene but close enough to its objects to resolve paper
   // layers reliably. A 0.1 near plane wasted most depth precision in empty space by the camera.
   cameraDistance: 4.4, cameraFOV: 40, cameraNear: 1, exposure: 0.86, environmentIntensity: 1, fogColor: '#ebe3d4',
@@ -69,7 +78,15 @@ const C = {
   flowLean: 0.055, flowLeanMax: 0.3, flowBank: 0.32, flowDip: 0.014, flowDipMax: 0.09,
   followTight: 15, followBase: 11, followFalloff: 1.15, followMin: 6.5, snapFreq: 9.5, snapDamping: 12,
   wipePush: 0.012, wipePushMax: 0.5, wipeSpin: 0.009, wipeSpinMax: 0.4, wipeMinSpeed: 9, pushDamping: 4.5, pushReturn: 3.4, pressDepth: 0.55, pressTilt: 1.5,
-  flightRecede: 2.2, flightStaggerIn: 0.28, flightStaggerMax: 4, flightPopScaleIn: 0.02, introDuration: 1.15,
+  // The intro (a24.raviklaassens.com's entry), with the energy ease (ease.glide): the front booklet
+  // rises introRise from below and introBack from behind, turning from edge-on (introTurn degrees
+  // round its upright) to face the camera as it grows (the ease has it at about 0.8 by a third of
+  // the way, then 1), over introDuration s. The neighbours start introOthersDelay s in and take
+  // introOthersDuration s, outward one by one (flightStaggerIn·min(d, flightStaggerMax)/
+  // flightStaggerMax of the way each), growing from nothing and coming forward flightRecede. The
+  // camera doesn't move.
+  flightRecede: 2.2, flightStaggerIn: 0.28, flightStaggerMax: 4, flightPopScaleIn: 0.02, introDuration: 1.05,
+  introOthersDelay: 0.1, introOthersDuration: 0.9, introRise: 1, introBack: 0.5, introTurn: 90,
   touchDragSpan: 1.8, touchFlickVelocity: 0.035,
   wheelNoiseFloor: 0.3, wheelStepThreshold: 6, wheelEventCap: 24, wheelEnvelopeTau: 550, wheelRiseFactor: 1.2, wheelTickGap: 34, wheelTickRatio: 1,
   wheelPauseGap: 130, wheelIdleReset: 150, wheelMinStepTick: 90, wheelMinStepFlick: 190, wheelSustainDelay: 480, wheelSustainRatio: 0.8,
@@ -1157,8 +1174,8 @@ export class GalleryScene {
   private bookletSide = 1;
   // On phones, how much the open case is scaled from openScale to fill the screen's width.
   private openFit = 1;
-  // The row's spacing (hGap, or hGapNarrow of it on phones).
-  private rowGap: number = C.hGap;
+  // A phone's screen (narrowWidth px wide or less): the row square to it (see turnRow).
+  private narrow = false;
   private overBooklet: boolean;
   // How far the camera has gone from the gallery's to the booklet view's (see setLens).
   private lens: number;
@@ -1315,14 +1332,10 @@ export class GalleryScene {
     this.camera.position.set(0, 0, C.cameraDistance);
     this.camera.lookAt(0, 0, 0);
     this.gallery = new THREE.Group();
-    this.gallery.rotation.set(THREE.MathUtils.degToRad(C.galleryRotX), THREE.MathUtils.degToRad(C.galleryRotY), 0);
-    // The open case's rotation in gallery space (square to the camera, top tipped away), and the
-    // screen's right and toward-camera directions in gallery space.
-    const unturn = this.gallery.quaternion.clone().invert();
-    const tipBack = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -THREE.MathUtils.degToRad(C.openTilt));
-    this.facing = new THREE.Euler().setFromQuaternion(unturn.clone().multiply(tipBack));
-    this.screenRight = new THREE.Vector3(1, 0, 0).applyQuaternion(unturn);
-    this.toCamera = new THREE.Vector3(0, 0, 1).applyQuaternion(unturn);
+    // The row's turn and these, worked out from it, are set by resize (turnRow).
+    this.facing = new THREE.Euler();
+    this.screenRight = new THREE.Vector3();
+    this.toCamera = new THREE.Vector3();
     // Index of the case that is open or opening, or -1.
     this.opened = -1;
     // Hidden until the reveal (prepare, reveal).
@@ -1686,13 +1699,13 @@ export class GalleryScene {
       this.afterIntro();
       return;
     }
-    // The neighbours' tween ends first (at 0.95 of the duration), so this one marks the intro's end.
+    // The neighbours' tween ends first (introOthersDelay + introOthersDuration), so this one marks the intro's end.
     this.introTween = this.tween(this.intro, { active: 1 }, C.introDuration, ease.glide, () => {
       this.introTween = null;
       this.updateCursor();
       this.afterIntro();
     });
-    this.tween(this.intro, { others: 1 }, C.introDuration * 0.85, ease.linear, null, C.introDuration * 0.1);
+    this.tween(this.intro, { others: 1 }, C.introOthersDuration, ease.linear, null, C.introOthersDelay);
   }
 
   // Minimal tween runner, advanced from the render loop.
@@ -2683,7 +2696,8 @@ export class GalleryScene {
     this.short = short;
     this.lidAngle = narrow ? C.lidOpenAngleNarrow : C.lidOpenAngle;
     this.bookletSide = narrow ? -1 : 1;
-    this.rowGap = C.hGap * (narrow ? C.hGapNarrow : 1);
+    this.narrow = narrow;
+    this.turnRow();
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     // Narrow viewports shrink the whole gallery so the front case still fits.
@@ -2891,6 +2905,20 @@ export class GalleryScene {
     }
     this.updateBooklet(dt);
     return residual;
+  }
+
+  // Turns the row: the diagonal on desktop, square to the screen on phones. The open case's
+  // rotation in the row's space (square to the camera, top tipped away) and the screen's right and
+  // toward-camera directions in it are worked out from the turn, so an open case, and with it the
+  // booklet's flight from its lid (lid.matrixWorld), sit the same on screen however the row turns.
+  private turnRow() {
+    const turn = this.narrow ? 0 : 1;
+    this.gallery.rotation.set(THREE.MathUtils.degToRad(C.galleryRotX) * turn, THREE.MathUtils.degToRad(C.galleryRotY) * turn, 0);
+    const unturn = this.gallery.quaternion.clone().invert();
+    const tipBack = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -THREE.MathUtils.degToRad(C.openTilt));
+    this.facing.setFromQuaternion(unturn.clone().multiply(tipBack));
+    this.screenRight.set(1, 0, 0).applyQuaternion(unturn);
+    this.toCamera.set(0, 0, 1).applyQuaternion(unturn);
   }
 
   // The booklet's view pan: once the booklet starts round the cylinder (bookletPanStart) the row
@@ -3247,7 +3275,8 @@ export class GalleryScene {
     const lean = moving ? clamp(Math.sign(this.flow) * Math.sqrt(Math.abs(this.flow)) * C.flowLean, -C.flowLeanMax, C.flowLeanMax) : 0;
     const dip = moving ? Math.min(C.flowDipMax, Math.abs(this.flow) * C.flowDip) : 0;
     const follow = this.dragging ? C.followTight : C.followBase;
-    const depth = Math.max(0.12, C.depthGap) * 2.4;
+    const depth = Math.max(0.12, C.depthGap) * C.arcSpan;
+    const narrow = this.narrow;
     // While a case opens, the others move aside and back to make room.
     let focus = -1;
     let room = 0;
@@ -3265,15 +3294,25 @@ export class GalleryScene {
       const offset = index - this.position;
       const distance = Math.abs(offset);
       const isActive = index === active;
-      const angle = offset * 0.35;
-      let x = Math.sin(angle) * this.rowGap * 2.4;
-      let y = (isActive ? C.activeDiscY : 0) - dip * (isActive ? 0.7 : 1);
-      let z = depth - Math.cos(angle) * depth;
+      // The arc (desktop) or, on phones, a row square to the screen (see C.phoneStep).
+      const angle = narrow ? 0 : offset * C.arcStep;
+      let x = narrow ? offset * C.phoneStep : Math.sin(angle) * C.hGap * C.arcSpan;
+      let y = (isActive ? C.activeDiscY : 0) - dip * (isActive ? 0.7 : 1) - (narrow ? distance * C.phoneDrop : 0);
+      let z = narrow ? -distance * C.phoneRecede : depth - Math.cos(angle) * depth;
       let rotX = 0;
       let rotY = -angle + lean * (isActive ? 1 : 1.12);
       let rotZ = -lean * C.flowBank * (isActive ? 0.7 : 1);
-      const restScale = (isActive ? 1 : Math.max(C.inactiveScale, 1 - distance * (1 - C.inactiveScale) * 0.6)) * C.caseScale;
+      // On phones the front one is larger, eased in over the last place so a move doesn't jump.
+      const lead = narrow ? 1 + (C.phoneLeadScale - 1) * Math.max(0, 1 - distance) : 1;
+      const restScale = (isActive ? 1 : Math.max(C.inactiveScale, 1 - distance * C.inactiveStep)) * lead * C.caseScale;
       let scale = restScale * this.intro.active;
+      if (isActive) {
+        // Intro: the front one rises from below and behind, turning from edge-on to the camera.
+        const rest = 1 - this.intro.active;
+        y -= rest * C.introRise;
+        z -= rest * C.introBack;
+        rotY += rest * THREE.MathUtils.degToRad(C.introTurn);
+      }
       if (focus >= 0 && index !== focus) {
         const aside = Math.sign(index - focus) * room * C.openSpread;
         const back = room * C.openRecede;
