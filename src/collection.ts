@@ -16,19 +16,8 @@ export type Motif = 'sun' | 'waves' | 'arches' | 'rings' | 'lines';
 // What scripts/download-covers.sh needs; not used by the page.
 export interface MusicBrainzSource {
   releaseGroup: string;
-  release?: string;
   coverRelease?: string;
-  backImage?: string;
-  backHalf?: 'left' | 'right';
   bookletBack?: string;
-}
-
-// A track on the CD (scripts/fetch-tracks.mjs): its length in seconds and its Apple Music track
-// ID, when Apple has it, for the 30-second preview.
-export interface Track {
-  title: string;
-  length?: number;
-  apple?: number;
 }
 
 export interface AlbumConfig {
@@ -39,15 +28,10 @@ export interface AlbumConfig {
   year: string;
   kind: string;
   cover: string;
-  // Scan of the printed CD.
-  disc?: string;
-  // Small copies of the disc scan and the cover (scripts/optimize-images.mjs), loaded first on
-  // phones so the row shows sooner on a slow connection; the full size follows once it is up.
-  discSmall?: string;
+  // A small copy of the cover (scripts/optimize-images.mjs), loaded first on phones so the row
+  // shows sooner on a slow connection; the full size follows once it is up.
   coverSmall?: string;
-  // Back insert, ideally with its spines.
-  back?: string;
-  // The booklet's back page, seen inside the open lid.
+  // The booklet's back page.
   bookletBack?: string;
   // Some archived booklet backs are the left or right panel of an outer spread.
   bookletBackCrop?: 'left' | 'right';
@@ -57,15 +41,6 @@ export interface AlbumConfig {
   bookletFit?: 'cover' | 'contain';
   // Printed sides, including covers, known without downloading/decoding the interior scans.
   bookletPageCount?: number;
-  tracks?: Track[];
-  // The album on Apple Music (an iTunes collection ID), for previews and the store link.
-  appleMusic?: number;
-  // Storefront used for both album and track IDs; older entries use the US catalogue.
-  appleMusicCountry?: string;
-  // The album on Spotify (its album ID), for the link in the player.
-  spotify?: string;
-  // Where to buy the CD, when the artist's own shop sells it; otherwise the page searches Amazon.
-  buy?: string;
   color?: string;
   accent?: string;
   motif?: Motif;
@@ -133,7 +108,7 @@ export const avifSupported = new Promise<boolean>((resolve) => {
 });
 
 // bajoelencuadre: the album in front and its view, as a path: /collection/<id>, plus /booklet while
-// its booklet is out (/open and /listen, from the CD version, open the booklet too). The page keeps
+// its booklet is out (/open and /listen, old links from the CD version, open the booklet too). The page keeps
 // it up to date, so a link restores the gallery as it was. /about and /polaroids are pages shown
 // over the gallery (the gallery stays as it was). The server must answer every path with the page
 // itself: Vite does in development, and the build copies index.html to 404.html for GitHub Pages.
@@ -194,10 +169,7 @@ export async function loadCollection(): Promise<Collection> {
         ...album,
         artist: album.artist || config.name,
         cover: resolve(album.cover),
-        disc: resolve(album.disc),
-        discSmall: resolve(album.discSmall),
         coverSmall: resolve(album.coverSmall),
-        back: resolve(album.back),
         bookletBack: resolve(album.bookletBack),
         bookletScans: album.bookletScans?.map((path) => resolve(path)!),
         artists: album.artists?.map((artist) => ({

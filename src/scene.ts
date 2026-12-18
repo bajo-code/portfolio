@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LeafThroughObject, withSoftBasicShadows } from 'leafthrough';
 import type { LightingOptions, PageDescriptor, PageSource, PaperDeform } from 'leafthrough';
 
@@ -23,46 +22,17 @@ const ltcTables = import('three/examples/jsm/lights/RectAreaLightUniformsLib.js'
   .then(({ RectAreaLightUniformsLib }) => RectAreaLightUniformsLib.init())
   .catch((error: unknown) => console.warn('The strip light\'s lookup tables failed to load', error));
 
-// All visual and motion tuning. The disc radius is 1 unit.
+// All visual and motion tuning. A scene unit is 60 mm (MM).
 const C = {
-  discThickness: 0.01, edgeBleed: 0.005, seamOverlap: 0.008,
-  // The disc's print ends at discPrintEdge of its radius; outside it, and where art is missing, the
-  // disc shows discFallback.
-  discPrintEdge: 0.978, discFallback: '#0c0c0e',
-  // Radii as a fraction of the disc: centre hole, clear clamping zone, then the mirror band up to the print.
-  holeSize: 0.127, hubSize: 0.31, labelInner: 0.345, mirrorBandShade: 0.2, discScanInset: 0.012,
-  plasticTint: '#b9bcc0', plasticOpacity: 0.08, plasticEdge: 0.45, plasticRings: [[0.2, 0.0035, 0.1], [0.14, 0.004, 0.12]],
-  frontRough: 0.42, frontMetal: 0.48, frontClearcoat: 0.8, texGrain: 0.59, texPrint: 0.35, texScratches: 0, texGloss: 1,
-  backColor: '#83888f', backRough: 0.2, backMetal: 1, backClearcoat: 0.5, backBand: 0.035, backBandOpacity: 0.88,
-  // Data side look: reflection kept from the environment, plus a flat silver lift so it reads as a
-  // bright mirror in a light room, and a soft white streak along the light.
-  backReflect: 0.75, backSilver: 0.3, backSheen: 0.45,
-  trackLines: 0.025, scratchAmount: 0, scratchCount: 22, scratchArcs: 5,
-  // Rainbow: two light directions in world space (x, y, z, weight), how tightly the wedges line up
-  // through the centre, and how much the colours wash out toward silver.
-  diffractionStrength: 1.1, diffractionSaturation: 0.8, diffractionFocus: 1.5, diffractionSpacing: 1600,
-  diffractionLights: [[-0.3, 0.75, 0.6, 1], [0.7, -0.2, 0.7, 0.6]],
-  // Jewel case in millimetres; a disc radius (60 mm) is one unit. A standard case is 142 × 125 ×
-  // 10.4 mm, hinged on the left. Back to front: base plate, back insert, black tray, disc, booklet,
-  // lid plate. The insert's ends fold forward into the two spines.
+  // The invisible jewel case the booklet sits in, in millimetres: nothing of it is drawn, but the
+  // booklet's flight is computed from its lid and body (makeCase). A standard case is 142 × 125 ×
+  // 10.4 mm, hinged on the left. Back to front: base plate, tray, booklet, lid plate.
   caseWidth: 142, caseHeight: 125, caseDepth: 10.4, lidPlate: 1.5, lidFlange: 8, basePlate: 1, caseWall: 1, hingeInset: 1,
-  bookletSize: 120, bookletThickness: 1.2, bookletInset: 5, insertWidth: 138, insertHeight: 118, spineWidth: 6.5,
-  trayWidth: 136, trayHeight: 121, trayDepth: 5, discOffsetX: 6, discTurn: 25, hingeStrip: 14, hingeRibs: 18,
-  // Moulded details, from photos of open and empty cases (mm). Lid: half-round tabs on the top and
-  // bottom flanges hold the booklet's edges, lidTabInset in from each side of the booklet, and two
-  // short ribs inside the free edge stop it (lidStopY, from the centre). Tray: half-ring clips on its
-  // top and bottom edges, trayClipSpread either side of the disc's centre. Both sit symmetrically.
-  lidTabInset: 16, lidTabRadius: 5, lidStopY: [16, 40], trayClipSpread: 37, trayClipRadius: 4.5,
-  // The case plastic (makeCasePlastic). Its reflection: a long, soft strip light running left to
-  // right, above and in front (caseSheenDir, world space), seen as a soft band with no ends.
-  // Strength and angular half-width in radians. The disc print reflects the same light
-  // (discSheen) instead of the direct lights, so the open case is lit like the closed one. Cut edges get a little extra opacity, so they read
-  // as thicker plastic; wear adds scratches and smudges.
-  caseSheen: 0.12, caseSheenWidth: 0.1, caseSheenDir: [0, 0.75, 0.66], discSheen: 0.18,
-  // How much light reaches a disc inside the closed case (it brightens to 1 as the lid opens).
-  discClosedShade: 0.1, caseEdgeAlpha: 0.15, caseScratches: 0.32, caseSmudges: 0.8,
-  // Black tray: satin, finely stippled polystyrene, with a raised ring around the disc well.
-  casePlasticOpacity: 0.04, trayColor: '#151518', trayRough: 0.5, trayStipple: 0.35, printRough: 0.5, caseScale: 0.78,
+  bookletSize: 120, bookletThickness: 1.2, bookletInset: 5, trayDepth: 5,
+  // Lid: half-round tabs on the top and bottom flanges hold the booklet's edges, lidTabInset in
+  // from each side of the booklet (the paper leaves past them, setBookletRoll).
+  lidTabInset: 16, lidTabRadius: 5,
+  printRough: 0.5, caseScale: 0.78,
   // Opening: the case turns square to the camera and tips back by openTilt degrees, like a book
   // lying open on a table seen from the front (no sideways angle). It comes forward and settles at
   // openScale, the neighbours move aside and back (on screen), then the lid swings open: flat, to
@@ -106,7 +76,7 @@ const C = {
   wheelPauseGap: 130, wheelIdleReset: 150, wheelMinStepTick: 90, wheelMinStepFlick: 190, wheelSustainDelay: 480, wheelSustainRatio: 0.8,
   // bajoelencuadre: phones draw at their screen's density up to pixelRatioNarrow (at 1.5, a phone of
   // 3 showed the photos and the envelope's label soft); a slow one still steps down (QUALITY).
-  renderRadius: 5, revealRadius: 1, loadTimeout: 12000, artResolution: 1024, mapResolution: 1024, maxPixels: 8e6, pixelRatioNarrow: 3, pixelRatioWide: 2, slowFrame: 0.022, verySlowFrame: 0.04,
+  renderRadius: 5, revealRadius: 1, loadTimeout: 12000, artResolution: 1024, maxPixels: 8e6, pixelRatioNarrow: 3, pixelRatioWide: 2, slowFrame: 0.022, verySlowFrame: 0.04,
   // The booklet view: once the booklet starts round the cylinder (bookletPanStart) the row slides up
   // out of view by viewPanRise over viewPanFrom to viewPanUntil of a pan interval (viewPan), while
   // the camera's lens lengthens to viewFOV degrees (it backs off to keep the framing, setLens) and
@@ -206,7 +176,7 @@ const C = {
   // The booklet view's own light, as LeafThrough lights its own scene: a directional light from
   // bookletSunAt in the magazine's frame (LeafThrough's default for a spread), bookletSun strong,
   // coming in to bookletTravelSun over the bookletSunIn part of the way out (from the start, so
-  // the lifting paper's shadow is on the disc and tray at once; from 0.3 it had none until it was
+  // the lifting paper casts its shadow at once; from 0.3 it had none until it was
   // clear of the case) and to bookletSun over bookletLightIn, when the reader's fill comes in and
   // the gallery's lights and environment go. That part of the way ends while the paper still
   // moves: over the last 0.26 it went on after the paper had all but stopped (from 0.9 the roll
@@ -224,9 +194,6 @@ const C = {
   bookletSun: 2, bookletTravelSun: 1.6, bookletSunIn: [0, 0.35], bookletShadeIn: [0.86, 1], bookletLightIn: [0.6, 0.86], bookletSunAt: [-3.5, 1.3, 4.1], bookletAmbient: 1.5, bookletAmbientSingle: 1.7,
   bookletAmbientSky: '#ffffff', bookletAmbientGround: '#a1aeaf', bookletSingleShadow: 0.4,
   bookletFloorShadow: 0.15, bookletShadowIn: 0.6, bookletShadowOut: 0.25, bookletFloorGap: 0.24, bookletShadowReach: [1.3, 0.9], bookletShadowMap: 2048,
-  // A disc's print is blurred over the arc it turns in spinBlur seconds while it spins, like a
-  // camera's exposure, with spinBlurSamples samples along that arc (withSpinBlur).
-  spinBlur: 0.025, spinBlurSamples: 24,
 } as const;
 
 // overBooklet: the pointer is over the open case's booklet; busy: the view is changing (see
@@ -269,33 +236,13 @@ interface Tween<K extends string = string> {
   time: number;
 }
 
-// A point in a lathe profile or a 2D layout: [x, y].
-type Point = [number, number];
-
-// A loaded image, or a generated canvas, which has no natural size (its width and height are used).
-type Picture = HTMLImageElement | (HTMLCanvasElement & { naturalWidth?: undefined; naturalHeight?: undefined });
-
 // Spring offsets and velocities from a swipe or a press (see swipe, pressCase and layout).
 interface Push {
   pushX: number; pushY: number; pushZ: number; pushVX: number; pushVY: number; pushVZ: number;
   pushRotX: number; pushRotY: number; pushRotVX: number; pushRotVY: number;
 }
 
-interface Disc {
-  group: THREE.Group;
-  spin: THREE.Group;
-  pick: THREE.Mesh;
-  // A { value } uniform shared by the disc's materials (see withShade).
-  shade: THREE.IUniform<number>;
-  // The print's motion blur in radians while it spins (see withSpinBlur).
-  blur: THREE.IUniform<number>;
-  materials: THREE.MeshPhysicalMaterial[];
-  frontMaterial: THREE.MeshPhysicalMaterial;
-  art: THREE.CanvasTexture | null;
-  disposed: boolean;
-}
-
-type PrintPart = 'cover' | 'bookletBack' | 'insert';
+type PrintPart = 'cover' | 'bookletBack';
 
 interface JewelCase extends Push {
   group: THREE.Group;
@@ -304,7 +251,6 @@ interface JewelCase extends Push {
   lid: THREE.Group;
   booklet: THREE.Mesh;
   pick: THREE.Mesh;
-  disc: Disc;
   prints: Record<PrintPart, THREE.MeshStandardMaterial>;
   bookletModel: LeafThroughObject;
   // bajoelencuadre: 0 to 1, how far the booklet's pages show their photos as the files are,
@@ -318,12 +264,12 @@ interface JewelCase extends Push {
   bookletTextures: THREE.Texture[];
   bookletReady: boolean;
   bookletLoaded: boolean;
-  // Whether the disc's print and the cover are the album's artwork rather than the stand-in, and
-  // whether they are its small first copies, with the full size still to come (sharpenArt).
+  // Whether the cover is the album's artwork rather than the stand-in, and whether it is its
+  // small first copy, with the full size still to come (sharpenArt).
   artLoaded: boolean;
   artSmall: boolean;
-  // Whether the back insert and the booklet's back page have been asked for (loadInsert).
-  insertLoaded: boolean;
+  // Whether the booklet's back page has been asked for (loadBookletBack).
+  backLoaded: boolean;
   // How the whole page stack bends, including its shadow passes.
   bend: THREE.IUniform<THREE.Vector4>;
   // How far the sheets under the outer one are tucked in, 0 to 1 (see bookletTuck).
@@ -334,7 +280,6 @@ interface JewelCase extends Push {
   // (1 under the holders, up to bookletStackOut's thickness out of the case; see C.bookletSheetGap).
   sheetGap: number;
   stackLoft: { value: number };
-  plastic: THREE.MeshPhysicalMaterial;
   // bajoelencuadre: the lab envelope the booklet sits in on the row.
   envelope: Envelope;
   disposed: boolean;
@@ -346,20 +291,8 @@ interface JewelCase extends Push {
   spinRest: number;
   resetTween: Tween | null;
   placed: boolean;
-  // How far the disc's reflections are turned back with the body (radians; see layout).
-  envTurn: number;
-  // Where the disc sits in the body, to put it back after the player, and the booklet in the lid.
-  discRest: THREE.Matrix4;
+  // Where the booklet sits in the lid, to put it back after reading.
   bookletRest: THREE.Matrix4;
-}
-
-interface SharedTextures {
-  frontNormal: THREE.DataTexture;
-  frontRough: THREE.DataTexture;
-  scratches: THREE.CanvasTexture;
-  caseWear: THREE.CanvasTexture;
-  trayNormal: THREE.DataTexture;
-  trayRough: THREE.DataTexture;
 }
 
 type SharedResources = ReturnType<typeof makeSharedResources>;
@@ -402,17 +335,16 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 // Millimetres to scene units.
 const MM = 1 / 60;
 
-// Depths through the closed case in millimetres, measured from its centre, plus the hinge line and
-// the booklet's centre across.
+// Depths through the closed (invisible) case in millimetres, measured from its centre, plus the
+// hinge line and the booklet's centre across. The booklet's flight keeps clear of the tray's front
+// and the lid's inside (frameFlyingBooklet).
 const CASE = (() => {
   const back = -C.caseDepth / 2;
   const insert = back + C.basePlate + 0.05;
   const trayFront = insert + 0.05 + C.trayDepth;
   const lidInner = C.caseDepth / 2 - C.lidPlate;
   return {
-    back, insert, trayFront, lidInner,
-    // The disc rests on the 0.8 mm platform around the rosette.
-    disc: trayFront + 0.8 + (C.discThickness / MM) / 2,
+    trayFront, lidInner,
     // A hair behind the lid plate so the two faces never fight over depth.
     booklet: lidInner - C.bookletThickness / 2 - 0.1,
     hingeX: -C.caseWidth / 2 + C.hingeInset,
@@ -438,9 +370,6 @@ function bookletReadingSize(page: number, cameraY: number, distance: number, pit
   const b = height * Math.sin(pitch) * distance;
   return 2 * height * distance ** 2 / (a + Math.sqrt(a * a + b * b));
 }
-
-// Reused by layout for the disc's turned reflections (see envTurn).
-const TURN_SCRATCH = { group: new THREE.Quaternion(), turn: new THREE.Quaternion(), axis: new THREE.Vector3(0, 1, 0) };
 
 // The longest step a frame takes, in seconds, and the most the motion catches up after the page
 // was hidden (renderFrame).
@@ -501,16 +430,6 @@ function softSpin(angle: number, delta: number) {
   return angle + delta * (Math.sign(delta) === Math.sign(angle) || angle === 0 ? resistance : 1);
 }
 
-function makeDataTexture(data: Uint8Array, size: number, anisotropy: number) {
-  const texture = new THREE.DataTexture(data, size, size);
-  texture.generateMipmaps = true;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.anisotropy = anisotropy;
-  texture.needsUpdate = true;
-  return texture;
-}
-
 // Dark studio environment with soft horizontal light strips for the reflections.
 function makeEnvironmentCanvas() {
   const canvas = document.createElement('canvas');
@@ -533,170 +452,6 @@ function makeEnvironmentCanvas() {
     ctx.fillRect(0, 512 * (center - height), 1024, 512 * height * 2);
   });
   return canvas;
-}
-
-// Planar UVs so square artwork maps straight onto the ring.
-function planarRing(inner: number, outer: number) {
-  const geometry = new THREE.RingGeometry(inner, outer, 220, 1);
-  const position = geometry.attributes.position;
-  const uv = geometry.attributes.uv;
-  for (let n = 0; n < position.count; n++) uv.setXY(n, position.getX(n) * 0.5 + 0.5, position.getY(n) * 0.5 + 0.5);
-  uv.needsUpdate = true;
-  return geometry;
-}
-
-// Lathes each profile part on its own so the corners between parts stay crisp. Three's lathe
-// normals match across the wrap-around seam; computeVertexNormals() would split them there and
-// leave a visible line. Parts run counterclockwise in (radius, height) so normals face out.
-function latheParts(parts: Point[][], segments: number) {
-  const pieces = parts.map((points) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), segments));
-  const geometry = mergeGeometries(pieces);
-  pieces.forEach((piece) => piece.dispose());
-  return geometry;
-}
-
-// The clear centre: one flat ring of plastic, as thick as the disc, from the hole to the artwork.
-function makeHubGeometry() {
-  const half = C.discThickness * 0.51;
-  const inner = C.holeSize;
-  const outer = C.hubSize + C.seamOverlap;
-  return latheParts([[[inner, -half], [outer, -half]], [[outer, -half], [outer, half]], [[outer, half], [inner, half]], [[inner, half], [inner, -half]]], 160);
-}
-
-function mergeParts(parts: THREE.BufferGeometry[]) {
-  const geometry = mergeGeometries(parts);
-  parts.forEach((part) => part.dispose());
-  return geometry.scale(MM, MM, MM);
-}
-
-const box = (width: number, height: number, depth: number, x: number, y: number, z: number) => new THREE.BoxGeometry(width, height, depth).translate(x, y, z);
-
-// Marks a part of the clear case for makeCasePlastic: faces that cut through the sheet (normal
-// across its thin axis: 0, 1 or 2 for x, y, z) get plasticEdge 1. Without an axis (the hinge pins)
-// nothing is marked.
-function sheet(geometry: THREE.BufferGeometry, thinAxis = -1) {
-  const normal = geometry.attributes.normal;
-  const edge = new Float32Array(normal.count);
-  if (thinAxis >= 0) for (let n = 0; n < normal.count; n++) edge[n] = Math.abs(normal.getComponent(n, thinAxis)) < 0.5 ? 1 : 0;
-  geometry.setAttribute('plasticEdge', new THREE.BufferAttribute(edge, 1));
-  return geometry;
-}
-
-// A flat quad from four corners, counterclockwise as seen from its printed side, with their UVs.
-function quad(corners: [number, number, number][], uvs: Point[]) {
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(corners.flat(), 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs.flat(), 2));
-  geometry.setIndex([0, 1, 2, 0, 2, 3]);
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-// The back insert folded as in the case: the back panel faces out through the base, and each end
-// folds forward into a spine. The texture holds the insert flat (spine, panel, spine), so text
-// reads the right way from outside.
-function makeInsertGeometry() {
-  const x = C.insertWidth / 2;
-  const y = C.insertHeight / 2;
-  const z = CASE.insert;
-  const fold = z + C.spineWidth;
-  const s = C.spineWidth / (C.insertWidth + C.spineWidth * 2);
-  return mergeParts([
-    quad([[x, -y, z], [-x, -y, z], [-x, y, z], [x, y, z]], [[s, 0], [1 - s, 0], [1 - s, 1], [s, 1]]),
-    quad([[x, -y, fold], [x, -y, z], [x, y, z], [x, y, fold]], [[0, 0], [s, 0], [s, 1], [0, 1]]),
-    quad([[-x, -y, z], [-x, -y, fold], [-x, y, fold], [-x, y, z]], [[1 - s, 0], [1, 0], [1, 1], [1 - s, 1]]),
-  ]);
-}
-
-// The clear base: back plate, side walls over the spines (as tall as the tray), and at the hinge's
-// top and bottom corners a knuckle with its pin, which the lid's flanges turn on. The knuckles
-// close the gap between the tray's ends and the lid, so the hinge side reads as one piece.
-function makeBaseShellGeometry() {
-  const wallDepth = CASE.trayFront + 1.5 - CASE.back;
-  const wallX = C.caseWidth / 2 - 1;
-  const knuckleHeight = C.caseHeight / 2 - C.trayHeight / 2 - C.caseWall;
-  const knuckleY = C.trayHeight / 2 + knuckleHeight / 2;
-  const knuckles = [-1, 1].flatMap((side) => [
-    sheet(box(4, knuckleHeight, wallDepth, CASE.hingeX + 2, side * knuckleY, CASE.back + wallDepth / 2), 1),
-    sheet(new THREE.CylinderGeometry(1.6, 1.6, knuckleHeight + C.caseWall, 16).translate(CASE.hingeX, side * (knuckleY + C.caseWall / 2), 0)),
-  ]);
-  return mergeParts([
-    sheet(box(C.caseWidth - 2, C.caseHeight - 2, C.basePlate, 0, 0, CASE.back + C.basePlate / 2), 2),
-    sheet(box(C.caseWall, C.trayHeight, wallDepth, -wallX, 0, CASE.back + wallDepth / 2), 0),
-    sheet(box(C.caseWall, C.trayHeight, wallDepth, wallX, 0, CASE.back + wallDepth / 2), 0),
-    ...knuckles,
-  ]);
-}
-
-// A flat half-disc with its straight edge on y = 0, bulging toward -y (side -1) or +y (side 1).
-// Turned rather than mirrored for +y: a negative scale would turn its faces inside out, and the
-// flipped normals then caught the light band as if facing it.
-function halfDisc(radius: number, thickness: number, side: number) {
-  const geometry = new THREE.CylinderGeometry(radius, radius, thickness, 24, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2);
-  return side > 0 ? geometry.rotateZ(Math.PI) : geometry;
-}
-
-// The clear lid: front plate, the flanges along the top and bottom, the half-round tabs that hold
-// the booklet's top and bottom edges just behind it, and the ribs that stop it at the free edge.
-// Built around the hinge line so the lid group can rotate about its origin.
-function makeLidShellGeometry() {
-  const front = C.caseDepth / 2;
-  const flangeY = C.caseHeight / 2 - C.caseWall / 2;
-  const flangeInner = C.caseHeight / 2 - C.caseWall;
-  const bookletBack = CASE.booklet - C.bookletThickness / 2;
-  // The tabs sit just clear of the booklet's back (a shared face would z-fight).
-  const tabX = [-1, 1].map((side) => CASE.bookletX + side * (C.bookletSize / 2 - C.lidTabInset));
-  const tabs = tabX.flatMap((x) => [-1, 1].map((side) => sheet(halfDisc(C.lidTabRadius, 0.6, -side)
-    .translate(x, side * flangeInner, bookletBack - 0.35), 2)));
-  const [stopNear, stopFar] = C.lidStopY;
-  const stopX = (CASE.bookletX + C.bookletSize / 2 + C.caseWidth / 2) / 2;
-  const stops = [-1, 1].map((side) => sheet(box(0.8, stopFar - stopNear, 1.6, stopX, side * (stopNear + stopFar) / 2, CASE.lidInner - 0.8), 0));
-  return mergeParts([
-    sheet(box(C.caseWidth, C.caseHeight, C.lidPlate, 0, 0, front - C.lidPlate / 2), 2),
-    sheet(box(C.caseWidth, C.caseWall, C.lidFlange, 0, flangeY, front - C.lidFlange / 2), 1),
-    sheet(box(C.caseWidth, C.caseWall, C.lidFlange, 0, -flangeY, front - C.lidFlange / 2), 1),
-    ...tabs,
-    ...stops,
-  ].map((part) => part.translate(-CASE.hingeX, 0, 0)));
-}
-
-// The black tray and its rosette: a raised platform the disc rests on and a ring of teeth that
-// grips the centre hole. Along the hinge the tray rises into a finely ribbed strip, full height and
-// just under the lid, which is what shows on the left of a closed case. A low ring outlines the
-// disc well; the tray's top and bottom edges cut through it, as on real trays. Half-ring clips stand
-// on the top and bottom edges.
-function makeTrayGeometry() {
-  const top = CASE.trayFront;
-  const turnUp = (geometry: THREE.BufferGeometry) => geometry.rotateX(Math.PI / 2);
-  const teeth = Array.from({ length: 12 }, (_, n) => new THREE.BoxGeometry(4.2, 1.1, 1)
-    .translate(5.2, 0, 0).rotateZ((n / 12) * Math.PI * 2).translate(C.discOffsetX, 0, top + 1.3));
-  const stripLeft = -C.caseWidth / 2 + 1.5;
-  const stripHeight = C.trayHeight;
-  const stripBack = CASE.insert + 0.05;
-  const stripFront = CASE.lidInner - 0.4;
-  const ribGap = (C.hingeStrip - 2) / C.hingeRibs;
-  const ribs = Array.from({ length: C.hingeRibs }, (_, n) => box(ribGap * 0.45, stripHeight - 2, 0.2, stripLeft + 1 + ribGap * (n + 0.5), 0, stripFront + 0.1));
-  // Lathed about y, then turned up, so angle 0 points down the tray; keep the arcs inside its height.
-  const wellOuter = 62.4;
-  const gap = Math.acos((C.trayHeight / 2 - 1) / wellOuter);
-  const wellProfile = [[60.8, 0], [wellOuter, 0], [wellOuter, 0.5], [60.8, 0.5], [60.8, 0]].map(([x, y]) => new THREE.Vector2(x, y));
-  const well = [gap, Math.PI + gap].map((start) => turnUp(new THREE.LatheGeometry(wellProfile, 48, start, Math.PI - gap * 2)).translate(C.discOffsetX, 0, top));
-  const clipProfile = [[C.trayClipRadius - 0.7, 0], [C.trayClipRadius, 0], [C.trayClipRadius, 1.2], [C.trayClipRadius - 0.7, 1.2], [C.trayClipRadius - 0.7, 0]]
-    .map(([x, y]) => new THREE.Vector2(x, y));
-  // Each clip's arc opens toward the tray's edge and bulges in toward the disc.
-  const clipX = [-1, 1].map((side) => C.discOffsetX + side * C.trayClipSpread);
-  const clips = clipX.flatMap((x) => [-1, 1].map((side) => turnUp(new THREE.LatheGeometry(clipProfile, 24, side > 0 ? -Math.PI / 2 : Math.PI / 2, Math.PI))
-    .translate(x, side * C.trayHeight / 2, top)));
-  return mergeParts([
-    box(C.trayWidth, C.trayHeight, C.trayDepth, 0, 0, top - C.trayDepth / 2),
-    box(C.hingeStrip, stripHeight, stripFront - stripBack, stripLeft + C.hingeStrip / 2, 0, (stripFront + stripBack) / 2),
-    ...ribs,
-    ...well,
-    ...clips,
-    turnUp(new THREE.CylinderGeometry(17, 17, 0.8, 64)).translate(C.discOffsetX, 0, top + 0.4),
-    turnUp(new THREE.CylinderGeometry(2.6, 2.6, 1, 24)).translate(C.discOffsetX, 0, top + 1.3),
-    ...teeth,
-  ]);
 }
 
 // three.js's soft (PCF) shadows read the depth map through the GPU's depth comparison
@@ -722,389 +477,34 @@ function withSoftShadows<T extends THREE.Material>(material: T): T {
   return material;
 }
 
-// GLSL for the end of a physical material's fragment shader that swaps the direct lights'
-// reflections for one soft light: a long strip running left to right, above and in front
-// (caseSheenDir). Flat, glossy parts (the case lid, the disc in the open case) otherwise mirror the
-// strip light's exact rectangle. Leaves softBand, 0 to 1, for the caller to add as it needs.
-function softReflection() {
-  const glsl = (value: number) => value.toFixed(4);
-  // The strip's plane holds its left-to-right axis and the direction to it; the band is how far the
-  // reflected view ray points off that plane.
-  const plane = new THREE.Vector3(1, 0, 0).cross(new THREE.Vector3(...C.caseSheenDir)).normalize();
-  return `#ifdef USE_CLEARCOAT
-outgoingLight -= reflectedLight.directSpecular * (1.0 - material.clearcoat * Fcc) + clearcoatSpecularDirect * material.clearcoat;
-#else
-outgoingLight -= reflectedLight.directSpecular;
-#endif
-vec3 softPlane = normalize((viewMatrix * vec4(${plane.toArray().map(glsl).join(', ')}, 0.0)).xyz);
-float softBand = exp(-pow(asin(clamp(dot(reflect(-geometryViewDir, normal), softPlane), -1.0, 1.0)) / ${glsl(C.caseSheenWidth)}, 2.0));
-// Taking the direct highlight out can go below zero at grazing angles, which showed as black specks.
-outgoingLight = max(outgoingLight, vec3(0.0));`;
-}
-
-// Adds the soft reflection (softReflection) to an otherwise plain physical material at the given
-// strength. A metal's reflection takes its own colour, so the part-metallic disc print tints it.
-function withSoftReflection(material: THREE.MeshPhysicalMaterial, key: string, strength: number) {
-  material.customProgramCacheKey = () => key;
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `${softReflection()}
-outgoingLight += mix(vec3(1.0), diffuseColor.rgb, metalnessFactor) * softBand * ${strength.toFixed(4)};
-#include <opaque_fragment>`);
-  };
-  return material;
-}
-
-// Clear polycarbonate for the centre: plain see-through plastic with a slight tint. Real
-// refraction (transmission) would show a blurred copy of the artwork and render the scene twice.
-// Plain opacity would also fade the reflections, so edges seen side-on (Fresnel) and specular
-// highlights stay opaque. That outlines the hole and rim and keeps the glints, like real plastic.
-// Like the case, it reflects the soft strip light rather than the direct lights.
-// `side` is DoubleSide for open sheets; a closed solid takes FrontSide (see makeDisc).
-function makePlastic({ roughness, opacity, rings: ringList = [], side = THREE.DoubleSide }: { roughness: number; opacity: number; rings?: readonly (readonly [number, number, number])[]; side?: THREE.Side }) {
-  const material = new THREE.MeshPhysicalMaterial({
-    color: C.plasticTint, roughness, metalness: 0, transparent: true, opacity, depthWrite: false,
-    clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1, side, forceSinglePass: true,
-  });
-  // Faint moulded rings (stacking ring, hole lip) as soft bands of extra opacity.
-  const rings = ringList.map(([radius, width, amount]) => `plasticAlpha += ${amount.toFixed(3)} * exp(-pow((plasticRadius - ${radius.toFixed(4)}) / ${width.toFixed(4)}, 2.0));`).join('\n');
-  material.customProgramCacheKey = () => 'plastic';
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 plasticPlane;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nplasticPlane = position.xz;');
-    // The radius is taken per pixel: interpolated from the corners of the hub's long thin triangles,
-    // it bent the fine rings into ticks and dashes that read as scratches.
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 plasticPlane;')
-      .replace('#include <opaque_fragment>', `${softReflection()}
-float plasticRadius = length(plasticPlane);
-outgoingLight += vec3(softBand * ${C.caseSheen.toFixed(4)});
-float plasticFresnel = pow(1.0 - abs(dot(normal, geometryViewDir)), 3.0);
-float plasticGlint = dot(reflectedLight.indirectSpecular, vec3(0.3333)) + softBand * ${C.caseSheen.toFixed(4)};
-float plasticAlpha = diffuseColor.a + plasticFresnel * ${C.plasticEdge.toFixed(3)} + plasticGlint;
-${rings}
-diffuseColor.a = clamp(plasticAlpha, 0.0, 1.0);
-#include <opaque_fragment>`);
-  };
-  return material;
-}
-
-// The jewel case's clear polystyrene, one material per case so each has its own wear. Built on
-// the hub's plastic, with three changes from reference photos:
-// - No mirror images of the direct lights: the flat lid showed the strip light's exact rectangle.
-//   Instead it reflects a long, soft strip light running left to right (caseSheenDir): a soft band
-//   with no ends that slides across the lid as the case tilts.
-// - Faces that cut through a sheet (marked by the plasticEdge attribute) get a little extra
-//   opacity, so they read as thicker plastic. A bright, tinted version of these edges looked like
-//   white outlines.
-// - Wear from a shared map, shifted per case: fine scratches and cloth swirls (red) that show
-//   mostly where the band reflects, and smudges (green) that make the band patchy.
-function makeCasePlastic(shared: SharedResources, seed: number) {
-  const material = new THREE.MeshPhysicalMaterial({
-    color: C.plasticTint, roughness: 0.04, metalness: 0, transparent: true, opacity: C.casePlasticOpacity, depthWrite: false,
-    clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1, side: THREE.DoubleSide, forceSinglePass: true,
-  });
-  const glsl = (value: number) => value.toFixed(4);
-  material.customProgramCacheKey = () => 'case-plastic';
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.caseWearMap = { value: shared.textures.caseWear };
-    shader.uniforms.caseSeed = { value: new THREE.Vector2(seed, (seed * 7.13) % 1) };
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>
-attribute float plasticEdge;
-varying float vCaseEdge;
-varying vec2 vCaseUv;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-vCaseEdge = plasticEdge;
-vCaseUv = uv;`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-uniform sampler2D caseWearMap;
-uniform vec2 caseSeed;
-varying float vCaseEdge;
-varying vec2 vCaseUv;`)
-      .replace('#include <opaque_fragment>', `${softReflection()}
-vec2 caseWear = texture2D(caseWearMap, vCaseUv + caseSeed).rg;
-float caseBand = softBand;
-float caseSheen = caseBand * ${glsl(C.caseSheen)} * (1.0 + (caseWear.g - 0.5) * ${glsl(C.caseSmudges)});
-float caseScratch = caseWear.r * ${glsl(C.caseScratches)} * (0.01 + caseBand) * (1.0 - vCaseEdge);
-outgoingLight += vec3(caseSheen + caseScratch);
-float caseFresnel = pow(1.0 - abs(dot(normal, geometryViewDir)), 3.0);
-float caseGlint = dot(reflectedLight.indirectSpecular, vec3(0.3333));
-diffuseColor.a = clamp(diffuseColor.a + caseFresnel * ${glsl(C.plasticEdge)} + caseGlint + caseSheen + caseScratch + vCaseEdge * ${glsl(C.caseEdgeAlpha)}, 0.0, 1.0);
-#include <opaque_fragment>`);
-  };
-  return material;
-}
-
-// The data side. Its tracks are concentric, so they act as a diffraction grating. Light splits
-// into soft pastel wedges on either side of the centre, lined up with the light, and the rest reads
-// as bright silver. Grating maths after Alan Zucconi's CD-ROM shader, with his spectrum fit. Also
-// adds faint track lines, light-catching scratches and a silver, slightly see-through band around
-// the hub. `seed` varies the scratches per disc.
-function makeBackMaterial(shared: SharedResources, seed: number) {
-  const material = new THREE.MeshPhysicalMaterial({
-    color: C.backColor, roughness: C.backRough, metalness: C.backMetal, clearcoat: C.backClearcoat, clearcoatRoughness: 0.05, envMapIntensity: 1.2,
-    transparent: true,
-  });
-  const [lightA, lightB] = C.diffractionLights;
-  const glsl = (value: number) => value.toFixed(4);
-  material.customProgramCacheKey = () => 'cd-back';
-  material.onBeforeCompile = (shader) => {
-    // slice() returns a plain array; the first three entries are the direction.
-    shader.uniforms.cdLightA = { value: new THREE.Vector3(...(lightA.slice(0, 3) as [number, number, number])).normalize() };
-    shader.uniforms.cdLightB = { value: new THREE.Vector3(...(lightB.slice(0, 3) as [number, number, number])).normalize() };
-    shader.uniforms.cdSeed = { value: seed };
-    shader.uniforms.cdScratches = { value: shared.textures.scratches };
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>
-varying vec3 vDiscLocal;
-varying vec3 vDiscWorld;
-varying vec3 vDiscTangent;
-varying vec3 vDiscRadial;
-varying vec3 vDiscAxisX;
-varying vec3 vDiscAxisY;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-vDiscLocal = position;
-vDiscWorld = (modelMatrix * vec4(position, 1.0)).xyz;
-vDiscTangent = (modelMatrix * vec4(-position.y, position.x, 0.0, 0.0)).xyz;
-vDiscRadial = (modelMatrix * vec4(position.x, position.y, 0.0, 0.0)).xyz;
-vDiscAxisX = (modelMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz;
-vDiscAxisY = (modelMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-uniform vec3 cdLightA;
-uniform vec3 cdLightB;
-uniform float cdSeed;
-uniform sampler2D cdScratches;
-varying vec3 vDiscLocal;
-varying vec3 vDiscWorld;
-varying vec3 vDiscTangent;
-varying vec3 vDiscRadial;
-varying vec3 vDiscAxisX;
-varying vec3 vDiscAxisY;
-vec3 cdBump(vec3 x, vec3 offset) {
-  return clamp(vec3(1.0) - x * x - offset, 0.0, 1.0);
-}
-vec3 cdSpectrum(float wavelength) {
-  if (wavelength < 400.0 || wavelength > 700.0) return vec3(0.0);
-  float x = (wavelength - 400.0) / 300.0;
-  return cdBump(vec3(3.54585104, 2.93225262, 2.41593945) * (x - vec3(0.69549072, 0.49228336, 0.27699880)), vec3(0.02312639, 0.15225084, 0.52607955))
-    + cdBump(vec3(3.90307140, 3.21182957, 3.96587128) * (x - vec3(0.11748627, 0.86755042, 0.66077860)), vec3(0.84897130, 0.88445281, 0.73949448));
-}
-// Grating equation: order n shows wavelength |(light + view) . tangent| * spacing / n. Only the
-// first two orders, each blurred over a small range as a soft light would. The radial term keeps
-// colour where the reflection also works across the tracks, which lines the wedges up through
-// the centre. sheen is the white zero-order streak.
-vec3 cdDiffract(vec3 light, vec3 view, vec3 tangent, vec3 radial, out float sheen) {
-  vec3 h = light + view;
-  float u = abs(dot(h, tangent));
-  float across = dot(h, radial);
-  float focus = exp(-across * across * ${glsl(C.diffractionFocus)});
-  vec3 colour = vec3(0.0);
-  for (int n = 1; n <= 2; n++) {
-    for (int k = -1; k <= 1; k++) {
-      colour += cdSpectrum((u + float(k) * 0.03) * ${glsl(C.diffractionSpacing)} / float(n)) / (3.0 * float(n));
-    }
-  }
-  sheen = exp(-u * u * 14.0) * focus;
-  return colour * focus;
-}`)
-      .replace('#include <opaque_fragment>', `vec3 cdTangent = normalize(vDiscTangent);
-vec3 cdRadialDir = normalize(vDiscRadial);
-vec3 cdView = normalize(cameraPosition - vDiscWorld);
-float cdSheenA;
-float cdSheenB;
-vec3 cdRainbow = cdDiffract(cdLightA, cdView, cdTangent, cdRadialDir, cdSheenA) * ${glsl(lightA[3])}
-  + cdDiffract(cdLightB, cdView, cdTangent, cdRadialDir, cdSheenB) * ${glsl(lightB[3])};
-float cdSheen = cdSheenA * ${glsl(lightA[3])} + cdSheenB * ${glsl(lightB[3])};
-// Real discs wash the colours out with the silver around them.
-cdRainbow = mix(vec3(dot(cdRainbow, vec3(0.3333))), cdRainbow, ${glsl(C.diffractionSaturation)});
-float cdRadius = length(vDiscLocal.xy);
-float cdInBand = smoothstep(${glsl(C.hubSize)}, ${glsl(C.hubSize + 0.004)}, cdRadius) * (1.0 - smoothstep(${glsl(C.hubSize + C.backBand - 0.004)}, ${glsl(C.hubSize + C.backBand)}, cdRadius));
-// Fine rings fade out where they would be smaller than a pixel and shimmer.
-float cdTrackPhase = cdRadius * 520.0;
-float cdTrack = sin(cdTrackPhase) * clamp(1.0 - fwidth(cdTrackPhase) * 1.5, 0.0, 1.0);
-float cdMouldPhase = cdRadius * 1100.0;
-float cdMould = sin(cdMouldPhase) * clamp(1.0 - fwidth(cdMouldPhase) * 1.5, 0.0, 1.0);
-// Bright silver base with faint tonal bands and track lines.
-float cdTone = 1.0 + ${glsl(C.trackLines)} * (0.6 * sin(cdRadius * 91.0 + cdSeed * 11.0) + cdTrack);
-vec3 cdSilver = (outgoingLight * ${glsl(C.backReflect)} + vec3(${glsl(C.backSilver)})) * cdTone;
-vec3 cdData = cdSilver + cdSheen * ${glsl(C.backSheen)} + cdRainbow * ${glsl(C.diffractionStrength)};
-// The band around the hub is bare mirror under clear plastic: silver, no rainbow, finely ringed.
-vec3 cdBandLight = (cdSilver * 0.92 + cdSheen * 0.15) * (1.0 + 0.06 * cdMould);
-outgoingLight = mix(cdData, cdBandLight, cdInBand);
-// Scratches: the map stores each scratch's strength and direction. A scratch is a tiny groove, so
-// it only glints where its angle reflects the light toward the viewer; elsewhere it is barely
-// there and the disc shows through. Each disc turns the shared map by its seed.
-float cdAngle = cdSeed * 6.2832;
-vec2 cdTurn = vec2(cos(cdAngle), sin(cdAngle));
-vec2 cdScratchUV = mat2(cdTurn.x, cdTurn.y, -cdTurn.y, cdTurn.x) * vDiscLocal.xy * 0.5 + 0.5;
-vec3 cdScratchMap = texture2D(cdScratches, cdScratchUV).rgb;
-float cdScratch = cdScratchMap.r;
-vec2 cdDouble = cdScratchMap.gb / max(cdScratch, 0.004) * 2.0 - 1.0;
-float cdTheta = 0.5 * atan(cdDouble.y, cdDouble.x);
-vec2 cdMapDir = vec2(cos(cdTheta), sin(cdTheta));
-vec2 cdLocalDir = vec2(dot(cdMapDir, cdTurn), dot(cdMapDir, vec2(-cdTurn.y, cdTurn.x)));
-vec3 cdScratchDir = normalize(vDiscAxisX * cdLocalDir.x + vDiscAxisY * cdLocalDir.y);
-float cdScratchU = dot(cdLightA + cdView, cdScratchDir);
-float cdGlint = exp(-cdScratchU * cdScratchU * 30.0);
-outgoingLight += vec3(0.9) * cdScratch * (0.06 + 0.6 * cdGlint) * ${glsl(C.scratchAmount)} * (1.0 - cdInBand);
-diffuseColor.a = mix(1.0, ${glsl(C.backBandOpacity)}, cdInBand);
-#include <opaque_fragment>`);
-  };
-  return material;
-}
-
-// Wear on the data side: a few short, fine marks and some small curved wipe marks, no long lines.
-// Red holds the strength; green and blue hold the direction as (cos 2θ, sin 2θ), scaled by the
-// strength so antialiased edges keep the right angle. Strokes add up rather than overwrite.
-function makeScratchCanvas(size: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, size, size);
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.lineCap = 'round';
-  const stroke = (x: number, y: number, angle: number, length: number, strength: number, width: number) => {
-    // Canvas y points down while texture v points up, so the angle flips.
-    const encoded = -2 * angle;
-    const level = Math.round(255 * strength);
-    ctx.strokeStyle = `rgb(${level}, ${Math.round(level * (0.5 + 0.5 * Math.cos(encoded)))}, ${Math.round(level * (0.5 + 0.5 * Math.sin(encoded)))})`;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
-    ctx.stroke();
-  };
-  for (let n = 0; n < C.scratchCount; n++) {
-    stroke(Math.random() * size, Math.random() * size, Math.random() * Math.PI, size * (0.015 + Math.random() * 0.06), 0.35 + Math.random() * 0.5, 0.5 + Math.random() * 0.5);
-  }
-  // Wipe marks follow small arcs, drawn as short segments so each keeps its own direction.
-  for (let n = 0; n < C.scratchArcs; n++) {
-    const radius = size * (0.25 + Math.random() * 0.2);
-    let angle = Math.random() * Math.PI * 2;
-    const end = angle + 0.08 + Math.random() * 0.15;
-    const strength = 0.2 + Math.random() * 0.25;
-    for (; angle < end; angle += 0.01) {
-      const x = size / 2 + Math.cos(angle) * radius;
-      const y = size / 2 + Math.sin(angle) * radius;
-      stroke(x, y, angle + Math.PI / 2, radius * 0.0105, strength, 0.5);
-    }
-  }
-  return canvas;
-}
-
-// Wear on the case plastic. Red: many fine, short scratches, a few longer faint ones, and swirls
-// of short arcs where a cloth wiped the lid. Green: smudges as soft blotches around mid grey.
-// Tiles, so each case can sample it at its own offset.
-function makeCaseWearCanvas(size: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = 'rgb(0, 110, 0)';
-  ctx.fillRect(0, 0, size, size);
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.lineCap = 'round';
-  const line = (x: number, y: number, angle: number, length: number, alpha: number, width: number) => {
-    ctx.strokeStyle = `rgba(255, 0, 0, ${alpha})`;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(angle) * length, y + Math.sin(angle) * length);
-    ctx.stroke();
-  };
-  for (let n = 0; n < 70; n++) line(Math.random() * size, Math.random() * size, Math.random() * Math.PI, size * (0.008 + Math.random() * 0.035), 0.2 + Math.random() * 0.4, 0.5 + Math.random() * 0.4);
-  for (let n = 0; n < 4; n++) line(Math.random() * size, Math.random() * size, Math.random() * Math.PI, size * (0.15 + Math.random() * 0.25), 0.15 + Math.random() * 0.2, 0.7);
-  for (let n = 0; n < 4; n++) {
-    const cx = Math.random() * size;
-    const cy = Math.random() * size;
-    for (let k = 0; k < 14; k++) {
-      const radius = size * (0.05 + Math.random() * 0.12);
-      const start = Math.random() * Math.PI * 2;
-      ctx.strokeStyle = `rgba(255, 0, 0, ${0.1 + Math.random() * 0.15})`;
-      ctx.lineWidth = 0.6;
-      ctx.beginPath();
-      ctx.arc(cx, cy, radius, start, start + 0.3 + Math.random() * 0.6);
-      ctx.stroke();
-    }
-  }
-  for (let n = 0; n < 26; n++) {
-    const x = Math.random() * size;
-    const y = Math.random() * size;
-    const radius = size * (0.03 + Math.random() * 0.08);
-    const blot = ctx.createRadialGradient(x, y, 0, x, y, radius);
-    blot.addColorStop(0, `rgba(0, 255, 0, ${0.15 + Math.random() * 0.2})`);
-    blot.addColorStop(1, 'rgba(0, 255, 0, 0)');
-    ctx.fillStyle = blot;
-    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
-  }
-  return canvas;
-}
-
-// Satin black tray: a fine stipple as bumps (normal map) and as roughness variation.
-// A stable 0 to 1 value per album, so each disc keeps its own wear.
+// A stable 0 to 1 value per album, so each keeps its own generated art.
 function seedFrom(text: string | number) {
   let hash = 2166136261;
   for (const char of String(text)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return (hash >>> 0) / 4294967295;
 }
 
-// The side of the tray's stipple maps, in pixels.
-const TRAY_MAP_SIZE = 512;
-
-// The disc print's normal and roughness maps, the tray's, and the booklets' paper grain start
-// empty: a worker generates them (procedural.ts) and fillProcedural puts them in.
+// The booklets' paper grain starts empty: a worker generates it (procedural.ts) and
+// fillProcedural puts it in.
 function makeSharedResources(renderer: THREE.WebGLRenderer) {
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const size = C.mapResolution;
-  const empty = (side: number) => new Uint8Array(side * side * 4);
-  // trayNormal and trayRough are added just below.
-  const textures = {
-    frontNormal: makeDataTexture(empty(size), size, anisotropy),
-    frontRough: makeDataTexture(empty(size), size, anisotropy),
-    scratches: new THREE.CanvasTexture(makeScratchCanvas(size)),
-    caseWear: new THREE.CanvasTexture(makeCaseWearCanvas(size)),
-  } as SharedTextures;
-  textures.caseWear.wrapS = textures.caseWear.wrapT = THREE.RepeatWrapping;
-  textures.caseWear.anisotropy = anisotropy;
-  textures.trayNormal = makeDataTexture(empty(TRAY_MAP_SIZE), TRAY_MAP_SIZE, anisotropy);
-  textures.trayRough = makeDataTexture(empty(TRAY_MAP_SIZE), TRAY_MAP_SIZE, anisotropy);
-  for (const texture of [textures.trayNormal, textures.trayRough]) {
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(3, 3);
-  }
   const geometries = {
-    front: planarRing(C.hubSize, 1 - C.edgeBleed),
-    back: planarRing(C.hubSize, 1 - C.edgeBleed),
-    hub: makeHubGeometry(),
-    pick: new THREE.CircleGeometry(1, 24),
-    baseShell: makeBaseShellGeometry(),
-    lidShell: makeLidShellGeometry(),
-    tray: makeTrayGeometry(),
-    insert: makeInsertGeometry(),
     // Picking bounds; the visible booklet is LeafThrough's formed page stack.
     booklet: new THREE.BoxGeometry(C.bookletSize * MM, C.bookletSize * MM, C.bookletThickness * MM),
     casePick: new THREE.PlaneGeometry(C.caseWidth * MM, C.caseHeight * MM),
   };
   const materials = {
-    // Satin black polystyrene with a fine stipple.
-    tray: withSoftShadows(new THREE.MeshPhysicalMaterial({
-      color: C.trayColor, roughness: 1, roughnessMap: textures.trayRough, normalMap: textures.trayNormal, normalScale: new THREE.Vector2(1, 1), metalness: 0, envMapIntensity: 1.8,
-      clearcoat: 0.15, clearcoatRoughness: 0.35,
-    })),
     pick: new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide, depthWrite: false }),
   };
   // The paper grain every booklet shares (makeCase); LeafThrough wraps it in a texture of its own.
   const grain = document.createElement('canvas');
   grain.width = grain.height = GRAIN_SIZE;
-  return { textures, geometries, materials, anisotropy, grain };
+  return { geometries, materials, anisotropy, grain };
 }
 
-// The parameters the procedural maps depend on, for the worker.
+// The parameters the procedural grain depends on, for the worker.
 function proceduralParams(): ProceduralParams {
-  return { mapResolution: C.mapResolution, traySize: TRAY_MAP_SIZE, frontRough: C.frontRough, texGrain: C.texGrain, texPrint: C.texPrint, texScratches: C.texScratches, texGloss: C.texGloss, trayStipple: C.trayStipple, trayRough: C.trayRough };
+  return { grainSize: GRAIN_SIZE };
 }
 
 // Generates the maps in a worker (procedural.worker.ts), or on this thread where that fails.
@@ -1131,85 +531,9 @@ function generateInWorker(params: ProceduralParams) {
   });
 }
 
-// Puts the generated maps into the shared textures and the paper grain into its canvas, and
-// uploads the textures now (a first upload mid-scroll stalls the frame).
-function fillProcedural(shared: SharedResources, maps: ProceduralMaps, renderer: THREE.WebGLRenderer) {
-  const fill = (texture: THREE.DataTexture, data: Uint8Array) => {
-    texture.image.data = data;
-    texture.needsUpdate = true;
-    renderer.initTexture(texture);
-  };
-  fill(shared.textures.frontNormal, maps.frontNormal);
-  fill(shared.textures.frontRough, maps.frontRough);
-  fill(shared.textures.trayNormal, maps.trayNormal);
-  fill(shared.textures.trayRough, maps.trayRough);
+// Puts the generated paper grain into its canvas.
+function fillProcedural(shared: SharedResources, maps: ProceduralMaps) {
   shared.grain.getContext('2d')!.putImageData(new ImageData(maps.grain, GRAIN_SIZE, GRAIN_SIZE), 0, 0);
-}
-
-// A square region of an image: its top left corner and its side, in the image's pixels.
-interface Crop { x: number; y: number; size: number }
-
-// The side of the small copy findDiscInScan reads.
-const SCAN_SAMPLE = 256;
-
-// Where the disc is in a scan, found on a small copy made off the main thread where the browser
-// can (createImageBitmap with a size; Chrome and Safari scale on another thread). Scaling each
-// 1200 px scan on a 2D canvas held the main thread for 5 ms per disc at the start.
-async function locateDisc(scan: HTMLImageElement): Promise<Crop> {
-  let sample: ImageBitmap | null = null;
-  try {
-    sample = await createImageBitmap(scan, { resizeWidth: SCAN_SAMPLE, resizeHeight: SCAN_SAMPLE });
-  } catch {}
-  const crop = findDiscInScan(scan, sample ?? scan);
-  sample?.close();
-  return crop;
-}
-
-// Finds the disc in a scan: rows and columns where enough pixels differ from the background,
-// sampled at the corners. Scans come tightly cropped or with a margin, on white or on black, and
-// sometimes cut off at the sides, so the larger extent is taken as the diameter. Reads `sample`,
-// the scan at SCAN_SAMPLE px (or the scan itself, scaled here), and answers in the scan's pixels.
-function findDiscInScan(image: Picture, sample: Picture | ImageBitmap = image): Crop {
-  const width = image.naturalWidth || image.width;
-  const height = image.naturalHeight || image.height;
-  const full = { x: (width - Math.max(width, height)) / 2, y: (height - Math.max(width, height)) / 2, size: Math.max(width, height) };
-  const size = SCAN_SAMPLE;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.drawImage(sample, 0, 0, size, size);
-  const { data } = ctx.getImageData(0, 0, size, size);
-  const corners = [[2, 2], [size - 3, 2], [2, size - 3], [size - 3, size - 3]].map(([x, y]) => (y * size + x) * 4);
-  const background = [0, 1, 2].map((channel) => corners.reduce((sum, index) => sum + data[index + channel], 0) / corners.length);
-  const spread = Math.max(...corners.map((index) => Math.abs(data[index] - background[0]) + Math.abs(data[index + 1] - background[1]) + Math.abs(data[index + 2] - background[2])));
-  if (spread > 60) return full;
-  const rows = new Uint16Array(size);
-  const columns = new Uint16Array(size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const index = (y * size + x) * 4;
-      const difference = Math.abs(data[index] - background[0]) + Math.abs(data[index + 1] - background[1]) + Math.abs(data[index + 2] - background[2]);
-      if (difference > 40) {
-        rows[y] += 1;
-        columns[x] += 1;
-      }
-    }
-  }
-  const extent = (counts: Uint16Array) => {
-    const first = counts.findIndex((count) => count >= 6);
-    const last = size - 1 - [...counts].reverse().findIndex((count) => count >= 6);
-    return first < 0 ? [0, size - 1] : [first, last + 1];
-  };
-  const [left, right] = extent(columns);
-  const [top, bottom] = extent(rows);
-  const scaleX = width / size;
-  const scaleY = height / size;
-  const diameter = Math.max((right - left) * scaleX, (bottom - top) * scaleY);
-  return {
-    x: ((left + right) / 2) * scaleX - diameter / 2,
-    y: ((top + bottom) / 2) * scaleY - diameter / 2,
-    size: diameter,
-  };
 }
 
 // A 2 × 2 canvas of one colour: the stand-in for artwork that hasn't come.
@@ -1219,52 +543,6 @@ function makeColourCanvas(colour: string) {
   ctx.fillStyle = colour;
   ctx.fillRect(0, 0, 2, 2);
   return canvas;
-}
-
-// Draws the label into the ring around the clear hub. A disc scan is fitted to the disc (`crop`,
-// where locateDisc found it) and already shows its own mirror band; square cover art is
-// cover-fitted and gets a drawn one.
-function makeArtTexture(image: Picture, anisotropy: number, crop: Crop | null = null) {
-  const size = C.artResolution;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  ctx.beginPath();
-  ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-  ctx.arc(size / 2, size / 2, (size / 2) * Math.max(C.holeSize, C.hubSize), 0, Math.PI * 2, true);
-  ctx.clip('evenodd');
-  ctx.fillStyle = C.discFallback;
-  ctx.fillRect(0, 0, size, size);
-  if (crop) {
-    // A small inset removes the scanner background and uneven cut edge. Keep the crop centred on
-    // the detected disc, so no white crescent appears as it rotates on the player.
-    const inset = crop.size * C.discScanInset;
-    ctx.drawImage(image, crop.x + inset, crop.y + inset, crop.size - inset * 2, crop.size - inset * 2, 0, 0, size, size);
-  } else {
-    const ratio = (image.naturalWidth || image.width) / (image.naturalHeight || image.height);
-    const width = ratio > 1 ? size * ratio : size;
-    const height = ratio > 1 ? size : size / ratio;
-    ctx.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
-    // Mirror band: between the clear hub and the print you see the reflective layer through bare
-    // plastic, so the colours read a little darker there.
-    const centre = size / 2;
-    ctx.beginPath();
-    ctx.arc(centre, centre, centre * C.labelInner, 0, Math.PI * 2);
-    ctx.arc(centre, centre, centre * C.hubSize, 0, Math.PI * 2, true);
-    ctx.fillStyle = `rgba(6, 6, 10, ${C.mirrorBandShade})`;
-    ctx.fill('evenodd');
-  }
-  // The print stops short of the edge (discPrintEdge), which is the fallback colour all round: a
-  // scan's last pixels can hold scanner background, which a spinning disc smears into a white ring.
-  ctx.beginPath();
-  ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-  ctx.arc(size / 2, size / 2, (size / 2) * C.discPrintEdge, 0, Math.PI * 2, true);
-  ctx.fillStyle = C.discFallback;
-  ctx.fill('evenodd');
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = anisotropy;
-  return texture;
 }
 
 function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, startSize: number, minSize = 42) {
@@ -1419,94 +697,6 @@ function makeBookletBackCanvas(album: Album) {
   return canvas;
 }
 
-// The back insert as printed, laid flat: spine, back panel, spine. A scan that includes the spines
-// fills it. A scan of the panel alone gets generated spines, and without a scan the panel is
-// generated too, with the tracklist when the album has one.
-function makeInsertCanvas(album: Album, image: HTMLImageElement | null) {
-  const total = C.insertWidth + C.spineWidth * 2;
-  const height = C.artResolution;
-  const width = Math.round((height * total) / C.insertHeight);
-  const spine = Math.round((width * C.spineWidth) / total);
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d')!;
-  const ratio = image ? (image.naturalWidth || image.width) / (image.naturalHeight || image.height) : 0;
-  // Between the panel's proportions (138 × 118) and the whole insert's (151 × 118).
-  if (image && ratio > (C.insertWidth + total) / 2 / C.insertHeight) {
-    ctx.drawImage(image, 0, 0, width, height);
-    return canvas;
-  }
-  const artist = (album.artist || '').toUpperCase();
-  const accent = album.accent || '#dcc5a2';
-  ctx.fillStyle = album.color || '#3b3a36';
-  ctx.fillRect(0, 0, width, height);
-  const shade = ctx.createLinearGradient(0, 0, width, height);
-  shade.addColorStop(0, 'rgba(255,255,255,.06)');
-  shade.addColorStop(1, 'rgba(0,0,0,.32)');
-  ctx.fillStyle = shade;
-  ctx.fillRect(0, 0, width, height);
-  if (image) {
-    ctx.drawImage(image, spine, 0, width - spine * 2, height);
-  } else {
-    const left = spine + 72;
-    ctx.fillStyle = accent;
-    ctx.font = '500 18px Arial, sans-serif';
-    ctx.letterSpacing = '6px';
-    ctx.fillText(artist, left, 104);
-    ctx.letterSpacing = '0px';
-    fitText(ctx, album.title, width - spine * 2 - 144, 60, 30);
-    ctx.fillText(album.title, left, 178);
-    const lines = album.tracks?.length ? album.tracks.map((track, n) => `${n + 1}   ${track.title}`) : [album.kind, album.year].filter(Boolean);
-    ctx.font = '400 24px Georgia, serif';
-    lines.slice(0, 18).forEach((line, n) => ctx.fillText(line, left, 270 + n * 36));
-    // Barcode sticker and the small print beside it.
-    ctx.fillStyle = '#f2efe8';
-    ctx.fillRect(left, height - 196, 236, 118);
-    ctx.fillStyle = '#16161a';
-    for (let x = 0, n = 0; x < 200; n++) {
-      const bar = 2 + (Math.floor(seedFrom(`${album.id}${n}`) * 4) % 3);
-      if (n % 2 === 0) ctx.fillRect(left + 18 + x, height - 180, bar, 70);
-      x += bar + 1;
-    }
-    ctx.fillStyle = accent;
-    ctx.font = '400 15px Arial, sans-serif';
-    ctx.fillText(`℗ © ${album.year || ''} ${artist}`, left + 270, height - 94);
-  }
-  // Spines: artist and title along the length, reading top to bottom.
-  ctx.fillStyle = accent;
-  ctx.font = '500 22px Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.letterSpacing = '3px';
-  for (const x of [spine / 2, width - spine / 2]) {
-    ctx.save();
-    ctx.translate(x, height / 2);
-    ctx.rotate(Math.PI / 2);
-    ctx.fillText(`${artist}   ${album.title.toUpperCase()}`, 0, 0);
-    ctx.restore();
-  }
-  return canvas;
-}
-
-// The scene has no shadows, so a disc inside a closed case would be lit as if it lay in the open,
-// and its edge would glow through the gaps around the booklet. shade (a { value } uniform, 0 to 1)
-// scales the light a disc's materials give off: dark while the lid covers it, brightening as the
-// lid opens. Chains onto any onBeforeCompile the material already has.
-function withShade<T extends THREE.Material>(material: T, shade: THREE.IUniform<number>): T {
-  const compile = material.onBeforeCompile;
-  const key = material.customProgramCacheKey;
-  material.customProgramCacheKey = () => `${key.call(material)}-shaded`;
-  material.onBeforeCompile = (shader, renderer) => {
-    compile.call(material, shader, renderer);
-    shader.uniforms.discShade = shade;
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float discShade;')
-      .replace('#include <opaque_fragment>', 'outgoingLight *= discShade;\n#include <opaque_fragment>');
-  };
-  return material;
-}
-
 // The booklet view's case pan, lens and easing while the case is visible.
 function viewPan(t: number) {
   return ease.power3InOut(clamp((t - C.viewPanFrom) / (C.viewPanUntil - C.viewPanFrom), 0, 1));
@@ -1583,7 +773,7 @@ function bookletEase(t: number) {
 }
 
 // The entry bend beside the holders, in radians. Over the hinge of a partly open case it adds
-// the lid's tilt, to clear the raised disc half; over the open edge it only rises over the stops.
+// the lid's tilt, to clear the raised body half; over the open edge it only rises over the stops.
 function bookletEntryAngle(lidAngle: number, side: number) {
   return THREE.MathUtils.degToRad(side > 0 ? C.bookletEntryAngle + 180 - lidAngle : C.bookletEntryAngleNarrow);
 }
@@ -1719,73 +909,6 @@ function bookletBent(x: number, roll: THREE.Vector4, flatten: number, result: TH
   return result.set(-side * at.x, -at.y, -side * k * (bookletPathAngle(feed, roll) - centre));
 }
 const BENT_SCRATCH = { along: new THREE.Vector2(), alongCentre: new THREE.Vector2() };
-
-// Motion blur for a spinning disc's print: the colour map is averaged over an arc of `blur`
-// radians around the centre (UVs are centred on the disc), with a per-pixel jitter so the samples
-// don't show as copies. At rest (blur 0) it takes the usual single sample.
-function withSpinBlur<T extends THREE.Material>(material: T, blur: THREE.IUniform<number>): T {
-  const compile = material.onBeforeCompile;
-  const key = material.customProgramCacheKey;
-  material.customProgramCacheKey = () => `${key.call(material)}-spin-blur`;
-  material.onBeforeCompile = (shader, renderer) => {
-    compile.call(material, shader, renderer);
-    shader.uniforms.discBlur = blur;
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float discBlur;')
-      .replace('#include <map_fragment>', `#ifdef USE_MAP
-vec4 sampledDiffuseColor;
-if (discBlur < 0.002) {
-  sampledDiffuseColor = texture2D(map, vMapUv);
-} else {
-  vec2 spinUv = vMapUv - 0.5;
-  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  sampledDiffuseColor = vec4(0.0);
-  for (int n = 0; n < ${C.spinBlurSamples}; n++) {
-    float angle = discBlur * ((float(n) + jitter) / ${C.spinBlurSamples}.0 - 0.5);
-    float c = cos(angle), s = sin(angle);
-    sampledDiffuseColor += texture2D(map, 0.5 + mat2(c, s, -s, c) * spinUv);
-  }
-  sampledDiffuseColor /= ${C.spinBlurSamples}.0;
-}
-diffuseColor *= sampledDiffuseColor;
-#endif`);
-  };
-  return material;
-}
-
-function makeDisc(shared: SharedResources, seed: number): Disc {
-  const { geometries, materials } = shared;
-  // Each disc has its own materials so its shade can differ from the others'.
-  const shade = { value: 1 };
-  const blur = { value: 0 };
-  const group = new THREE.Group();
-  const spin = new THREE.Group();
-  group.add(spin);
-  const frontMaterial = withSoftShadows(withSpinBlur(withShade(withSoftReflection(new THREE.MeshPhysicalMaterial({
-    roughness: C.frontRough, metalness: C.frontMetal, roughnessMap: shared.textures.frontRough,
-    clearcoat: C.frontClearcoat, clearcoatRoughness: 0.18 * (1 - C.texGloss),
-    normalMap: shared.textures.frontNormal, normalScale: new THREE.Vector2(0.3, 0.3), envMapIntensity: 0.85,
-  }), 'cd-front', C.discSheen), shade), blur));
-  const front = new THREE.Mesh(geometries.front, frontMaterial);
-  const backMaterial = withSoftShadows(withShade(makeBackMaterial(shared, seed), shade));
-  // The hub is a closed ring, so only its faces toward the viewer are drawn: drawn from both sides in
-  // one pass, its top and bottom, a hair apart, blended in triangle order into a radial pattern that
-  // read as scratches and turned with the disc.
-  const hubMaterial = withShade(makePlastic({ roughness: 0.05, opacity: C.plasticOpacity, rings: C.plasticRings, side: THREE.FrontSide }), shade);
-  const back = new THREE.Mesh(geometries.back, backMaterial);
-  const hub = new THREE.Mesh(geometries.hub, hubMaterial);
-  front.position.z = C.discThickness / 2 + 6e-4;
-  back.position.z = -C.discThickness / 2 - 6e-4;
-  // The booklet's sun's shadow falls on the disc as the booklet comes out of its case (see addLights).
-  front.receiveShadow = back.receiveShadow = true;
-  back.rotation.y = Math.PI;
-  hub.rotation.x = Math.PI / 2;
-  spin.add(front, back, hub);
-  // The flat, invisible pick disc stays outside the spin group so hit tests ignore spin and flip.
-  const pick = new THREE.Mesh(geometries.pick, materials.pick);
-  group.add(pick);
-  return { group, spin, pick, shade, blur, materials: [frontMaterial, backMaterial, hubMaterial], frontMaterial, art: null, disposed: false };
-}
 
 // The page object's place inside the booklet's bounds: a page (120 mm) to its unit, the cover's
 // spine edge at the bounds' left and its pages at their back face.
@@ -2119,15 +1242,17 @@ function makeEnvelope(shared: SharedResources, album: Album): Envelope {
   };
 }
 
-// A jewel case holding the disc. The layout moves `group`, a drag turns `spin`, and `body` slides
-// right as the lid opens so the open case stays centred on the spin pivot. The lid rotates about
-// the hinge line. Prints start in the album colour until their artwork is set.
-function makeCase(shared: SharedResources, album: Album, seed: number, renderer: THREE.WebGLRenderer, camera: THREE.Camera, onChange: () => void): JewelCase {
+// A booklet in its envelope, on the rig of an invisible jewel case (nothing of the case is drawn):
+// the booklet's flight is computed from it. The layout moves `group`, a drag turns `spin`, and
+// `body` slides right as the lid opens so the open case stays centred on the spin pivot. The lid,
+// which holds the booklet, rotates about the hinge line. Prints start in the album colour until
+// their artwork is set.
+function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRenderer, camera: THREE.Camera, onChange: () => void): JewelCase {
   const { geometries, materials } = shared;
-  const print = (side: THREE.Side) => new THREE.MeshStandardMaterial({ color: album.color || '#3b3a36', roughness: C.printRough, side });
+  const print = () => new THREE.MeshStandardMaterial({ color: album.color || '#3b3a36', roughness: C.printRough });
   const bend = { value: new THREE.Vector4() };
   const bookletTuck = { value: 1 }, sheetTuck = { value: 0 }, bookletFlatten = { value: 0 };
-  const prints = { cover: print(THREE.FrontSide), bookletBack: print(THREE.FrontSide), insert: withSoftShadows(print(THREE.DoubleSide)) };
+  const prints = { cover: print(), bookletBack: print() };
   const blank = Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
   const pageCount = rowPageCount(album);
   const sheetGap = C.bookletSheetGap;
@@ -2135,8 +1260,7 @@ function makeCase(shared: SharedResources, album: Album, seed: number, renderer:
   const trueColour = { value: 1 }, trueShade = { value: 0 };
   const envelope = makeEnvelope(shared, album);
   const bookletSources: PageSource[] = Array.from({ length: pageCount }, () => blank);
-  // Until the artwork comes, the album's colour stands in for the cover and the disc's print
-  // (setAlbums); the generated art (makeFallbackArt) is drawn only if none comes.
+  // Until the artwork comes, the album's colour stands in for the cover (setAlbums); the generated art (makeFallbackArt) is drawn only if none comes.
   // bajoelencuadre: the outer two as textures, kept for good and drawn over in place as the prints
   // come (setPrint). LeafThrough frees the images it made itself far from the page in view, so in
   // the setlist's hundred pages a canvas back page, the last, went blank.
@@ -2202,29 +1326,15 @@ function makeCase(shared: SharedResources, album: Album, seed: number, renderer:
   });
   tuckSheets();
   bookletModel.addEventListener('change', () => { tuckSheets(); onChange(); });
-  const plastic = makeCasePlastic(shared, seed);
   const group = new THREE.Group();
   const spin = new THREE.Group();
   const body = new THREE.Group();
   const lid = new THREE.Group();
   group.add(spin);
   spin.add(body);
-  const disc = makeDisc(shared, seed);
-  disc.group.position.set(C.discOffsetX * MM, 0, CASE.disc * MM);
-  // Discs sit in the tray at a slight turn, each its own, shaded until the lid opens.
-  disc.group.rotation.z = THREE.MathUtils.degToRad((seed * 2 - 1) * C.discTurn);
-  disc.shade.value = C.discClosedShade;
-  disc.group.updateMatrix();
-  const discRest = disc.group.matrix.clone();
-  const insert = new THREE.Mesh(geometries.insert, prints.insert);
-  const tray = new THREE.Mesh(geometries.tray, materials.tray);
-  // The booklet's sun's shadow falls on them as the booklet comes out (see addLights).
-  insert.receiveShadow = tray.receiveShadow = true;
-  // bajoelencuadre: de la caja solo queda el librillo. El plástico, la bandeja, la carátula trasera
-  // y el disco siguen montados (el vuelo del librillo se calcula con ellos) pero no se dibujan.
-  const baseShell = new THREE.Mesh(geometries.baseShell, plastic);
-  baseShell.visible = insert.visible = tray.visible = disc.group.visible = false;
-  body.add(baseShell, insert, tray, disc.group, lid);
+  // bajoelencuadre: de la caja solo queda el librillo. La caja no tiene piezas que dibujar; su
+  // cuerpo y su tapa siguen montados porque el vuelo del librillo se calcula con ellos.
+  body.add(lid);
   lid.position.x = CASE.hingeX * MM;
   // Invisible bounds for picking; the actual object is already a stack of formed paper sheets.
   const booklet = new THREE.Mesh(geometries.booklet, materials.pick);
@@ -2233,17 +1343,15 @@ function makeCase(shared: SharedResources, album: Album, seed: number, renderer:
   booklet.position.set((CASE.bookletX - CASE.hingeX) * MM, 0, CASE.booklet * MM);
   booklet.updateMatrix();
   const bookletRest = booklet.matrix.clone();
-  const lidShell = new THREE.Mesh(geometries.lidShell, plastic);
-  lidShell.visible = false;
-  lid.add(booklet, lidShell);
+  lid.add(booklet);
   // The flat, invisible pick plane stays outside the spin group so hit tests ignore spin.
   const pick = new THREE.Mesh(geometries.casePick, materials.pick);
   group.add(pick);
   spin.add(envelope.group);
   return {
     envelope,
-    group, spin, body, lid, booklet, bookletModel, trueColour, trueShade, bookletSources, bookletTextures: [], bookletTuck, bookletFlatten, sheetGap, stackLoft, bookletReady: false, bookletLoaded: false, artLoaded: false, artSmall: false, insertLoaded: false, pick, disc, prints, bend, plastic, disposed: false,
-    open: 0, openTween: null, hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, envTurn: 0, discRest, bookletRest,
+    group, spin, body, lid, booklet, bookletModel, trueColour, trueShade, bookletSources, bookletTextures: [], bookletTuck, bookletFlatten, sheetGap, stackLoft, bookletReady: false, bookletLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, bend, disposed: false,
+    open: 0, openTween: null, hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, bookletRest,
     pushX: 0, pushY: 0, pushZ: 0, pushVX: 0, pushVY: 0, pushVZ: 0, pushRotX: 0, pushRotY: 0, pushRotVX: 0, pushRotVY: 0,
   };
 }
@@ -2508,8 +1616,6 @@ export class GalleryScene {
     this.scene.add(this.gallery);
     this.addLights();
     this.shared = makeSharedResources(this.renderer);
-    this.renderer.initTexture(this.shared.textures.scratches);
-    this.renderer.initTexture(this.shared.textures.caseWear);
 
     this.frame = this.frame.bind(this);
     this.onPointerDown = this.onPointerDown.bind(this);
@@ -2540,7 +1646,7 @@ export class GalleryScene {
     // take the paper grain as they're made. Then the artwork loads.
     const artwork = generateInWorker(proceduralParams()).then((maps) => {
       if (this.destroyed) return;
-      fillProcedural(this.shared, maps, this.renderer);
+      fillProcedural(this.shared, maps);
       this.setAlbums(albums);
       return this.loaded;
     });
@@ -2562,7 +1668,6 @@ export class GalleryScene {
     if (timedOut) this.cases.forEach((item, index) => {
       if (item.artLoaded) return;
       const art = makeFallbackArt(this.albums[index], seedFrom(this.albums[index].id ?? index));
-      void this.upload(this.setArt(item.disc, art));
       this.setPrint(item, 'cover', art);
       this.syncBooklet(item);
     });
@@ -2678,8 +1783,8 @@ export class GalleryScene {
     // The booklet view's light and floor (C.bookletSun), in the magazine's units (updateBooklet
     // poses the rig like the magazine). The light always casts shadows, even while dark: turning
     // that on and off, or hiding it, would recompile every material. The shadow map is only drawn
-    // while a booklet is out. Out of the case, the booklet's sheets cast it on each other, on the
-    // tray, insert and disc as it comes out (makeCase, makeDisc), and on the floor once landed.
+    // while a booklet is out. Out of the case, the booklet's sheets cast it on each other
+    // and on the floor once landed.
     const sun = new THREE.DirectionalLight('#ffffff', 0);
     sun.position.set(...C.bookletSunAt);
     sun.castShadow = true;
@@ -2717,9 +1822,6 @@ export class GalleryScene {
     this.dropFrameJobs();
     this.cases.forEach((item) => {
       item.disposed = true;
-      item.disc.materials.forEach((material) => material.dispose());
-      item.disc.art?.dispose();
-      item.plastic.dispose();
       Object.values(item.prints).forEach((material) => {
         material.map?.dispose();
         material.dispose();
@@ -2742,49 +1844,40 @@ export class GalleryScene {
     let loaded = 0;
     this.onProgress?.(0, albums.length);
     const pending: Promise<void>[] = [];
-    // Phones get the small copies of the discs and covers first, so the row shows sooner on a slow
+    // Phones get the small copies of the covers first, so the row shows sooner on a slow
     // connection; the full size replaces them once the row is up (sharpenArt).
     const narrow = this.element.clientWidth <= C.narrowWidth;
     this.cases = albums.map((album, index) => {
       const seed = seedFrom(album.id ?? index);
-      const item = makeCase(this.shared, album, seed, this.renderer, this.camera, () => this.request());
+      const item = makeCase(this.shared, album, this.renderer, this.camera, () => this.request());
       item.bookletModel.addEventListener('pagechange', () => {
         if (this.magazine === item.bookletModel) this.reportPage();
       });
       item.bookletModel.addEventListener('ready', () => this.bookletPagesIn(item));
       item.pick.userData.index = index;
-      // The disc's own reference to the environment, so its reflections can turn with its half of
-      // the case (layout), at the strength the scene gives the others.
-      for (const material of item.disc.materials) {
-        material.envMap = this.environment.texture;
-        material.envMapIntensity = C.environmentIntensity;
-      }
       item.envelope.pane.envMap = this.environment.texture;
       item.envelope.pane.envMapIntensity = C.environmentIntensity;
       // Until the artwork arrives, the booklet's cover from makeCase, the album's colour, stands
-      // in for the disc's print and the case's. Not uploaded: the artwork follows within moments,
-      // and this is drawn only if the load times out (prepare).
+      // in for it. Not uploaded: the artwork follows within moments, and this is drawn only if the
+      // load times out (prepare).
       const placeholder = (item.bookletSources[0] as THREE.Texture).image as HTMLCanvasElement;
-      this.setArt(item.disc, placeholder);
       this.setPrint(item, 'cover', placeholder);
-      // The disc prefers a scan of the printed disc, then the cover. The reveal waits for these
-      // two, which show on the row; the back insert and the booklet's back page come once the row
-      // is up and the intro done (afterIntro), since they show only once a case is turned over or
-      // opened: loaded alongside, they took bandwidth from the row on a slow connection, and the
-      // browser counted them against its first big paint. Both are generated when there is no scan.
-      const small = narrow && Boolean(album.discSmall || album.coverSmall);
-      const first = small ? [album.discSmall ?? album.disc, album.coverSmall ?? album.cover] : [album.disc, album.cover];
+      // The reveal waits for the cover, which shows on the row; the booklet's back page comes when
+      // a booklet is turned over or opened (loadBookletBack): loaded alongside, it took bandwidth
+      // from the row on a slow connection. It is generated when there is no scan.
+      const small = narrow && Boolean(album.coverSmall);
+      const first = small ? album.coverSmall : album.cover;
       // The front case and its neighbours, which the reveal waits for, ahead of the rest.
       const priority = Math.abs(index - this.position) <= C.revealRadius ? 'high' : 'auto';
-      pending.push(Promise.all([this.loadImage(first[0], priority), this.loadImage(first[1], priority)]).then(async ([scan, cover]) => {
+      pending.push(this.loadImage(first, priority).then(async (cover) => {
         if (item.disposed) return;
-        const fallback = scan && cover ? null : makeFallbackArt(album, seed);
-        if (!(await this.applyArt(item, scan, cover, fallback))) return;
+        const fallback = cover ? null : makeFallbackArt(album, seed);
+        if (!(await this.applyArt(item, cover, fallback))) return;
         item.artLoaded = true;
         item.artSmall = small;
         this.onProgress?.((loaded += 1), albums.length);
         // A link to this case open shows its inside at the reveal, so that comes with the row.
-        if (this.openOnReveal && index === this.position) this.loadInsert(item, album);
+        if (this.openOnReveal && index === this.position) this.loadBookletBack(item, album);
       }));
       this.gallery.add(item.group);
       return item;
@@ -2810,86 +1903,58 @@ export class GalleryScene {
     });
   }
 
-  // Puts a disc scan and a cover on a case, or the generated art where one is missing: the disc's
-  // print (the disc found in the scan off the main thread) uploaded in a frame of its own, then
-  // the cover, which the booklet takes as its outer page. False if the case went meanwhile.
-  private async applyArt(item: JewelCase, scan: HTMLImageElement | null, cover: HTMLImageElement | null, fallback: HTMLCanvasElement | null) {
-    const crop = scan ? await locateDisc(scan) : null;
-    if (item.disposed) return false;
-    await this.upload(this.setArt(item.disc, scan || cover || fallback!, crop));
-    if (item.disposed) return false;
-    this.setPrint(item, 'cover', cover ? makeSquareCanvas(cover) : fallback!);
-    this.syncBooklet(item);
-    return true;
+  // Puts a cover on a case, or the generated art where it is missing, in a frame of its own (one a
+  // frame, as the covers arrive): the booklet takes it as its outer page. False if the case went
+  // meanwhile.
+  private async applyArt(item: JewelCase, cover: HTMLImageElement | null, fallback: HTMLCanvasElement | null) {
+    await this.inFrame(() => {
+      if (item.disposed) return;
+      this.setPrint(item, 'cover', cover ? makeSquareCanvas(cover) : fallback!);
+      this.syncBooklet(item);
+    });
+    return !item.disposed;
   }
 
   // Phones got the row's artwork small first (setAlbums); once the row is up and the intro done
-  // (afterIntro), the full-size files come in, ahead of the inserts, and replace it one upload
-  // per frame. Resolves once they are all in (at once where none were small).
+  // (afterIntro), the full-size files come in and replace it one a frame. Resolves once they are
+  // all in (at once where none were small).
   private sharpenArt() {
     return Promise.all(this.cases.map(async (item, index) => {
       if (!item.artSmall) return;
-      const album = this.albums[index];
-      const [scan, cover] = await Promise.all([this.loadImage(album.disc, 'high'), this.loadImage(album.cover, 'high')]);
-      if (item.disposed || !item.artSmall || !(scan || cover)) return;
-      if (await this.applyArt(item, scan, cover, null)) item.artSmall = false;
+      const cover = await this.loadImage(this.albums[index].cover, 'high');
+      if (item.disposed || !item.artSmall || !cover) return;
+      if (await this.applyArt(item, cover, null)) item.artSmall = false;
     }));
   }
 
-  // Loads a case's back insert and the booklet's back page, seen once it is turned over or opened,
-  // and puts them in as they arrive. Both are generated when there is no scan.
-  private loadInsert(item: JewelCase, album: Album) {
-    if (item.insertLoaded) return;
-    item.insertLoaded = true;
-    void Promise.all([this.loadImage(album.back), this.loadImage(album.bookletBack)]).then(([back, bookletBack]) => this.inFrame(() => {
+  // Loads the booklet's back page, seen once it is turned over or opened, and puts it in as it
+  // arrives. It is generated when there is no scan.
+  private loadBookletBack(item: JewelCase, album: Album) {
+    if (item.backLoaded) return;
+    item.backLoaded = true;
+    void this.loadImage(album.bookletBack).then((bookletBack) => this.inFrame(() => {
       if (item.disposed) return;
-      this.setPrint(item, 'insert', makeInsertCanvas(album, back));
       this.setPrint(item, 'bookletBack', bookletBack ? makeSquareCanvas(bookletBack, album.bookletBackCrop) : makeBookletBackCanvas(album));
       this.syncBooklet(item);
     }));
   }
 
-  // Returns the texture, not yet on the GPU: the caller queues that (upload) when the disc will
-  // be drawn soon.
-  private setArt(disc: Disc, image: Picture, crop: Crop | null = null) {
-    const art = makeArtTexture(image, this.shared.anisotropy, crop);
-    disc.art?.dispose();
-    disc.art = art;
-    disc.frontMaterial.map = art;
-    disc.frontMaterial.needsUpdate = true;
-    this.request();
-    return art;
-  }
-
-  // Sets one of a case's printed parts: the cover, the back insert or the booklet's back page. The
-  // cover and the back page are drawn as the booklet's outer pages: it gets the same textures (one
-  // copy of each in memory) once syncBooklet is called, and uploads them itself; only the insert's
-  // is uploaded from here, through the frame loop's queue (upload).
+  // Sets one of a booklet's printed outer pages: the cover or the back page. They are drawn as the
+  // booklet's outer pages: it gets the same textures (one copy of each in memory) once syncBooklet
+  // is called, and uploads them itself.
   private setPrint(item: JewelCase, part: PrintPart, canvas: HTMLCanvasElement) {
     const material = item.prints[part];
     // bajoelencuadre: the cover and the back page draw over the booklet's own outer pages, which
     // stay the same textures (see makeCase), so LeafThrough keeps them loaded.
-    if (part === 'cover' || part === 'bookletBack') {
-      const page = item.bookletSources[part === 'cover' ? 0 : item.bookletSources.length - 1] as THREE.Texture;
-      if (material.map !== page) material.map?.dispose();
-      // Freed first: on the GPU the texture keeps the size it was first sent at, and the print
-      // is larger than the stand-in; the same object is sent again, at its new size, when next drawn.
-      page.dispose();
-      page.image = canvas;
-      page.needsUpdate = true;
-      material.map = page;
-      material.color.set('#ffffff');
-      material.needsUpdate = true;
-      this.request();
-      return;
-    }
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = this.shared.anisotropy;
-    material.map?.dispose();
-    material.map = texture;
+    const page = item.bookletSources[part === 'cover' ? 0 : item.bookletSources.length - 1] as THREE.Texture;
+    if (material.map !== page) material.map?.dispose();
+    // Freed first: on the GPU the texture keeps the size it was first sent at, and the print
+    // is larger than the stand-in; the same object is sent again, at its new size, when next drawn.
+    page.dispose();
+    page.image = canvas;
+    page.needsUpdate = true;
+    material.map = page;
     material.color.set('#ffffff');
-    if (part === 'insert') void this.upload(texture);
     material.needsUpdate = true;
     this.request();
   }
@@ -3007,7 +2072,7 @@ export class GalleryScene {
     if (!this.ready || this.reading >= 0 || this.albums[index]?.soon) return;
     // bajoelencuadre: its back page, seen as the booklet comes out and goes back (asked for only
     // with a link to an open album before, so opened from the row it stayed blank).
-    if (this.cases[index]) this.loadInsert(this.cases[index], this.albums[index]);
+    if (this.cases[index]) this.loadBookletBack(this.cases[index], this.albums[index]);
     if (index === this.opened) {
       if (this.fullyOpen(this.cases[index])) this.openBooklet();
       else this.bookAfterOpen = true;
@@ -3192,7 +2257,7 @@ export class GalleryScene {
     const item = this.cases[index];
     if (item.bookletLoaded) return;
     const request = ++this.bookletRequest;
-    this.loadInsert(item, this.albums[index]);
+    this.loadBookletBack(item, this.albums[index]);
     (this.bookletPages?.(index, this.bookletSingle) ?? Promise.resolve([])).catch(() => []).then(async (inside) => {
       if (request !== this.bookletRequest || this.destroyed || this.reading !== index) return;
       // The inside pages as textures, kept on the case to free with it; LeafThrough takes a
@@ -3676,7 +2741,7 @@ export class GalleryScene {
     this.inertia = 0;
     this.settle = 0;
     this.spinning = this.press.grabbed;
-    if (this.cases[this.spinning]) this.loadInsert(this.cases[this.spinning], this.albums[this.spinning]);
+    if (this.cases[this.spinning]) this.loadBookletBack(this.cases[this.spinning], this.albums[this.spinning]);
     // Scrubbing the row closes an open case and turns the front case back to its front.
     if (this.spinning < 0 && !this.press.locked) {
       this.close();
@@ -4334,7 +3399,8 @@ export class GalleryScene {
     // The clearance margin comes in with the fit; the paper never goes into the plastic. Kept at
     // once, the margin lifted the paper in one frame as it left the holders.
     const spare = C.bookletClearance * MM * free;
-    const surface = Math.max(CASE.trayFront + 2.5, CASE.disc + C.discThickness / MM / 2) * MM + spare;
+    // The paper keeps 2.5 mm clear of the tray's front.
+    const surface = (CASE.trayFront + 2.5) * MM + spare;
     // Alternate framing and clearance. Both use the same formed-paper bounds; a correction
     // to one cannot silently invalidate the other. There is no state carried between frames.
     for (let pass = 0; pass < 8; pass++) {
@@ -4470,7 +3536,7 @@ export class GalleryScene {
     const lean = moving ? clamp(Math.sign(this.flow) * Math.sqrt(Math.abs(this.flow)) * C.flowLean, -C.flowLeanMax, C.flowLeanMax) : 0;
     const dip = moving ? Math.min(C.flowDipMax, Math.abs(this.flow) * C.flowDip) : 0;
     const follow = this.dragging ? C.followTight : C.followBase;
-    const depth = Math.max(C.discThickness * 3, 0.12, C.depthGap) * 2.4;
+    const depth = Math.max(0.12, C.depthGap) * 2.4;
     // While a case opens, the others move aside and back to make room.
     let focus = -1;
     let room = 0;
@@ -4539,21 +3605,8 @@ export class GalleryScene {
       item.body.rotation.y = -rise;
       item.body.position.set(hinge * (1 - swing) - hinge * Math.cos(rise), 0, -hinge * Math.sin(rise));
       item.lid.rotation.y = -swing * lidAngle;
-      // Opened like a book (phones), the disc's half turns away from the bright part of the
-      // environment and the disc went dull next to the booklet. Its reflections turn back by the
-      // same amount, so it reads as it does lying flat.
-      const envTurn = rise;
-      if (envTurn !== item.envTurn) {
-        item.envTurn = envTurn;
-        const { group, turn, axis } = TURN_SCRATCH;
-        group.setFromEuler(item.group.rotation).premultiply(this.gallery.quaternion);
-        turn.setFromAxisAngle(axis, -envTurn).premultiply(group).multiply(group.invert());
-        for (const material of item.disc.materials) material.envMapRotation.setFromQuaternion(turn);
-      }
       // The pick plane covers both halves as seen from the front.
       item.pick.scale.x = 1 + swing * (2 * Math.cos(rise) - 1);
-      // Light reaches the disc as the lid opens; until then it sits in the closed case's shade.
-      item.disc.shade.value = C.discClosedShade + (1 - C.discClosedShade) * ease.power3InOut(clamp(swing / 0.5, 0, 1));
 
       // The hovered case tilts toward the cursor; an open case only follows it a little.
       const hoverTarget = this.hovered === index && this.spinning < 0 ? 1 : 0;
@@ -4651,8 +3704,8 @@ export class GalleryScene {
     // Emptying the collection is no loading progress to report.
     this.onProgress = undefined;
     this.setAlbums([]);
-    const { textures, geometries, materials } = this.shared;
-    [...Object.values(textures), ...Object.values(geometries), ...Object.values(materials)].forEach((resource) => resource.dispose());
+    const { geometries, materials } = this.shared;
+    [...Object.values(geometries), ...Object.values(materials)].forEach((resource) => resource.dispose());
     this.bookletFloor.geometry.dispose();
     this.bookletFloor.material.dispose();
     this.bookletSun.shadow.dispose();
