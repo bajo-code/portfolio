@@ -444,7 +444,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   // back): Close, Escape, Enter, Space, the wordmark and the caption do nothing until it has
   // finished, as clicks on the scene don't (see GalleryScene.viewBusy). Moving along the row works.
   const busy = () => pointer().busy || leaving();
-  const [pointer, setPointer] = createSignal<PointerState>({ hovered: -1, active: 0, opened: -1, dragging: false, overDisc: false, overBooklet: false, listening: false, seated: false, discOut: false, overButton: null, busy: false, reading: false, bookletOut: false, overPage: null });
+  const [pointer, setPointer] = createSignal<PointerState>({ hovered: -1, active: 0, opened: -1, dragging: false, overBooklet: false, busy: false, reading: false, bookletOut: false, overPage: null });
   // The booklet is out in the middle of the screen (or coming out), where LeafThrough turns its
   // pages; the arrows turn them. Which pages show (first and last, of count), once it has landed.
   const bookletOpen = createMemo(() => pointer().reading);
@@ -570,7 +570,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     const open = !link.about && link.mode !== null;
     const read = open;
     if (!revealed() || !scene) {
-      scene?.show(index, open, false, read);
+      scene?.show(index, open, read);
       return;
     }
     // The view under the about page (the browser's Back from it): only it goes. The booklet comes
@@ -604,7 +604,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     else if (!pointer().bookletOut) fadeStage(0, 600);
     setLeaving(true);
     setAboutOpen(link.about);
-    scene.show(index, open, false, read, () => {
+    scene.show(index, open, read, () => {
       if (link.about) stageFade?.cancel();
       else fadeStage(1, 700);
       batch(() => {

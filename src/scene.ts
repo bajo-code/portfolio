@@ -13,7 +13,7 @@ const sourceKeyOf = (page: PageSource | undefined) => (page && isPageDescriptor(
 const bookletPreload = (pages: PageSource[]) => (pages.some((page) => typeof sourceKeyOf(page) === 'string') ? C.bookletPreload : pages.length);
 import { siteBase } from './collection';
 import type { Album } from './collection';
-import { GRAIN_SIZE, generateProcedural, valueNoise } from './procedural';
+import { GRAIN_SIZE, generateProcedural } from './procedural';
 import type { ProceduralMaps, ProceduralParams } from './procedural';
 
 // The strip light's shading needs lookup tables (RectAreaLightUniformsLib), a quarter of the
@@ -95,9 +95,8 @@ const C = {
   // than flipFlickVelocity (radians per frame); a touch held still on it for flipHoldTime s turns
   // it over too, or back (on touch a drag browses the row). It stays there until the gallery
   // moves. An open case doesn't turn; it only
-  // tilts toward the cursor at openHoverTilt of the usual hover tilt. Once a disc has landed, the
-  // player leans toward the cursor too, at playerHoverTilt of the open case's tilt.
-  flipFlickVelocity: 0.07, flipDuration: 0.9, flipHoldTime: 0.45, openHoverTilt: 0.4, playerHoverTilt: 0.35,
+  // tilts toward the cursor at openHoverTilt of the usual hover tilt.
+  flipFlickVelocity: 0.07, flipDuration: 0.9, flipHoldTime: 0.45, openHoverTilt: 0.4,
   flowLean: 0.055, flowLeanMax: 0.3, flowBank: 0.32, flowDip: 0.014, flowDipMax: 0.09,
   followTight: 15, followBase: 11, followFalloff: 1.15, followMin: 6.5, snapFreq: 9.5, snapDamping: 12,
   wipePush: 0.012, wipePushMax: 0.5, wipeSpin: 0.009, wipeSpinMax: 0.4, wipeMinSpeed: 9, pushDamping: 4.5, pushReturn: 3.4, pressDepth: 0.55, pressTilt: 1.5,
@@ -108,68 +107,13 @@ const C = {
   // bajoelencuadre: phones draw at their screen's density up to pixelRatioNarrow (at 1.5, a phone of
   // 3 showed the photos and the envelope's label soft); a slow one still steps down (QUALITY).
   renderRadius: 5, revealRadius: 1, loadTimeout: 12000, artResolution: 1024, mapResolution: 1024, maxPixels: 8e6, pixelRatioNarrow: 3, pixelRatioWide: 2, slowFrame: 0.022, verySlowFrame: 0.04,
-  // CD player, in millimetres: a slim, lidless top-loader in glossy graphite, only a little larger
-  // than the disc. A glossy top pane with a matte black edge sits playerFrame inside the body's edge,
-  // cut round a metal ring (playerRing wide) that slopes down into the well; the disc drops onto the
-  // turntable and rests playerDiscDrop below the top. The front has a screen showing the track and
-  // four buttons; the left side a 3.5 mm headphone jack and a band of speaker holes
-  // (playerGrilleRows rows, playerGrillePitch apart).
-  playerSize: 146, playerHeight: 18, playerCorner: 7, playerBevel: 1, playerFrame: 1.4, playerRing: 2.2, wellRadius: 62, wellDepth: 10, wellZ: 0, playerDiscDrop: 4,
-  playerEnvLift: 1.4, playerAmbient: 0.9, playerColor: '#3a3c41', playerRough: 0.38, playerTop: '#2c2e32', playerTopBack: '#5a5d64', playerTopSheen: 0.12,
-  playerChrome: '#e2e4e8', playerTrim: '#141517', playerWell: '#18191c', playerHoles: '#101113',
-  // The ring round the well and the jack's collar: polished dark metal, darker than the body,
-  // dulled (playerRingRough, its clearcoat playerRingCoat, playerRingEnv of the room's light): at
-  // roughness 0.18 with a full clearcoat it glared on a phone, and matte rubber looked worse.
-  playerMetal: '#1c1d20', playerRingRough: 0.32, playerRingCoat: 0.5, playerRingEnv: 0.6,
-  // Wear on the body and top: fine scratches and wipe marks that catch the light (playerWear), the
-  // wear map repeating every playerWearScale millimetres.
-  playerWear: 2.5, playerWearScale: 90, playerTurntableGrain: 14, playerTurntableBump: 1.5, playerTurntableSpeckle: 0.22, playerTurntableTone: 1.15,
-  // The screen: text in playerScreenColor (the page's background), shown through a fine matrix of
-  // dots playerScreenDot millimetres apart, the unlit dots faintly showing (playerScreenUnlit);
-  // margin (mm), canvas pixels a millimetre, how fast a long title scrolls (mm/s) and how long it
-  // rests before it starts and after each pass (s).
-  playerScreenColor: '#ebe3d4', playerScreenDot: 0.3, playerScreenUnlit: 0.06,
-  playerScreenMargin: 3, playerScreenResolution: 14, playerScreenScroll: 9, playerScreenHold: 1.5,
-  playerGrilleRows: 4, playerGrillePitch: 2.4, playerGrilleHole: 0.7,
-  // Along the left side, in millimetres from its middle toward the front (the corners begin at
-  // ±playerSize / 2 - playerCorner): the jack's centre and the speaker band's ends. On the front,
-  // from the corner, the screen (playerScreenMargin in from the face's edges) and, playerScreenGap
-  // after it, the buttons (previous, play, pause, next) up to playerScreenMargin from the right end,
-  // each playerButtonWidth by playerButtonHeight, playerButtonGap apart, which a click presses
-  // playerButtonPress in. Their symbols are printed in playerPrint, half see-through
-  // (playerPrintOpacity). Under the pointer a button's symbol shows in full, easing over
-  // playerButtonHover seconds (a time constant).
-  playerJackAt: -61, playerGrilleFrom: -50, playerGrilleTo: 62, playerScreenGap: 5,
-  playerButtonWidth: 9, playerButtonHeight: 7, playerButtonGap: 2.6, playerButtonPress: 0.4, playerPrintOpacity: 0.5, playerButtonHover: 0.08,
-  playerButtonColor: '#45474d', playerPrint: '#ebe3d4',
-  // The player stands level, turned playerYaw degrees on its stand so a corner faces the camera (as
-  // in the product photo), at playerScale of the scene's size (about the open case's height on
-  // screen), centred and playerRaise of the half-height up, clear of the transport row and caption
-  // below; narrow screens shrink it to fit their width. It is shot like a product photo
-  // with a shift lens (setLens): the camera moves in front of it and rises until it sees the top from
-  // playerView degrees above, still aimed straight ahead, so verticals stay vertical and the front
-  // is a true rectangle; the lens shift keeps everything framed where it was. The lens is longer
-  // than the gallery's (playerFOV degrees; the camera backs off to keep the framing). A soft shadow
-  // (playerShadow opacity) grounds it.
-  // On short landscape screens it is playerScaleShort bigger and playerRaiseShort up instead, so it
-  // and the transport row under it, with the track's line, fit above the caption, with as much room
-  // above it as between it and the row's symbols (the row sits closer to it there, see .transport
-  // in style.css). 1.25 and 0.24 left no room for the track's line.
-  playerYaw: 45, playerView: 26, playerScale: 0.7, playerFOV: 18, playerShadow: 0.3, playerRaise: 0.1,
-  playerScaleShort: 1.08, playerRaiseShort: 0.3,
-  // Inserting: the disc lifts insertLift out of the tray toward the camera, the row slides up out of
-  // view by insertPan while the player rises into its place, then the disc glides over the well,
-  // insertHover above the spindle, and drops onto it. Ejecting plays it backwards. Whatever that path
-  // does, the disc never goes into the player: it is pushed up to insertClearance mm over the top
-  // (see updatePlayer); nor back into its case, which is tipped back (openTilt) so its lower part
-  // sweeps forward as it slides up past the hanging disc: the disc stays insertClearance in front of
-  // the case's walls the same way. insertLift is set so the case passes behind the disc with at most
-  // a few millimetres of that push (0.45 let the tray draw over the disc as its bottom edge passed).
-  // The row's pan runs from viewPanFrom to viewPanUntil of the way, the same for the booklet view
-  // (viewPan).
-  insertDuration: 2.4, ejectDuration: 1.9, viewPanFrom: 0.2, viewPanUntil: 0.7, insertLift: 0.6, insertPan: 4.4, insertHover: 0.3, insertClearance: 3,
+  // The booklet view: once the booklet starts round the cylinder (bookletPanStart) the row slides up
+  // out of view by viewPanRise over viewPanFrom to viewPanUntil of a pan interval (viewPan), while
+  // the camera's lens lengthens to viewFOV degrees (it backs off to keep the framing, setLens) and
+  // the ambient light rises by viewAmbient as the gallery's lights go.
+  viewFOV: 18, viewAmbient: 0.9, viewPanFrom: 0.2, viewPanUntil: 0.7, viewPanRise: 4.4,
   // A jump to another view (the wordmark, the browser's Back, a pasted link) doesn't play the steps
-  // in between: the player drops leaveDrop down out of view over leaveDuration seconds (the page
+  // in between: the booklet drops leaveDrop down out of view over leaveDuration seconds (the page
   // fades the gallery out meanwhile, and in again with the intro), then the intro plays into the new
   // view (show()). The cases don't shrink back first: seen, that read as the gallery resetting.
   leaveDuration: 0.6, leaveDrop: 4.4,
@@ -192,7 +136,7 @@ const C = {
   // The roll takes bookletRollUntil of the way, eased by a smootherstep
   // (bookletEase: 0 linear, 1 full); free, it eases to a stop on the cylinder's line nearest the
   // camera as it lands, and
-  // the row pans away as for the player, no earlier than bookletPanFrom. Carrying and settling
+  // the row pans away (viewPan), no earlier than bookletPanFrom. Carrying and settling
   // overlap the roll; there is no rigid flip. In flight it is kept bookletFlightMargin px
   // (bookletFlightMarginShort on short screens) inside the screen's top and bottom, counting
   // bookletFlightDepth mm for the stack's bulge, and bookletClearance mm clear of the tray and
@@ -280,37 +224,23 @@ const C = {
   bookletSun: 2, bookletTravelSun: 1.6, bookletSunIn: [0, 0.35], bookletShadeIn: [0.86, 1], bookletLightIn: [0.6, 0.86], bookletSunAt: [-3.5, 1.3, 4.1], bookletAmbient: 1.5, bookletAmbientSingle: 1.7,
   bookletAmbientSky: '#ffffff', bookletAmbientGround: '#a1aeaf', bookletSingleShadow: 0.4,
   bookletFloorShadow: 0.15, bookletShadowIn: 0.6, bookletShadowOut: 0.25, bookletFloorGap: 0.24, bookletShadowReach: [1.3, 0.9], bookletShadowMap: 2048,
-  // Spin while playing, in turns a minute (a real disc turns 200 to 500; faster speeds and the real
-  // one, 500 falling to about 200 across the disc, were tried and rejected, and 200 later read as too
-  // busy, see specs/DECISIONS.md), and how long it takes to
-  // spin up (a time constant in seconds) and brake to a stop at a steady deceleration, from full
-  // speed in spinDown seconds (spinDownEject, much quicker, when the disc is
-  // taken out while it turns, so it brakes as it leaves). At this speed the print is blurred over the
-  // arc it turns in spinBlur seconds, like a camera's exposure, or in the frame's real interval
-  // when that is longer (a phone under 60 fps), so it reads as a spinning disc rather than
-  // strobing; spinBlurSamples samples along that arc.
-  spinRpm: 120, spinUp: 0.4, spinDown: 1, spinDownEject: 0.25, spinBlur: 0.025, spinBlurSamples: 24,
+  // A disc's print is blurred over the arc it turns in spinBlur seconds while it spins, like a
+  // camera's exposure, with spinBlurSamples samples along that arc (withSpinBlur).
+  spinBlur: 0.025, spinBlurSamples: 24,
 } as const;
 
-// overDisc, overBooklet: the pointer is over the open case's disc or booklet (overDisc also over the
-// disc once it has landed on the player, where a click ejects it). listening: the player view is wanted (from
-// insert() until eject()); seated: the disc has landed on the spindle (from the end of the insert
-// until eject() starts), the only time the player's screen shows anything and its buttons work;
-// discOut: the disc is out of its case (until the eject has finished); overButton: the player's
-// button under the pointer, if any; busy: the view is changing (see viewBusy), when nothing that
-// would change it again works. reading: the booklet view is wanted (from openBooklet() until closeBooklet());
+// overBooklet: the pointer is over the open case's booklet; busy: the view is changing (see
+// viewBusy), when nothing that would change it again works. reading: the booklet view is wanted (from openBooklet() until closeBooklet());
 // bookletOut: the booklet is out of its case (until it is back in the lid); overPage: the side of the
 // booklet's spine the pointer is over, on its pages ('prev' left, where a click turns back, 'next'
 // right), or null.
 export type PageSide = 'prev' | 'next';
-export interface PointerState { hovered: number; active: number; opened: number; dragging: boolean; overDisc: boolean; overBooklet: boolean; listening: boolean; seated: boolean; discOut: boolean; overButton: PlayerButton | null; busy: boolean; reading: boolean; bookletOut: boolean; overPage: PageSide | null }
+export interface PointerState { hovered: number; active: number; opened: number; dragging: boolean; overBooklet: boolean; busy: boolean; reading: boolean; bookletOut: boolean; overPage: PageSide | null }
 
 export interface SceneOptions {
   onProgress?: (loaded: number, total: number) => void;
   onReady?: () => void;
   onPointer?: (state: PointerState) => void;
-  // A click on one of the player's buttons.
-  onPlayerButton?: (button: PlayerButton) => void;
   // The inside pages of case `index`'s booklet (the scene adds its cover and back page), and which
   // of them show once it is out: the first and last visible page and how many there are.
   // bajoelencuadre: single, for a phone's one page at a time (a booklet can be laid out for it).
@@ -322,8 +252,7 @@ export interface SceneOptions {
   // the page's URL).
   startIndex?: number;
   openOnReveal?: boolean;
-  // Also from the URL: the open case's disc is already in the player, or its booklet out.
-  listenOnReveal?: boolean;
+  // Also from the URL: the open case's booklet is already out.
   readOnReveal?: boolean;
 }
 
@@ -495,7 +424,7 @@ const CASE = (() => {
 // gallery's camera does.
 const lensDistance = (fov: number) => (C.cameraDistance * Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2))) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
 
-// Preserve the intended projected page height under the shared, raised Listen camera.
+// Preserve the intended projected page height under the reader's camera.
 // Solve the perspective projection of the tilted page's two vertical endpoints for its size.
 function bookletReadingSize(page: number, cameraY: number, distance: number, pitch: number, readY?: number, raise: number = C.bookletRaise) {
   const baseTan = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2));
@@ -509,13 +438,6 @@ function bookletReadingSize(page: number, cameraY: number, distance: number, pit
   const b = height * Math.sin(pitch) * distance;
   return 2 * height * distance ** 2 / (a + Math.sqrt(a * a + b * b));
 }
-
-// Reused by updatePlayer every frame.
-const PLAYER_SCRATCH = {
-  trayPosition: new THREE.Vector3(), trayQuaternion: new THREE.Quaternion(), trayScale: new THREE.Vector3(),
-  seatPosition: new THREE.Vector3(), seatQuaternion: new THREE.Quaternion(), seatScale: new THREE.Vector3(),
-  matrix: new THREE.Matrix4(), inverse: new THREE.Matrix4(), axis: new THREE.Vector3(), forward: new THREE.Vector3(), point: new THREE.Vector3(),
-};
 
 // Reused by layout for the disc's turned reflections (see envTurn).
 const TURN_SCRATCH = { group: new THREE.Quaternion(), turn: new THREE.Quaternion(), axis: new THREE.Vector3(0, 1, 0) };
@@ -534,10 +456,6 @@ const BOOKLET_SCRATCH = {
   matrix: new THREE.Matrix4(), axis: new THREE.Vector3(), tilt: new THREE.Vector3(1, 0, 0),
   centre: new THREE.Vector3(), normal: new THREE.Vector3(), heading: new THREE.Vector3(), shift: new THREE.Vector3(), untilt: new THREE.Quaternion(), still: new THREE.Quaternion(), point: new THREE.Vector3(), caseMatrix: new THREE.Matrix4(), lidMatrix: new THREE.Matrix4(), bounds: new Float64Array(17 * 9 * 2 * 3), roll: new THREE.Vector4(), ray: new THREE.Ray(),
 };
-
-// Points over a disc of radius 1 in its plane (rings out to the rim), for keeping it out of the player.
-const DISC_SAMPLES = [0.35, 0.7, 1].flatMap((radius) => Array.from({ length: 36 }, (_, n) =>
-  new THREE.Vector3(Math.cos((n / 36) * Math.PI * 2) * radius, Math.sin((n / 36) * Math.PI * 2) * radius, 0)));
 
 // Pixel ratio multipliers, stepped down while frames keep running long.
 const QUALITY = [1, 0.85, 0.7, 0.55];
@@ -575,7 +493,7 @@ function motionFor(source: string, distance: number): { duration: number; ease: 
   return { duration, ease: ease.power3Out, kick: 0 };
 }
 
-// Keeps a dragged disc from spinning freely past roughly half a turn in the same direction.
+// Keeps a dragged case from spinning freely past roughly half a turn in the same direction.
 function softSpin(angle: number, delta: number) {
   const limit = THREE.MathUtils.degToRad(C.maxSpinAngle);
   const over = Math.max(0, Math.abs(angle) - limit * 0.8) / limit;
@@ -831,32 +749,6 @@ function withSoftReflection(material: THREE.MeshPhysicalMaterial, key: string, s
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `${softReflection()}
 outgoingLight += mix(vec3(1.0), diffuseColor.rgb, metalnessFactor) * softBand * ${strength.toFixed(4)};
-#include <opaque_fragment>`);
-  };
-  return material;
-}
-
-// The player's glossy plastic with wear: the case's wear map (fine scratches and wipe marks, red)
-// catches the light where the surface reflects the room. It is mapped onto each face from the
-// model's own millimetres, repeating every playerWearScale. With `sheen`, the soft reflection
-// (softReflection) is added at that strength, and the marks also show where it falls.
-function withPlayerWear(material: THREE.MeshPhysicalMaterial, key: string, wear: THREE.Texture, sheen = 0) {
-  const glsl = (value: number) => value.toFixed(4);
-  material.customProgramCacheKey = () => key;
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.playerWearMap = { value: wear };
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWearPosition;\nvarying vec3 vWearNormal;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWearPosition = position;\nvWearNormal = normal;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D playerWearMap;\nvarying vec3 vWearPosition;\nvarying vec3 vWearNormal;')
-      .replace('#include <opaque_fragment>', `${sheen ? softReflection() : 'float softBand = 0.0;'}
-outgoingLight += vec3(softBand * ${glsl(sheen)});
-vec3 wearFacing = abs(vWearNormal);
-vec2 wearUv = wearFacing.y > 0.5 ? vWearPosition.xz : wearFacing.x > wearFacing.z ? vWearPosition.zy : vWearPosition.xy;
-float wearMark = texture2D(playerWearMap, wearUv / ${glsl(C.playerWearScale)}).r;
-float wearLight = dot(reflectedLight.indirectSpecular, vec3(0.3333)) + softBand;
-outgoingLight += vec3(wearMark * ${glsl(C.playerWear)} * (0.04 + wearLight));
 #include <opaque_fragment>`);
   };
   return material;
@@ -1615,14 +1507,9 @@ function withShade<T extends THREE.Material>(material: T, shade: THREE.IUniform<
   return material;
 }
 
-// Both secondary views use the same case pan, lens and easing while the case is visible.
+// The booklet view's case pan, lens and easing while the case is visible.
 function viewPan(t: number) {
   return ease.power3InOut(clamp((t - C.viewPanFrom) / (C.viewPanUntil - C.viewPanFrom), 0, 1));
-}
-
-// How far along the carry the disc is at `t` of the insert: 0 in the tray, 1 over the spindle.
-function insertCarry(t: number) {
-  return ease.power3InOut(clamp((t - 0.35) / 0.45, 0, 1));
 }
 
 // The point of the way at which `fed` of the roll's whole length has been fed through.
@@ -1638,7 +1525,7 @@ function bookletFedAt(lidAngle: number, side: number, fed: number) {
 }
 
 // Wait until the booklet starts round the cylinder, out from under the lid, then give the case the
-// complete Listen pan interval. Multiplying by the extraction amount used to compress/accelerate
+// complete pan interval (viewPan). Multiplying by the extraction amount used to compress/accelerate
 // that pan; started as the paper left the holders, the lid's flange rose into its trailing corner.
 function bookletPanStart(lidAngle: number, side: number) {
   return Math.max(C.bookletPanFrom, bookletFedAt(lidAngle, side, bookletTurnFrom(side)));
@@ -2361,523 +2248,10 @@ function makeCase(shared: SharedResources, album: Album, seed: number, renderer:
   };
 }
 
-// The CD player (makePlayer). Built in millimetres like the case: y up, centred on the body, the
-// screen face +z and the speaker side -x; turned on its stand so the corner between them faces the
-// camera. Modelled rather than painted: a graphite body with a glossy top pane edged in silver, a
-// silver ring down into the well, the pickup slot and sled, a turntable with clamp balls, the
-// screen, a headphone jack, a speaker grille and four buttons, and its shadow on the surface it
-// stands on.
-const PLAYER = (() => {
-  const half = C.playerSize / 2;
-  const top = C.playerHeight / 2;
-  // The disc's centre plane, and the floor of the well.
-  const seat = top - C.playerDiscDrop;
-  return { half, top, seat, floor: top - C.wellDepth, flat: half - C.playerCorner };
-})();
-
-// A rounded rectangle centred on (cx, cy), drawn into `shape` (a Path for a hole).
-function roundedRect(width: number, height: number, radius: number, cx = 0, cy = 0, shape: THREE.Path = new THREE.Shape()) {
-  const [left, right, bottom, top] = [cx - width / 2, cx + width / 2, cy - height / 2, cy + height / 2];
-  shape.moveTo(left + radius, bottom);
-  shape.lineTo(right - radius, bottom);
-  shape.quadraticCurveTo(right, bottom, right, bottom + radius);
-  shape.lineTo(right, top - radius);
-  shape.quadraticCurveTo(right, top, right - radius, top);
-  shape.lineTo(left + radius, top);
-  shape.quadraticCurveTo(left, top, left, top - radius);
-  shape.lineTo(left, bottom + radius);
-  shape.quadraticCurveTo(left, bottom, left + radius, bottom);
-  return shape;
-}
-
-const roundedShape = (width: number, height: number, radius: number, cx = 0, cy = 0) => roundedRect(width, height, radius, cx, cy) as THREE.Shape;
-
 // Whether to play without motion: the system's reduced-motion setting, except on phones (screens
 // narrowWidth px wide or less), which play the motion regardless. The page is the motion; on a
 // phone, where the setting is often on for other reasons, it would leave only still pictures.
 export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.innerWidth > C.narrowWidth;
-
-export type PlayerButton = 'previous' | 'play' | 'pause' | 'next';
-export const PLAYER_BUTTONS: PlayerButton[] = ['previous', 'play', 'pause', 'next'];
-
-// The buttons' printed transport symbols, about 3 mm across, centred, x to the right.
-function playerMark(kind: PlayerButton): THREE.Shape[] {
-  const polygon = (...points: Point[]) => new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
-  const bar = (x: number, width = 0.55) => roundedShape(width, 2.3, 0.12, x, 0);
-  switch (kind) {
-    case 'play':
-      return [polygon([-0.85, -1.2], [1.2, 0], [-0.85, 1.2])];
-    case 'pause':
-      return [bar(-0.6, 0.65), bar(0.6, 0.65)];
-    case 'next':
-      return [polygon([-1.2, -1.1], [0.55, 0], [-1.2, 1.1]), bar(0.95)];
-    case 'previous':
-      return [polygon([1.2, -1.1], [-0.55, 0], [1.2, 1.1]), bar(-0.95)];
-  }
-}
-
-// The well as a hole in the top's plane (x right, y to the back), grown by `grow` millimetres.
-function wellHole(grow = 0) {
-  const path = new THREE.Path();
-  path.absarc(0, -C.wellZ, C.wellRadius + grow, 0, Math.PI * 2, true);
-  return path;
-}
-
-// The body: a slim rounded square slab with softened edges, the well cut through it. Extruded
-// upward, so the shape's y runs to the back (-z).
-function makePlayerBodyGeometry() {
-  const bevel = C.playerBevel;
-  const shape = roundedShape(C.playerSize - bevel * 2, C.playerSize - bevel * 2, C.playerCorner - bevel);
-  shape.holes.push(wellHole(bevel));
-  const geometry = new THREE.ExtrudeGeometry(shape, {
-    depth: C.playerHeight - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 96,
-  });
-  geometry.rotateX(-Math.PI / 2);
-  geometry.translate(0, -PLAYER.top + bevel, 0);
-  return geometry;
-}
-
-// The top pane: a glossy graphite sheet just proud of the body, a hair inside its edge, cut round
-// the metal ring. Its edges (material 1) are matte black, the fine line round the top. Seen from the front and above, a glossy pane mirrors the bright room toward its back and
-// the floor toward its front, so its vertex colours shade it from back to front.
-function makePlayerTopGeometry() {
-  const inset = C.playerFrame;
-  const shape = roundedShape(C.playerSize - inset * 2, C.playerSize - inset * 2, Math.max(1, C.playerCorner - inset));
-  shape.holes.push(wellHole(C.playerRing));
-  // Square edges: a rounded edge showed at the back, seen almost edge on, as a dotted sub-pixel line.
-  const geometry = new THREE.ExtrudeGeometry(shape, { depth: 1.15, bevelEnabled: false, curveSegments: 96 });
-  geometry.rotateX(-Math.PI / 2);
-  geometry.translate(0, PLAYER.top - 0.4, 0);
-  const position = geometry.attributes.position;
-  const colors = new Float32Array(position.count * 3);
-  const back = new THREE.Color(C.playerTopBack), near = new THREE.Color(C.playerTop), color = new THREE.Color();
-  for (let n = 0; n < position.count; n++) {
-    const t = clamp((position.getZ(n) + PLAYER.half) / C.playerSize, 0, 1);
-    color.copy(back).lerp(near, t * t * (3 - 2 * t)).toArray(colors, n * 3);
-  }
-  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return geometry;
-}
-
-// The metal ring round the well: from the top pane's edge it rounds over and slopes down into
-// the well, as a lathe (top outside to bottom inside, so its normals face up and in).
-function makeWellRingGeometry() {
-  const r = C.wellRadius, top = PLAYER.top, w = C.playerRing;
-  // The lip lies on the pane (whose surface is 0.75 mm above the body's top) and covers its cut edge.
-  // It ends just inside the well's wall (makePlayer), which it would otherwise flicker against.
-  const profile: Point[] = [[r + w + 0.8, top + 0.76], [r + w, top + 1.05], [r + w - 1, top + 0.95], [r + 0.9, top - 0.4], [r - 0.1, top - 2.2], [r - 0.5, top - 3.4]];
-  return new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 128);
-}
-
-// The turntable: a platform the disc rests on, its rim stepped down, and the centring pin through
-// the disc's hole, as a lathe.
-function makeSpindleGeometry() {
-  const seat = PLAYER.seat - (C.discThickness / MM) / 2;
-  const pin = C.holeSize * 60 - 0.2;
-  // From the floor up, so the lathe's normals face outward.
-  const profile: Point[] = [
-    [8, PLAYER.floor], [8, seat - 2.4], [16, seat - 2.2], [16.4, seat - 1.6], [16.4, seat - 0.4], [16, seat],
-    [pin + 1.2, seat], [pin, seat + 0.2], [pin, seat + 1.4], [pin * 0.8, seat + 2.4], [pin * 0.4, seat + 2.9], [0, seat + 3],
-  ];
-  return new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 64);
-}
-
-// The turntable's matte surface as a colour map around white, for the lathe's UVs (u round it, v
-// along its profile, so rows are rings): a fine speckle, soft mottling, and faint turning rings.
-// The colour is multiplied by it, so it darkens a little on average (playerTurntableTone makes up).
-function makeTurntableGrainCanvas(size: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const image = ctx.createImageData(size, size);
-  const ring = new Float32Array(size).map((_, y) => (valueNoise(0, y * 3.7) - 0.5) * 0.08);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const mottle = (valueNoise(Math.floor(x / 16), Math.floor(y / 16)) + valueNoise(Math.floor(x / 16) + 1, Math.floor(y / 16) + 7)) / 2;
-      const value = 0.86 + (valueNoise(x, y) - 0.5) * C.playerTurntableSpeckle + (mottle - 0.5) * 0.06 + ring[y];
-      const n = (y * size + x) * 4;
-      image.data[n] = image.data[n + 1] = image.data[n + 2] = clamp(value, 0, 1) * 255;
-      image.data[n + 3] = 255;
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  return canvas;
-}
-
-// Canvas helper for the contact shadow: a canvas `width` × `height` millimetres at `scale` pixels a
-// millimetre, origin in the middle, y up.
-function mmCanvas(width: number, height: number, scale: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
-  const ctx = canvas.getContext('2d')!;
-  ctx.setTransform(scale, 0, 0, -scale, canvas.width / 2, canvas.height / 2);
-  return { canvas, ctx };
-}
-
-interface Player {
-  group: THREE.Group;
-  // The disc's place on the spindle, label up, in the player's space.
-  seat: THREE.Matrix4;
-  // The turntable and its clamp balls, which turn with the disc.
-  spindle: THREE.Group;
-  // The screen (drawPlayerScreen): its canvas and texture, the patterns that cut what it shows into
-  // dots and show the unlit ones, whether its title is scrolling, and the title shown and since when
-  // (a long title rests before it scrolls).
-  screen: { ctx: CanvasRenderingContext2D; dots: CanvasPattern; unlit: CanvasPattern; texture: THREE.CanvasTexture; scrolls: boolean; title: string; since: number };
-  // The buttons: each one's cap for picking, its symbol's material, which lights under the pointer
-  // (hover, 0 to 1), and the group that moves into the face (position.z, millimetres) as it is
-  // pressed (press, 0 to 1, run by `tween`).
-  buttons: { kind: PlayerButton; cap: THREE.Mesh; mark: THREE.MeshStandardMaterial; group: THREE.Group; hover: number; press: number; tween: Tween | null }[];
-  resources: { dispose(): void }[];
-}
-
-// `grain` is the case tray's stipple (a normal map), for the turntable.
-function makePlayer(anisotropy: number, grain: THREE.Texture): Player {
-  const resources: { dispose(): void }[] = [];
-  const keep = <T extends { dispose(): void }>(resource: T) => {
-    resources.push(resource);
-    return resource;
-  };
-  const group = new THREE.Group();
-  // Glossy graphite plastic, a matte black edge round the top. The scene's lights are tuned for discs and cases; the
-  // player takes a little more of the room's light (playerEnvLift) so its finish reads.
-  const wearMap = keep(new THREE.CanvasTexture(makeCaseWearCanvas(512)));
-  wearMap.wrapS = wearMap.wrapT = THREE.RepeatWrapping;
-  wearMap.anisotropy = anisotropy;
-  const body = keep(withPlayerWear(new THREE.MeshPhysicalMaterial({ color: C.playerColor, roughness: C.playerRough, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: C.playerEnvLift }), 'player-body', wearMap));
-  const chrome = keep(new THREE.MeshPhysicalMaterial({ color: C.playerChrome, roughness: 0.12, metalness: 1, side: THREE.DoubleSide }));
-  group.add(new THREE.Mesh(keep(makePlayerBodyGeometry()), body));
-  const top = keep(withPlayerWear(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.08, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: C.playerEnvLift }), 'player-top', wearMap, C.playerTopSheen));
-  // The pane's edge: matte black, the fine line round the top.
-  const trim = keep(new THREE.MeshStandardMaterial({ color: C.playerTrim, roughness: 0.8, metalness: 0, envMapIntensity: C.playerEnvLift }));
-  group.add(new THREE.Mesh(keep(makePlayerTopGeometry()), [top, trim]));
-  // The ring round the well, and the jack's collar: thin polished dark metal, dulled so it
-  // doesn't glare.
-  const darkMetal = keep(new THREE.MeshPhysicalMaterial({ color: C.playerMetal, roughness: C.playerRingRough, metalness: 1, clearcoat: C.playerRingCoat, clearcoatRoughness: 0.25, envMapIntensity: C.playerEnvLift * C.playerRingEnv, side: THREE.DoubleSide }));
-  group.add(new THREE.Mesh(keep(makeWellRingGeometry()), darkMetal));
-
-  // The well, as on most top-loaders: a matte black floor with one opening toward the back, where
-  // the pickup's lens shows on its black sled; the rails it runs on stay out of sight below.
-  const [slotWidth, slotFrom, slotTo] = [13, 21, 50];
-  const floorShape = new THREE.Shape();
-  floorShape.absarc(0, -C.wellZ, C.wellRadius + C.playerBevel, 0, Math.PI * 2, false);
-  floorShape.holes.push(roundedRect(slotWidth, slotTo - slotFrom, 2, 0, (slotFrom + slotTo) / 2 - C.wellZ, new THREE.Path()));
-  const matte = keep(new THREE.MeshStandardMaterial({ color: C.playerWell, roughness: 0.85, envMapIntensity: C.playerEnvLift }));
-  const floor = new THREE.Mesh(keep(new THREE.ShapeGeometry(floorShape, 96)), matte);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.y = PLAYER.floor;
-  // The well's wall, in the floor's black, as a lathe so it shades round (the body's cut edge, flat
-  // faceted, stays just behind it), from the floor up under the ring.
-  const wellWall = keep(new THREE.LatheGeometry([new THREE.Vector2(C.wellRadius - 0.4, PLAYER.top - 3.2), new THREE.Vector2(C.wellRadius - 0.4, PLAYER.floor)], 192));
-  const wall = new THREE.Mesh(wellWall, keep(new THREE.MeshStandardMaterial({ color: C.playerWell, roughness: 0.85, envMapIntensity: C.playerEnvLift, side: THREE.DoubleSide })));
-  wall.position.z = C.wellZ;
-  // The opening's depth is a box seen from inside (back faces), so its walls and bottom show through.
-  const slotLength = slotTo - slotFrom;
-  const slotZ = C.wellZ - (slotFrom + slotTo) / 2;
-  const cavity = new THREE.Mesh(keep(new THREE.BoxGeometry(slotWidth, 4, slotLength)), keep(new THREE.MeshStandardMaterial({ color: C.playerHoles, roughness: 0.9, side: THREE.BackSide })));
-  cavity.position.set(0, PLAYER.floor - 2, slotZ);
-  const sledZ = C.wellZ - 33;
-  const sled = new THREE.Mesh(keep(new THREE.BoxGeometry(10, 1.6, 8)), keep(new THREE.MeshStandardMaterial({ color: C.playerWell, roughness: 0.7 })));
-  sled.position.set(0, PLAYER.floor - 1.4, sledZ);
-  // The objective lens: a small glossy dome with the violet sheen of its coating, in a dark ring.
-  const lensRing = new THREE.Mesh(keep(new THREE.TorusGeometry(2, 0.35, 8, 32).rotateX(Math.PI / 2)), darkMetal);
-  lensRing.position.set(0, PLAYER.floor - 0.5, sledZ);
-  const lens = new THREE.Mesh(keep(new THREE.SphereGeometry(1.6, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1)),
-    keep(new THREE.MeshPhysicalMaterial({ color: '#191530', roughness: 0.05, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.8, iridescenceThicknessRange: [250, 500] })));
-  lens.position.set(0, PLAYER.floor - 0.6, sledZ);
-  // The turntable, in matte graphite without wear, since it shows through the disc's clear centre
-  // (glossy, it glared there). Its surface has a fine grain in its colour (makeTurntableGrainCanvas)
-  // and the tray's moulded stipple as bumps only (the tray's roughness map would make it glossy),
-  // repeating playerTurntableGrain times round it. Three steel spring balls round the pin hold the
-  // disc, turning with it.
-  const spindle = new THREE.Group();
-  spindle.position.z = C.wellZ;
-  const turntableGrain = keep(grain.clone());
-  turntableGrain.wrapS = turntableGrain.wrapT = THREE.RepeatWrapping;
-  turntableGrain.repeat.set(C.playerTurntableGrain, C.playerTurntableGrain / 3);
-  const turntableMap = keep(new THREE.CanvasTexture(makeTurntableGrainCanvas(256)));
-  turntableMap.colorSpace = THREE.SRGBColorSpace;
-  turntableMap.wrapS = turntableMap.wrapT = THREE.RepeatWrapping;
-  turntableMap.repeat.set(4, 1);
-  turntableMap.anisotropy = anisotropy;
-  const turntable = keep(new THREE.MeshStandardMaterial({
-    color: new THREE.Color(C.playerColor).multiplyScalar(C.playerTurntableTone), map: turntableMap, roughness: 0.8, metalness: 0, envMapIntensity: C.playerEnvLift, normalMap: turntableGrain, normalScale: new THREE.Vector2(C.playerTurntableBump, C.playerTurntableBump),
-  }));
-  spindle.add(new THREE.Mesh(keep(makeSpindleGeometry()), turntable));
-  const ballGeometry = keep(new THREE.SphereGeometry(0.8, 16, 8));
-  const pin = C.holeSize * 60 - 0.2;
-  for (let n = 0; n < 3; n++) {
-    const ball = new THREE.Mesh(ballGeometry, chrome);
-    const angle = (n / 3) * Math.PI * 2;
-    ball.position.set(Math.cos(angle) * (pin - 0.3), PLAYER.seat + 1.1, Math.sin(angle) * (pin - 0.3));
-    spindle.add(ball);
-  }
-  group.add(floor, wall, cavity, sled, lensRing, lens, spindle);
-
-  // Under it, its shadow on the surface it stands on (a blurred canvas, the one texture; it is light,
-  // not shape): a dark, tight band where the base meets the surface, inside a wide soft falloff.
-  // Blurred as the canvas's own shadow of the shape, drawn off the canvas with the shadow shifted
-  // back onto it: the 2D context's blur filter, used before, is missing in Safari, where the
-  // shape drew as a hard-edged dark border.
-  const shadowSize = C.playerSize * 1.8;
-  const shadowScale = 3;
-  const { canvas: shadowCanvas, ctx: shadowCtx } = mmCanvas(shadowSize, shadowSize, shadowScale);
-  const footprint = (grow: number, blur: number, alpha: number) => {
-    const away = shadowSize * 2;
-    // The shadow's blur is twice the Gaussian's deviation and, like its offset, in the canvas's
-    // pixels, outside the millimetre transform.
-    shadowCtx.shadowColor = '#000';
-    shadowCtx.shadowBlur = blur * shadowScale * 2;
-    shadowCtx.shadowOffsetX = -away * shadowScale;
-    shadowCtx.shadowOffsetY = 0;
-    shadowCtx.globalAlpha = alpha;
-    shadowCtx.fillStyle = '#000';
-    shadowCtx.beginPath();
-    shadowCtx.roundRect(away - C.playerSize / 2 - grow, -C.playerSize / 2 - grow, C.playerSize + grow * 2, C.playerSize + grow * 2, C.playerCorner + grow);
-    shadowCtx.fill();
-  };
-  footprint(C.playerSize * 0.06, C.playerSize * 0.09, 0.55);
-  footprint(0, C.playerSize * 0.015, 1);
-  const shadowMap = keep(new THREE.CanvasTexture(shadowCanvas));
-  shadowMap.anisotropy = anisotropy;
-  const shadow = new THREE.Mesh(keep(new THREE.PlaneGeometry(shadowSize, shadowSize)),
-    keep(new THREE.MeshBasicMaterial({ map: shadowMap, transparent: true, opacity: C.playerShadow, depthWrite: false, fog: false })));
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.y = -C.playerHeight / 2 - 0.3;
-  shadow.renderOrder = -1;
-  group.add(shadow);
-
-  // Holes, seams and printing lie a hair off their face with a polygon offset, so none loses the
-  // depth test against it.
-  const decal = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
-  const holes = keep(new THREE.MeshStandardMaterial({ color: C.playerHoles, roughness: 0.8, ...decal }));
-  // The printing glows a little, so it reads as the page's beige rather than grey in the room's light.
-  const print = keep(new THREE.MeshStandardMaterial({
-    color: C.playerPrint, emissive: C.playerPrint, emissiveIntensity: 0.45, roughness: 0.55, transparent: true, opacity: C.playerPrintOpacity, depthWrite: false, ...decal,
-  }));
-
-  // The front (+z), x to the right, y up, z out of the face. From the corner: the screen, a glossy
-  // black pane with a fine bevel, just proud of the face, and the buttons. What the screen shows is
-  // drawn into a canvas (drawPlayerScreen), since track names need a real font, on an unlit plane:
-  // a grid of whole dots inside the pane's bevel.
-  const front = new THREE.Group();
-  front.position.z = PLAYER.half;
-  group.add(front);
-  const [screenWidth, screenHeight, screenX] = playerScreenSize();
-  const dot = C.playerScreenDot;
-  const [dotColumns, dotRows] = [Math.floor((screenWidth - 1.6) / dot), Math.floor((screenHeight - 1.6) / dot)];
-  const cell = Math.max(2, Math.round(dot * C.playerScreenResolution));
-  const screenCanvas = document.createElement('canvas');
-  [screenCanvas.width, screenCanvas.height] = [dotColumns * cell, dotRows * cell];
-  const ctx = screenCanvas.getContext('2d')!;
-  // One dot, as a tile, nearly filling it so the text keeps its brightness: opaque to cut the text
-  // into dots, and faint for the unlit ones.
-  const dotPattern = (style: string) => {
-    const tile = document.createElement('canvas');
-    tile.width = tile.height = cell;
-    const tileCtx = tile.getContext('2d')!;
-    tileCtx.fillStyle = style;
-    tileCtx.beginPath();
-    tileCtx.arc(cell / 2, cell / 2, cell * 0.48, 0, Math.PI * 2);
-    tileCtx.fill();
-    return ctx.createPattern(tile, 'repeat')!;
-  };
-  const unlit = new THREE.Color(C.playerScreenColor);
-  const screenMap = keep(new THREE.CanvasTexture(screenCanvas));
-  screenMap.colorSpace = THREE.SRGBColorSpace;
-  screenMap.anisotropy = anisotropy;
-  const pane = new THREE.Mesh(keep(new THREE.ExtrudeGeometry(roundedShape(screenWidth, screenHeight, 1.2), { depth: 0.2, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.15, bevelSegments: 2, curveSegments: 6 })),
-    keep(new THREE.MeshPhysicalMaterial({ color: '#050506', roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02 })));
-  pane.position.x = screenX;
-  const screen = new THREE.Mesh(keep(new THREE.PlaneGeometry(dotColumns * dot, dotRows * dot)), keep(new THREE.MeshBasicMaterial({ map: screenMap, transparent: true, toneMapped: false, depthWrite: false })));
-  screen.position.set(screenX, 0, 0.4);
-  front.add(pane, screen);
-
-  // The buttons: rounded graphite caps standing proud of a dark seam, their symbols printed on.
-  const [buttonWidth, buttonHeight, buttonGap] = [C.playerButtonWidth, C.playerButtonHeight, C.playerButtonGap];
-  const seamShape = roundedShape(buttonWidth + 1.2, buttonHeight + 1.2, 2);
-  seamShape.holes.push(roundedRect(buttonWidth, buttonHeight, 1.5, 0, 0, new THREE.Path()));
-  const seamGeometry = keep(new THREE.ShapeGeometry(seamShape, 6));
-  const capGeometry = keep(new THREE.ExtrudeGeometry(roundedShape(buttonWidth - 0.6, buttonHeight - 0.6, 1.3), {
-    depth: 0.5, bevelEnabled: true, bevelThickness: 0.3, bevelSize: 0.3, bevelSegments: 3, curveSegments: 8,
-  }));
-  const capMaterial = keep(new THREE.MeshPhysicalMaterial({ color: C.playerButtonColor, roughness: 0.42, metalness: 0, clearcoat: 0.4, clearcoatRoughness: 0.35, envMapIntensity: C.playerEnvLift }));
-  const buttonsTo = PLAYER.flat - C.playerScreenMargin;
-  const buttons = PLAYER_BUTTONS.map((kind, n) => {
-    const x = buttonsTo - buttonWidth / 2 - (PLAYER_BUTTONS.length - 1 - n) * (buttonWidth + buttonGap);
-    const seam = new THREE.Mesh(seamGeometry, holes);
-    seam.position.set(x, 0, 0.02);
-    const button = new THREE.Group();
-    button.position.x = x;
-    const cap = new THREE.Mesh(capGeometry, capMaterial);
-    // Each symbol has its own copy of the printing, so it can light up alone.
-    const markMaterial = keep(print.clone());
-    const mark = new THREE.Mesh(keep(new THREE.ShapeGeometry(playerMark(kind), 4)), markMaterial);
-    mark.position.z = 0.82;
-    button.add(cap, mark);
-    front.add(seam, button);
-    return { kind, cap, mark: markMaterial, group: button, hover: 0, press: 0, tween: null };
-  });
-
-  // The left side (-x), built in its own plane: x toward the front, y up, z out of the side. From
-  // the back: the headphone jack and a band of speaker holes.
-  const side = new THREE.Group();
-  side.position.x = -PLAYER.half;
-  side.rotation.y = -Math.PI / 2;
-  group.add(side);
-  const columns = Math.floor((C.playerGrilleTo - C.playerGrilleFrom) / C.playerGrillePitch) + 1;
-  const rows = C.playerGrilleRows;
-  const grille = new THREE.InstancedMesh(keep(new THREE.CircleGeometry(C.playerGrilleHole, 16)), holes, columns * rows);
-  const spot = new THREE.Matrix4();
-  for (let n = 0; n < columns * rows; n++) {
-    const along = (C.playerGrilleFrom + C.playerGrilleTo) / 2 + ((n % columns) - (columns - 1) / 2) * C.playerGrillePitch;
-    const up = (Math.floor(n / columns) - (rows - 1) / 2) * C.playerGrillePitch;
-    grille.setMatrixAt(n, spot.makeTranslation(along, up, 0.2));
-  }
-  side.add(grille);
-
-  // The jack: a dulled polished dark collar standing 0.4 mm proud round the dark 3.5 mm socket.
-  const collar = new THREE.Mesh(keep(new THREE.LatheGeometry(
-    ([[3.1, 0], [3, 0.25], [2.7, 0.4], [2.15, 0.4], [1.9, 0.2], [1.75, 0]] as Point[]).map(([x, y]) => new THREE.Vector2(x, y)), 48).rotateX(Math.PI / 2)), darkMetal);
-  const socket = new THREE.Mesh(keep(new THREE.CircleGeometry(1.75, 32)), holes);
-  socket.position.z = 0.02;
-  collar.position.x = socket.position.x = C.playerJackAt;
-  side.add(collar, socket);
-
-  // The player's space is millimetres, so the disc on the seat is scaled up to its 60 mm radius.
-  const seat = new THREE.Matrix4().compose(
-    new THREE.Vector3(0, PLAYER.seat, C.wellZ),
-    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2),
-    new THREE.Vector3(1, 1, 1).multiplyScalar(1 / MM),
-  );
-  group.rotation.y = THREE.MathUtils.degToRad(C.playerYaw);
-  const screenState = {
-    ctx,
-    dots: dotPattern('#fff'), unlit: dotPattern(`rgba(${unlit.toArray().map((value) => Math.round(value * 255)).join(', ')}, ${C.playerScreenUnlit})`),
-    texture: screenMap, scrolls: false, title: '', since: 0,
-  };
-  return { group, seat, spindle, screen: screenState, buttons, resources };
-}
-
-// The screen's width and height in millimetres, and its centre's x on the front: from the corner
-// end of the face (less a margin) to playerScreenGap before the buttons, and most of its height.
-function playerScreenSize(): [number, number, number] {
-  const buttons = PLAYER_BUTTONS.length * C.playerButtonWidth + (PLAYER_BUTTONS.length - 1) * C.playerButtonGap;
-  const [from, to] = [-PLAYER.flat + C.playerScreenMargin, PLAYER.flat - C.playerScreenMargin - buttons - C.playerScreenGap];
-  return [to - from, C.playerHeight - C.playerBevel * 2 - C.playerScreenMargin * 2, (from + to) / 2];
-}
-
-// What the screen shows. Stopped: the album and the number of tracks. Playing or paused: the play
-// or pause mark, the track number, its title and the elapsed time. A title too long to fit rests
-// playerScreenHold, scrolls past once and rests again, driven by `now` (seconds) from the moment the
-// title appeared; `scrolls` tells the scene to keep redrawing it.
-interface ScreenState { album?: Album; track: number | null; seconds: number; playing: boolean }
-
-function drawPlayerScreen(player: Player, state: ScreenState, now = 0) {
-  const { ctx, dots, unlit, texture } = player.screen;
-  const { width, height } = ctx.canvas;
-  const unit = height / 10;
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = C.playerScreenColor;
-  ctx.textBaseline = 'middle';
-  const middle = height * 0.52;
-  const mono = `500 ${unit * 4.2}px "DM Mono", monospace`;
-  const sans = `500 ${unit * 4.6}px "DM Sans", sans-serif`;
-  const pad = unit * 4;
-  const tracks = state.album?.tracks ?? [];
-  let left: string, title: string, right: string;
-  if (state.track === null) {
-    left = '';
-    title = state.album ? `${state.album.title}  ·  ${state.album.artist}` : '';
-    right = tracks.length ? `${tracks.length} TRACKS` : '';
-  } else {
-    left = String(state.track).padStart(2, '0');
-    title = tracks[state.track - 1]?.title ?? '';
-    right = `${Math.floor(state.seconds / 60)}:${String(Math.floor(state.seconds % 60)).padStart(2, '0')}`;
-  }
-  // A new title starts at rest. (Phased on the clock alone, it came in part way through a pass.)
-  if (title !== player.screen.title) {
-    player.screen.title = title;
-    player.screen.since = now;
-  }
-  let x = pad;
-  if (state.track !== null) {
-    // The play mark (a triangle) or the pause mark (two bars).
-    const size = unit * 3.2;
-    ctx.beginPath();
-    if (state.playing) {
-      ctx.moveTo(x, middle - size / 2);
-      ctx.lineTo(x + size * 0.85, middle);
-      ctx.lineTo(x, middle + size / 2);
-      ctx.closePath();
-    } else {
-      ctx.rect(x, middle - size / 2, size * 0.28, size);
-      ctx.rect(x + size * 0.55, middle - size / 2, size * 0.28, size);
-    }
-    ctx.fill();
-    x += size + unit * 2.4;
-    ctx.font = mono;
-    ctx.fillText(left, x, middle);
-    x += ctx.measureText('00').width + unit * 4;
-  }
-  ctx.font = sans;
-  const titleWidth = ctx.measureText(title).width;
-  ctx.font = mono;
-  // Stopped, the number of tracks gives way to an album name that would not fit beside it.
-  const spacing = unit * 5;
-  if (state.track === null && titleWidth > width - pad * 2 - x - ctx.measureText(right).width - spacing) right = '';
-  const rightWidth = right ? ctx.measureText(right).width + spacing : 0;
-  ctx.textAlign = 'right';
-  ctx.fillText(right, width - pad, middle);
-  ctx.textAlign = 'left';
-  // The title fits between, or scrolls there, faded at its ends.
-  const room = width - pad - rightWidth - x;
-  ctx.font = sans;
-  player.screen.scrolls = titleWidth > room;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x, 0, room, height);
-  ctx.clip();
-  if (player.screen.scrolls) {
-    const gap = unit * 14;
-    const speed = C.playerScreenScroll * unit;
-    const cycle = C.playerScreenHold + (titleWidth + gap) / speed;
-    const phase = (now - player.screen.since) % cycle;
-    const offset = Math.max(0, phase - C.playerScreenHold) * speed;
-    ctx.fillText(title, x - offset, middle);
-    ctx.fillText(title, x - offset + titleWidth + gap, middle);
-    const fade = (from: number, to: number, strength: number) => {
-      if (strength <= 0) return;
-      const gradient = ctx.createLinearGradient(from, 0, to, 0);
-      gradient.addColorStop(0, `rgba(0,0,0,${strength})`);
-      gradient.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.fillStyle = gradient;
-      ctx.fillRect(Math.min(from, to), 0, Math.abs(to - from), height);
-      ctx.globalCompositeOperation = 'source-over';
-    };
-    // The right edge always cuts the title, so it always fades. The left edge fades only while the
-    // title is passing under it: in as it starts to move, out as the next pass arrives, so the
-    // title at rest reads whole from its first letter.
-    const edge = unit * 3;
-    fade(x, x + edge, Math.min(1, offset / edge, (titleWidth + gap - offset) / edge));
-    fade(x + room, x + room - edge, 1);
-  } else {
-    ctx.fillText(title, x, middle);
-  }
-  ctx.restore();
-  // Seen through the dots, over the faint unlit ones.
-  ctx.globalCompositeOperation = 'destination-in';
-  ctx.fillStyle = dots;
-  ctx.fillRect(0, 0, width, height);
-  ctx.globalCompositeOperation = 'destination-over';
-  ctx.fillStyle = unlit;
-  ctx.fillRect(0, 0, width, height);
-  ctx.globalCompositeOperation = 'source-over';
-  texture.needsUpdate = true;
-}
 
 export class GalleryScene {
   private element: HTMLElement;
@@ -2885,7 +2259,6 @@ export class GalleryScene {
   private onProgress: SceneOptions['onProgress'];
   private onReady: SceneOptions['onReady'];
   private onPointer: SceneOptions['onPointer'];
-  private onPlayerButton: SceneOptions['onPlayerButton'];
   private bookletPages: SceneOptions['bookletPages'];
   private onPage: SceneOptions['onPage'];
   private pointerState: string;
@@ -2945,69 +2318,36 @@ export class GalleryScene {
   private destroyed?: boolean;
   private startIndex: number;
   private openOnReveal: boolean;
-  private listenOnReveal: boolean;
   private readOnReveal: boolean;
-  // During a jump (show()): the player's drop out of view, 0 to 1, and what to call once the new
+  // During a jump (show()): the booklet's drop out of view, 0 to 1, and what to call once the new
   // view has started.
   private leaveTween: Tween | null = null;
   // The intro growing the cases in (playIntro).
   private introTween: Tween | null = null;
   leave = 0;
   private onShown: (() => void) | null = null;
-  // The player, once built (buildPlayer): on a Listen, or in idle time after the intro.
-  private playerBuilt: Player | null = null;
-  private playerScale = 1;
   // A touch device (a coarse pointer): phones and tablets.
   private touch = false;
-  // The frames' real interval, smoothed (trackFrameTime): the disc's blur covers at least that.
-  private frameInterval = 1 / 60;
-  private screenScrollAt = 0;
-  private screenScrollTimer = 0;
-  private readonly scratchBox = new THREE.Box3();
-  private readonly scratchBox2 = new THREE.Box3();
-  private readonly scratchPoint = new THREE.Vector3();
-  private playerRest: THREE.Vector3;
   // How far an open case's lid swings, in degrees (lidOpenAngle, or lidOpenAngleNarrow on phones).
   private lidAngle: number = C.lidOpenAngle;
   // Which way the booklet leaves its lid (see setBookletRoll): over the hinge, or on phones,
-  // where the partly open case's disc half rises there, over the lid's open edge.
+  // where the partly open case's body half rises there, over the lid's open edge.
   private bookletSide = 1;
   // On phones, how much the open case is scaled from openScale to fill the screen's width.
   private openFit = 1;
   // The row's spacing (hGap, or hGapNarrow of it on phones).
   private rowGap: number = C.hGap;
-  // How far the player leans toward the cursor, 0 to 1 (eased like a case's hover).
-  private playerLean = 0;
-  // Not private: its tween animates it through tween(), which takes a plain object. 0 is the disc
-  // in the case, 1 the disc on the spindle with the player in view.
-  listen: number;
-  private listenTween: Tween | null;
-  // The case whose disc is out of it (from insert() until the eject finishes), and whether the
-  // player view is wanted (from insert() until eject()).
-  private listening: number;
-  private inPlayer: boolean;
-  private seated: boolean;
-  private playing: boolean;
-  private spinRate: number;
-  private overDisc: boolean;
   private overBooklet: boolean;
-  private overButton: PlayerButton | null;
-  // The button whose twin in the page's transport row has keyboard focus (focusButton).
-  private focusedButton: PlayerButton | null;
-  // What the player's screen shows (drawPlayerScreen).
-  private screenState: ScreenState;
-  // How far the camera has gone from the gallery's to the player view's (see setLens).
+  // How far the camera has gone from the gallery's to the booklet view's (see setLens).
   private lens: number;
-  private lensRise = 0;
   // Short landscape screens only: whether the picture is raised (see rowRaiseShort), and how far the
   // front case is open, 0 to 1 (eased as the others make room), to blend the row's raise into the
   // open case's.
   private short = false;
   private openRoom = 0;
-  // The blue rim light behind the gallery; it fades in the player view, where the camera looks down
-  // on surfaces it would tint.
+  // The blue rim light behind the gallery; it fades in the booklet view.
   private rimLight!: THREE.DirectionalLight;
-  // The ambient light, raised in the player view so the player and the disc in it read bright.
+  // The ambient light, raised in the booklet view (viewAmbient) as the gallery's lights go.
   private ambientLight!: THREE.AmbientLight;
   private keyLight!: THREE.DirectionalLight;
   private fillLight!: THREE.DirectionalLight;
@@ -3074,30 +2414,17 @@ export class GalleryScene {
   // onPointer({ hovered, active, opened, dragging }) reports what the pointer is over, for a custom cursor.
   // fogColor should match the page background, so distant cases fade into it. startIndex and
   // openOnReveal restore a gallery from a link: that case in front, already open as it appears.
-  constructor(element: HTMLElement, albums: Album[], onIndexChange: (index: number) => void, { onProgress, onReady, onPointer, onPlayerButton, bookletPages, onPage, fogColor = C.fogColor, startIndex = 0, openOnReveal = false, listenOnReveal = false, readOnReveal = false }: SceneOptions = {}) {
+  constructor(element: HTMLElement, albums: Album[], onIndexChange: (index: number) => void, { onProgress, onReady, onPointer, bookletPages, onPage, fogColor = C.fogColor, startIndex = 0, openOnReveal = false, readOnReveal = false }: SceneOptions = {}) {
     this.element = element;
     this.startIndex = startIndex;
     this.openOnReveal = openOnReveal;
-    this.listenOnReveal = listenOnReveal;
     this.readOnReveal = readOnReveal;
-    this.listen = 0;
-    this.listenTween = null;
-    this.listening = -1;
-    this.inPlayer = false;
-    this.seated = false;
-    this.playing = false;
-    this.spinRate = 0;
-    this.overDisc = false;
     this.overBooklet = false;
-    this.overButton = null;
-    this.focusedButton = null;
-    this.screenState = { track: null, seconds: 0, playing: false };
     this.lens = 0;
     this.onIndexChange = onIndexChange;
     this.onProgress = onProgress;
     this.onReady = onReady;
     this.onPointer = onPointer;
-    this.onPlayerButton = onPlayerButton;
     this.bookletPages = bookletPages;
     this.onPage = onPage;
     this.pointerState = '';
@@ -3183,9 +2510,6 @@ export class GalleryScene {
     this.shared = makeSharedResources(this.renderer);
     this.renderer.initTexture(this.shared.textures.scratches);
     this.renderer.initTexture(this.shared.textures.caseWear);
-    // The player is built once the row is up (buildPlayer) and stays hidden until a disc goes in.
-    // Its pose is fixed; resize places, turns and sizes it.
-    this.playerRest = new THREE.Vector3();
 
     this.frame = this.frame.bind(this);
     this.onPointerDown = this.onPointerDown.bind(this);
@@ -3233,9 +2557,6 @@ export class GalleryScene {
     if (this.prepared || this.destroyed) return;
     clearTimeout(this.loadTimer);
     this.prepared = true;
-    // On a touch device the player is built now, under the loading screen: Safari compiles its
-    // shaders on the main thread whatever the extension says, and built after the intro it froze
-    // the page for a second or two (seen in the iOS simulator) just as the row came to hand.
     // Revealed by the timeout, a case still waiting for its artwork shows the generated art
     // instead of its colour; the artwork replaces it if it comes.
     if (timedOut) this.cases.forEach((item, index) => {
@@ -3252,10 +2573,6 @@ export class GalleryScene {
     this.gallery.visible = true;
     const compiled = this.renderer.compileAsync(this.scene, this.camera);
     this.gallery.visible = false;
-    // The screen's fonts come from the page, which may not have loaded them when it was first drawn.
-    Promise.all([document.fonts?.load('500 10px "DM Mono"'), document.fonts?.load('500 10px "DM Sans"')]).then(() => {
-      if (!this.destroyed) this.drawScreen();
-    }).catch(() => {});
     compiled.then(() => {
       if (!this.destroyed) this.onReady?.();
     });
@@ -3272,15 +2589,13 @@ export class GalleryScene {
   }
 
   // Jumps to a view, as a link to it would open the page: case `index` in front, open, or with its
-  // disc in the player or its booklet out too. The current view leaves first (the player or the
-  // booklet drops out of view), then the
+  // booklet out too. The current view leaves first (the booklet drops out of view), then the
   // gallery starts again there with the intro, and onShown is called, so the page can fade it in
   // as on the first reveal. Before the gallery is revealed it only changes where the intro will start.
-  show(index: number, open = false, listen = false, read = false, onShown?: () => void) {
+  show(index: number, open = false, read = false, onShown?: () => void) {
     this.startIndex = clamp(Math.round(index), 0, Math.max(0, this.cases.length, this.albums.length) - 1);
-    this.openOnReveal = open || listen || read;
-    this.listenOnReveal = listen;
-    this.readOnReveal = read && !listen;
+    this.openOnReveal = open || read;
+    this.readOnReveal = read;
     if (this.destroyed) return;
     if (!this.ready && !this.leaveTween) {
       this.position = this.lastPosition = this.startIndex;
@@ -3289,20 +2604,18 @@ export class GalleryScene {
     this.onShown = onShown ?? null;
     // A jump during a jump only changes where it lands.
     if (this.leaveTween) return;
-    // No input while the view leaves; the player's buttons and the transport row stop at once.
+    // No input while the view leaves.
     this.ready = false;
     this.press = null;
     this.dragging = false;
     this.spinning = -1;
-    this.inPlayer = this.seated = this.playing = false;
     this.inBooklet = this.closingBooklet = false;
     this.overPage = null;
     if (this.magazine) this.magazine.enabled = false;
     this.hovered = -1;
-    this.overDisc = this.overBooklet = false;
-    this.overButton = null;
+    this.overBooklet = false;
     this.tweens.clear();
-    this.indexTween = this.listenTween = this.introTween = this.readTween = null;
+    this.indexTween = this.introTween = this.readTween = null;
     this.cases.forEach((item) => { item.openTween = item.resetTween = null; });
     this.inertia = this.flow = 0;
     this.target = -1;
@@ -3317,11 +2630,9 @@ export class GalleryScene {
 
   // Puts everything back as it was before the first intro, at the jump's start, and plays the intro.
   private restart() {
-    if (this.listening >= 0) this.returnDisc();
     if (this.reading >= 0) this.returnBooklet();
-    this.listen = this.spinRate = this.leave = this.read = 0;
+    this.leave = this.read = 0;
     this.gallery.position.y = 0;
-    if (this.playerBuilt) this.playerBuilt.group.visible = false;
     // Cases ease toward where they should be; unplaced, they go straight there, so the old view
     // doesn't shrink back into the new intro.
     this.cases.forEach((item) => {
@@ -3396,19 +2707,13 @@ export class GalleryScene {
   }
 
   setAlbums(albums: Album[]) {
-    this.cases[this.listening]?.disc.group.removeFromParent();
     this.cases[this.reading]?.booklet.removeFromParent();
     this.disposeMagazine();
     this.reading = -1;
     this.inBooklet = false;
     this.read = 0;
     this.readTween = null;
-    this.listening = -1;
-    this.inPlayer = this.seated = this.playing = false;
-    this.listen = this.spinRate = 0;
-    this.listenTween = null;
     this.gallery.position.y = 0;
-    if (this.playerBuilt) this.playerBuilt.group.visible = false;
     this.dropFrameJobs();
     this.cases.forEach((item) => {
       item.disposed = true;
@@ -3599,7 +2904,6 @@ export class GalleryScene {
     // A link to an open album starts with that case already open, so the intro grows it in open
     // rather than opening it afterwards.
     if (this.openOnReveal) this.openAtOnce();
-    if (this.listenOnReveal && this.openOnReveal) this.insert(true);
     if (this.readOnReveal && this.openOnReveal) this.openBooklet(true);
     if (this.reducedMotion) {
       this.intro.active = this.intro.others = 1;
@@ -3659,7 +2963,7 @@ export class GalleryScene {
   }
 
   goTo(index: number, source = 'snap') {
-    if (!this.ready || !this.cases.length || this.listening >= 0 || this.reading >= 0) return;
+    if (!this.ready || !this.cases.length || this.reading >= 0) return;
     const target = clamp(Math.round(index), 0, this.lastIndex);
     const motion = motionFor(source, Math.abs(target - this.position));
     // Moving to another case closes the open one on the way, and turns the front case back to its front.
@@ -3716,7 +3020,7 @@ export class GalleryScene {
 
   // Only the case in front opens; opening it also turns it back from any drag.
   open(index = this.activeIndex()) {
-    if (!this.ready || !this.cases[index] || index !== this.activeIndex() || this.listening >= 0 || this.reading >= 0) return;
+    if (!this.ready || !this.cases[index] || index !== this.activeIndex() || this.reading >= 0) return;
     this.close();
     this.opened = index;
     this.resetSpin(index);
@@ -3732,9 +3036,9 @@ export class GalleryScene {
     this.updateCursor();
   }
 
-  // An open case whose disc is in the player, or whose booklet is out, stays open until it is back.
+  // An open case whose booklet is out stays open until it is back.
   close() {
-    if (this.opened < 0 || this.listening >= 0 || this.reading >= 0) return;
+    if (this.opened < 0 || this.reading >= 0) return;
     this.bookAfterOpen = false;
     this.animateOpen(this.opened, 0);
     this.opened = -1;
@@ -3756,96 +3060,11 @@ export class GalleryScene {
     });
   }
 
-  // Takes the open case's disc out and puts it in the player; at once restores that state from a link.
-  // Not while the case is still opening (a double click, a caption clicked twice, Enter pressed twice).
-  insert(atOnce = false) {
-    const item = this.cases[this.opened];
-    if (!this.ready || !item || this.inPlayer || this.reading >= 0 || (this.listening >= 0 && this.listening !== this.opened)) return;
-    if (!atOnce && !this.fullyOpen(item)) return;
-    this.buildPlayer();
-    this.inPlayer = true;
-    if (this.listening < 0) {
-      this.listening = this.opened;
-      // Out of the case the disc hangs off the scene; updatePlayer moves it from the tray to the spindle.
-      this.scene.add(item.disc.group);
-      item.disc.group.renderOrder = 1000;
-    }
-    this.screenState = { album: this.albums[this.listening], track: null, seconds: 0, playing: false };
-    this.drawScreen();
-    this.hovered = -1;
-    this.overDisc = false;
-    this.overBooklet = false;
-    this.animateListen(1, atOnce);
-    this.updateCursor();
-  }
-
-  // Stops the disc and puts it back in its case.
-  eject() {
-    if (!this.inPlayer) return;
-    clearTimeout(this.screenScrollTimer);
-    this.screenScrollTimer = 0;
-    this.inPlayer = this.seated = false;
-    this.playing = false;
-    this.overButton = null;
-    this.overDisc = false;
-    this.drawScreen();
-    this.animateListen(0);
-    this.updateCursor();
-  }
-
-  // The disc spins while a track plays and coasts to a stop when it pauses.
-  setPlaying(playing: boolean) {
-    this.playing = playing && this.seated;
-    this.screenState.playing = this.playing;
-    if (this.seated) this.drawScreen();
-  }
-
-  // What the player's screen shows: the track number (from 1) and elapsed seconds, or null for
-  // the album and its number of tracks.
-  setDisplay(track: number | null, seconds = 0) {
-    Object.assign(this.screenState, { track, seconds });
-    if (this.seated) this.drawScreen();
-  }
-
-  // The screen stays dark until the disc has landed, and goes dark as it leaves.
-  private drawScreen() {
-    if (!this.playerBuilt) return;
-    drawPlayerScreen(this.playerBuilt, this.seated ? this.screenState : { track: null, seconds: 0, playing: false }, performance.now() / 1000);
-    this.request();
-  }
-
-  // The player, built if it isn't yet. Its extruded body, buttons and screen are a slice of the
-  // start the row doesn't need, so on desktop it is made in idle time after the intro (playIntro),
-  // or at once for a Listen before that; on touch devices under the loading screen (prepare). Its
-  // shaders compile from here, in parallel where the browser does that, rather than in the first
-  // frame it shows.
-  private buildPlayer() {
-    if (this.playerBuilt) return this.playerBuilt;
-    const player = (this.playerBuilt = makePlayer(this.shared.anisotropy, this.shared.textures.trayNormal));
-    player.group.scale.setScalar(this.playerScale);
-    this.scene.add(player.group);
-    this.drawScreen();
-    // Its textures (the screen, the turntable's grain, the shadow) go to the GPU now too, not in
-    // the first frame of the disc's way in.
-    for (const resource of player.resources) if (resource instanceof THREE.Texture) this.renderer.initTexture(resource);
-    player.group.visible = true;
-    void this.renderer.compileAsync(player.group, this.camera, this.scene).catch(() => {});
-    player.group.visible = false;
-    return player;
-  }
-
-  private get player() {
-    return this.buildPlayer();
-  }
-
-  // Once the row is up and still: the full-size artwork for phones, then the cases' insides, and
-  // the player in idle time. None of it during the intro, which it would hitch, nor with the
-  // reveal, whose paint it would delay on a slow connection.
+  // Once the row is up and still: the full-size artwork for phones. Not during the intro, which it
+  // would hitch, nor with the reveal, whose paint it would delay on a slow connection.
   private afterIntro() {
-    // Sin caja ni reproductor: ni las carátulas traseras ni el reproductor se cargan.
     void this.sharpenArt();
   }
-
 
   // Runs `job` in a coming frame, one job per frame, and resolves once it has run (or, should the
   // collection go first, without running it). Ten arrivals handled as they came held a phone's
@@ -3869,50 +3088,11 @@ export class GalleryScene {
     jobs.forEach((job) => job.done());
   }
 
-  private animateListen(to: number, atOnce = false) {
-    this.killTween(this.listenTween);
-    this.listenTween = null;
-    const done = () => {
-      this.listenTween = null;
-      if (to === 0) this.returnDisc();
-      else if (this.inPlayer) {
-        // Landed: the screen lights up with the album and the buttons start to work.
-        this.seated = true;
-        this.drawScreen();
-        this.updateCursor();
-      }
-    };
-    if (atOnce || this.reducedMotion) {
-      this.listen = to;
-      done();
-      this.request(3);
-      return;
-    }
-    const duration = (to ? C.insertDuration : C.ejectDuration) * Math.max(0.2, Math.abs(to - this.listen));
-    this.listenTween = this.tween(this, { listen: to }, duration, ease.linear, done);
-  }
-
-  private returnDisc() {
-    const item = this.cases[this.listening];
-    this.listening = -1;
-    if (!item) {
-      this.updateCursor();
-      return;
-    }
-    const disc = item.disc.group;
-    item.body.add(disc);
-    item.discRest.decompose(disc.position, disc.quaternion, disc.scale);
-    disc.renderOrder = 0;
-    item.disc.blur.value = 0;
-    this.updateCursor();
-  }
-
   // Takes the open case's booklet out to the middle of the screen, where LeafThrough turns its
-  // pages; at once restores that view from a link. Not while the case is still opening, nor with its
-  // disc out.
+  // pages; at once restores that view from a link. Not while the case is still opening.
   openBooklet(atOnce = false) {
     const item = this.cases[this.opened];
-    if (!this.ready || !item || this.inBooklet || this.listening >= 0 || (this.reading >= 0 && this.reading !== this.opened)) return;
+    if (!this.ready || !item || this.inBooklet || (this.reading >= 0 && this.reading !== this.opened)) return;
     if (!atOnce && !this.fullyOpen(item)) return;
     this.inBooklet = true;
     this.closingBooklet = false;
@@ -3928,7 +3108,7 @@ export class GalleryScene {
       this.loadBooklet(this.reading);
     }
     this.hovered = -1;
-    this.overDisc = this.overBooklet = false;
+    this.overBooklet = false;
     // Still out (closed again while it turned back to the cover): it only takes input again.
     if (this.bookletShown && this.magazine) this.magazine.enabled = true;
     else this.animateRead(1, atOnce);
@@ -4279,82 +3459,22 @@ export class GalleryScene {
     this.onPage?.(pages[0] ?? 0, pages[pages.length - 1] ?? 0, magazine.pageCount, magazine.layout === 'single');
   }
 
-  // Whether the open case has finished opening: until then its disc and booklet don't answer, so
-  // the second click of a double click that opened it doesn't land on the disc.
+  // Whether the open case has finished opening: until then its booklet doesn't answer, so the
+  // second click of a double click that opened it doesn't land on it.
   private fullyOpen(item: JewelCase | undefined) {
     return Boolean(item && item.open >= 0.999);
   }
 
-  // Raycasts the open case's disc, with the ray pick() last set.
-  private pickDisc() {
-    const item = this.cases[this.opened];
-    return Boolean(item && this.fullyOpen(item) && this.listening < 0 && this.raycaster.intersectObject(item.disc.pick, false).length);
-  }
-
-  // The disc on the player under the pointer, once it has landed (not where a button is).
-  private pickSeatedDisc() {
-    const item = this.cases[this.listening];
-    if (!this.seated || !item) return false;
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    return this.raycaster.intersectObject(item.disc.pick, false).length > 0;
-  }
-
   private pickBooklet() {
     const item = this.cases[this.opened];
-    return Boolean(item && this.fullyOpen(item) && this.listening < 0 && this.raycaster.intersectObject(item.booklet, false).length);
-  }
-
-  // The player's button under the pointer, once the disc has landed.
-  private pickButton(): PlayerButton | null {
-    if (!this.seated) return null;
-    this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hit = this.raycaster.intersectObjects(this.player.buttons.map((button) => button.cap), false)[0];
-    return this.player.buttons.find((button) => button.cap === hit?.object)?.kind ?? null;
-  }
-
-  // A button's twin in the page's transport row has keyboard focus (or none does): its symbol lights
-  // as under the pointer.
-  focusButton(kind: PlayerButton | null) {
-    this.focusedButton = kind;
-    this.request();
-  }
-
-  // Where the player's lowest edge is on the page (client y), as it sits once in place, whatever it
-  // is doing now: the page hangs the transport row under it. Puts the camera and player in their
-  // player-view places for the measurement and back.
-  playerBottom() {
-    const { group } = this.player;
-    const lens = this.lens, lensRise = this.lensRise;
-    const position = group.position.clone();
-    const rotation = group.rotation.clone();
-    this.setLens(1);
-    this.camera.updateMatrixWorld();
-    group.position.copy(this.playerRest);
-    group.rotation.set(0, THREE.MathUtils.degToRad(C.playerYaw), 0);
-    group.updateWorldMatrix(true, true);
-    const body = group.children[0] as THREE.Mesh;
-    if (!body.geometry.boundingBox) body.geometry.computeBoundingBox();
-    const box = body.geometry.boundingBox!;
-    const point = new THREE.Vector3();
-    let bottom = -1;
-    for (let corner = 0; corner < 8; corner++) {
-      point.set(corner & 1 ? box.max.x : box.min.x, corner & 2 ? box.max.y : box.min.y, corner & 4 ? box.max.z : box.min.z)
-        .applyMatrix4(body.matrixWorld).project(this.camera);
-      bottom = Math.max(bottom, (1 - point.y) / 2);
-    }
-    group.position.copy(position);
-    group.rotation.copy(rotation);
-    group.updateWorldMatrix(true, true);
-    this.setLens(lens, lensRise);
-    const canvas = this.renderer.domElement.getBoundingClientRect();
-    return canvas.top + bottom * canvas.height;
+    return Boolean(item && this.fullyOpen(item) && this.raycaster.intersectObject(item.booklet, false).length);
   }
 
   // How wide and tall the open case is on the page (client px) at openScale, with the lid at
   // lidAngle: its V's outer corners, projected through the gallery's camera (the gallery at rest),
   // for openFit.
   private openCaseSize(): [number, number] {
-    const lens = this.lens, lensRise = this.lensRise;
+    const lens = this.lens;
     const pan = this.gallery.position.y;
     this.setLens(0);
     this.camera.updateMatrixWorld();
@@ -4381,23 +3501,8 @@ export class GalleryScene {
     }
     this.gallery.position.y = pan;
     this.gallery.updateMatrixWorld(true);
-    this.setLens(lens, lensRise);
+    this.setLens(lens);
     return [Math.max(1, ((right - left) / 2) * Math.max(1, this.element.clientWidth)), Math.max(1, ((bottom - top) / 2) * Math.max(1, this.element.clientHeight))];
-  }
-
-  // A click presses the button in and lets it spring back, and tells the page.
-  pressButton(kind: PlayerButton) {
-    const button = this.player.buttons.find((item) => item.kind === kind);
-    if (!button || !this.seated) return;
-    this.killTween(button.tween);
-    if (!this.reducedMotion) {
-      button.tween = this.tween(button, { press: 1 }, 0.07, ease.power3Out, () => {
-        button.tween = this.tween(button, { press: 0 }, 0.22, ease.power3Out, () => {
-          button.tween = null;
-        });
-      });
-    }
-    this.onPlayerButton?.(kind);
   }
 
   // Turns a case back to its front.
@@ -4479,21 +3584,19 @@ export class GalleryScene {
     return hit.object.userData.index as number;
   }
 
-  // The view is changing: the intro or a jump plays, a case opens or closes, the disc goes into
-  // the player or back, or the booklet comes out or goes back. Clicks and drags that would change it again wait until it has finished
+  // The view is changing: the intro or a jump plays, a case opens or closes, or the booklet comes
+  // out or goes back. Clicks and drags that would change it again wait until it has finished
   // (moving along the row doesn't count).
   private viewBusy() {
-    return Boolean(this.introTween || this.leaveTween || this.listenTween || this.readTween || this.closingBooklet || this.cases.some((item) => item.openTween));
+    return Boolean(this.introTween || this.leaveTween || this.readTween || this.closingBooklet || this.cases.some((item) => item.openTween));
   }
 
   private updateCursor() {
     if (!this.press) {
-      this.element.style.cursor = this.inPlayer ? (this.overButton || this.overDisc ? 'pointer' : 'default')
-        : this.reading >= 0 ? (this.overPage ? 'pointer' : 'default') : this.hovered >= 0 ? 'pointer' : 'grab';
+      this.element.style.cursor = this.reading >= 0 ? (this.overPage ? 'pointer' : 'default') : this.hovered >= 0 ? 'pointer' : 'grab';
     }
     const state: PointerState = {
-      hovered: this.hovered, active: this.activeIndex(), opened: this.opened, dragging: this.dragging, overDisc: this.overDisc, overBooklet: this.overBooklet,
-      listening: this.inPlayer, seated: this.seated, discOut: this.listening >= 0, overButton: this.overButton, busy: this.viewBusy(),
+      hovered: this.hovered, active: this.activeIndex(), opened: this.opened, dragging: this.dragging, overBooklet: this.overBooklet, busy: this.viewBusy(),
       reading: this.inBooklet, bookletOut: this.reading >= 0, overPage: this.overPage,
     };
     const key = Object.values(state).join();
@@ -4527,7 +3630,6 @@ export class GalleryScene {
     if (this.press) return;
     this.pointerMoved = false;
     this.hovered = -1;
-    this.overButton = null;
     this.overPage = null;
     this.updateCursor();
     this.request();
@@ -4538,7 +3640,7 @@ export class GalleryScene {
     if (this.reading >= 0) {
       return;
     }
-    if (!this.ready || event.button !== 0 || !event.isPrimary || !this.cases.length || this.listening >= 0 || this.viewBusy()) return;
+    if (!this.ready || event.button !== 0 || !event.isPrimary || !this.cases.length || this.viewBusy()) return;
     const point = this.updatePointer(event);
     const hit = this.pick();
     // While a case is open a drag does nothing, on the case or beside it: it neither turns a case
@@ -4706,15 +3808,7 @@ export class GalleryScene {
     if (this.reading >= 0) {
       return;
     }
-    // In the player view only the player's buttons take clicks, and the landed disc, which ejects.
-    if (this.ready && this.inPlayer) {
-      this.updatePointer(event);
-      const button = this.pickButton();
-      if (button) this.pressButton(button);
-      else if (this.pickSeatedDisc()) this.eject();
-      return;
-    }
-    if (!this.ready || this.listening >= 0 || this.viewBusy()) return;
+    if (!this.ready || this.viewBusy()) return;
     if (performance.now() < this.suppressClickUntil) {
       event.preventDefault();
       return;
@@ -4729,8 +3823,7 @@ export class GalleryScene {
       return;
     }
     // A click opens the front case; an open case closes from the page's Back button, Escape,
-    // or Space, so clicks inside it stay free for the disc and booklet. A click
-    // on the disc in the open case puts it in the player, one on the booklet takes it out.
+    // or Space.
     // bajoelencuadre: el librillo de delante se abre de una vez.
     this.openBook(hit);
   }
@@ -4824,13 +3917,9 @@ export class GalleryScene {
       const fitWidth = (width - C.openFitPadding * 2) / caseWidth;
       this.openFit = short ? Math.min(fitWidth, (height - C.openFitShortMargin * 2) / caseHeight) : fitWidth;
     } else this.openFit = 1;
-    // The player sits centred, a little up, shrunk to fit narrow screens.
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance;
     const halfWidth = halfHeight * aspect;
-    this.playerRest.set(0, halfHeight * (short ? C.playerRaiseShort : C.playerRaise), 0);
-    this.setLens(this.lens, this.lensRise);
-    this.playerScale = MM * C.playerScale * clamp(halfWidth / 1.4, 0.4, 1) * (short ? C.playerScaleShort : 1);
-    this.playerBuilt?.group.scale.setScalar(this.playerScale);
+    this.setLens(this.lens);
     // The booklet's page, as large as its open spread fits, or on phones its single page.
     this.bookletSingle = narrow;
     this.bookletPage = Math.min(narrow ? halfWidth * 2 * C.bookletFitPhone : halfWidth * C.bookletFitWidth, halfHeight * 2 * C.bookletFitHeight);
@@ -4872,7 +3961,6 @@ export class GalleryScene {
   private trackFrameTime(interval: number) {
     const stats = this.frameStats;
     stats.awake += 1;
-    if (stats.awake >= 3 && interval <= 0.08) this.frameInterval += (interval - this.frameInterval) * 0.2;
     if (stats.awake < 3 || interval > 0.08 || this.quality >= QUALITY.length - 1) return;
     stats.total += interval;
     stats.count += 1;
@@ -4916,7 +4004,7 @@ export class GalleryScene {
     this.trackFrameTime(interval);
     this.lastTime = now;
     // A hidden page isn't drawn, and the motion stops with it: back on the page, a flip, a flight
-    // or the disc braking as the music paused went on from where it was, finishing as late as the
+    // or a case turning over went on from where it was, finishing as late as the
     // time away. So the motion first catches up with that time, in undrawn steps of the longest
     // frame, up to longer than any of it takes. A frame that is only slow still steps at most
     // MAX_STEP, so a stall slows the motion rather than making it jump.
@@ -4933,18 +4021,14 @@ export class GalleryScene {
     if (this.pointerMoved || (this.pointerInside && !this.press)) {
       const moved = this.pointerMoved;
       this.pointerMoved = false;
-      const hit = this.listening >= 0 || this.reading >= 0 ? -1 : this.pick();
-      const overButton = this.pickButton();
-      const overDisc = this.seated ? !overButton && this.pickSeatedDisc() : hit >= 0 && hit === this.opened && this.pickDisc();
-      const overBooklet = hit >= 0 && hit === this.opened && !overDisc && this.pickBooklet();
+      const hit = this.reading >= 0 ? -1 : this.pick();
+      const overBooklet = hit >= 0 && hit === this.opened && this.pickBooklet();
       const overPage = this.pageSide();
-      if (hit !== this.hovered || overDisc !== this.overDisc || overBooklet !== this.overBooklet || overButton !== this.overButton || overPage !== this.overPage) {
+      if (hit !== this.hovered || overBooklet !== this.overBooklet || overPage !== this.overPage) {
         // Only the mouse's own movement nudges a case, not a case gliding under a still pointer.
         if (hit >= 0 && hit !== this.hovered && !this.press && moved) this.swipe(hit);
         this.hovered = hit;
-        this.overDisc = overDisc;
         this.overBooklet = overBooklet;
-        this.overButton = overButton;
         this.overPage = overPage;
         this.updateCursor();
         this.forceFrames = Math.max(this.forceFrames, 2);
@@ -4965,11 +4049,11 @@ export class GalleryScene {
     }
     this.renderer.render(this.scene, this.camera);
     if (this.forceFrames > 0) this.forceFrames -= 1;
-    const busy = this.press || this.inertia !== 0 || this.settle !== 0 || this.flow !== 0 || this.tweens.size || residual > 0.001 || this.forceFrames > 0 || this.spinRate > 0 || this.frameJobs.length > 0;
+    const busy = this.press || this.inertia !== 0 || this.settle !== 0 || this.flow !== 0 || this.tweens.size || residual > 0.001 || this.forceFrames > 0 || this.frameJobs.length > 0;
     if (busy) this.raf = requestAnimationFrame(this.frame);
     else if (this.quality > 0 && !this.qualityRecoveryTimer) {
       // Once the animation is idle, return to a sharp image. The adaptive renderer only lowered
-      // resolution before, so a phone stayed blurry after a heavy stretch of disc playback.
+      // resolution before, so a phone stayed blurry after a heavy stretch.
       this.qualityRecoveryTimer = window.setTimeout(() => {
         this.qualityRecoveryTimer = 0;
         if (this.destroyed || this.raf || this.quality === 0) return;
@@ -4980,7 +4064,7 @@ export class GalleryScene {
     }
   }
 
-  // The motion over `dt` seconds: the row's scroll, the cases, the player and the booklet. Returns
+  // The motion over `dt` seconds: the row's scroll, the cases, the view's pan and the booklet. Returns
   // how far the cases still are from where they are headed (layout).
   private advance(dt: number, now: number) {
     const frames = Math.min(3, dt * 60);
@@ -5025,7 +4109,7 @@ export class GalleryScene {
     }
 
     const residual = this.layout(dt);
-    this.updatePlayer(dt);
+    this.updateViewPan();
     for (const item of this.cases) {
       if (item.bookletModel.tick(now)) this.forceFrames = Math.max(this.forceFrames, 2);
     }
@@ -5033,174 +4117,23 @@ export class GalleryScene {
     return residual;
   }
 
-  // Whether the objects have left the screen below it: every corner of their world bounding box
-  // projects under the viewport's bottom edge, with a little to spare.
-  private offscreen(...objects: THREE.Object3D[]) {
-    const box = this.scratchBox.makeEmpty();
-    for (const object of objects) {
-      object.updateWorldMatrix(true, true);
-      box.union(this.scratchBox2.setFromObject(object));
-    }
-    if (box.isEmpty()) return false;
-    this.camera.updateMatrixWorld();
-    const point = this.scratchPoint;
-    for (let corner = 0; corner < 8; corner++) {
-      point.set(corner & 1 ? box.max.x : box.min.x, corner & 2 ? box.max.y : box.min.y, corner & 4 ? box.max.z : box.min.z).project(this.camera);
-      if (point.y > -1.05) return false;
-    }
-    return true;
-  }
-
-  // The player view (see C.insert*): as `listen` goes from 0 to 1 the disc lifts out of the tray,
-  // the row pans up out of view while the player rises into its place, and the disc glides over
-  // the well and drops onto the spindle. The disc is held where it was lifted rather than panning
-  // away with its case. Ejecting runs the same path backwards. Also spins the disc while playing.
-  private updatePlayer(dt: number) {
-    const t = this.listen;
-    const pan = viewPan(t);
+  // The booklet's view pan: once the booklet starts round the cylinder (bookletPanStart) the row
+  // slides up out of view by viewPanRise and the camera goes to the reader's lens (setLens).
+  private updateViewPan() {
     const start = bookletPanStart(this.lidAngle, this.bookletSide);
-    const bookletAway = viewPan(this.read - start + C.viewPanFrom);
-    const away = Math.max(pan, bookletAway);
+    const away = viewPan(this.read - start + C.viewPanFrom);
     this.gallery.position.x = 0;
-    this.gallery.position.y = away * C.insertPan;
+    this.gallery.position.y = away * C.viewPanRise;
     this.gallery.position.z = 0;
-    this.setLens(away, pan);
-    // While the row pans out and the player rises in, each is drawn only while some of it is
-    // still on screen (offscreen): drawing both detailed scenes through the whole handoff cost a
-    // phone 40 ms a frame. Judged from the open case's and the player's projected extents, so
-    // no viewport shows a case vanishing or a player popping in.
-    const handoff = this.listen > 0 && pan > 0.001 && pan < 0.999;
-    if (this.ready) {
-      const index = this.listening >= 0 ? this.listening : this.opened;
-      const front = index >= 0 ? this.cases[index] : undefined;
-      this.gallery.visible = away < 0.999 && !(handoff && front && this.offscreen(front.body, front.lid));
-    }
-    if (!this.playerBuilt) return;
-    const player = this.playerBuilt.group;
-    player.position.set(this.playerRest.x, this.playerRest.y - (1 - pan) * C.insertPan - ease.power3In(this.leave) * C.leaveDrop, this.playerRest.z);
-    // With the disc landed, the player leans toward the cursor like the open case, only less; it
-    // eases back as the disc leaves or the pointer goes.
-    const lean = this.seated && this.pointerInside && !this.reducedMotion ? 1 : 0;
-    this.playerLean += (lean - this.playerLean) * Math.min(1, dt * 10);
-    if (Math.abs(lean - this.playerLean) < 0.001) this.playerLean = lean;
-    else this.forceFrames = Math.max(this.forceFrames, 2);
-    const tilt = this.playerLean * C.hoverTiltStrength * C.openHoverTilt * C.playerHoverTilt;
-    player.rotation.set(tilt * this.pointer.y, THREE.MathUtils.degToRad(C.playerYaw) + tilt * this.pointer.x, 0);
-    player.visible = pan > 0.001 && !(handoff && this.offscreen(player));
-
-    const full = (C.spinRpm / 60) * Math.PI * 2;
-    const target = this.playing && !this.reducedMotion ? full : 0;
-    const slowing = this.inPlayer ? C.spinDown : C.spinDownEject;
-    // Up like a motor; down like a brake, steadily, to a definite stop (an exponential coast
-    // crawled to a halt).
-    if (target > this.spinRate) this.spinRate += (target - this.spinRate) * (1 - Math.exp(-dt / C.spinUp));
-    else this.spinRate = Math.max(target, this.spinRate - (full / slowing) * dt);
-    if (target === 0 && this.spinRate < 0.02) this.spinRate = 0;
-    // The symbol of the button under the pointer, or with keyboard focus, lights up; the others dim back.
-    for (const button of this.player.buttons) {
-      const hover = button.kind === this.overButton || button.kind === this.focusedButton ? 1 : 0;
-      button.hover = this.reducedMotion ? hover : button.hover + (hover - button.hover) * (1 - Math.exp(-dt / C.playerButtonHover));
-      if (Math.abs(hover - button.hover) < 0.002) button.hover = hover;
-      else this.forceFrames = Math.max(this.forceFrames, 2);
-      button.group.position.z = -button.press * C.playerButtonPress;
-      button.mark.opacity = C.playerPrintOpacity + (1 - C.playerPrintOpacity) * button.hover;
-    }
-    const item = this.cases[this.listening];
-    if (!item) return;
-    // Clockwise seen from the label, as a disc turns, blurred over the arc it turns in spinBlur.
-    item.disc.spin.rotation.z -= this.spinRate * dt;
-    this.player.spindle.rotation.y -= this.spinRate * dt;
-    if (this.player.screen.scrolls && this.seated) {
-      // The scrolling title is a canvas texture upload. Limit it to 30 Hz, and when the disc
-      // is still let that timer wake the renderer instead of drawing the whole scene every frame.
-      const now = performance.now();
-      if (now - this.screenScrollAt >= 33) {
-        drawPlayerScreen(this.player, this.screenState, now / 1000);
-        this.screenScrollAt = now;
-      }
-      if (this.spinRate === 0 && !this.tweens.size) {
-        if (!this.screenScrollTimer) this.screenScrollTimer = window.setTimeout(() => {
-          this.screenScrollTimer = 0;
-          if (!this.destroyed && this.seated) this.request(1);
-        }, 33);
-      } else this.forceFrames = Math.max(this.forceFrames, 2);
-    }
-    item.disc.blur.value = this.spinRate * Math.max(C.spinBlur, this.frameInterval);
-
-    const { trayPosition, trayQuaternion, trayScale, seatPosition, seatQuaternion, seatScale, matrix, inverse, axis, forward, point } = PLAYER_SCRATCH;
-    item.body.updateWorldMatrix(true, false);
-    matrix.multiplyMatrices(item.body.matrixWorld, item.discRest).decompose(trayPosition, trayQuaternion, trayScale);
-    trayPosition.y -= this.gallery.position.y;
-    axis.set(0, 0, 1).applyQuaternion(trayQuaternion);
-    trayPosition.addScaledVector(axis, ease.power3Out(clamp(t / 0.3, 0, 1)) * C.insertLift);
-    player.updateWorldMatrix(true, false);
-    matrix.multiplyMatrices(player.matrixWorld, this.player.seat).decompose(seatPosition, seatQuaternion, seatScale);
-    const carry = insertCarry(t);
-    const drop = ease.power3InOut(clamp((t - 0.78) / 0.22, 0, 1));
-    axis.set(0, 1, 0).applyQuaternion(player.quaternion);
-    seatPosition.addScaledVector(axis, C.insertHover * (1 - drop));
-    const disc = item.disc.group;
-    disc.position.lerpVectors(trayPosition, seatPosition, carry);
-    disc.quaternion.slerpQuaternions(trayQuaternion, seatQuaternion, carry);
-    disc.scale.setScalar(trayScale.x + (seatScale.x - trayScale.x) * carry);
-
-    // Keep the disc out of its case too. The open case is tipped back (openTilt), so as it slides
-    // straight up past the hanging disc its lower part comes forward through where the disc hangs:
-    // where the case's bottom edge passes over the disc, the tray surface is nearer the camera than
-    // where the disc rose from, and the tray drew over the disc. In the case's millimetres every
-    // point of the disc stays insertClearance in front of the walls' tops within the case's
-    // outline, and near its edges in front of a 45° slope down from them, so the push starts and
-    // ends gently. The push is straight toward the camera: the disc swells a little as the case
-    // passes rather than drifting on screen. Only while the case is away or on its way: at rest in
-    // the tray the disc is inside the case, and it lifts well clear before the case starts.
-    if (pan > 0) {
-      disc.updateWorldMatrix(true, false);
-      inverse.copy(item.body.matrixWorld).invert();
-      matrix.copy(inverse).multiply(disc.matrixWorld);
-      // The camera's direction (world z) in the case's frame.
-      forward.setFromMatrixColumn(inverse, 2);
-      if (forward.z > 0.2) {
-        const halfWidth = (C.caseWidth / 2) * MM, halfHeight = (C.caseHeight / 2) * MM;
-        const front = CASE.trayFront * MM + C.insertClearance * MM;
-        // Past the plane of the case's back (reach out from the edge) a point is beside and behind
-        // the case, so there the slope curves away, steepening without a kink. Running on straight,
-        // it caught the landed disc far below the tipped case, which on landscape phones (a bigger
-        // case) held it 27 mm off the spindle; cut off, the push stopped with a jump.
-        const reach = front - CASE.back * MM;
-        let deficit = 0;
-        for (const sample of DISC_SAMPLES) {
-          point.copy(sample).applyMatrix4(matrix);
-          const outside = Math.max(0, Math.abs(point.x) - halfWidth, Math.abs(point.y) - halfHeight);
-          const past = Math.max(0, outside - reach);
-          deficit = Math.max(deficit, front - outside - (past * past) / (2 * reach) - point.z);
-        }
-        if (deficit > 0) disc.position.z += deficit / forward.z;
-      }
-    }
-
-    // Keep the disc out of the player, whatever the path and the screen's shape do. In the player's
-    // millimetres, every point of the disc stays insertClearance above the top, and near the sides
-    // above a 45° slope down from the top edges, so the push starts gently as the disc comes over
-    // an edge rather than jumping; over the well it may go down to the floor, to land on the
-    // spindle. The push is straight up the player's axis (still in `axis`).
-    disc.updateWorldMatrix(true, false);
-    matrix.copy(player.matrixWorld).invert().multiply(disc.matrixWorld);
-    let lift = 0;
-    for (const sample of DISC_SAMPLES) {
-      point.copy(sample).applyMatrix4(matrix);
-      const outside = Math.max(Math.abs(point.x), Math.abs(point.z)) - PLAYER.half;
-      const floor = outside < 0 && Math.hypot(point.x, point.z - C.wellZ) < C.wellRadius
-        ? PLAYER.floor : PLAYER.top + C.insertClearance - Math.max(0, outside);
-      lift = Math.max(lift, floor - point.y);
-    }
-    if (lift > 0) disc.position.addScaledVector(axis, lift * player.scale.x);
+    this.setLens(away);
+    if (this.ready) this.gallery.visible = away < 0.999;
   }
 
   // As read goes from 0 to 1, the stack feeds over the cylinder, back to front, with a bend
   // travelling from its exposed edge to its trailing edge. Carrying overlaps the roll once the
   // holders are clear; the same paper straightens and settles on its front cover.
   // The same magazine lies where it lands, closed on the cover in the same place, and keeps
-  // its open spread centred. On a jump both drop out of view like the player.
+  // its open spread centred. On a jump both drop out of view.
   private updateBooklet(dt: number) {
     const item = this.cases[this.reading];
     this.renderer.shadowMap.autoUpdate = Boolean(item);
@@ -5216,8 +4149,8 @@ export class GalleryScene {
     const loft = Math.max(1, C.bookletStackOut / (item.sheetGap * Math.max(1, Math.ceil(item.bookletModel.pageCount / 2) - 1)));
     item.bookletTuck.value = 1 - ease.power3InOut(clamp(t / C.bookletTuckUntil, 0, 1));
     const { restPosition, restQuaternion, restScale, readPosition, readQuaternion, backUp, turn, matrix, axis, tilt, centre, roll, shift, untilt, still, heading } = BOOKLET_SCRATCH;
-    // The reader keeps the same camera as Listen. Account for its raised viewpoint during
-    // the roll, keeping the intended reading height and angle without a second camera move.
+    // The reader keeps the camera setLens gives it. Account for its viewpoint during the roll,
+    // keeping the intended reading height and angle without a second camera move.
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.position.z;
     const drop = ease.power3In(this.leave) * C.leaveDrop;
     // Include the lens shift used to raise the case on short screens. The reading centre
@@ -5278,13 +4211,13 @@ export class GalleryScene {
       // went in steps, up and down twice.
       const turnAt = bookletFedAt(this.lidAngle, this.bookletSide, bookletTurnFrom(this.bookletSide));
       if (t > turnAt) {
-        const lens = this.lens, lensRise = this.lensRise;
+        const lens = this.lens;
         this.setLens(0);
         this.camera.updateMatrixWorld();
         const step = 0.005;
         const from = natural(turnAt, heading).project(this.camera).y;
         const before = natural(turnAt - step, heading).project(this.camera).y;
-        this.setLens(lens, lensRise);
+        this.setLens(lens);
         this.camera.updateMatrixWorld();
         const span = C.bookletLevelUntil - turnAt, u = clamp((t - turnAt) / span, 0, 1);
         const to = heading.copy(readPosition).project(this.camera).y;
@@ -5376,12 +4309,12 @@ export class GalleryScene {
     // This prevents the roll's forward depth or the shared camera from magnifying it past
     // its landing size, and is exactly neutral at the handoff to the reader.
     const finalY = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance * this.bookletRaise;
-    const finalDistance = lensDistance(C.playerFOV);
+    const finalDistance = lensDistance(C.viewFOV);
     // Read head-on: the camera doesn't rise for the booklet (see setLens).
     const cameraY = 0;
     const finalPitch = THREE.MathUtils.degToRad(C.bookletTilt);
     const finalSize = bookletReadingSize(this.bookletPage, cameraY, finalDistance, finalPitch, undefined, this.bookletRaise);
-    const finalTan = Math.tan(THREE.MathUtils.degToRad(C.playerFOV / 2));
+    const finalTan = Math.tan(THREE.MathUtils.degToRad(C.viewFOV / 2));
     // The paper's own height, without the bulge padding: the padding projects differently as the
     // paper turns, and let the paper itself come in 3% larger than it lands.
     let finalLow = Infinity, finalHigh = -Infinity;
@@ -5435,7 +4368,7 @@ export class GalleryScene {
         for (let i = 0; i < count; i += 3) {
           point.fromArray(bounds, i).applyMatrix4(matrix);
           // The 45-degree apron makes clearance start smoothly beside the case instead of
-          // jumping when a sample crosses its edge, as in the disc's player clearance.
+          // jumping when a sample crosses its edge.
           const outside = Math.max(0, Math.abs(point.x) - C.caseWidth * MM / 2 - apron, Math.abs(point.y) - C.caseHeight * MM / 2 - apron);
           liftBody = Math.max(liftBody, surface - outside - point.z);
         }
@@ -5494,42 +4427,35 @@ export class GalleryScene {
     else this.forceFrames = Math.max(this.forceFrames, 2);
   }
 
-  // The camera, from the gallery (0) to the shared player/booklet view (1). The field of view narrows to
-  // playerFOV while the camera backs off. For the player it also moves in front of it and up, by
-  // `rise` (0 to 1), until it sees it from playerView degrees above; the booklet is read head-on
-  // from where the gallery's camera looks, as LeafThrough shows a magazine (seen from above, its
-  // pages turned through the bottom, and drew taller than wide). It stays aimed straight ahead; a lens
-  // shift (view offset) moves the image back by as much as the camera moved, so the z = 0 plane
-  // stays framed the same and only the viewpoint changes. The fog moves back with it.
-  private setLens(amount: number, rise = amount) {
+  // The camera, from the gallery (0) to the booklet view (1). The field of view narrows to viewFOV
+  // while the camera backs off, so the z = 0 plane stays framed the same. The booklet is read
+  // head-on from where the gallery's camera looks, as LeafThrough shows a magazine (seen from above,
+  // its pages turned through the bottom, and drew taller than wide). The fog moves back with it.
+  private setLens(amount: number) {
     this.lens = amount;
-    this.lensRise = rise;
-    const fov = C.cameraFOV + (C.playerFOV - C.cameraFOV) * amount;
+    const fov = C.cameraFOV + (C.viewFOV - C.cameraFOV) * amount;
     const distance = lensDistance(fov);
-    const reach = distance * Math.tan(THREE.MathUtils.degToRad(fov / 2));
-    const x = this.playerRest.x * rise;
-    const y = (this.playerRest.y + distance * Math.tan(THREE.MathUtils.degToRad(C.playerView))) * rise;
     this.camera.fov = fov;
-    this.camera.position.set(x, y, distance);
+    this.camera.position.set(0, 0, distance);
     // setViewOffset also sets the aspect to fullWidth / fullHeight, so the full size is the aspect by
     // 1, and the offsets are fractions of the height.
     const aspect = Math.max(1, this.element.clientWidth) / Math.max(1, this.element.clientHeight);
-    // The raise on short screens (rowRaiseShort), as a fraction of the height; gone in the player view.
+    // The raise on short screens (rowRaiseShort), as a fraction of the height; gone in the booklet view.
     const raise = this.short ? ((C.rowRaiseShort + (C.openRaiseShort - C.rowRaiseShort) * this.openRoom) / Math.max(1, this.element.clientHeight)) * (1 - amount) : 0;
-    if (amount > 0 || raise) this.camera.setViewOffset(aspect, 1, -x / (2 * reach), y / (2 * reach) + raise, aspect, 1);
+    if (amount > 0 || raise) this.camera.setViewOffset(aspect, 1, 0, raise, aspect, 1);
     else {
       this.camera.clearViewOffset();
       this.camera.aspect = aspect;
     }
     this.camera.updateProjectionMatrix();
-    // Gone by the time the player is well in view (the booklet's are the reader's, bookletLightIn).
+    // Gone as the reader's lights come in (bookletLightIn).
     const [lightFrom, lightUntil] = C.bookletLightIn;
     const galleryLight = 1 - ease.power3InOut(clamp((this.read - lightFrom) / (lightUntil - lightFrom), 0, 1));
     this.keyLight.intensity = C.keyIntensity * galleryLight;
     this.fillLight.intensity = C.fillIntensity * galleryLight;
     this.stripLight.intensity = C.topStripIntensity * galleryLight;
     this.rimLight.intensity = C.rimIntensity * clamp(1 - amount * 2.5, 0, 1) * galleryLight;
-    this.ambientLight.intensity = (C.ambientIntensity + C.playerAmbient * amount) * galleryLight;
+    this.ambientLight.intensity = (C.ambientIntensity + C.viewAmbient * amount) * galleryLight;
     this.scene.environmentIntensity = C.environmentIntensity * galleryLight;
     const fog = this.scene.fog as THREE.Fog;
     fog.near = 7 + distance - C.cameraDistance;
@@ -5615,10 +4541,8 @@ export class GalleryScene {
       item.lid.rotation.y = -swing * lidAngle;
       // Opened like a book (phones), the disc's half turns away from the bright part of the
       // environment and the disc went dull next to the booklet. Its reflections turn back by the
-      // same amount, so it reads as it does lying flat. Not for a disc out in the player: the turn
-      // goes as the carry takes the disc from the tray to the spindle (and comes back with it on
-      // the eject). Switched off at the click, it went darker in the tray before it had moved.
-      const envTurn = rise * (index === this.listening ? 1 - insertCarry(this.listen) : 1);
+      // same amount, so it reads as it does lying flat.
+      const envTurn = rise;
       if (envTurn !== item.envTurn) {
         item.envTurn = envTurn;
         const { group, turn, axis } = TURN_SCRATCH;
@@ -5707,7 +4631,6 @@ export class GalleryScene {
 
   destroy() {
     this.destroyed = true;
-    clearTimeout(this.screenScrollTimer);
     clearTimeout(this.qualityRecoveryTimer);
     clearTimeout(this.loadTimer);
     cancelAnimationFrame(this.raf);
@@ -5728,7 +4651,6 @@ export class GalleryScene {
     // Emptying the collection is no loading progress to report.
     this.onProgress = undefined;
     this.setAlbums([]);
-    this.playerBuilt?.resources.forEach((resource) => resource.dispose());
     const { textures, geometries, materials } = this.shared;
     [...Object.values(textures), ...Object.values(geometries), ...Object.values(materials)].forEach((resource) => resource.dispose());
     this.bookletFloor.geometry.dispose();
