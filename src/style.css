@@ -63,22 +63,10 @@ body { touch-action: manipulation; }
 .album-arrow { position: absolute; top: 50%; translate: 0 calc(-50% - 2px); display: block; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: 400 30px/1 'DM Sans', sans-serif; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
 .album-arrow.is-prev { left: -9px; }
 .album-arrow.is-next { right: -9px; }
-/* Arrows and case actions hand over in turn: the outgoing pair fades out, then the other fades in
-   (visible at once, so it can take focus; only the fade waits). */
+/* The arrows fade in after a short wait (visible at once, so they can take focus; only the fade
+   waits). */
 .album-arrow.is-shown { opacity: 1; visibility: visible; transition: opacity .3s ease .3s, visibility 0s; }
 .album-arrow.is-shown:disabled { opacity: .25; }
-/* Booklet and Listen (a case is open) and the store links (in the player: Apple and Spotify left,
-   Buy the CD right) take the arrows' places, in the corner buttons' italic. */
-.case-action { position: absolute; top: 50%; translate: 0 -50%; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: italic 400 18px/1.1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; pointer-events: auto; white-space: nowrap; text-decoration: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
-.case-action.is-left, .store-links.is-left { left: -10px; }
-.case-action.is-right { right: -10px; }
-/* Two links side by side where one control goes: the group takes the place, the links sit in it. */
-.store-links { position: absolute; top: 50%; translate: 0 -50%; display: flex; gap: 4px; pointer-events: none; }
-.store-links .case-action { position: static; translate: none; }
-.case-action.is-shown { opacity: 1; visibility: visible; transition: opacity .3s ease .3s, visibility 0s; }
-/* The store links come with the transport row once the disc has landed, and fade in as it does:
-   by then the pair before them is long gone, so they don't wait for it. */
-.store-link.is-shown { transition: opacity .5s ease, visibility 0s; }
 .album-caption.is-switching { opacity: 0; }
 /* The caption opens the album on the row, and only names it in the other views: disabled there, it
    still takes clicks (doing nothing), so a click on the title of an open case isn't a click beside
@@ -101,14 +89,6 @@ body { touch-action: manipulation; }
 .bubble-body.is-shown.has-label { transform: scale(1); }
 .bubble-body.is-shown.has-label.is-pressed { transform: scale(.9); }
 .bubble-body.is-shown.is-button { transform: scale(.526); }
-/* Over the player's buttons, which light up themselves: a thin ring round the button instead of a
-   dot over it (76 px at .34 is 26 px, the 4.5 px line 1.5 px), in the beige of the symbols so it shows
-   on the dark player, and the label as a tag above the ring. */
-/* Over the 3D player's buttons the dot becomes a ring, half see-through so the button shows through it. */
-.bubble-body.is-shown.is-ring { transform: scale(.34); background: transparent; box-shadow: inset 0 0 0 4.5px color-mix(in srgb, var(--bg-center) 50%, transparent); }
-.bubble-body.is-shown.is-ring.is-pressed { transform: scale(.3); }
-.bubble-tag { position: absolute; left: 0; bottom: 18px; padding: 6px 11px 7px; border-radius: 999px; background: var(--ink); color: var(--bg); font: 500 12px 'DM Sans', sans-serif; letter-spacing: .01em; white-space: nowrap; opacity: 0; transform: translate(-50%, 4px); transition: opacity .2s ease, transform .35s cubic-bezier(.32,.72,0,1); }
-.bubble-tag.is-shown { opacity: 1; transform: translate(-50%, 0); }
 /* Holds a clone of the button under the bubble in the page's beige, clipped to the dot. */
 .bubble-copy { position: fixed; z-index: 6; pointer-events: none; clip-path: circle(0 at 0 0); }
 .bubble-copy * { color: var(--bg) !important; opacity: 1 !important; }
@@ -117,16 +97,13 @@ body { touch-action: manipulation; }
 .masthead { position: absolute; left: calc(42px + var(--safe-left)); top: calc(var(--masthead-top) + var(--safe-top)); z-index: 3; color: var(--ink); pointer-events: none; white-space: nowrap; transition: opacity .6s ease .3s; }
 .masthead.is-hidden { opacity: 0; }
 .wordmark { display: block; font: italic 400 var(--wordmark-size)/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; translate: 0 -2px; color: inherit; text-decoration: none; }
-/* Only a link while it does something (an open case, the player, the booklet). */
+/* Only a link while it does something (an open case, the booklet). */
 a.wordmark { pointer-events: auto; }
 /* Back and GitHub are centred on the masthead: the middle of their capitals (cap top to baseline)
    matches the wordmark's, measured from screenshots (the offsets from the masthead's top, here and
    per breakpoint). Matching whole ink centres, as first done, counted the wordmark's descenders
    (g, p, y) and left them 3 to 4 px low. */
 .corner-button { position: absolute; right: calc(32px + var(--safe-right)); top: calc(var(--masthead-top) + .75px + var(--safe-top)); z-index: 4; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: italic 400 18px/1.1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; text-decoration: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
-/* Close or Eject; the old word fades out before the new one fades in, as the caption does. */
-.back-label { transition: opacity .2s ease; }
-.back-label.is-switching { opacity: 0; }
 /* Visible at once when shown (only the fade is delayed), so it can take focus straight away. */
 /* Diego, al mismo tamaño y altura que el wordmark de la izquierda. */
 .corner-button.about-link, .corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); padding: 0 10px; font: italic 400 var(--wordmark-size)/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; translate: 0 -2px; }
@@ -179,25 +156,6 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Se
 .preloader-arc { stroke: var(--ink); stroke-dasharray: 100; }
 /* Tabular figures, so the count doesn't shift as it changes. */
 .preloader-count { font: italic 400 21px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
-/* Player view: the transport row centred just under the player (the page sets its top from the
-   scene): the player's four buttons again, with its symbols in ink, 60% see-through. A press pushes the symbol in and lets it spring back, as on the
-   player. The row fades in once the disc has landed (the scene's `seated`) and out as it leaves. */
-/* Its top is the player's lowest edge (set from the scene); the margin is the gap under the player. */
-.transport { position: absolute; left: 50%; top: 70%; margin-top: 20px; z-index: 3; display: grid; justify-items: center; gap: 6px; translate: -50% 0; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
-.transport.is-shown { opacity: 1; visibility: visible; transition: opacity .5s ease, visibility 0s; }
-/* The buttons touch (their spacing is padding), so the pointer goes straight from one to the next
-   and the bubble never drops between them. The row is one see-through layer (40%), not each button
-   fading on its own, which left half-faded symbols round the dot on a quick sweep; the dot's beige
-   copy lies outside it. With a keyboard focus ring on a button the row shows in full. */
-.transport-buttons { display: flex; align-items: center; opacity: .4; transition: opacity .2s ease; }
-.transport-buttons:has(:focus-visible) { opacity: 1; }
-.transport-buttons:has(:disabled) { opacity: .15; }
-.transport-button { display: grid; place-items: center; padding: 8px 15px; border: 0; background: none; color: var(--ink); }
-.transport-button svg { width: 13px; height: 13px; fill: currentColor; transition: scale .22s cubic-bezier(.22,1,.36,1); }
-.transport-button.is-pressed svg { scale: .7; transition-duration: .07s; }
-.transport-track { display: none; transition: opacity .2s ease; }
-.transport-track.is-switching { opacity: 0; }
-.transport-note { margin: 0; font: italic 400 15px/1.3 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: color-mix(in srgb, var(--ink) 60%, var(--bg)); }
 /* bajoelencuadre, the setlist: a tab on the right edge, then a panel over the scene from the same
    edge, 290 px wide, clear of the booklet; on phones a bar along the bottom, then a sheet. */
 .setlist-tab { position: fixed; right: var(--safe-right); top: 50%; z-index: 4; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 46px; height: 180px; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); border-right: 0; border-radius: 10px 0 0 10px; background: #f3efe6; box-shadow: -8px 10px 24px rgba(40, 30, 20, .12); color: var(--ink); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, translate .3s ease; }
@@ -253,31 +211,20 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Se
 @media (max-width: 650px) {
   :root { --bar-inset: 24px; --wordmark-size: 24px; --eyebrow-size: 14px; --title-size: 28px; }
   .bottom-bar { left: calc(20px + var(--safe-left)); right: calc(20px + var(--safe-right)); }
-  /* No room beside a long title on phones: the side controls sit a row above the caption. */
-  .case-action, .store-links { top: auto; bottom: calc(100% + 12px); translate: none; }
-  /* Big enough for a fingertip (about 51 × 45 px each). */
-  .transport-button { padding: 14px 17px; }
-  .transport-button svg { width: 17px; height: 17px; }
   .about { padding-top: calc(var(--masthead-top) + var(--wordmark-size) + 30px + var(--safe-top)); padding-left: calc(22px + var(--safe-left)); padding-right: calc(22px + var(--safe-right)); }
   .about-body { font-size: 17px; }
   .about-credit { margin-top: 32px; padding-bottom: 24px; font-size: 11px; }
   /* Links at 16 px (18 on desktop); Back and GitHub 1.1 px lower, which keeps the middle of their
      box, and so of their capitals, level with the wordmark's as measured at 18 px. */
-  .corner-button, .case-action { font-size: 16px; }
+  .corner-button { font-size: 16px; }
   .corner-button { right: calc(10px + var(--safe-right)); top: calc(var(--masthead-top) - 2.65px + var(--safe-top)); }
   .masthead { left: calc(20px + var(--safe-left)); }
   /* En el móvil el menú va en una segunda línea, bajo el título. */
   .site-nav { top: calc(var(--masthead-top) + var(--wordmark-size) + 14px + var(--safe-top)); gap: 18px; font-size: 17px; }
   .album-caption { max-width: calc(100vw - 120px); }
 }
-/* Phones, either way up: the track under the buttons, one line, cut short with an ellipsis. */
-@media (max-width: 650px), (max-height: 500px) and (orientation: landscape) {
-  .transport-track { display: flex; gap: 10px; align-items: baseline; justify-content: center; max-width: calc(100vw - 80px); min-height: 1.3em; margin: 0; font: 400 14px/1.3 'DM Sans', sans-serif; color: color-mix(in srgb, var(--ink) 70%, var(--bg)); white-space: nowrap; }
-  .transport-track-number { font: 400 11px/1 'DM Mono', monospace; color: color-mix(in srgb, var(--ink) 50%, var(--bg)); }
-  .transport-track-title { overflow: hidden; text-overflow: ellipsis; }
-}
 /* Short landscape screens (a phone turned sideways): the type round the graphics smaller and closer
-   to the edges, so the cases and the player get the height (the scene sizes them for it too). */
+   to the edges, so the booklets get the height (the scene sizes them for it too). */
 /* The bars don't match here: with the wordmark centred on the caption's height the top bar would
    take 14 px more of a short screen, and the scene already evens the gaps round the picture by
    raising it (rowRaiseShort, openRaiseShort). */
@@ -287,15 +234,12 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Se
   .about { padding-top: calc(52px + var(--safe-top)); mask-image: linear-gradient(to bottom, transparent 36px, #000 52px); }
   .about-body { font-size: 15px; line-height: 1.4; }
   .about-credit { margin-top: 24px; padding-bottom: 14px; }
-  /* The player sits lower here (playerRaiseShort) and the row closer under it, at the same height. */
-  .transport { margin-top: 12px; }
   .corner-button { font-size: 15px; }
   .corner-button { right: calc(16px + var(--safe-right)); top: calc(var(--masthead-top) - 4px + var(--safe-top)); }
   .masthead { left: calc(26px + var(--safe-left)); }
   .site-nav { font-size: 17px; gap: 18px; }
   .bottom-bar { left: calc(26px + var(--safe-left)); right: calc(26px + var(--safe-right)); }
-  .case-action { font-size: 15px; }
   .album-arrow { font-size: 24px; translate: 0 -50%; }
 }
 /* Phones play the motion whatever the setting says (scene.ts, prefersReducedMotion). */
-@media (prefers-reduced-motion: reduce) and (min-width: 651px) { .stage, .masthead, .corner-button, .bottom-bar, .album-caption, .bubble-body, .bubble-label, .bubble-tag, .album-arrow, .case-action, .transport, .transport-track, .preloader, .back-label, .about { transition: none; } }
+@media (prefers-reduced-motion: reduce) and (min-width: 651px) { .stage, .masthead, .corner-button, .bottom-bar, .album-caption, .bubble-body, .bubble-label, .album-arrow, .preloader, .about { transition: none; } }
