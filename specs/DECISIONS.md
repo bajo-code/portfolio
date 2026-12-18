@@ -14,9 +14,9 @@ update the section it belongs to rather than appending a dated entry.
 
 ## What is built (31 October 2026)
 
-- **The gallery**: the booklets, each in its envelope, on a shallow arc, browsed by drag, wheel,
-  arrow keys and touch, with hover tilt, a bubble cursor and a caption under the front one.
-  Dragging the front envelope turns it over to show its back.
+- **The gallery**: the closed booklets, bare, their covers to the camera, on a shallow arc, browsed
+  by drag, wheel, arrow keys and touch, with hover tilt, a bubble cursor and a caption under the
+  front one. Dragging the front booklet turns it over to show its back cover (`booklet-back`).
 - **The case rig**: an invisible jewel case under each booklet (lid, body, `CASE`, `lidAngle`, the
   open tween, `bookletRest`); none of its meshes is drawn. Opening the front booklet opens it, and
   the booklet's flight is computed from its lid. On phones it opens like a book (110°) and is
@@ -38,7 +38,7 @@ update the section it belongs to rather than appending a dated entry.
 ## Decisions to keep
 
 All visual and motion tuning lives in the `C` object at the top of `src/scene.ts`. The general
-rule from every round of review: match real photos of CD booklets, envelopes and paper rather than
+rule from every round of review: match real photos of CD booklets and paper rather than
 stylised effects. When in doubt, compare against reference photos (Wikimedia Commons has several freely
 licensed ones) before tuning.
 
@@ -60,7 +60,7 @@ licensed ones) before tuning.
   `openRecede` 1.6). Hovering the open case tilts it only vertically, a little. While a case is
   open no drag turns or scrubs anything; the arrows, Home, End and the wheel do nothing to the
   row.
-- Dragging the front envelope (its case, closed) turns it with a soft limit; on release it turns over if past
+- Dragging the front booklet (its case, closed) turns it with a soft limit; on release it turns over if past
   halfway or flicked (mouse only, since horizontal touch drags browse), and stays turned until the
   gallery moves. Layout: `caseScale` 0.78, `hGap` 2.8, gallery tilt −22° (−30° skewed the squares).
 - Phones (650 px and narrower): the case opens into a V (`lidOpenAngleNarrow` 110°;
@@ -68,7 +68,7 @@ licensed ones) before tuning.
   Row gap `hGapNarrow` 0.9 (0.8 too tight, 1.0 pushed the neighbours off). Landscape phones:
   `openFitShortMargin` 100 px, so the case's booklet grows to the reader's size rather than
   shrinking; the picture is raised to even the gaps (`rowRaiseShort`, `openRaiseShort`).
-  A touch held still on the front envelope for `flipHoldTime` (0.45 s) turns it over, or back, since
+  A touch held still on the front booklet for `flipHoldTime` (0.45 s) turns it over, or back, since
   on touch a horizontal drag browses the row (1 November 2026); a long touch opens no selection or
   menu (nothing on the page is selectable but the about page's text). Touch devices render with
   MSAA, which their tile-based GPUs resolve cheaply, at a pixel ratio capped at 1.5
@@ -157,19 +157,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   border along the bend.
 - Dev only: Shift+D opens a slow-motion panel (1×, 0.5×, 0.25×, 0.1×, pause). A scrub slider and a
   motion dashboard with persisted overrides were removed; tuning goes through `C`.
-- bajoelencuadre: on the row each booklet sits in a lab envelope of graphite book cloth, a black toward
-  grey (`envelopeColor`; option A's graphite, chosen over jet and charcoal) in a linen weave with
-  uneven threads (`clothCanvas`, `envelopeWeave`, `envelopeClothLift`; it replaced the plain
-  graphite paper, matching a photo of a dark linen-bound cover), with a plastic window over the cover: the first version's rectangle, a fifth smaller and centred
-  on the envelope (`envelopeWindow`, chosen over the canvas's ten smaller windows at the top left,
-  V1–V10: square, slit, porthole, panorama, frosted, amber, 35 mm frame, oval and diptych). Its label is small and stuck on by
-  hand, a little askew at the bottom right, not centred: off-white cotton paper with a fine matte
-  grain (`public/envelope/algodon.webp`, chosen over laid, recycled, watercolour, aged, washi and
-  satin sticker paper in the canvas) and no rule, the title in
-  upright Atelier in black ink and the collection's dates (its `year` in collection.json, «2024 –
-  2026» for the first) at its bottom right (option B of «Sobre negro» in the design canvas). The
-  kraft envelope, and a label with «bajoelencuadre · laboratorio» and «Colección 01», were the first
-  version and were replaced.
+- bajoelencuadre: on the row each collection is its bare closed booklet, the cover as itself (no
+  shade), at its real 120 × 120 mm and thickness; it opens with the same flight. The lab envelope
+  it used to sit in was replaced, since a booklet doesn't come out of an envelope: its graphite
+  linen cloth, plastic window, hand-stuck cotton-paper label (`public/envelope/algodon.webp`,
+  deleted), the booklet's hover pull out of it, its shade on the booklet, and its slide and fall on
+  opening are all gone (and the kraft first version before them). In git before the
+  `feat/librillos-sin-sobre` branch.
 - bajoelencuadre: the caption under the front booklet names the collection by its title alone,
   with only its dates above it (its `year`; «Próximamente» for those still to come, the artist
   picked while its booklet is read). «Colección 0N / …» was dropped from it.

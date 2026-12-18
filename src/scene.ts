@@ -10,7 +10,6 @@ const rowPageCount = (album: Album) => Math.max(4, album.bookletPageCount ?? ((a
 const sourceKeyOf = (page: PageSource | undefined) => (page && isPageDescriptor(page) ? page.src : page);
 // Pages given as links load around the ones in view (C.bookletPreload); images and canvases, all at once.
 const bookletPreload = (pages: PageSource[]) => (pages.some((page) => typeof sourceKeyOf(page) === 'string') ? C.bookletPreload : pages.length);
-import { siteBase } from './collection';
 import type { Album } from './collection';
 import { GRAIN_SIZE, generateProcedural } from './procedural';
 import type { ProceduralMaps, ProceduralParams } from './procedural';
@@ -75,7 +74,7 @@ const C = {
   wheelNoiseFloor: 0.3, wheelStepThreshold: 6, wheelEventCap: 24, wheelEnvelopeTau: 550, wheelRiseFactor: 1.2, wheelTickGap: 34, wheelTickRatio: 1,
   wheelPauseGap: 130, wheelIdleReset: 150, wheelMinStepTick: 90, wheelMinStepFlick: 190, wheelSustainDelay: 480, wheelSustainRatio: 0.8,
   // bajoelencuadre: phones draw at their screen's density up to pixelRatioNarrow (at 1.5, a phone of
-  // 3 showed the photos and the envelope's label soft); a slow one still steps down (QUALITY).
+  // 3 showed the photos soft); a slow one still steps down (QUALITY).
   renderRadius: 5, revealRadius: 1, loadTimeout: 12000, artResolution: 1024, maxPixels: 8e6, pixelRatioNarrow: 3, pixelRatioWide: 2, slowFrame: 0.022, verySlowFrame: 0.04,
   // The booklet view: once the booklet starts round the cylinder (bookletPanStart) the row slides up
   // out of view by viewPanRise over viewPanFrom to viewPanUntil of a pan interval (viewPan), while
@@ -151,23 +150,6 @@ const C = {
   // Picking an artist in the setlist, the booklet waits on its cover for the new first spread's
   // pages up to bookletSwapWait seconds before it opens on them.
   bookletSwapWait: 0.8, bookletCloseTurns: 3,
-  // bajoelencuadre: the lab envelope each booklet sits in on the row (makeEnvelope), in mm. Graphite
-  // book cloth (envelopeColor, a black toward grey; a linen weave of envelopeWeave px threads at
-  // 1024 px, lightened envelopeClothLift times, clothCanvas), open on the right, where the booklet shows
-  // envelopePeek; a plastic window over the cover (envelopeWindow: left, top, width and height as
-  // shares of the envelope, from its top left) and a small label stuck on by hand at the bottom
-  // right, tilted envelopeLabelTilt degrees, with the collection's title and dates (envelopeLabel,
-  // option B of «Sobre negro» in the design canvas). envelopeFront and envelopeBack: how far the
-  // front and back stand from the booklet's centre, clear of its bulge. Hovered, the booklet slides
-  // out envelopePull. Opening the booklet (open, 0 to 1): the envelope slides left off it over
-  // envelopeSlide, then drops envelopeDrop out of view over envelopeFall; closing runs it backwards.
-  envelopeSize: 128, envelopePeek: 4, envelopePull: 30, envelopeFront: 2.2, envelopeBack: 1.6,
-  envelopeWindow: [0.22, 0.34, 0.56, 0.32] as const, envelopeWindowRadius: 5.6, envelopeLabel: [0.44, 0.76, 0.493, 0.187] as const,
-  envelopeLabelTilt: -1.8, envelopeColor: '#2b2b2e', envelopeInside: '#161618', envelopeWeave: 4, envelopeClothLift: 1.22,
-  // The booklet in the envelope's shade: its photos darker by envelopeShade inside it, lighter
-  // toward the open side over envelopeShadeSoft mm, and as they were once out of it.
-  envelopeShade: 0.42, envelopeShadeSoft: 14,
-  envelopeSlide: [0.04, 0.42] as const, envelopeFall: [0.3, 0.62] as const, envelopeClear: 14, envelopeDrop: 420,
   // In the case, the sheets under the one facing the camera (the cover, or the back page inside
   // the open lid) draw in bookletTuck mm from their outer edges. The cover bulges most, so in a
   // tilted view the flatter sheets under it showed past its edges as a broken white line. The
@@ -280,8 +262,6 @@ interface JewelCase extends Push {
   // (1 under the holders, up to bookletStackOut's thickness out of the case; see C.bookletSheetGap).
   sheetGap: number;
   stackLoft: { value: number };
-  // bajoelencuadre: the lab envelope the booklet sits in on the row.
-  envelope: Envelope;
   disposed: boolean;
   open: number;
   openTween: Tween | null;
@@ -939,16 +919,13 @@ function bookletLighting(shadows: boolean): LightingOptions {
 // of turning sheets) over the irradiance a flat page facing the reader would get. A flat page keeps
 // the file's exact colours; the bulge at the spine, the fold and a page mid-turn shade as paper.
 const TRUE_LUMA = 'vec3(0.2126, 0.7152, 0.0722)';
-function withTrueColour(shader: Parameters<THREE.Material["onBeforeCompile"]>[0], amount: { value: number }, shade: { value: number }, envelope: Envelope['shade']) {
+function withTrueColour(shader: Parameters<THREE.Material["onBeforeCompile"]>[0], amount: { value: number }, shade: { value: number }) {
   shader.uniforms.uTrueColour = amount;
   shader.uniforms.uTrueShade = shade;
-  shader.uniforms.uEnvelope = envelope.inverse;
-  shader.uniforms.uEnvelopeDim = envelope.dim;
-  shader.vertexShader = 'varying vec3 vTrueFlat;\nvarying vec3 vTrueWorld;\n' + shader.vertexShader.replace(
+  shader.vertexShader = 'varying vec3 vTrueFlat;\n' + shader.vertexShader.replace(
     '#include <project_vertex>',
     `#include <project_vertex>
-    vTrueFlat = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));
-    vTrueWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+    vTrueFlat = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));`,
   );
   let fragment = shader.fragmentShader;
   // Each directional light's irradiance at this point, before and after its shadow.
@@ -962,7 +939,7 @@ function withTrueColour(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]
   }
   const lit = direct > 0 && fragment.includes('vec3 geometryNormal = normal;');
   if (lit) fragment = fragment.replace('vec3 geometryNormal = normal;', 'vec3 geometryNormal = normal;\nfloat trueLit = 0.0;');
-  fragment = 'uniform float uTrueColour;\nuniform float uTrueShade;\nuniform mat4 uEnvelope;\nuniform float uEnvelopeDim;\nvarying vec3 vTrueFlat;\nvarying vec3 vTrueWorld;\n' + fragment.replace(
+  fragment = 'uniform float uTrueColour;\nuniform float uTrueShade;\nvarying vec3 vTrueFlat;\n' + fragment.replace(
     '#include <dithering_fragment>',
     `if (uTrueColour > 0.0) {
       ${lit ? '' : 'float trueLit = 0.0;'}
@@ -981,11 +958,6 @@ function withTrueColour(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]
         }
       #endif
       trueColour *= mix(1.0, trueRest > 1e-4 ? clamp(trueNow / trueRest, 0.0, 1.04) : 1.0, uTrueShade);
-      // bajoelencuadre: in its envelope's shade, lighter toward the open side (C.envelopeShade).
-      if (uEnvelopeDim > 0.0) {
-        float trueAcross = (uEnvelope * vec4(vTrueWorld, 1.0)).x;
-        trueColour *= 1.0 - uEnvelopeDim * (1.0 - smoothstep(${((C.envelopeSize / 2 - C.envelopeShadeSoft) * MM).toFixed(5)}, ${(C.envelopeSize / 2 * MM).toFixed(5)}, trueAcross));
-      }
       gl_FragColor.rgb = mix(gl_FragColor.rgb, linearToOutputTexel(vec4(trueColour, 1.0)).rgb, uTrueColour);
     }
     #include <dithering_fragment>`,
@@ -993,256 +965,7 @@ function withTrueColour(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]
   shader.fragmentShader = fragment;
 }
 
-// bajoelencuadre: the lab envelope a booklet sits in on the row: kraft paper, closed on three
-// sides and open on the right, where the booklet shows a little; a plastic window over the cover
-// and a label with the collection under it. Built in the case's frame (in the spin group), around
-// where the booklet lies in the closed case; layout moves it (see C.envelopeSlide).
-interface Envelope {
-  group: THREE.Group;
-  pane: THREE.MeshStandardMaterial;
-  // The shade it casts on the booklet in it (withTrueColour): from the world into its frame, and
-  // how dark, 0 once it has gone.
-  shade: { inverse: { value: THREE.Matrix4 }; dim: { value: number }; frame: number };
-  // Where it rests, in the case's frame.
-  rest: THREE.Vector3;
-  dispose: () => void;
-}
-
-const ENVELOPE_PAPER = new Map<string, HTMLCanvasElement>();
-
-// Book cloth: a dark linen, its warp and weft crossing over and under one another every
-// envelopeWeave px at 1024 px, each thread a little lighter or darker than the next and uneven
-// along its length (slubs), under a soft mottle; the same for every envelope, and it tiles.
-function clothCanvas(size: number, colour: string) {
-  const key = `${size}|${colour}`;
-  const cached = ENVELOPE_PAPER.get(key);
-  if (cached) return cached;
-  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
-  const context = canvas.getContext('2d')!;
-  context.fillStyle = colour;
-  context.fillRect(0, 0, size, size);
-  const base = context.getImageData(0, 0, 1, 1).data;
-  let seed = 7;
-  const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-  const pitch = Math.max(2, (C.envelopeWeave * size) / 1024);
-  const threads = Math.round(size / pitch);
-  const step = size / threads;
-  // Each thread's tone, and its slubs: a few thicker, lighter stretches along it.
-  const tone = (count: number) => Array.from({ length: count }, () => (random() - 0.5) * 0.5 + (random() > 0.92 ? 0.35 : 0));
-  const warp = tone(threads), weft = tone(threads);
-  const slubs = (count: number) => Array.from({ length: count }, () => {
-    const marks = new Float32Array(size);
-    for (let n = 0; n < 3; n++) {
-      const at = random() * size, length = 10 + random() * 60, lift = 0.15 + random() * 0.3;
-      for (let i = 0; i < length; i++) marks[Math.floor(at + i) % size] += lift * Math.sin((i / length) * Math.PI);
-    }
-    return marks;
-  });
-  const warpSlubs = slubs(threads), weftSlubs = slubs(threads);
-  // A soft mottle that tiles: a few sines in whole periods.
-  const waves = Array.from({ length: 6 }, () => [1 + Math.floor(random() * 4), 1 + Math.floor(random() * 4), random() * Math.PI * 2, random() * Math.PI * 2]);
-  const waveX = waves.map(([fx, , px]) => Float32Array.from({ length: size }, (_, x) => Math.sin((x / size) * fx * Math.PI * 2 + px)));
-  const waveY = waves.map(([, fy, , py]) => Float32Array.from({ length: size }, (_, y) => Math.sin((y / size) * fy * Math.PI * 2 + py)));
-  const image = context.createImageData(size, size);
-  const data = image.data;
-  for (let y = 0; y < size; y++) {
-    const row = Math.min(threads - 1, Math.floor(y / step)), across = (y / step) % 1;
-    for (let x = 0; x < size; x++) {
-      const column = Math.min(threads - 1, Math.floor(x / step)), along = (x / step) % 1;
-      // Plain weave: on alternate crossings the warp, then the weft, lies on top.
-      const warpOver = (row + column) % 2 === 0;
-      const shade = Math.sin((warpOver ? along : across) * Math.PI);
-      const thread = warpOver ? warp[column] + warpSlubs[column][y] : weft[row] + weftSlubs[row][x];
-      let mottle = 0;
-      for (let w = 0; w < waves.length; w++) mottle += waveX[w][x] * waveY[w][y];
-      const light = C.envelopeClothLift + thread * 0.55 + (shade - 0.65) * 0.6 + mottle * 0.04 + (random() - 0.5) * 0.14;
-      const i = (y * size + x) * 4;
-      data[i] = base[0] * light; data[i + 1] = base[1] * light; data[i + 2] = base[2] * light; data[i + 3] = 255;
-    }
-  }
-  context.putImageData(image, 0, 0);
-  ENVELOPE_PAPER.set(key, canvas);
-  return canvas;
-}
-
-const envelopeRect = (path: THREE.Path | CanvasRenderingContext2D, x: number, y: number, width: number, height: number, radius: number) => {
-  path.moveTo(x + radius, y);
-  path.lineTo(x + width - radius, y);
-  path.quadraticCurveTo(x + width, y, x + width, y + radius);
-  path.lineTo(x + width, y + height - radius);
-  path.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-  path.lineTo(x + radius, y + height);
-  path.quadraticCurveTo(x, y + height, x, y + height - radius);
-  path.lineTo(x, y + radius);
-  path.quadraticCurveTo(x, y, x + radius, y);
-};
-
-// The front's print: the paper, the glued flap down the left, the edge of the plastic glued in
-// behind the window, and the label: the lab's line, the collection's title and its number.
-function drawEnvelopeFront(canvas: HTMLCanvasElement, album: Album) {
-  const size = canvas.width;
-  const context = canvas.getContext('2d')!;
-  context.drawImage(clothCanvas(size, C.envelopeColor), 0, 0);
-  // The flap glued down the left side, and the fold along the bottom.
-  const flap = size * 0.07;
-  context.fillStyle = 'rgba(0,0,0,0.16)';
-  context.fillRect(0, 0, flap, size);
-  const seam = context.createLinearGradient(flap - 6, 0, flap + 4, 0);
-  seam.addColorStop(0, 'rgba(0,0,0,0)');
-  seam.addColorStop(0.6, 'rgba(0,0,0,0.3)');
-  seam.addColorStop(1, 'rgba(255,255,255,0.1)');
-  context.fillStyle = seam;
-  context.fillRect(flap - 6, 0, 10, size);
-  const fold = context.createLinearGradient(0, size - 10, 0, size);
-  fold.addColorStop(0, 'rgba(0,0,0,0)');
-  fold.addColorStop(1, 'rgba(0,0,0,0.3)');
-  context.fillStyle = fold;
-  context.fillRect(0, size - 10, size, 10);
-  // The plastic shows a little round the window, glued in from behind.
-  const [wx, wy, ww, wh] = C.envelopeWindow;
-  const radius = (C.envelopeWindowRadius / C.envelopeSize) * size;
-  context.beginPath();
-  envelopeRect(context, wx * size - 5, wy * size - 5, ww * size + 10, wh * size + 10, radius + 5);
-  context.strokeStyle = 'rgba(255,248,235,0.35)';
-  context.lineWidth = 3;
-  context.stroke();
-  // The label: off-white cotton paper with no rule (its fine matte grain, public/envelope/
-  // algodon.webp, once loaded), stuck on by hand a little askew at the bottom right,
-  // with the title (in as many lines as it takes, two at most, as large as fits) at its top left
-  // and the dates (the album's year) at its bottom right, in upright Atelier and black ink.
-  const [lx, ly, lw, lh] = C.envelopeLabel.map((share) => share * size);
-  context.save();
-  context.translate(lx + lw / 2, ly + lh / 2);
-  context.rotate((C.envelopeLabelTilt * Math.PI) / 180);
-  context.translate(-lw / 2, -lh / 2);
-  context.save();
-  context.shadowColor = 'rgba(0,0,0,0.5)';
-  context.shadowBlur = 8;
-  context.shadowOffsetY = 3;
-  context.fillStyle = '#f4f0e7';
-  context.fillRect(0, 0, lw, lh);
-  context.restore();
-  if (envelopeLabelPaper?.complete && envelopeLabelPaper.naturalWidth) context.drawImage(envelopeLabelPaper, 0, 0, lw, lh);
-  // The ink takes the grain of the paper.
-  context.globalCompositeOperation = 'multiply';
-  const padX = lw * 0.068, padY = lh * 0.14;
-  const font = (px: number) => `400 ${px}px "Atelier Fleur", "Instrument Serif", Georgia, serif`;
-  context.fillStyle = '#141414';
-  context.textBaseline = 'alphabetic';
-  const room = lw - padX * 2;
-  let fontSize = Math.round(lh * 0.27);
-  let lines: string[] = [];
-  for (; fontSize > lh * 0.14; fontSize -= 2) {
-    context.font = font(fontSize);
-    lines = [];
-    let line = '';
-    for (const word of album.title.split(/\s+/)) {
-      const next = line ? `${line} ${word}` : word;
-      if (context.measureText(next).width > room && line) {
-        lines.push(line);
-        line = word;
-      } else line = next;
-    }
-    if (line) lines.push(line);
-    if (lines.length <= 2 && lines.every((each) => context.measureText(each).width <= room)) break;
-  }
-  const step = fontSize * 1.05;
-  lines.forEach((line, i) => context.fillText(line, padX, padY + fontSize * 0.8 + i * step));
-  if (album.year) {
-    context.font = font(Math.round(fontSize * 0.75));
-    context.textAlign = 'right';
-    context.fillText(album.year, lw - padX, lh - lh * 0.13);
-  }
-  context.restore();
-}
-
-// The fonts the label is written in, and its paper, loaded before it is drawn again (see makeEnvelope).
-let envelopeLabelPaper: HTMLImageElement | null = null;
-let envelopeFonts: Promise<unknown> | null = null;
-const loadEnvelopeFonts = () => (envelopeFonts ??= Promise.all<unknown>([
-  new Promise((resolve) => {
-    envelopeLabelPaper = Object.assign(new Image(), { decoding: 'async', onload: resolve, onerror: resolve });
-    envelopeLabelPaper.src = `${siteBase}envelope/algodon.webp`;
-  }),
-  ...['400 40px "Atelier Fleur"', '400 40px "Instrument Serif"']
-    .map((font) => document.fonts.load(font, 'Entre tupés áéíóú 0123')),
-  document.fonts.ready,
-]).catch(() => undefined));
-
-function makeEnvelope(shared: SharedResources, album: Album): Envelope {
-  const size = C.envelopeSize * MM;
-  const half = size / 2;
-  const group = new THREE.Group();
-  const texture = (canvas: HTMLCanvasElement) => {
-    const map = new THREE.CanvasTexture(canvas);
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = shared.anisotropy;
-    return map;
-  };
-  const frontCanvas = Object.assign(document.createElement('canvas'), { width: 1024, height: 1024 });
-  drawEnvelopeFront(frontCanvas, album);
-  const frontMap = texture(frontCanvas);
-  void loadEnvelopeFonts().then(() => {
-    drawEnvelopeFront(frontCanvas, album);
-    frontMap.needsUpdate = true;
-  });
-  const paperMap = texture(clothCanvas(512, C.envelopeColor));
-  const paper = new THREE.MeshStandardMaterial({ map: paperMap, roughness: 0.95, metalness: 0 });
-  const front = new THREE.MeshStandardMaterial({ map: frontMap, roughness: 0.95, metalness: 0 });
-  const inside = new THREE.MeshStandardMaterial({ color: C.envelopeInside, roughness: 1, metalness: 0 });
-  const pane = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.18, metalness: 0, transparent: true, opacity: 0.1, depthWrite: false });
-  // The front, with the window cut out of it; its texture spans the whole square.
-  const [wx, wy, ww, wh] = C.envelopeWindow;
-  const shape = new THREE.Shape([new THREE.Vector2(-half, -half), new THREE.Vector2(half, -half), new THREE.Vector2(half, half), new THREE.Vector2(-half, half)]);
-  const hole = new THREE.Path();
-  envelopeRect(hole, -half + wx * size, half - (wy + wh) * size, ww * size, wh * size, C.envelopeWindowRadius * MM);
-  shape.holes.push(hole);
-  const frontGeometry = new THREE.ShapeGeometry(shape, 8);
-  const position = frontGeometry.attributes.position;
-  const uv = frontGeometry.attributes.uv;
-  for (let i = 0; i < position.count; i++) uv.setXY(i, (position.getX(i) + half) / size, (position.getY(i) + half) / size);
-  const frontZ = C.envelopeFront * MM, backZ = -C.envelopeBack * MM, depth = frontZ - backZ;
-  const frontMesh = new THREE.Mesh(frontGeometry, front);
-  frontMesh.position.z = frontZ;
-  // The plastic, glued in just behind the window.
-  const paneMesh = new THREE.Mesh(new THREE.PlaneGeometry(ww * size + 0.6 * MM, wh * size + 0.6 * MM), pane);
-  paneMesh.position.set(-half + (wx + ww / 2) * size, half - (wy + wh / 2) * size, frontZ - 0.15 * MM);
-  paneMesh.renderOrder = 2;
-  // The back: kraft outside, its inside in the envelope's shade (seen through the window once the
-  // booklet slides out).
-  const plane = new THREE.PlaneGeometry(size, size);
-  const backInside = new THREE.Mesh(plane, inside);
-  backInside.position.z = backZ;
-  const backOutside = new THREE.Mesh(plane, paper);
-  backOutside.position.z = backZ - 0.05 * MM;
-  backOutside.rotation.y = Math.PI;
-  // Closed along the top, the bottom and the left; open on the right.
-  const edge = new THREE.PlaneGeometry(size, depth);
-  const top = new THREE.Mesh(edge, paper);
-  top.rotation.x = -Math.PI / 2;
-  top.position.set(0, half, (frontZ + backZ) / 2);
-  const bottom = new THREE.Mesh(edge, paper);
-  bottom.rotation.x = Math.PI / 2;
-  bottom.position.set(0, -half, (frontZ + backZ) / 2);
-  const side = new THREE.Mesh(new THREE.PlaneGeometry(depth, size), paper);
-  side.rotation.y = -Math.PI / 2;
-  side.position.set(-half, 0, (frontZ + backZ) / 2);
-  group.add(frontMesh, paneMesh, backInside, backOutside, top, bottom, side);
-  // The booklet shows envelopePeek past the open side.
-  const rest = new THREE.Vector3((CASE.bookletX + C.bookletSize / 2 - C.envelopePeek - C.envelopeSize / 2) * MM, 0, CASE.booklet * MM);
-  group.position.copy(rest);
-  return {
-    group, pane, rest, shade: { inverse: { value: new THREE.Matrix4() }, dim: { value: C.envelopeShade }, frame: -1 },
-    dispose: () => {
-      frontMap.dispose();
-      paperMap.dispose();
-      [paper, front, inside, pane].forEach((material) => material.dispose());
-      [frontGeometry, paneMesh.geometry, plane, edge, side.geometry].forEach((geometry) => geometry.dispose());
-    },
-  };
-}
-
-// A booklet in its envelope, on the rig of an invisible jewel case (nothing of the case is drawn):
+// A bare booklet, its cover to the camera, on the rig of an invisible jewel case (nothing of the case is drawn):
 // the booklet's flight is computed from it. The layout moves `group`, a drag turns `spin`, and
 // `body` slides right as the lid opens so the open case stays centred on the spin pivot. The lid,
 // which holds the booklet, rotates about the hinge line. Prints start in the album colour until
@@ -1258,7 +981,6 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
   const sheetGap = C.bookletSheetGap;
   const stackLoft = { value: 1 };
   const trueColour = { value: 1 }, trueShade = { value: 0 };
-  const envelope = makeEnvelope(shared, album);
   const bookletSources: PageSource[] = Array.from({ length: pageCount }, () => blank);
   // Until the artwork comes, the album's colour stands in for the cover (setAlbums); the generated art (makeFallbackArt) is drawn only if none comes.
   // bajoelencuadre: the outer two as textures, kept for good and drawn over in place as the prints
@@ -1295,7 +1017,7 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
     material.onBeforeCompile = (shader, renderer) => {
       compile.call(material, shader, renderer);
       node.userData.stackGap = shader.uniforms.uStackGap;
-      if (page) withTrueColour(shader, trueColour, trueShade, envelope.shade);
+      if (page) withTrueColour(shader, trueColour, trueShade);
     };
     if (page) {
       const key = material.customProgramCacheKey.bind(material);
@@ -1303,12 +1025,6 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
     }
     const loft = { base: 0, lofted: NaN };
     node.onBeforeRender = (renderer, _scene, camera) => {
-      // The envelope's frame, once a frame (its matrix is up to date as the frame draws).
-      const frame = renderer.info.render.frame;
-      if (envelope.shade.frame !== frame) {
-        envelope.shade.frame = frame;
-        envelope.shade.inverse.value.copy(envelope.group.matrixWorld).invert();
-      }
       const gap = (node.userData.stackGap ?? (renderer.properties.get(material) as { uniforms?: { uStackGap?: THREE.IUniform<number> } }).uniforms?.uStackGap) as THREE.IUniform<number> | undefined;
       if (gap) {
         if (gap.value !== loft.lofted) loft.base = gap.value;
@@ -1347,9 +1063,7 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
   // The flat, invisible pick plane stays outside the spin group so hit tests ignore spin.
   const pick = new THREE.Mesh(geometries.casePick, materials.pick);
   group.add(pick);
-  spin.add(envelope.group);
   return {
-    envelope,
     group, spin, body, lid, booklet, bookletModel, trueColour, trueShade, bookletSources, bookletTextures: [], bookletTuck, bookletFlatten, sheetGap, stackLoft, bookletReady: false, bookletLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, bend, disposed: false,
     open: 0, openTween: null, hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, bookletRest,
     pushX: 0, pushY: 0, pushZ: 0, pushVX: 0, pushVY: 0, pushVZ: 0, pushRotX: 0, pushRotY: 0, pushRotVX: 0, pushRotVY: 0,
@@ -1829,7 +1543,6 @@ export class GalleryScene {
       item.bookletModel.dispose();
       item.bookletTextures.forEach((texture) => texture.dispose());
       item.bookletSources.forEach((page) => page instanceof THREE.Texture && page.dispose());
-      item.envelope.dispose();
       this.gallery.remove(item.group);
     });
     this.albums = albums;
@@ -1855,8 +1568,6 @@ export class GalleryScene {
       });
       item.bookletModel.addEventListener('ready', () => this.bookletPagesIn(item));
       item.pick.userData.index = index;
-      item.envelope.pane.envMap = this.environment.texture;
-      item.envelope.pane.envMapIntensity = C.environmentIntensity;
       // Until the artwork arrives, the booklet's cover from makeCase, the album's colour, stands
       // in for it. Not uploaded: the artwork follows within moments, and this is drawn only if the
       // load times out (prepare).
@@ -3611,20 +3322,6 @@ export class GalleryScene {
       // The hovered case tilts toward the cursor; an open case only follows it a little.
       const hoverTarget = this.hovered === index && this.spinning < 0 ? 1 : 0;
       item.hover += (hoverTarget - item.hover) * Math.min(1, dt * 10);
-      // bajoelencuadre: hovered, the booklet slides part way out of its envelope (not one still to
-      // come, which doesn't open), and back in as the case turns to open. Opening, the envelope
-      // slides left off it and drops out of view; closing, it comes back round it.
-      const pull = this.albums[index]?.soon ? 0 : ease.power3InOut(clamp(item.hover, 0, 1)) * (1 - face);
-      item.lid.position.x = (CASE.hingeX + C.envelopePull * pull) * MM;
-      const slide = ease.power3InOut(clamp((item.open - C.envelopeSlide[0]) / (C.envelopeSlide[1] - C.envelopeSlide[0]), 0, 1));
-      const fall = ease.power3In(clamp((item.open - C.envelopeFall[0]) / (C.envelopeFall[1] - C.envelopeFall[0]), 0, 1));
-      const envelope = item.envelope.group;
-      envelope.visible = fall < 0.999;
-      item.envelope.shade.dim.value = envelope.visible ? C.envelopeShade : 0;
-      envelope.position.copy(item.envelope.rest);
-      envelope.position.x -= (C.envelopeSize - C.envelopePeek + C.envelopeClear) * MM * slide;
-      envelope.position.y -= C.envelopeDrop * MM * fall;
-      envelope.rotation.z = 0.35 * fall;
       if (item.hover > 0.001) {
         const tilt = item.hover * C.hoverTiltStrength * (1 - face * (1 - C.openHoverTilt));
         rotX += tilt * this.pointer.y;

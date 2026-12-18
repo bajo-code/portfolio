@@ -1,0 +1,72 @@
+# Librillos sin sobre, en el arco diagonal de A24
+
+Remove the lab envelope so the booklets sit directly in the row, lay the row on the diagonal arc of
+a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin-sobre`, on top of
+`chore/quitar-reproductor`; not pushed.
+
+## Specs
+
+- S1. "Eliminar envoltorio y mostrar los booklets directamente": no envelope (graphite cloth,
+  window, label, hover pull, slide and fall) anywhere; each collection is its closed booklet, its
+  cover facing the camera, in the row.
+- S2. "Mantener relacion aspecto con los booklet": the booklet keeps its real proportions (square
+  pages, a 2:1 spread when open) and its thickness; nothing is stretched.
+- S3. "que se puedan rotar tambien": the front booklet can still be turned over (drag, as today
+  with the envelope, and Space where the row already uses it) to show its back cover
+  (booklet-back), and back.
+- S4. "prefiero mantener el slider original": opening, reading (spreads on desktop, single pages
+  on phones), the artist setlist, closing, the routes and old links behave as today; the booklet
+  opens with today's flight, without the envelope stage.
+- S5. Arc (user chose "La entrada y el arco" from a24.raviklaassens.com): on desktop the row is
+  the site's diagonal arc. Reference from the site's code (reimplement, do not copy): row group
+  rotation x −30°, y −30°, scale 1.08; per item d = index − position, a = 0.35·d,
+  x = sin(a)·2.3·2.4, z grows with |d| as 2.4 − 2.4·cos(a), rotation.y = −a, front item lifted
+  slightly (leadY 0.06), others scaled max(0.8, 1 − |d|·0.12). On phones (≤ 991 px in the
+  reference, use the project's own phone breakpoint) the row is screen-aligned, not diagonal:
+  neighbours step aside and down, front item larger, neighbours peeking at the screen edges.
+  Adapt the numbers to this scene's units and camera; tuning goes in `C`.
+- S6. Entry (same choice): on load, once the front cover is ready, the front booklet rises from
+  below and slightly behind, starting edge-on and turning to face the camera while it grows to
+  about 0.8× and then 1×; then the neighbours appear outward one by one (about 0.07 s apart), each
+  growing from nothing and coming forward from depth, with the energy ease cubic-bezier(.32,.72,0,1)
+  (reference: front lands over ~1.05 s, neighbours over ~0.9 s starting ~0.1 s later, stagger
+  offset 0.28·min(|d|,4)/4). The camera does not move. It fits with the existing preloader and
+  respects prefers-reduced-motion (no flight, just show).
+- S7. Tuning in `C`; `bun run build` passes; README.md, specs/DECISIONS.md (envelope section →
+  replaced, arc and entry recorded, envelope listed as replaced) and specs/BOOKLET_ANIMATION.md
+  updated where they describe the envelope or the row.
+
+## Tasks
+
+| ID | Specs | Route | Commit |
+|---|---|---|---|
+| T1 | S1, S2, S3, S4, S7 | worker: remove the envelope, booklet directly in the row, flip shows the booklet back | pending |
+| T2 | S5, S6, S7 | worker: diagonal arc (desktop) and screen-aligned row (phones), load-in animation | |
+| T3 | S1–S6 | parent: browser check desktop and phone widths | |
+
+## Log
+
+- L1 (user): "Estoy pensando en eliminar el envoltorio y que sean fotolibros booklet directamente,
+  habria que añadirle alguna animacion muy parecido a la actual pero sin el envoltorio de por medio.
+  La idea del envoltorio era porque anteriormente el proyecto heredado tenia la caja de un cd y
+  ahora ese concepto no casa, un librillo no sale de un envoltorio, deberia de ser el libro
+  directamente, que se puedan rotar tambien. - Eliminar envoltorio y mostrar los booklets
+  directamente, - mostrar alternativas de animacion al pulsar los booklets. - Mantener relacion
+  aspecto con los booklet"
+- L2 (user, after a CSS prototype of four opening animations A–D): "Vale, la verdad es que no me
+  gusta ninguna, prefiero mantener el slider original o el que se puede apreciar en
+  https://a24.raviklaassens.com/ cuando entras a la web."
+- L3 (user): from A24 take "La entrada y el arco".
+- L4 (evidence): the A24 site is by the same author as the Discography base and shares its energy
+  ease and several constants (depthGap, leadY, hover tilt 0.21, drag 0.95, friction 0.89); its
+  diagonal comes only from rotating the row group (−30°, −30°). Full reference measured from its
+  bundle in S5/S6.
+- L5 (T1 worker): envelope removed from src/scene.ts (makeEnvelope, drawEnvelopeFront, clothCanvas,
+  envelopeRect, ENVELOPE_PAPER, loadEnvelopeFonts/envelopeLabelPaper, the `C.envelope*` keys, the
+  shader's envelope shade uniforms, the hover pull of the lid and the slide/fall in the layout); the
+  case rig (lid, body, bookletRest, CASE, lidAngle, open tween) and the booklet's place in the lid
+  untouched, so the closed LeafThroughObject (cover page 0, back page `booklet-back`) is what the
+  row shows and the spin group flips. `bun run build` (tsc && vite build): green, built in 3.04 s.
+  DECISIONS/README updated; BOOKLET_ANIMATION had no envelope text (its "envelope" is the flight's
+  depth bound). public/envelope/algodon.webp: deletion staged by mistake with `git rm --cached`,
+  the working file is still on disk (untracked) for the parent to remove. Not checked in a browser (T3).
