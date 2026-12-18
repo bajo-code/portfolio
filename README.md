@@ -15,8 +15,9 @@ aviso obligatorio:
 Required Notice: Copyright (c) 2026 Dmytro Barylo (https://github.com/dmtrbrl/discography)
 
 Las fotografías son de Diego Bajo. Las fuentes de `public/fonts/` tienen sus propias licencias (ver
-`public/fonts/README.md`). Parte de la documentación técnica de abajo todavía describe la versión
-original con caja, disco y reproductor.
+`public/fonts/README.md`). La documentación técnica de abajo viene de la versión original: su
+reproductor, el disco y el inserto se quitaron, y de la caja solo queda la geometría invisible de la
+que sale el vuelo del librillo.
 
 ## Running it
 
@@ -28,7 +29,7 @@ bun run build      # type-check, then a production build into dist/
 bun run preview    # serve the build
 ```
 
-Views live in the hash, so every link needs nothing from the server but the page: `#/<id>` brings an album to the front, `#/<id>/open` opens it, `#/<id>/listen` puts its disc in the player, `#/<id>/booklet` opens its booklet, and `#/about` is the page about the project. The page keeps the hash up to date.
+Views live in the path: `/collection/<id>` brings an album to the front, `/collection/<id>/booklet` opens its booklet, and `/about` and `/polaroids` are pages shown over the gallery. `/collection/<id>/open` and `/collection/<id>/listen`, old links from the CD version, open the booklet too, and older hash (`#/<id>/…`) and `?album=` links move to the path. The page keeps the path up to date; the server answers every path with the page (Vite does in development, and the build copies `index.html` to `404.html` for GitHub Pages).
 
 Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/workflows/deploy.yml`; the repository's Pages source must be "GitHub Actions"). The build uses relative URLs (`base: './'`), so it runs from a project subfolder.
 
@@ -36,30 +37,29 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 
 | Path | Role |
 | --- | --- |
-| `src/scene.ts` | Everything 3D: the `GalleryScene` class, the cases, discs, booklet flight and player, materials and shaders, input, motion and loading. All visual and motion tuning lives in the `C` object at the top. |
-| `src/main.tsx` | The Solid app: loading screen, masthead, caption and arrows, the bottom row's controls, the bubble cursor, keyboard handling, routing and history, previews. Talks to the scene through its public methods. |
+| `src/scene.ts` | Everything 3D: the `GalleryScene` class, the envelopes on the row, the invisible case each booklet flies out of, the booklet's flight and reader, materials and shaders, input, motion and loading. All visual and motion tuning lives in the `C` object at the top. |
+| `src/main.tsx` | The Solid app: loading screen, masthead, caption and arrows, the bottom row's controls, the artist list, the bubble cursor, keyboard handling, routing and history. Talks to the scene through its public methods. |
 | `src/collection.ts` | The types for `collection.json` and what the page gets from it, the loader (which picks AVIF or WebP), and the hash route helpers. |
-| `src/procedural.ts`, `src/procedural.worker.ts` | The disc print's and tray's procedural maps and LeafThrough's paper grain, generated once in a worker. |
+| `src/procedural.ts`, `src/procedural.worker.ts` | LeafThrough's paper grain, generated once in a worker. |
 | `src/style.css`, `index.html` | The page shell and the self-hosted fonts; the HTML preloads the fonts and `collection.json`. |
-| `vite.config.ts` | The Solid plugin and `preloadArtwork`, which writes a preload link for every album's disc and cover into the built page (on phones only the first album's small copies). |
+| `vite.config.ts` | The Solid plugin and `preloadArtwork`, which writes a preload link for every album's cover into the built page (on phones only the first album's small copies). |
 | `public/albums/collection.json` | The collection (see below). |
-| `public/albums/<id>/` | One album's artwork: `cover`, `disc`, `back` and `booklet-back` (`.avif` with a `.webp` twin) and the booklet's pages in `booklet/`. |
+| `public/albums/<id>/` | One album's artwork: `cover`, its small copy `cover-small` and `booklet-back` (`.avif` with a `.webp` twin), and the booklet's pages in `booklet/`. |
 | `public/fonts/` | DM Sans, DM Mono and Instrument Serif as woff2, with the licence. |
 | `scripts/` | The data scripts and the checks (below). |
 
 ## The collection
 
-`public/albums/collection.json` holds the collection's `name`, an optional `theme` and `albums`. Each album has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/albums/<id>/` (`cover`, `disc`, their small copies for phones `coverSmall` and `discSmall`, `back`, `bookletBack`, `bookletScans`, with `bookletPageCount` and `bookletFit`); `tracks` (title, length and Apple track ID); `appleMusic` with `appleMusicCountry`, `spotify` and an optional `buy` link; `sources`, where each image came from; and `musicbrainz`, the release group, release and image picks the download script uses.
+`public/albums/collection.json` holds the collection's `name`, an optional `theme` and `albums`. Each album has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/albums/<id>/` (`cover`, its small copy for phones `coverSmall`, `bookletBack`, `bookletScans`, with `bookletPageCount` and `bookletFit`); `sources`, where each image came from; and `musicbrainz`, the release group and image picks the download script uses.
 
 Refreshing the data, for every album or the ones named:
 
 ```bash
-bash scripts/download-covers.sh [album id ...]   # cover, disc scan, back insert and booklet back from MusicBrainz and the Cover Art Archive (curl, jq)
-node scripts/optimize-images.mjs [album id ...]  # then AVIF and WebP at the sizes the page draws, plus the small copies for phones, paths rewritten (sharp)
-node scripts/fetch-tracks.mjs [album id ...]     # the CD's tracklist from MusicBrainz and its Apple Music match (Node 18+)
+bash scripts/download-covers.sh [album id ...]   # cover and booklet back from MusicBrainz and the Cover Art Archive (curl, jq)
+node scripts/optimize-images.mjs [album id ...]  # then AVIF and WebP at the sizes the page draws, plus the covers' small copies for phones, paths rewritten (sharp)
 ```
 
-The booklet pages and the Spotify IDs were picked and verified by hand; `specs/DECISIONS.md` (The data) records how.
+The booklet pages were picked and verified by hand; `specs/DECISIONS.md` (The data) records how.
 
 ## Checks
 
@@ -73,12 +73,10 @@ PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scrip
 | Script | What it checks |
 | --- | --- |
 | `check-booklet.mjs` | The booklet's lifecycle: sheet count, no early interior requests, the same page object in flight and in the reader, no automatic first turn, outside clicks, Escape and Close, reopening, the gallery's lighting restored; Surrender on desktop and a portrait phone, Mutter on a landscape phone, Citizen of Glass with reduced motion (on desktop: phones play the motion regardless); Mutter opened straight into the booklet on a phone, keeping its inside pages once the full-size cover arrives. |
-| `check-booklet-roll.mjs [url] [album]` | The page shaders on the GPU through transform feedback: 201 poses of the roll at three screen sizes, clearance of the lid, holders and tray, a reversible path, a flat landing and the paper's speed profile. |
-| `check-case-transition.mjs` | The case's exit for the booklet against Listen's: the same projection at matching pan values, the shared lens, the 2.4 and 1.9 s durations. |
-| `check-insert-path.mjs` | The disc never goes into the player on its way in or out, at ten screen sizes for three albums, and never jumps between samples. |
-| `check-album.mjs [url] [album id ...]` | Albums end to end (all ten without ids), with the expectations read from collection.json: the booklet's page count and every panel drawn whole from its scan, every page reached, the Apple and Spotify links, and every preview Apple provides played, on desktop and mobile. `SHOTS=<dir>` saves captures. |
+| `check-booklet-roll.mjs [url] [album]` | The page shaders on the GPU through transform feedback: 201 poses of the roll at three screen sizes, clearance of the (invisible) case's lid, holders and tray, a reversible path, a flat landing and the paper's speed profile. |
+| `check-album.mjs [url] [album id ...]` | Albums end to end (every album without ids), with the expectations read from collection.json: the booklet's page count and every panel drawn whole from its scan, and every page reached, on desktop and mobile. `SHOTS=<dir>` saves captures. |
 
-Run them after a change to the case, the booklet, the player or the data; `bun run build` type-checks. The first four run on the current gallery: Surrender as the thin eight-page booklet, Mutter as the thick sixteen-page one, Citizen of Glass for the lazy interior requests.
+Run them after a change to the case rig, the booklet or the data; `bun run build` type-checks. The first two run on the current gallery: Surrender as the thin eight-page booklet, Mutter as the thick sixteen-page one, Citizen of Glass for the lazy interior requests.
 
 Beyond the checks, review has used ad-hoc scripts kept outside the repo, with `playwright-core` and headless Chrome on the GPU (`--use-angle=metal --enable-gpu --ignore-gpu-blocklist`; SwiftShader runs at about 9 fps):
 

@@ -6,10 +6,9 @@
 // script saves the archive's JPEGs, which are two to five times larger than needed. Paths in
 // collection.json (relative to each album's folder, public/albums/<id>/) are rewritten to the .avif
 // files, and a JPEG inside that folder is removed once converted; a source elsewhere is left alone.
-// Already converted albums are skipped. The disc and the cover also get a small copy each
-// (<name>-small.avif, with a .webp twin), recorded as discSmall and coverSmall: phones load those
-// first, so the row shows sooner on a slow connection, and the full size once it is up (scene.ts,
-// setAlbums). Needs Node 18+ and the sharp dev dependency (bun install).
+// Already converted albums are skipped. The cover also gets a small copy (cover-small.avif, with a
+// .webp twin), recorded as coverSmall: phones load it first, so the row shows sooner on a slow
+// connection, and the full size once it is up (scene.ts, setAlbums). Needs Node 18+ and the sharp dev dependency (bun install).
 import sharp from 'sharp';
 import { readFile, writeFile, unlink, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -21,21 +20,17 @@ const dir = path.join(root, 'public', 'albums');
 const jsonPath = path.join(dir, 'collection.json');
 const config = JSON.parse(await readFile(jsonPath, 'utf8'));
 
-// Largest size the page uses for each kind (scene.ts draws square art into 1024 px canvases, the
-// back insert into a 1310 × 1024 one; main.tsx splits a booklet spread into two 1024 px pages), and
-// the encoder quality. Discs keep 1200 px: the scan is cropped to the disc before it is scaled.
+// Largest size the page uses for each kind (scene.ts draws square art into 1024 px canvases;
+// main.tsx splits a booklet spread into two 1024 px pages), and the encoder quality.
 const KINDS = {
   cover: { size: 1024, avif: 62, webp: 86 },
-  disc: { size: 1200, avif: 58, webp: 84 },
-  back: { size: 1320, avif: 52, webp: 78 },
   bookletBack: { size: 1024, avif: 60, webp: 85 },
   bookletScans: { size: 2048, avif: 52, webp: 78 },
 };
 const SOURCES = /\.(jpe?g|png)$/i;
-// The small copies: the cover at 640 px, which a phone's front case draws at about 700 device
-// pixels; the disc at 512 px, since on the row it shows only round the booklet, shaded.
+// The small copy: the cover at 640 px, which a phone's front booklet draws at about 700 device
+// pixels.
 const SMALL = {
-  disc: { size: 512, avif: 58, webp: 84, key: 'discSmall' },
   cover: { size: 640, avif: 62, webp: 86, key: 'coverSmall' },
 };
 
@@ -104,12 +99,10 @@ for (let i = 0; i < config.albums.length; i++) {
   if (only.length && !only.includes(album.id)) continue;
   console.log(album.id);
   const albumDir = path.join(dir, album.id);
-  for (const kind of ['cover', 'disc', 'back', 'bookletBack']) {
+  for (const kind of ['cover', 'bookletBack']) {
     if (album[kind]) album[kind] = await convert(albumDir, album[kind], kind);
   }
-  for (const kind of ['disc', 'cover']) {
-    if (album[kind]) album = placeAfter(album, kind, SMALL[kind].key, await shrink(albumDir, album[kind], kind));
-  }
+  if (album.cover) album = placeAfter(album, 'cover', SMALL.cover.key, await shrink(albumDir, album.cover, 'cover'));
   config.albums[i] = album;
   if (album.bookletScans) album.bookletScans = await Promise.all(album.bookletScans.map((scan) => convert(albumDir, scan, 'bookletScans')));
 }

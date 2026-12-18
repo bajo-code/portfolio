@@ -41,7 +41,7 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
   const projected=p.clone(),normal=p.clone();
   let lidHits=0,lidExample=null,reverseError=0,flatError=0,rollSag=0,tabs=0,tabSamples=[],worstTray={depth:0,t:0},insideRange={low:Infinity,high:-Infinity};
   for(let n=0;n<=200;n++){
-   const t=n/200;s.read=t;s.updatePlayer(0);s.updateBooklet(0);s.scene.updateMatrixWorld(true);s.camera.updateMatrixWorld(true);
+   const t=n/200;s.read=t;s.updateViewPan();s.updateBooklet(0);s.scene.updateMatrixWorld(true);s.camera.updateMatrixWorld(true);
    let frameLow=Infinity,frameHigh=-Infinity;
    casePath.push(s.gallery.position.toArray());
    bookletPath.push([...item.booklet.position.toArray(),...item.booklet.quaternion.toArray(),...item.booklet.scale.toArray(),...item.bend.value.toArray()]);
@@ -102,7 +102,7 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
   const handoffTurn=item.booklet.quaternion.angleTo(s.bookletRig.quaternion);
   const landingDrift=reversal(landingY);
   for(let n=200;n>=0;n--){
-   s.read=n/200;s.updatePlayer(0);s.updateBooklet(0);
+   s.read=n/200;s.updateViewPan();s.updateBooklet(0);
    const pose=[...item.booklet.position.toArray(),...item.booklet.quaternion.toArray(),...item.booklet.scale.toArray(),...item.bend.value.toArray()];
    for(let i=0;i<pose.length;i++)reverseError=Math.max(reverseError,Math.abs(pose[i]-bookletPath[n][i]));
    for(let axis=0;axis<3;axis++)reverseError=Math.max(reverseError,Math.abs(s.gallery.position.getComponent(axis)-casePath[n][axis]));

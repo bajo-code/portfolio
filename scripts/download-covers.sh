@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Downloads the collection's artwork into public/albums/<id>/: each album's front cover and, when
-# archived, scans of the printed CD and the back insert, plus the booklet's back page where
-# collection.json lists one. Albums and their MusicBrainz release groups come from collection.json,
+# Downloads the collection's artwork into public/albums/<id>/: each album's front cover, plus the
+# booklet's back page where collection.json lists one. Albums and their MusicBrainz release groups come from collection.json,
 # and the paths of the files found (relative to the album's folder) are written back into it.
 # Sources: MusicBrainz release data and the Cover Art Archive. Requires curl and jq.
 #
@@ -49,17 +48,6 @@ save() {
   fi
 }
 
-# Scans are sometimes only archived at full scanner resolution; 1200 px is plenty for a texture.
-# Some originals are PNG (without a 1200 px thumbnail), so those are re-encoded to match the name.
-shrink() {
-  if command -v sips >/dev/null; then
-    sips --resampleHeightWidthMax 1200 "$1" >/dev/null 2>&1
-    if [[ $(sips -g format "$1" | awk '/format/ { print $2 }') != jpeg ]]; then
-      sips -s format jpeg "$1" --out "$1.part" >/dev/null 2>&1 && mv "$1.part" "$1"
-    fi
-  fi
-}
-
 # Keeps one panel of a scan that shows several: left or right for a two-page spread, n/m for the
 # nth of m equal panels side by side (a foldout), or n/m,r/s for the panel in column n of m and
 # row r of s (a poster folded in four).
@@ -102,40 +90,6 @@ crop_column() {
   return 0
 }
 
-# Prints two lines: the URL of a disc scan (a "Medium" image, preferring the printed side over one
-# also tagged Matrix/Runout, which is usually the silver data side) and of a back insert ("Back"). Both
-# come from the earliest single-CD release that has both, so they show the same edition; failing
-# that, each comes from the earliest release that has it. The demo only shows single-disc cases, so
-# editions with a second CD or a DVD are skipped, and so are promotional and bootleg releases (only
-# "Official" counts). collection.json can pin the edition instead
-# (musicbrainz.release), and pick its back image (musicbrainz.backImage) when the first one tagged
-# Back is the wrong side. A line is empty if nothing is archived. Fails if MusicBrainz could not be
-# reached.
-find_scans() {
-  local group=$1 releases=${2:-} back_image=${3:-} release images disc='' back='' found_disc found_back
-  # MusicBrainz allows about one request per second.
-  sleep 1
-  [[ -n $releases ]] || releases=$(fetch "https://musicbrainz.org/ws/2/release?release-group=$group&inc=media&limit=100&fmt=json" 2>/dev/null \
-    | jq -r '[.releases[]
-        | select(.status == "Official" and (.media | length) == 1 and .media[0].format == "CD" and .["cover-art-archive"].count > 0)]
-        | sort_by([(if (.date // "") == "" then "9999" else .date end), .id])
-        | .[].id') || return 1
-  for release in $releases; do
-    images=$(fetch "https://coverartarchive.org/release/$release" 2>/dev/null) || continue
-    found_disc=$(jq -r '[.images[] | select(.types | index("Medium"))] | sort_by(.types | index("Matrix/Runout") != null)
-      | first(.[] | .thumbnails["1200"] // .image) // empty' <<<"$images")
-    found_back=$(jq -r --arg id "$back_image" 'first(.images[] | select(if $id == "" then .types | index("Back") else (.id | tostring) == $id end) | .thumbnails["1200"] // .image) // empty' <<<"$images")
-    if [[ -n $found_disc && -n $found_back ]]; then
-      disc=$found_disc back=$found_back
-      break
-    fi
-    disc=${disc:-$found_disc}
-    back=${back:-$found_back}
-  done
-  echo "${disc/#http:/https:}"
-  echo "${back/#http:/https:}"
-}
-
 # Saves the booklet's back page. No tag marks it reliably, so collection.json lists it per album
 # (musicbrainz.bookletBack) as release/image ID, with @left or @right to take one half of a
 # two-page spread, @n/m for the nth of m panels of a foldout, or @n/m,r/s for one panel of a poster
@@ -153,11 +107,9 @@ fetch_booklet_back() {
 }
 
 # musicbrainz.coverRelease takes the front cover from that release instead of the release group's
-# chosen image (when that one is small). musicbrainz.backHalf takes one half of a back scan that
-# shows a whole spread (some editions only have the digipak's outside archived); like the booklet
-# back page, it also takes n/m and n/m,r/s.
+# chosen image (when that one is small).
 # Fields are split on the unit separator: tabs count as whitespace, so empty fields would collapse.
-while IFS=$'\x1f' read -r slug group booklet_back release back_half cover_release back_image; do
+while IFS=$'\x1f' read -r slug group booklet_back cover_release; do
   if (($#)) && [[ " $* " != *" $slug "* ]]; then continue; fi
   echo "Downloading $slug"
   mkdir -p "$dir/$slug"
@@ -165,28 +117,9 @@ while IFS=$'\x1f' read -r slug group booklet_back release back_half cover_releas
   [[ -n $cover_release ]] && cover="release/$cover_release"
   save "https://coverartarchive.org/$cover/front-1200" "$dir/$slug/cover.jpg" >/dev/null 2>&1 \
     || save "https://coverartarchive.org/$cover/front-500" "$dir/$slug/cover.jpg" || true
-  if ! scans=$(find_scans "$group" "$release" "$back_image"); then
-    echo "  could not reach MusicBrainz; kept any existing scans"
-  else
-    # With neither scan archived the output is empty, and the second read fails at end of input.
-    { read -r disc; read -r back; } <<<"$scans" || true
-    if [[ -n $disc ]]; then
-      save "$disc" "$dir/$slug/disc.jpg" && shrink "$dir/$slug/disc.jpg" && echo "  disc scan: $disc"
-    else
-      echo "  no disc scan archived; the disc uses the cover"
-    fi
-    if [[ -n $back ]]; then
-      save "$back" "$dir/$slug/back.jpg" && { [[ -z $back_half ]] || take_part "$dir/$slug/back.jpg" "$back_half"; } \
-        && shrink "$dir/$slug/back.jpg" && echo "  back insert: $back${back_half:+ ($back_half)}"
-    else
-      echo "  no back insert archived; the case uses a generated one"
-    fi
-  fi
   if [[ -n ${booklet_back:-} ]]; then
     fetch_booklet_back "$slug" "$booklet_back"
   fi
   set_path "$slug" cover "cover.jpg"
-  set_path "$slug" disc "disc.jpg"
-  set_path "$slug" back "back.jpg"
   set_path "$slug" bookletBack "booklet-back.jpg"
-done < <(jq -r '.albums[] | [.id, .musicbrainz.releaseGroup, (.musicbrainz.bookletBack // ""), (.musicbrainz.release // ""), (.musicbrainz.backHalf // ""), (.musicbrainz.coverRelease // ""), (.musicbrainz.backImage // "")] | join("\u001f")' "$config")
+done < <(jq -r '.albums[] | [.id, .musicbrainz.releaseGroup, (.musicbrainz.bookletBack // ""), (.musicbrainz.coverRelease // "")] | join("\u001f")' "$config")
