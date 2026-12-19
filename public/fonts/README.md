@@ -1,19 +1,19 @@
 # Fonts
 
-Self-hosted copies of the page's three typefaces, the Latin subsets as served by Google Fonts:
+Self-hosted copies of the page's typefaces:
 
 - DM Sans (variable weight, used at 400 and 500) and DM Mono (400 and 500) by Colophon Foundry,
-  Jonny Pinhorn and Indian Type Foundry: https://github.com/googlefonts/dm-fonts
-- Instrument Serif (regular and italic) by Rodrigo Fuenzalida and Jordan Egstad:
-  https://github.com/Instrument/instrument-serif
+  Jonny Pinhorn and Indian Type Foundry, the Latin subsets as served by Google Fonts:
+  https://github.com/googlefonts/dm-fonts. Licensed under the SIL Open Font License 1.1. Used for
+  the arrows, the × and the bubble cursor's label.
+- Instrument Sans (400, 500 and 600) by Rodrigo Fuenzalida and Jordan Egstad, the Latin subsets as
+  served by Fontsource: https://github.com/Instrument/instrument-sans. Licensed under the SIL Open
+  Font License 1.1 (OFL.txt). Used for the info table and the menu bar, beside Apple Garamond.
+- Apple Garamond (light, regular and bold, each with its italic), converted from TTF to woff2. It
+  is used for all the serif type: the wordmark, titles, the corner links, the setlist, the about
+  page and the loading count. It is not under the OFL: it is Apple's typeface, and these files are
+  not licensed for redistribution, so check the right to publish it before the repository and the
+  site serve it.
 
-All three are licensed under the SIL Open Font License 1.1 (OFL.txt). Hosting them here saves the
-two extra connections and the stylesheet round trip of loading them from Google Fonts.
-
-## Atelier Fleur
-
-`atelier-fleur-regular.otf` y `atelier-fleur-italic.otf` son la versión demo de Atelier Fleur
-(«FSP DEMO - Atelier Fleur»), copiada de los archivos locales. Sustituye a Instrument Serif en los
-titulares; Instrument Serif se queda detrás como respaldo para lo que la demo no trae (acentos y el
-4, que en la demo es una marca «DEMO»). La demo no está bajo la OFL: antes de publicar la web hace
-falta la licencia de la versión completa.
+Removed: Atelier Fleur (a demo version, also not under the OFL) and Instrument Serif, which it and
+Apple Garamond replaced.

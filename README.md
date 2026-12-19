@@ -45,7 +45,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 | `vite.config.ts` | The Solid plugin and `preloadArtwork`, which writes a preload link for every album's cover into the built page (on phones only the first album's small copies). |
 | `public/albums/collection.json` | The collection (see below). |
 | `public/albums/<id>/` | One album's artwork: `cover`, its small copy `cover-small` and `booklet-back` (`.avif` with a `.webp` twin), and the booklet's pages in `booklet/`. |
-| `public/fonts/` | DM Sans, DM Mono and Instrument Serif as woff2, with the licence. |
+| `public/fonts/` | Apple Garamond, Instrument Sans, DM Sans and DM Mono as woff2, with their licences (Apple Garamond's to confirm before publishing). |
 | `scripts/` | The data scripts and the checks (below). |
 
 ## The collection

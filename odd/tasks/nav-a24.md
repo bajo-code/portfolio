@@ -43,12 +43,23 @@ top left, Diego / Cerrar at the top right, the section nav as a bar at the botto
   ink, grey for inactive items; the 3D scene's background/fog/ground and anything beige in the UI
   (setlist panel, preloader, about page) follow it, so no beige shows anywhere.
 
+- S10. "sigo viendo muy tosco el diseño de la descripcion. Quizas aplicar una fuente que tenga buena
+  sinergia con Apple Garamond, reducir el tamaño del titulo, seguir el grid que tiene a24 y quitar
+  la linea de paginas: xxxx": the site serif becomes Apple Garamond (public/fonts/AppleGaramond*.woff2,
+  restored from the stashed font change) for the brand and titles, keeping italics where they are;
+  the info table uses Instrument Sans (public/fonts/instrument-sans-400/500/600.woff2, OFL) as its
+  companion sans for labels and values; the collection title is smaller; the table follows A24's
+  grid (equal row rhythm, a hairline above each row, label left in small spaced caps, value right,
+  long values wrapping inside their row, everything on the wordmark's left edge); the "Páginas"
+  row is removed.
+
 ## Tasks
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
 | T1 | S1–S6 | worker: src/main.tsx, src/style.css, docs | see git log |
 | T2 | S1–S6 | parent: browser check desktop and phone | |
+| T4 | S10 | worker: Apple Garamond + Instrument Sans, refined A24 grid table, no pages row | pending |
 | T3 | S7, S8, S9 | worker: info table register, A24 bar, A24 palette (UI and scene) | see git log |
 
 ## Log
@@ -95,4 +106,27 @@ top left, Diego / Cerrar at the top right, the section nav as a bar at the botto
   labels, sans values, black hairlines); white square bar with the site name, Colecciones with the
   dot, Polaroids grey, Índice ⌃; while reading: bar hidden, ARTISTA row shows the picked artist,
   arrows at the bottom; no beige visible. Phone not seen.
+- L9 (user): "sigo viendo muy tosco el diseño de la descripcion. Quizas aplicar una fuente que tenga
+  buena sinergia con Apple Garamond, reducir el tamaño del titulo, seguir el grid que tiene a24 y
+  quitar la linea de paginas: xxxx"
+- L10 (parent): Apple Garamond woff2 restored from stash@{0} (licence still to confirm before
+  publishing, see public/fonts/README.md in the stash); Instrument Sans 400/500/600 latin woff2
+  downloaded from fontsource (OFL, same family as Instrument Serif).
+- L11 (worker, T4): S10 the serif stack is `'Apple Garamond', Georgia, serif` everywhere (16
+  places in style.css, italics unchanged; @font-face 300/400/700 each with italic); Instrument Sans
+  400/500/600 @font-face; Atelier Fleur faces, unicode-range hack and preloads gone, index.html
+  preloads AppleGaramond, AppleGaramond-Italic and instrument-sans-400; atelier-fleur-*.otf and
+  instrument-serif*.woff2 deleted (no references left). Info table: title upright normal case 24 px
+  (20 phones/short landscape), 30 px rows (28 phones) with a hairline above each and under the
+  last, labels Instrument Sans 500 10.5 px .12em caps at 65% ink, values Instrument Sans 400
+  13.5 px right-aligned, up to three artists one a line (`white-space: pre-line`), 30 px under the
+  wordmark; Páginas row and its derivation removed. Menu bar in Instrument Sans. scene.ts
+  untouched (its canvases use Georgia/Arial, not the site stack). `bun run build`: tsc + vite green
+  (built in 2.34 s); no Atelier Fleur / Instrument Serif left in src/ or index.html. Not seen in a
+  browser.
+- L12 (evidence, parent): browser at 1084 px: fonts loaded Apple Garamond 400 normal/italic and
+  Instrument Sans 400/500; wordmark and Diego in Garamond italic; title "Entre tupés, creepers y
+  rockabilly" in upright Garamond ~24 px on one line; rows FECHAS 2024 – 2026 and ARTISTAS 16 in
+  Instrument Sans between hairlines, no Páginas row; the bottom bar in Instrument Sans. Phone not
+  seen.
 

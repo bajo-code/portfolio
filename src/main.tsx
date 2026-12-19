@@ -459,7 +459,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   const setlistShown = () => pageArrows() && Boolean(selected().artists?.length);
   const artistName = () => selected().artists?.find((item) => item.id === artist())?.name ?? 'Todos';
   // The front booklet's info table under the wordmark (A24's film table): label and value rows.
-  // Artists by name while they fit on a line, else their count; while the booklet is read, the one picked.
+  // Artists by name, one a line (A24's STARRING), while three or fewer, else their count; while the
+  // booklet is read, the one picked.
   const infoRows = () => {
     const album = selected();
     const artists = album.artists ?? [];
@@ -468,13 +469,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     if (dates) rows.push(['Fechas', dates]);
     if (artists.length) {
       rows.push(bookletOpen() ? [artist() ? 'Artista' : 'Artistas', artistName()]
-        : ['Artistas', artists.length > 3 ? String(artists.length) : artists.map((item) => item.name).join(', ')]);
+        : ['Artistas', artists.length > 3 ? String(artists.length) : artists.map((item) => item.name).join('\n')]);
     }
-    // As the scene counts the bound booklet's pages (boundPageCount, its thickness): one per photo
-    // plus the covers, or bookletPageCount when larger; none for collections still to come.
-    const photos = (album.artists ?? []).reduce((sum, item) => sum + item.photos.length, 0);
-    const pages = Math.max(album.bookletPageCount ?? (album.bookletScans?.length ? (album.bookletScans.length + 1) * 2 : 0), photos ? photos + 2 : 0);
-    if (!album.soon && pages) rows.push(['Páginas', String(pages)]);
     return rows;
   };
   let setlistPick = 0;
