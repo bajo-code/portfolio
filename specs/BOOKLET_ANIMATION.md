@@ -55,7 +55,31 @@ All visual and motion defaults belong in the top-level `C` object in `scene.ts`.
 
 Each case owns a `LeafThroughObject`, `item.bookletModel`, from the beginning. `magazine` is a
 reference to that same object while it is being read. The invisible `item.booklet` mesh is a
-120 × 120 × 1.2 mm picking/flight bound, rather than a visible replacement for the paper.
+120 × 120 mm picking/flight bound, rather than a visible replacement for the paper; its depth,
+`item.bookletDepth`, is the paper block plus `bookletBulgeRoom` (1.2 mm) for the cover's bulge.
+
+### The paper block
+
+The booklet is as thick as its pages: `blockThickness` counts `bookletPageCount` or one page a
+photo of the album's artists (whichever is more) plus the covers, at `bookletLeaf` 0.15 mm a leaf
+and `bookletCoverBoard` 0.3 mm a cover, within `bookletBlockMin`..`bookletBlockMax` (1.2..14 mm).
+LeafThrough 0.1.8 draws sheets without thickness or edges; its only depth is `paper.sheetGap`.
+Each draw widens that gap (`stackLoft`, `blockLoft`) so the sheets span the block, whatever their
+number, in the row, in flight and in the reader, where LeafThrough's piles either side of the
+spine (sheet gap × sheets under) follow the reading. Closed, `makePaperBlock` adds the block's
+walls, a child of the flight bound seated like the page object (`seatInBooklet`): top, bottom and
+fore-edge walls `bookletBlockInset` inside the covers' edges, textured with a hairline a leaf and
+the covers' edges, and a spine in the album's colour. Their heights follow LeafThrough's resting
+bulge for the cover and the back page (`restingLift`), and they go through the same `deform`
+(without the tuck), their normals turned by the bend, so they follow the paper round the cylinder.
+They hide with the bound when `showPages` hands the object to the reader, and the sheets, tucked
+while closed, are whole from then.
+
+The bound sits in the lid with its top 0.1 mm under the lid plate, so the cover stays under it
+and the block reaches back into the (invisible) tray. The deform bends the paper about the bound's
+middle (`bookletHalfDepth`), the reader's rig places the magazine half the bound's depth behind
+the reading centre, and the flight envelope grows by half the block beyond the thinnest one (see
+9).
 
 The initial stack uses `album.bookletPageCount`, with a fallback when metadata is absent and a
 minimum of four printed sides. Front and back cover sources are present; interior sources are
@@ -116,7 +140,6 @@ target directly. Returning pages to the cover can add time before the 1.9-second
 | Trailing-edge release | Case pan becomes eligible; resting curvature stays unchanged. |
 | Case pan | Starts at the later of `0.4` and computed holder-release progress; lasts a full `0.5` normalized interval. |
 | `0..0.35` (`bookletSunIn`) | Travel sun fades in as the paper lifts (it used to shadow the case's disc and tray, no longer drawn). |
-| Out from under the lid, over `bookletFrameSpan` | The stack springs open from its pressed thickness in the lid to `bookletStackOut` (`stackLoft`). |
 | `0.6..0.86` (`bookletLightIn`) | Reading lighting replaces gallery lighting and ambient fill comes in, finished while the paper still moves. |
 | `read = 1` and artwork ready | Same page object becomes the interactive reader, still on its cover. |
 | Landed, pages answering | Floor shadow fades in over `bookletShadowIn` seconds (`fadeFloorShadow`), out over `bookletShadowOut` as the way back starts. |
@@ -242,8 +265,9 @@ old box booklet). In the case, every sheet but the one facing the camera (the co
 front, the back page inside the open lid) draws in `bookletTuck` (1.5 mm) from its outer edges,
 under the outer one. Which sheet is outer is set per draw in each sheet's `onBeforeRender`, from
 the camera's side and LeafThrough's `renderOrder` (the pile depth; 0.1.6 has no public per-sheet
-data). The tuck goes over the first `bookletTuckUntil` (0.12) of extraction, under the holders,
-and comes back at the end of the return.
+data). The tuck stays while the booklet is closed, in the row and in flight, inside the paper
+block's walls, and goes when the reader takes over (`showPages`); it comes back in
+`putBookletBack`.
 
 Expressing deformation about the centre/tangent is essential: when the page has fully passed
 the cylinder, the deformation becomes its original formed geometry again. No object swap or
@@ -353,6 +377,8 @@ booklet into a constant screen rectangle; its silhouette naturally changes as it
 `frameFlyingBooklet` runs after release begins. It samples 17 width positions, nine height
 positions and both sides of a ±6 mm depth envelope: 306 points held in reusable scratch storage.
 The envelope covers the formed stack's bulge and wrinkles; 6 mm is padding, not paper thickness.
+It grows by half the paper block's thickness beyond `bookletBlockMin` (a 12.75 mm block: ±11.8 mm),
+so the tray and lid clearance below keeps the whole block clear.
 
 Up to eight passes alternate:
 
@@ -453,7 +479,7 @@ durations are seconds, angles degrees, physical dimensions millimetres, margins 
 | `viewPanFrom` / `viewPanUntil` | 0.2 / 0.7 | Shared pan curve; its full interval is shifted for Booklet. |
 | `viewPanRise` | 4.4 scene units | Upward case travel, not millimetres. |
 | `bookletFlightMargin` / `bookletFlightMarginShort` | 64 / 44 | Vertical viewport margins during flight. |
-| `bookletFlightDepth` | 6 | Half-depth of the conservative formed-paper envelope. |
+| `bookletFlightDepth` | 6 | Half-depth of the conservative formed-paper envelope, plus half the paper block beyond `bookletBlockMin`. |
 | `bookletClearance` / `bookletClearanceApron` | 1 / 10 | Solid clearance and edge apron. |
 | `bookletTilt` | 0 | Reading tilt from the image plane of the level camera; read head-on. |
 | `bookletRaise` | 0.03 | Reading centre in normalized device Y above screen centre. |
@@ -462,8 +488,11 @@ durations are seconds, angles degrees, physical dimensions millimetres, margins 
 | `bookletFitNarrow` | 0.82 | Single-page size limit as a fraction of viewport width. |
 | `bookletCentreFollow` | 7 | Reading cover/spread centring follow rate. |
 | `bookletWrinkles` / `bookletBulge` | 0.055 / 0.22 | The same gentle resting curve in the case and reader. |
-| `bookletSheetGap` / `bookletStackOut` | 0.007 mm / 1.2 mm | LeafThrough's gap between stacked sheets in the lid, per sheet, and the stack's thickness out of the case (the gap widened per draw by `stackLoft`). |
-| `bookletTuck` / `bookletTuckUntil` | 1.5 mm / 0.12 | Inset of the sheets under the outer one in the case, gone by this much extraction. |
+| `bookletSheetGap` | 0.007 mm | LeafThrough's gap between stacked sheets, widened per draw by `stackLoft` so they span the paper block. |
+| `bookletLeaf` / `bookletCoverBoard` / `bookletBlockMin` / `bookletBlockMax` | 0.15 / 0.3 / 1.2 / 14 mm | Paper block: a leaf, a cover, and the thickness's range. |
+| `bookletBlockInset` / `bookletEdgePaper` / `bookletEdgeLine` / `bookletEdgeCover` / `bookletEdgeRough` | 0.4 mm / `#f3efe6` / `#d6cebf` / `#e2dbcd` / 0.9 | The block's walls inside the covers' edges and their page-edge texture. |
+| `bookletBulgeRoom` | 1.2 mm | Room in the bound over the block for the cover's bulge. |
+| `bookletTuck` | 1.5 mm | Inset of the sheets under the outer one while the booklet is closed. |
 | `bookletSun` / `bookletTravelSun` / `bookletSunIn` | 2 / 1.6 / `[0, 0.35]` | Reading/travel directional light intensity, and the part of the way out over which the travel light comes in. |
 | `bookletLightIn` | `[0.6, 0.86]` | The part of the way out over which the reader's lighting replaces the gallery's. |
 | `bookletSunAt` | `[-3.5, 1.3, 4.1]` | Sun position in the reading rig's frame. |
@@ -509,7 +538,7 @@ additional visual tuning, keep new defaults in `C` rather than adding scattered 
 | The key light as a second shadow caster | From below right its shadow fell under the paper, hazed the cover with self-shadowing, cost every material a second map, and the floor showed it (a `ShadowMaterial` takes every light's shadow, lit or not). |
 | Glossier paper (`paper.roughness` 0.3) | A faint highlight along the curl only; would also change the settled spreads reviewed against the demo. |
 | Light crossfade over the last part of the way (0.74 to 1) | Its tail played on an all but still booklet: the settled booklet was lit differently from the landing one. It ends at 0.86. |
-| A thicker pressed stack in the lid (0.16 to 0.4 mm) | Through the lid plate at rest: the formed cover already lies against it (spots on the closed case, and the roll check's plate assertion). The lid keeps 0.007 mm a sheet; the stack opens to 1.2 mm out of the case. |
+| A thicker pressed stack in the lid (0.16 to 0.4 mm) | Through the lid plate at rest: the formed cover already lies against it (spots on the closed case, and the roll check's plate assertion). Superseded by the paper block: the stack is its full thickness everywhere, and the bound sits that much deeper in the lid so the cover stays under the plate. |
 | The page count in the caption instead of the artist and year, then as a label under the landed booklet | Both reverted at the user's request: the caption keeps the artist and year, and the label was a distraction. Only the hidden live region announces the pages. |
 
 ## 14. Verification and reproduction

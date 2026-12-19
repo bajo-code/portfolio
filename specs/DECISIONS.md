@@ -64,6 +64,13 @@ licensed ones) before tuning.
 - Dragging the front booklet (its case, closed) turns it with a soft limit; on release it turns over if past
   halfway or flicked (mouse only, since horizontal touch drags browse), and stays turned until the
   gallery moves. Layout: `caseScale` 0.78.
+- bajoelencuadre: the row is larger (the user asked for A24's size): `rowScale` 1.56 spreads its
+  places and grows its booklets, so at 1449 × 1278 the front one is about 750 px wide, half the
+  width as A24's front disc (it was about 480 px), capped so it is no taller than `rowFitHeight`
+  0.62 of the screen (1440 × 900 gets about 1.18) to keep the header and caption clear. Phones
+  `rowScaleNarrow` 1.2, the neighbours still peeking; short landscape screens unchanged. Only the
+  row: the open case keeps `openScale` and the front booklet's lift, and the reader is sized from
+  the camera, so opening and reading are the size they were.
 - bajoelencuadre: the row is the diagonal arc of a24.raviklaassens.com, a site by the author of
   the Discography base this grew from, with the same energy ease and row constants (the user chose
   its "entrada y arco"). Its unit and camera are this scene's (the 120 mm booklet is its 2-unit
@@ -147,11 +154,24 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - The pages shown are announced only by the hidden live region. The count in the caption and a
   label under the landed booklet were both reverted at the user's request.
 - Paper: a gentle resting curve everywhere (`bookletWrinkles` 0.055, `bookletBulge` 0.22); flat
-  paper and the demo's full bulge were both rejected. Sheets stand LeafThrough's `paper.sheetGap`
-  apart (0.007 mm) in the lid and open to a 1.2 mm stack out of it (`bookletStackOut`, widened per
-  draw through `stackLoft`); a thicker stack in the lid came through the lid plate. The sheets under
-  the outer one draw in 1.5 mm (`bookletTuck`) in the case, so their edges don't show past the cover
-  as a broken white line. Camera near plane 1 for depth precision.
+  paper and the demo's full bulge were both rejected. bajoelencuadre: the booklet is as thick as
+  its pages (the user: edge-on it read as "dos hojas" for up to 160 pages): a leaf of photo
+  paper `bookletLeaf` 0.15 mm, two covers `bookletCoverBoard` 0.3 mm, within 1.2 to 14 mm
+  (`bookletBlockMin`, `bookletBlockMax`); the pages counted are `bookletPageCount` or one a photo
+  of its artists, whichever is more (the concert collection's 160 photos make 12.75 mm, the
+  four-page booklets 1.2 mm). LeafThrough (0.1.8) has no page thickness or edges, only
+  `paper.sheetGap` (0.007 mm), so each draw widens it (`stackLoft`) for the sheets to span the
+  block, in the row, in flight and open: its piles either side of the spine follow the reading.
+  Closed (row and flight) an added mesh, `makePaperBlock`, shows the block: top, bottom and
+  fore-edge walls with a hairline a leaf on off-white and the covers' edges at either end, and a
+  spine in the album's colour, bent by the same deform as the sheets; it goes with the flight
+  bounds when the reader takes over. The bounds sit deeper in the (invisible) lid so the cover
+  stays under its plate, the paper bends about the block's middle, and the flight's envelope
+  grows by half the block. The pressed 0.11 mm stack in the lid that sprang open to 1.2 mm out of
+  it (`bookletStackOut`) is gone with it. The sheets under the outer one draw in 1.5 mm
+  (`bookletTuck`) while closed, inside the walls (they used to come out in the first 0.12 of the
+  way out), so their edges don't show past the cover as a broken white line. Camera near plane 1
+  for depth precision.
 - Shadows and light: the travel sun comes in from the start of the extraction (`bookletSunIn`
   0 to 0.35); the floor shadow under the landed spread (0.15) fades in 0.6 s after the landing and
   out 0.25 s into the return (following the flight it was large and heavy; switched on at the
@@ -174,7 +194,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - Dev only: Shift+D opens a slow-motion panel (1×, 0.5×, 0.25×, 0.1×, pause). A scrub slider and a
   motion dashboard with persisted overrides were removed; tuning goes through `C`.
 - bajoelencuadre: on the row each collection is its bare closed booklet, the cover as itself (no
-  shade), at its real 120 × 120 mm and thickness; it opens with the same flight. The lab envelope
+  shade), at its real 120 × 120 mm and thickness (its paper block, see Paper); it opens with the
+  same flight. The lab envelope
   it used to sit in was replaced, since a booklet doesn't come out of an envelope: its graphite
   linen cloth, plastic window, hand-stuck cotton-paper label (`public/envelope/algodon.webp`,
   deleted), the booklet's hover pull out of it, its shade on the booklet, and its slide and fall on

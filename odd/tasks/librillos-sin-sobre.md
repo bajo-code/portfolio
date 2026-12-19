@@ -32,6 +32,15 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
   (reference: front lands over ~1.05 s, neighbours over ~0.9 s starting ~0.1 s later, stagger
   offset 0.28·min(|d|,4)/4). The camera does not move. It fits with the existing preloader and
   respects prefers-reduced-motion (no flight, just show).
+- S8. "no da sensacion de que sea un libro, parecen dos hojas de las que luego salen hasta 160
+  paginas... hay que dar mas sentido comun al diseño por esta parte": the closed booklet has a real
+  paper block with thickness that follows its page count (stacked page edges visible on the three
+  open sides and a spine on the bound side), so edge-on (load-in start, flip, hover tilt) it reads
+  as a book, not a sheet; while open, the page stacks on each side follow how far the reader is.
+- S9. "incluso aumentar mas el tamaño de los booklets en el slider como la web de a24": the
+  booklets in the row are larger, the front one close to the share of the screen the front disc
+  takes on a24.raviklaassens.com (about half the width on desktop), without crowding the caption,
+  the header or the arrows.
 - S7. Tuning in `C`; `bun run build` passes; README.md, specs/DECISIONS.md (envelope section →
   replaced, arc and entry recorded, envelope listed as replaced) and specs/BOOKLET_ANIMATION.md
   updated where they describe the envelope or the row.
@@ -41,8 +50,9 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
 | ID | Specs | Route | Commit |
 |---|---|---|---|
 | T1 | S1, S2, S3, S4, S7 | worker: remove the envelope, booklet directly in the row, flip shows the booklet back | f63507e |
-| T2 | S5, S6, S7 | worker: diagonal arc (desktop) and screen-aligned row (phones), load-in animation | pending |
+| T2 | S5, S6, S7 | worker: diagonal arc (desktop) and screen-aligned row (phones), load-in animation | 0ee19e8 |
 | T3 | S1–S6 | parent: browser check desktop and phone widths | |
+| T4 | S8, S9, S7 | worker: booklet thickness by page count and larger booklets in the row | pending |
 
 ## Log
 
@@ -82,3 +92,26 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
   existing stagger (0.28, max 4) and glide ease. `bun run build`: green, built in 2.41 s. Local z
   sign kept as the reference (outer booklets toward the camera in the row's space; with the turn
   the right side comes forward). Not checked in a browser (T3).
+- L7 (user, with a screenshot of the booklet edge-on at the start of the load-in, a single thin
+  line): "habria que moejorar precisamente esto. no da sensacion de que sea un libro, parecen dos
+  hojas de las que luego salen hasta 160 paginas... hay que dar mas sentido comun al diseño por
+  esta parte, por lo otro me parece correcto, incluso aumentar mas el tamaño de los booklets en el
+  slider como la web de a24"
+- L8 (evidence): side by side at 1449 px, the A24 front disc is about 750 px wide and this row's
+  front booklet about 480 px; the neighbour on the right comes forward and up on both, as A24
+  does. The −30° angle stays ("por lo otro me parece correcto").
+- L9 (T4 worker): LeafThrough 0.1.8 has no page thickness or edges (only `paper.sheetGap`), so
+  src/scene.ts sizes a paper block per album (`blockThickness`: `bookletPageCount` or one page a
+  photo plus covers, `bookletLeaf` 0.15 mm, `bookletCoverBoard` 0.3 mm, 1.2..14 mm: the concert
+  collection 12.75 mm, the four-page ones 1.2 mm), widens the sheet gap per draw so the sheets span
+  it everywhere (`stackLoft`/`blockLoft`; LeafThrough's piles then follow the reading), and adds
+  `makePaperBlock`: top/bottom/fore-edge walls with a hairline a leaf and the covers' edges, a
+  spine in the album colour, bent by the same deform, child of the flight bound (hidden with it in
+  the reader). Sheets stay tucked while closed. Bound depth = block + `bookletBulgeRoom` 1.2 mm,
+  seated 0.1 mm under the lid plate, bend about its middle (`bookletHalfDepth` uniform), reader rig
+  offset and flight envelope (+half the block over 1.2 mm) follow; `bookletStackOut` and
+  `bookletTuckUntil` removed. Row: `rowScale` 1.56 (places and booklets, not the open case's pose
+  or `openScale`), capped by `rowFitHeight` 0.62 of the screen height, phones `rowScaleNarrow` 1.2,
+  short screens 1: about 750 px at 1449 × 1278. `bun run build`: green, built in 3.02 s. Not
+  checked in a browser, nor the roll check (its resting-stack and plate expectations predate the
+  block).
