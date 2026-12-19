@@ -83,15 +83,15 @@ const C = {
   // toward the camera in the row's space, turned back to the middle; the front one raised
   // activeDiscY, the others smaller by inactiveStep a place down to inactiveScale. On phones
   // (narrowWidth px wide or less) the row is square to the screen: each place phoneStep across,
-  // phoneDrop down and phoneRecede back, the neighbours peeking at the screen's edges, and the
-  // front one phoneLeadScale larger.
+  // phoneDrop down and phoneRecede back, the neighbours peeking at the screen's edges, the front
+  // one phoneLeadScale and the others phoneSideScale (as on a24.raviklaassens.com: 1.5 and 0.6).
   galleryScale: 1.08, hGap: 2.3, depthGap: 1, arcStep: 0.35, arcSpan: 2.4, activeDiscY: 0.06, galleryRotX: -30, galleryRotY: -30, inactiveScale: 0.8, inactiveStep: 0.12,
-  phoneStep: 1.6, phoneDrop: 0.16, phoneRecede: 0.5, phoneLeadScale: 1.1,
+  phoneStep: 2.05, phoneDrop: 0.55, phoneRecede: 0.5, phoneLeadScale: 1.5, phoneSideScale: 0.6,
   // The row (its places and booklets, not the open case or the reader) is rowScale larger, as
   // large as A24's discs (about half the width at 1449 × 1278), its front booklet no taller than
   // rowFitHeight of the screen so the header and caption stay clear; on phones rowScaleNarrow, the
   // neighbours still peeking; not on short landscape screens.
-  rowScale: 1.56, rowScaleNarrow: 1.2, rowFitHeight: 0.62,
+  rowScale: 1.56, rowScaleNarrow: 0.88, rowFitHeight: 0.62,
   // Keep the near plane outside the scene but close enough to its objects to resolve paper
   // layers reliably. A 0.1 near plane wasted most depth precision in empty space by the camera.
   cameraDistance: 4.4, cameraFOV: 40, cameraNear: 1, exposure: 0.86, environmentIntensity: 1, fogColor: '#ebe3d4',
@@ -3553,9 +3553,10 @@ export class GalleryScene {
       let rotX = 0;
       let rotY = -angle + lean * (isActive ? 1 : 1.12);
       let rotZ = -lean * C.flowBank * (isActive ? 0.7 : 1);
-      // On phones the front one is larger, eased in over the last place so a move doesn't jump.
-      const lead = narrow ? 1 + (C.phoneLeadScale - 1) * Math.max(0, 1 - distance) : 1;
-      const restScale = (isActive ? 1 : Math.max(C.inactiveScale, 1 - distance * C.inactiveStep)) * lead * C.caseScale * row;
+      // On phones the front one is phoneLeadScale and the others phoneSideScale, eased over the
+      // last place so a move doesn't jump.
+      const near = Math.max(0, 1 - distance);
+      const restScale = (narrow ? C.phoneSideScale + (C.phoneLeadScale - C.phoneSideScale) * near : isActive ? 1 : Math.max(C.inactiveScale, 1 - distance * C.inactiveStep)) * C.caseScale * row;
       let scale = restScale * this.intro.active;
       if (isActive) {
         // Intro: the front one rises from below and behind, turning from edge-on to the camera.

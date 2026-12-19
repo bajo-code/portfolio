@@ -47,6 +47,13 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
   grouped in signatures with a slightly deeper groove between them, uneven tone and spacing per
   leaf with paper grain, and a fore-edge that is not perfectly flat (a slight bow from the
   binding). Matches real photobook edges; stays subtle.
+- S11. "para la vista movil habria que hacer mas grande el objeto central y mas pequeño y
+  espaciado los laterales que no son el principal" (with a screenshot of a24.raviklaassens.com on
+  a phone: the front disc large in the middle, the neighbours much smaller, lower and spaced out,
+  only half of each peeking at the screen edges).
+- S12. "ademas en la version de mobile, los articulos estan un poco inclinados, no de frente"
+  (A24 phone screenshot: the discs keep the diagonal tilt on phones; only their placement is
+  screen-aligned).
 - S7. Tuning in `C`; `bun run build` passes; README.md, specs/DECISIONS.md (envelope section →
   replaced, arc and entry recorded, envelope listed as replaced) and specs/BOOKLET_ANIMATION.md
   updated where they describe the envelope or the row.
@@ -58,6 +65,8 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
 | T1 | S1, S2, S3, S4, S7 | worker: remove the envelope, booklet directly in the row, flip shows the booklet back | f63507e |
 | T2 | S5, S6, S7 | worker: diagonal arc (desktop) and screen-aligned row (phones), load-in animation | 0ee19e8 |
 | T3 | S1–S6 | parent: browser check desktop and phone widths | |
+| T7 | S12, S7 | worker: keep the row's diagonal turn on phones, screen-aligned placement | |
+| T6 | S11, S7 | parent inline: phone row (C.phone*, layout scale of neighbours) | |
 | T5 | S10, S7 | worker: organic page-edge texture and relief on the paper block | pending |
 | T4 | S8, S9, S7 | worker: booklet thickness by page count and larger booklets in the row | f55d33b |
 
@@ -137,3 +146,16 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
   the fore-edge's ends drawn in `bookletEdgeBow` 0.25 mm and corners rounded `bookletEdgeCorner`
   1 mm, inside `bookletBlockInset`, so thickness, bounds, row and flight are unchanged; the normal
   map is disposed with the map. `bun run build`: green, built in 3.01 s. Not checked in a browser.
+- L12 (user, with a screenshot of A24 on a phone): "para la vista movil habria que hacer mas grande
+  el objeto central y mas pequeño y espaciado los laterales que no son el principal". Reference from
+  A24's code (L4 exploration): on phones the front item scales 1.5 and the others 0.6, offset per
+  place (d·2.2, −min(|d|,2.5)·1, −min(|d|,2.5)·0.5), and the row scale fits so the neighbours
+  just peek at the screen edges.
+- L13 (evidence, T6): phone row now front 1.5 / sides 0.6 (phoneLeadScale, phoneSideScale),
+  phoneStep 2.05, phoneDrop 0.55, rowScaleNarrow 0.88. Browser: at 645 px the front booklet takes
+  ~62% of the width and the neighbour is small, lower and peeks at the edge; at 390×844 (iframe)
+  ~68%, same peeking. Build green.
+- L14 (user, with the same A24 phone screenshot): "ademas en la version de mobile, los articulos
+  estan un poco inclinados, no de frente". On A24 the row keeps its −30°/−30° turn on phones and
+  only the per-place offset is mapped through the inverse of the row's rotation (L4/L12); here
+  turnRow sets the turn to 0 on phones.
