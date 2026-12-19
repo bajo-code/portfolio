@@ -243,9 +243,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   title button is named «Colección próximamente» and the bubble says «Próximamente». Its printed
   cover and back page (`public/albums/<id>/`) carry the title, so the scene paints the title's band
   over in the print's own paper tone and sets «?????» there in EB Garamond italic
-  (`hideSoonTitle`, scene.ts); the generated art does the same. Still revealing it: the album's
-  `id` (a slug of the name) in the address and the Índice links, the public collection.json, and
-  the image files themselves.
+  (`hideSoonTitle`, scene.ts); the generated art does the same. Their ids are neutral (`coleccion-02` …
+  `coleccion-06`, renamed with their folders under public/albums/) so the address and the Índice
+  links don't reveal them; still revealing the name: the `title` in the public collection.json
+  and the image files themselves. A collection keeps its neutral id once it has content.
 
 ### The page and its controls
 
