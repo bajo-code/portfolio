@@ -38,7 +38,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 | Path | Role |
 | --- | --- |
 | `src/scene.ts` | Everything 3D: the `GalleryScene` class, the closed booklets on the row, the invisible case each booklet flies out of, the booklet's flight and reader, materials and shaders, input, motion and loading. All visual and motion tuning lives in the `C` object at the top. |
-| `src/main.tsx` | The Solid app (layout after a24.raviklaassens.com): loading screen, masthead (the wordmark, a link that reloads the home page, and the front booklet's info table under it), Diego / Cerrar top right, the menu bar at the bottom centre (Colecciones, Polaroids, Índice opening upward) and the arrows beside it, the artist list, the bubble cursor, keyboard handling, routing and history. Talks to the scene through its public methods. |
+| `src/main.tsx` | The Solid app (layout after a24.raviklaassens.com): loading screen, masthead (the wordmark, a link that reloads the home page, and the front booklet's info table under it, whose title is the button that opens the booklet, and a one-time touch hint), Diego / Cerrar top right, the menu bar at the bottom centre (Colecciones, Polaroids marked «pronto», Índice opening upward, arrow keys in its list) and the arrows beside it, the artist list, the bubble cursor, keyboard handling, routing and history. Talks to the scene through its public methods. |
 | `src/collection.ts` | The types for `collection.json` and what the page gets from it, the loader (which picks AVIF or WebP), and the hash route helpers. |
 | `src/procedural.ts`, `src/procedural.worker.ts` | LeafThrough's paper grain, generated once in a worker. |
 | `src/style.css`, `index.html` | The page shell and the self-hosted fonts; the HTML preloads the fonts and `collection.json`. |
@@ -72,7 +72,7 @@ PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scrip
 
 | Script | What it checks |
 | --- | --- |
-| `check-booklet.mjs` | The booklet's lifecycle: sheet count, no early interior requests, the same page object in flight and in the reader, no automatic first turn, outside clicks, Escape and Close, reopening, the gallery's lighting restored; Surrender on desktop and a portrait phone, Mutter on a landscape phone, Citizen of Glass with reduced motion (on desktop: phones play the motion regardless); Mutter opened straight into the booklet on a phone, keeping its inside pages once the full-size cover arrives. |
+| `check-booklet.mjs` | The booklet's lifecycle: sheet count, no early interior requests, the same page object in flight and in the reader, no automatic first turn, outside clicks, Escape and Close, reopening, the gallery's lighting restored; Surrender on desktop and a portrait phone, Mutter on a landscape phone, Citizen of Glass with reduced motion (now honoured on phones too); Mutter opened straight into the booklet on a phone, keeping its inside pages once the full-size cover arrives. |
 | `check-booklet-roll.mjs [url] [album]` | The page shaders on the GPU through transform feedback: 201 poses of the roll at three screen sizes, clearance of the (invisible) case's lid, holders and tray, a reversible path, a flat landing and the paper's speed profile. |
 | `check-album.mjs [url] [album id ...]` | Albums end to end (every album without ids), with the expectations read from collection.json: the booklet's page count and every panel drawn whole from its scan, and every page reached, on desktop and mobile. `SHOTS=<dir>` saves captures. |
 

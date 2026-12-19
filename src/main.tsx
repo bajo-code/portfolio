@@ -62,6 +62,12 @@ const leafthrough = 'https://github.com/dmtrbrl/leafthrough';
 const labelDelay = 3000;
 const restSlop = 3;
 const canBubble = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+// Touch-only screens get a one-time hint under the info table (see App); remembered here, and
+// storage that throws (private mode) just shows it again next time.
+const touchOnly = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+const hintKey = 'bajoelencuadre:touch-hint';
+const hintSeen = () => { try { return localStorage.getItem(hintKey) === '1'; } catch { return false; } };
+const rememberHint = () => { try { localStorage.setItem(hintKey, '1'); } catch { /* private mode */ } };
 const cloneStyles = ['font', 'letterSpacing', 'textTransform', 'textDecoration', 'textUnderlineOffset', 'display', 'alignItems', 'justifyContent', 'justifyItems', 'gap', 'padding', 'whiteSpace'] as const;
 const contentRect = (element: Node) => {
   const range = document.createRange();
@@ -428,6 +434,12 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
 
   let backButton!: HTMLButtonElement;
   let backByKeyboard = false;
+  // The info table's title, the named control that opens the front booklet (as Enter and a click do).
+  let titleButton!: HTMLButtonElement;
+  // Set while Enter or Space on the page opens the booklet, so focus goes to Close as from a control.
+  let openByKey = false;
+  let navIndex!: HTMLDivElement;
+  let indexButton!: HTMLButtonElement;
   let prevArrow!: HTMLButtonElement;
   let nextArrow!: HTMLButtonElement;
   // The page about the project (/about), over the row: the gallery fades out and stays as it was.
@@ -459,12 +471,14 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   const setlistShown = () => pageArrows() && Boolean(selected().artists?.length);
   const artistName = () => selected().artists?.find((item) => item.id === artist())?.name ?? 'Todos';
   // The front booklet's info table under the wordmark (A24's film table): label and value rows.
-  // Artists by name, one a line (A24's STARRING), while three or fewer, else their count; while the
-  // booklet is read, the one picked.
+  // The collection's place in the row and the total (01 / 06), its dates, and while the booklet is
+  // read the artist picked.
   const infoRows = () => {
     const album = selected();
     const artists = album.artists ?? [];
     const rows: [string, string][] = [];
+    const pad = (n: number) => String(n).padStart(2, '0');
+    rows.push(['Colección', `${pad(shown() + 1)} / ${pad(albums.length)}`]);
     const dates = album.soon ? 'Próximamente' : album.year;
     if (dates) rows.push(['Fechas', dates]);
     // No artists row on the row (their count said little); while reading, the artist picked.
@@ -632,17 +646,24 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   // included, makes the focused element count as keyboard-focused from then on. A memo, so this
   // runs only when the case opens or closes, not on every pointer change, and a computation, so
   // focus is read before the controls go inert or disabled, which drops it.
+  // Opened from the title (or Enter/Space on the page), focus goes to Close and comes back to the title.
   const isOpen = createMemo(() => pointer().opened >= 0);
+  let returnFocus: HTMLElement | null = null;
   createComputed(on(isOpen, (open) => {
     const focused = document.activeElement;
     const byKeyboard = Boolean(focused?.matches(':focus-visible'));
     if (open) {
-      if (byKeyboard && focused === aboutLink) requestAnimationFrame(() => backButton.focus({ preventScroll: true }));
+      const from = openByKey || (byKeyboard && focused === titleButton) ? titleButton : byKeyboard && focused === aboutLink ? aboutLink : null;
+      returnFocus = from;
+      if (from) requestAnimationFrame(() => backButton.focus({ preventScroll: true }));
       return;
     }
+    const opener = returnFocus;
+    returnFocus = null;
     requestAnimationFrame(() => {
       if (focused !== backButton) return;
-      if (backByKeyboard) aboutLink.focus({ preventScroll: true });
+      // Read here: the title is still disabled while this computation runs.
+      if (backByKeyboard) (opener && !opener.matches(':disabled') ? opener : aboutLink).focus({ preventScroll: true });
       else backButton.blur();
     });
   }, { defer: true }));
@@ -703,8 +724,40 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     if (byKeyboard) requestAnimationFrame(() => aboutLink.focus({ preventScroll: true }));
   }
 
+  // Índice by keyboard: Arrow Down/Up from its button open the list on the current collection, and
+  // in the list move between its items (round), Home and End to the first and last; Escape closes
+  // it and returns focus to the button. Returns whether the key was taken.
+  function onIndexKey(event: KeyboardEvent) {
+    const items = [...navIndex.querySelectorAll<HTMLAnchorElement>('.nav-dd a')];
+    const at = items.indexOf(event.target as HTMLAnchorElement);
+    const last = items.length - 1;
+    if (event.key === 'Escape' && indexOpen()) {
+      event.preventDefault();
+      setIndexOpen(false);
+      indexButton.focus({ preventScroll: true });
+      return true;
+    }
+    const current = Math.max(0, active());
+    const to = at < 0
+      ? ({ ArrowDown: current, ArrowUp: current } as Record<string, number>)[event.key]
+      : ({ ArrowDown: at === last ? 0 : at + 1, ArrowUp: at === 0 ? last : at - 1, Home: 0, End: last } as Record<string, number>)[event.key];
+    if (to === undefined) return false;
+    event.preventDefault();
+    setIndexOpen(true);
+    requestAnimationFrame(() => items[to]?.focus({ preventScroll: true }));
+    return true;
+  }
+
+  // The front booklet, opened from the keyboard (Enter or Space on the page).
+  function openByKeyboard() {
+    openByKey = true;
+    scene?.openBook();
+    openByKey = false;
+  }
+
   // The scene owns the motion and reports the case in front back through setActive.
   function onKeyDown(event: KeyboardEvent) {
+    if (!event.altKey && !event.metaKey && !event.ctrlKey && navIndex.contains(event.target as Node) && onIndexKey(event)) return;
     // The booklet: the arrow keys turn its pages, Home and End go to its covers, Escape closes it.
     if (bookletOpen()) {
       if (event.altKey || event.metaKey || event.ctrlKey || !scene) return;
@@ -739,16 +792,16 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     if (event.key === 'Home') { event.preventDefault(); scene.goTo(0, 'key'); }
     if (event.key === 'End') { event.preventDefault(); scene.goTo(albums.length - 1, 'key'); }
     // Space toggles the front case and Enter opens it, unless a control has focus: then the key is
-    // that control's (Enter on an arrow steps, on the caption opens).
+    // that control's (Enter on an arrow steps, on the title opens).
     const onControl = Boolean((event.target as Element | null)?.closest?.('button, a, input, textarea, select'));
     if (event.key === ' ' && !onControl) {
       event.preventDefault();
-      if (!busy()) scene.openBook();
+      if (!busy()) openByKeyboard();
     }
     if (event.key === 'Enter' && !onControl) {
       event.preventDefault();
       if (busy()) return;
-      scene.openBook();
+      openByKeyboard();
     }
     if (event.key === 'Escape') back();
   }
@@ -778,6 +831,20 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     });
     window.addEventListener('keydown', onKeyDown);
   });
+  // The touch hint: once, from the reveal, until the first press on the row or 6 s.
+  const [hint, setHint] = createSignal(false);
+  createEffect(on(revealed, (shown) => {
+    if (!shown || !touchOnly || hintSeen()) return;
+    rememberHint();
+    setHint(true);
+    const dismiss = () => setHint(false);
+    const timer = window.setTimeout(dismiss, 6000);
+    stage.addEventListener('pointerdown', dismiss, { once: true });
+    onCleanup(() => {
+      clearTimeout(timer);
+      stage.removeEventListener('pointerdown', dismiss);
+    });
+  }, { defer: true }));
   function buildScene() {
     sceneTimer = 0;
     scene = new GalleryScene(stage, albums, (index) => setActive(index), {
@@ -818,19 +885,26 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
 
   return (
     <main class="app-shell">
-      <div class="stage" classList={{ 'is-hidden': !revealed() || aboutOpen() || polaroidsOpen(), 'has-bubble': canBubble }} ref={stage} role="region" aria-label="Interactive album gallery" {...cursor.surface} />
+      <div class="stage" classList={{ 'is-hidden': !revealed() || aboutOpen() || polaroidsOpen(), 'has-bubble': canBubble }} ref={stage} role="region" aria-label="Galería interactiva de colecciones" {...cursor.surface} />
       <header class="masthead" classList={{ 'is-hidden': !revealed() }}>
         {/* The front booklet's info in the top left corner, as A24's film table: its title, then
             ruled rows (the site's name is in the bar below). It fades out on
             the old album and back in on the new one, and is announced as it changes. */}
         <section class="album-info" classList={{ 'is-switching': captionHidden(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} aria-live="polite">
-          <h2 class="album-title">{selected().title}</h2>
+          <h2 class="album-title">
+            <button class="album-title-button" classList={{ 'has-bubble': canBubble }} type="button" ref={titleButton}
+              aria-label={selected().soon ? undefined : `Abrir «${selected().title}»`} disabled={Boolean(selected().soon) || !browsing()}
+              onClick={() => { if (!busy()) scene?.openBook(); }} {...cursor.button}>{selected().title}</button>
+          </h2>
           <dl class="info-rows">
             <Index each={infoRows()}>{(row) => (
               <div class="info-row"><dt>{row()[0]}</dt><dd>{row()[1]}</dd></div>
             )}</Index>
           </dl>
         </section>
+        {/* Touch screens only, once (remembered locally): how the row works. Not for screen readers,
+            whose gestures differ. */}
+        <p class="touch-hint" classList={{ 'is-shown': hint() && !bookletOpen() && !aboutOpen() && !polaroidsOpen() && !leaving() }} aria-hidden="true">Desliza · mantén para girar</p>
       </header>
       {/* El menú de bajoelencuadre, una barra abajo en el centro (como en A24): Colecciones (la fila
           de librillos), Polaroids e Índice, que despliega hacia arriba las colecciones. */}
@@ -846,17 +920,17 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             if (aboutOpen()) closeAbout();
             else if (!busy() && pointer().opened < 0) scene?.goTo(0, 'click');
           }} {...cursor.button}>Colecciones</a>
-        <a class="nav-link" classList={{ 'is-on': polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(polaroidsPath)}
+        <a class="nav-link is-soon" classList={{ 'is-on': polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(polaroidsPath)} aria-label="Polaroids, próximamente"
           onClick={(event) => {
             event.preventDefault();
             if (busy()) return;
             setIndexOpen(false);
             setAboutOpen(false);
             setPolaroidsOpen(true);
-          }} {...cursor.button}>Polaroids</a>
-        <div class="nav-index" classList={{ 'is-open': indexOpen() }}
+          }} {...cursor.button}>Polaroids<span class="nav-soon" aria-hidden="true">pronto</span></a>
+        <div class="nav-index" ref={navIndex} classList={{ 'is-open': indexOpen() }}
           onMouseEnter={() => { if (canBubble) setIndexOpen(true); }} onMouseLeave={() => { if (canBubble) setIndexOpen(false); }}>
-          <button class="nav-link" classList={{ 'has-bubble': canBubble }} type="button" aria-expanded={indexOpen()} onClick={() => setIndexOpen(canBubble ? true : !indexOpen())} {...cursor.button}>
+          <button class="nav-link" ref={indexButton} classList={{ 'has-bubble': canBubble }} type="button" aria-expanded={indexOpen()} onClick={() => setIndexOpen(canBubble ? true : !indexOpen())} {...cursor.button}>
             Índice
             <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
           </button>
@@ -871,7 +945,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
                     if (aboutOpen()) closeAbout();
                     if (!busy() && pointer().opened < 0) scene?.goTo(i(), 'click');
                   }}>
-                    <span class="nav-dd-name">{album.title}</span><span class="nav-dd-year">{album.year}</span>
+                    <span class="nav-dd-name">{album.title}</span>{album.year && <span class="nav-dd-year">{album.year}</span>}
                   </a>
                 </li>
               )}</For>
@@ -893,7 +967,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           bar's value instead. pathLength 100 makes the dash offset the percentage left, whatever
           the radius. */}
       <div class="preloader" classList={{ 'is-done': loaded() }} aria-hidden={loaded()} onTransitionEnd={onPreloaderFaded}>
-        <div class="preloader-ring" role="progressbar" aria-label="Loading albums" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress())}>
+        <div class="preloader-ring" role="progressbar" aria-label="Cargando colecciones" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress())}>
           <svg class="preloader-dial" viewBox="0 0 100 100" aria-hidden="true">
             <circle class="preloader-rail" cx="50" cy="50" r="49" />
             <circle class="preloader-arc" cx="50" cy="50" r="49" pathLength="100" style={{ 'stroke-dashoffset': 100 - percent() }} />
@@ -905,10 +979,10 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           the booklet's pages while it is out. */}
       <footer class="bottom-bar" classList={{ 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
         <button class="album-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
-          aria-label={bookletOpen() ? 'Previous booklet pages' : 'Previous album'} disabled={bookletOpen() ? bookletPage().first <= 0 : active() === 0}
+          aria-label={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} disabled={bookletOpen() ? bookletPage().first <= 0 : active() === 0}
           inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5" /></svg></button>
         <button class="album-arrow is-next" ref={nextArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
-          aria-label={bookletOpen() ? 'Next booklet pages' : 'Next album'} disabled={bookletOpen() ? !pagesAhead() : active() === albums.length - 1}
+          aria-label={bookletOpen() ? 'Páginas siguientes del librillo' : 'Colección siguiente'} disabled={bookletOpen() ? !pagesAhead() : active() === albums.length - 1}
           inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5" /></svg></button>
       </footer>
       {/* bajoelencuadre, the setlist of a concert collection's booklet: a tab on the right edge (on
@@ -982,7 +1056,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
         </div>
       </section>
       {/* LeafThrough has no DOM of its own in the scene, so the pages shown are announced here. */}
-      <p class="sr-only" aria-live="polite">{pageArrows() ? `Booklet pages ${pageRange()} of ${bookletPage().count}` : ''}</p>
+      <p class="sr-only" aria-live="polite">{pageArrows() ? `Páginas ${pageRange()} de ${bookletPage().count} del librillo` : ''}</p>
     </main>
   );
 }

@@ -1316,10 +1316,9 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
   };
 }
 
-// Whether to play without motion: the system's reduced-motion setting, except on phones (screens
-// narrowWidth px wide or less), which play the motion regardless. The page is the motion; on a
-// phone, where the setting is often on for other reasons, it would leave only still pictures.
-export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.innerWidth > C.narrowWidth;
+// Whether to play without motion: the system's reduced-motion setting, on every screen (phones
+// played the motion regardless until the setting was honoured there too).
+export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export class GalleryScene {
   private element: HTMLElement;

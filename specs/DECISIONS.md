@@ -223,15 +223,19 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   even rhythm (34 px, 28 on phones), a black hairline above each and one under the last, the label
   left in Instrument Sans 500 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
   right in Instrument Sans 400 15 px (13 on phones), several names stacking right-aligned in their
-  row as A24's STARRING; in the top left corner, level with Diego: FECHAS (`year`, or «Próximamente»),
+  row as A24's STARRING; in the top left corner, level with Diego: COLECCIÓN, the front one's place
+  and the total, zero-padded in tabular figures («01 / 06»; asked for back in the UX review, on the
+  row and while reading), FECHAS (`year`, or «Próximamente»),
   and, only while the booklet is read, ARTISTA with the artist picked («Todos» for all); the
   ARTISTAS row with their names or count on the row was removed ("elimina la etiqueta del numero de
   artistas"). The PÁGINAS row was removed ("quitar la linea de paginas"),
   as was the first version's 34 px uppercase title with DM Mono labels and DM Sans values, which
   read as "tosco". 320 px on desktop, the width less margins on phones, only the title
   on short landscape screens. It fades with the front album and is the polite live region. It
-  replaced the caption under the booklet (dates over the title; «Colección 0N / …» was dropped
-  before that), which also opened the front album; Enter, Space and a click on the booklet still do.
+  replaced the caption under the booklet (dates over the title), which also opened the front
+  album; now the title does: it is a button named «Abrir «<title>»» (Tab reaches it), styled as the
+  plain title with only a hairline underline on hover and the focus ring, opening the booklet as
+  Enter, Space and a click on the booklet do; disabled for collections still «Próximamente».
 
 ### The page and its controls
 
@@ -243,11 +247,17 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   chose A24's): the name "bajoelencuadre" inside the bottom bar, at its left as A24's logo, is the home link: a plain link to the site's base that reloads the home page (the separate wordmark top left was removed, so the info table took that corner)
   (before, plain text on the row and a client-side link elsewhere); «Diego» (about) top right on
   the row, replaced by «Cerrar» (open case, booklet, about, Polaroids). The menu (Colecciones,
-  Polaroids, Índice) is A24's bar at the bottom centre: white, square corners, a very soft shadow,
+  Polaroids, Índice) is A24's bar at the bottom centre (Polaroids, with no content yet, stays but
+  is marked not ready: greyer, #8a8a8a, with a small «PRONTO» in spaced capitals after it, dropped
+  below 500 px so the bar still fits 360 px, and named «Polaroids, próximamente»; its page still
+  opens): white, square corners, a very soft shadow,
   the name as its first item (see above; on phones up to 440 px it stays, the bar a little tighter so all four fit 360 px), the links in
   Instrument Sans, the current section in ink with a dot under it, the other sections grey (`#666`, 5.7:1 on
-  white), Índice in ink as A24's Index, its list opening upward in a white square panel; the same
-  bar on phones, its links 44 px tall. It hides while a booklet is read (the arrows and, on phones,
+  white), Índice in ink as A24's Index, its list opening upward in a white square panel, each
+  collection's dates small and right-aligned where it has them; the same bar on phones, its links
+  44 px tall. Every control in the corners and the bar, the arrows and the info table's title has
+  a hit area of at least 44 × 44 px (an invisible box centred on it, nothing moves) and shrinks to
+  .97 while pressed (explicit transition properties; none with reduced motion). It hides while a booklet is read (the arrows and, on phones,
   the Artista bar take the bottom). It replaced the centred top menu (on phones a second line under
   the wordmark). Two families: EB Garamond (OFL) for the serif throughout (brand, titles, corner
   links, setlist, about page, loading count), italic for the controls and the artist line, with
@@ -289,15 +299,28 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - No input during a view change (`viewBusy()`): Back, Escape, Enter, Space, clicks and drags do nothing while the intro, a jump, an opening, a closing or the
   booklet's flight plays; moving along the row still works. The booklet comes out only once its
   case is fully open.
-- Keyboard: Enter or Space opens the front booklet; arrows, Home and End move along the row (and
-  turn pages while the booklet is out); Escape closes; focus moves only to what replaces a control
-  that is going away (About to Close, and back). One `:focus-visible` ring for every control. Escape closes Índice.
+- Keyboard: Enter or Space opens the front booklet, as does the info table's title, a button Tab
+  reaches; arrows, Home and End move along the row (and turn pages while the booklet is out);
+  Escape closes; focus moves only to what replaces a control that is going away (About to Close,
+  and back), and when the booklet is opened from the keyboard (the title, or Enter/Space on the
+  page) focus goes to «Cerrar» and back to the title when it closes. One `:focus-visible` ring for
+  every control. Índice: Arrow Down/Up from its button open the list on the current collection;
+  in the list they move between the items (round), Home and End to the first and last, and Escape
+  closes it and returns focus to the button. Every accessible name, label and live text is in
+  Spanish (the page is `lang="es"`): «Galería interactiva de colecciones», «Colección anterior» /
+  «Colección siguiente», «Páginas anteriores/siguientes del librillo», «Cargando colecciones»,
+  «Páginas 2–3 de 12 del librillo».
+- Touch screens (`hover: none` and `pointer: coarse`) get a one-time hint under the info table,
+  «Desliza · mantén para girar» (Instrument Sans 12 px, ink at 65%), hidden from screen readers;
+  it fades after the first press on the row or 6 s and is never shown again (localStorage; where
+  storage throws, it shows again next visit).
 - Loading screen: a hairline ring filling clockwise from the top with the count inside, 0 to 100
   and no word ("Loading" and a plain bar until 31 October 2026), eased toward the real progress,
-  fading only once it shows 100; a `progressbar` for screen readers. Reduced motion, on desktop
-  screens only (phones play the motion whatever the setting says: the page is the motion, and the
-  setting is often on for other reasons; 1 November 2026): transitions jump, the page reveals at
-  once. The favicon is a rounded light-grey square (the page's #efefef) with a near-black disc (reflective and outlined versions
+  fading only once it shows 100; a `progressbar` for screen readers. Reduced motion, on every
+  screen (phones used to play the motion regardless, on the grounds that the page is the motion;
+  the UX review reversed that): the load-in flight is skipped (the row just shows), the scene's
+  tweens are short or immediate, and the page's CSS keeps only .15 s opacity fades (no movement,
+  scaling or press shrink); the page reveals at once. The favicon is a rounded light-grey square (the page's #efefef) with a near-black disc (reflective and outlined versions
   were less legible at tab size).
 - On iPhones the page runs under Safari's bars (`viewport-fit=cover`), so they take the page's
   grey rather than white; the bars, corner buttons and about page keep clear of the screen's safe
@@ -323,7 +346,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   jump): the front booklet rises from below and behind, edge-on, turning to face the camera as it
   grows (about 0.8 early, then 1) over 1.05 s; the neighbours then grow in outward one by one from
   depth, 0.9 s starting 0.1 s in, staggered 0.28·min(d, 4)/4, all on the energy ease
-  cubic-bezier(.32, .72, 0, 1). The camera doesn't move; with reduced motion (desktop) the row
+  cubic-bezier(.32, .72, 0, 1). The camera doesn't move; with reduced motion (any screen) the row
   just shows. Tuning: `introDuration`, `introOthersDelay`, `introOthersDuration`, `introRise`,
   `introBack`, `introTurn`, `flightStagger*`, `flightRecede`.
 - The reveal waits for the front booklet and its neighbours (`revealRadius` 1): each one's cover.

@@ -40,7 +40,7 @@ on top of `feat/nav-a24`; not pushed.
 | ID | Specs | Route | Commit |
 |---|---|---|---|
 | T1 | S1, S6 | worker: fonts (style.css, index.html, public/fonts, docs) | pending |
-| T2 | S2, S3, S4, S5, S6 | worker: UX improvements (main.tsx, style.css, scene.ts if needed, docs) | |
+| T2 | S2, S3, S4, S5, S6 | worker: UX improvements (main.tsx, style.css, scene.ts if needed, docs) | pending |
 | T3 | S1–S5 | parent: browser check desktop and phone | |
 
 ## Log
@@ -69,4 +69,18 @@ on top of `feat/nav-a24`; not pushed.
   instrument-sans-600 files (unreferenced). Browser at 1084 px: loaded faces are only EB Garamond
   400 normal/italic and Instrument Sans 400/500; title on two lines, Diego and the bar name in EB
   Garamond italic, thin SVG arrows; build green.
+- L7 (evidence): T2 worker reapplied the interrupted worker's patch (git apply --3way, clean; it
+  also staged src/main.tsx and src/scene.ts) on top of 59338f1 (no ARTISTAS row on the row kept) and
+  finished it: the title is a <button> «Abrir «título»» (disabled for «soon»), focus to «Cerrar»
+  and back to it from the keyboard; COLECCIÓN «01 / 06» row; Índice shows dates and takes
+  Arrow/Home/End/Escape; Spanish accessible names and live text; Polaroids greyer with «PRONTO»
+  (dropped ≤500 px, estimated, not measured), aria-label «Polaroids, próximamente»; 44 px hit
+  boxes (::before), :active scale .97 with explicit transitions; one-time touch hint
+  (localStorage, guarded); prefers-reduced-motion on every screen (scene.ts and a global CSS
+  rule leaving .15 s opacity fades). `bun run build` green. Not checked in a browser (T3).
+- L8 (evidence, parent): browser at 1084 px, no console errors: the title is a button labelled
+  «Abrir «Entre tupés, creepers y rockabilly»»; info rows COLECCIÓN 01 / 06 and FECHAS 2024 – 2026;
+  bar "bajoelencuadre · Colecciones · Polaroids PRONTO · Índice"; the gallery region is labelled
+  «Galería interactiva de colecciones». The load error in src/collection.ts translated too. Phone
+  (360/441/500 px), keyboard focus handoff, Índice keys, touch hint and reduced motion not seen.
 

@@ -157,7 +157,7 @@ export async function loadCollection(): Promise<Collection> {
   // Servers with a single-page fallback answer a missing file with the page itself, so a body that
   // isn't JSON also means there is no collection.
   const config: CollectionConfig | null = response.ok ? await response.json().catch(() => null) : null;
-  if (!config?.albums?.length) throw new Error(`No collection with albums at ${url.pathname}`);
+  if (!config?.albums?.length) throw new Error(`No hay ninguna colección en ${url.pathname}`);
   return {
     ...config,
     theme: { ...defaultTheme, ...config.theme },
