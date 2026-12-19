@@ -908,10 +908,10 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       <footer class="bottom-bar" classList={{ 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
         <button class="album-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={bookletOpen() ? 'Previous booklet pages' : 'Previous album'} disabled={bookletOpen() ? bookletPage().first <= 0 : active() === 0}
-          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}>←</button>
+          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5" /></svg></button>
         <button class="album-arrow is-next" ref={nextArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={bookletOpen() ? 'Next booklet pages' : 'Next album'} disabled={bookletOpen() ? !pagesAhead() : active() === albums.length - 1}
-          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}>→</button>
+          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5" /></svg></button>
       </footer>
       {/* bajoelencuadre, the setlist of a concert collection's booklet: a tab on the right edge (on
           phones, a bar along the bottom with the artist showing) opens the list of its artists over

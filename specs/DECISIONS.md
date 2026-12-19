@@ -217,13 +217,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `feat/librillos-sin-sobre` branch.
 - bajoelencuadre: the front booklet is named in an info table in the top left corner, as
   a24.raviklaassens.com's film table, in a register apart from the italic brand in the corners
-  ("bajoelencuadre", «Diego»/«Cerrar»), on A24's grid: the title upright in Apple Garamond, normal
+  ("bajoelencuadre", «Diego»/«Cerrar»), on A24's grid: the title upright in EB Garamond, normal
   case (its lowercase is the face's best part; capitals at this size needed tracking and ran long
-  titles wide), 24 px (20 on phones and short landscape); then rows on an even rhythm (30 px, 28 on
-  phones), a black hairline above each and one under the last, the label left in Instrument Sans
-  500 10.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value right in Instrument Sans
-  400 13.5 px (13 on phones), several names stacking right-aligned in their row as A24's STARRING;
-  in the top left corner, level with Diego (title 30 px, 24 on phones; rows 34 px): FECHAS (`year`, or «Próximamente»),
+  titles wide), 33 px (26 on phones, 24 on short landscape), on at most two lines; then rows on an
+  even rhythm (34 px, 28 on phones), a black hairline above each and one under the last, the label
+  left in Instrument Sans 500 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
+  right in Instrument Sans 400 15 px (13 on phones), several names stacking right-aligned in their
+  row as A24's STARRING; in the top left corner, level with Diego: FECHAS (`year`, or «Próximamente»),
   ARTISTAS (names, one a line, while three or fewer, else their count; while the booklet is read,
   the artist picked, «Todos» for all). The PÁGINAS row was removed ("quitar la linea de paginas"),
   as was the first version's 34 px uppercase title with DM Mono labels and DM Sans values, which
@@ -248,12 +248,19 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   white), Índice in ink as A24's Index, its list opening upward in a white square panel; the same
   bar on phones, its links 44 px tall. It hides while a booklet is read (the arrows and, on phones,
   the Artista bar take the bottom). It replaced the centred top menu (on phones a second line under
-  the wordmark). Type is Apple Garamond for the serif throughout (brand, titles, corner links, setlist, about
-  page), italic for the controls and the artist line, with Instrument Sans as its companion sans in
-  the info table and the menu bar; DM Sans and DM Mono stay for the arrows, the × and the bubble
-  label. Apple Garamond replaced Instrument Serif and the Atelier Fleur demo (Newsreader, Fraunces,
-  Playfair Display, Libre Caslon, DM Serif Display, Source Serif 4, Crimson Pro and several mono
-  and grotesk faces were compared and rejected before that). The wordmark keeps the place it had when it matched the old caption: a
+  the wordmark). Two families: EB Garamond (OFL) for the serif throughout (brand, titles, corner
+  links, setlist, about page, loading count), italic for the controls and the artist line, with
+  Instrument Sans as its companion sans in the info table, the menu bar, the bubble label and the
+  setlist's ›; the arrows are thin inline SVG (neither family has ← →). EB Garamond replaced Apple
+  Garamond for its free licence (Apple's was never cleared for the web; EB Garamond had never been
+  tried, so it was not among the rejected faces); its x-height is lower than ITC/Apple Garamond's
+  and its letters wider, so the serif sizes went up about 8–10% (the name in the bar 23 px, 19.5
+  at 650 px and narrower, still 16 at 440 px and narrower so the bar fits 360 px; «Diego»/«Cerrar»
+  1.1× the wordmark size; setlist, about page and loading count likewise). DM Sans and DM Mono
+  (arrows, ×, bubble label) were folded into Instrument Sans. Apple Garamond had replaced
+  Instrument Serif and the Atelier Fleur demo (Newsreader, Fraunces, Playfair Display, Libre
+  Caslon, DM Serif Display, Source Serif 4, Crimson Pro and several mono and grotesk faces were
+  compared and rejected before that). The wordmark keeps the place it had when it matched the old caption: a
   band of that caption's height at `--bar-inset` from the top (`--caption-height`,
   `--masthead-top`); not on short landscape screens, where the scene evens the gaps instead.
 - The bubble cursor: a dot on the pointer (a lagging follow was rejected) that grows over anything
@@ -265,7 +272,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   in the dot is the page colour.
 - The arrows step along the row, and turn the pages while the booklet is out: at the screen's sides
   level with the menu bar, on phones at the sides just above it (clear of the Artista bar too).
-  Corner links 16 px on phones, 15 px in landscape, 18 px on desktop.
+  The corner links «Diego»/«Cerrar» are 1.1× the wordmark size: 37.4 px on desktop, 26.4 px on
+  phones, 24.2 px in landscape.
 - Routes and history: `HashRouter`, one route with `matchFilters`, so views never rebuild the
   scene. Browsing replaces the entry; each view adds one and records its parent, so Close and
   Escape go back through the history. A hash change the gallery didn't write that lands one step
@@ -332,8 +340,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   waited for the whole row (1.5 MB): on a slow 4G phone with its CPU slowed 4× the row took 12 s
   to appear; it took 5 s after.
 - The type is served from `public/fonts/` (woff2, `font-display: swap`); no Google Fonts
-  `@import`. `index.html` preloads Apple Garamond regular and italic, Instrument Sans 400, DM Sans
-  and DM Mono 500.
+  `@import`. `index.html` preloads only the first view's faces: EB Garamond 400 italic and upright
+  and Instrument Sans 400. Until they land, metric-matched local stand-ins (Georgia, Arial with
+  `size-adjust` and ascent/descent overrides, `src/style.css`) keep the layout from jumping.
 - The start: LeafThrough's paper grain is generated in a worker, one grain for all the booklets;
   the scene is built after the loading screen's first paint; the stand-in art is the album's colour,
   the generated art drawn only when nothing comes; every texture upload and each case's inside
@@ -380,9 +389,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 
 - The author's original source code is under PolyForm Noncommercial 1.0.0 to allow noncommercial
   reuse, modification and distribution. The license does not cover third-party album artwork,
-  scans or logos; the self-hosted fonts keep their own licences: DM Sans, DM Mono and Instrument Sans the SIL Open
-  Font License; Apple Garamond is Apple's and not licensed for redistribution, to be cleared before
-  publishing (`public/fonts/README.md`).
+  scans or logos; the self-hosted fonts keep their own licence: EB Garamond and Instrument Sans are both under the
+  SIL Open Font License (`public/fonts/README.md`, `OFL.txt`). Apple Garamond, whose licence was
+  never cleared, was removed.
 
 ## Known gaps and ideas not planned
 
