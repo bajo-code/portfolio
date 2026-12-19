@@ -33,6 +33,14 @@ on top of `feat/nav-a24`; not pushed.
   («Desliza · mantén para girar») that disappears after the first interaction and is not shown
   again (remembered locally); prefers-reduced-motion is honoured on phones too (shorter/no
   load-in flight and no decorative motion), instead of being ignored there.
+- S7. "Texto Coming Soon en lugar de pronto en polaroids, quitar el numero de coleccion en la
+  descripcio, quita la linea negra debajo de fecha. Oculta el nombre de las siguienrtes colecciones
+  y el nav a ????? o proximamente": the Polaroids suffix reads «Coming Soon» instead of «pronto»;
+  the COLECCIÓN 01 / 06 row is removed from the info table; no black line under the last row
+  (FECHAS); collections without content yet ("soon") never show their name: the info-table title
+  is «?????», their generated cover/back canvases in the row show «?????» instead of the title,
+  the Índice list shows «?????» with «Próximamente» as its date, and nothing else on the page
+  (document title, accessible labels, live region) reveals the name.
 - S6. `bun run build` passes; README.md, specs/DECISIONS.md and public/fonts/README.md updated.
 
 ## Tasks
@@ -42,6 +50,7 @@ on top of `feat/nav-a24`; not pushed.
 | T1 | S1, S6 | worker: fonts (style.css, index.html, public/fonts, docs) | pending |
 | T2 | S2, S3, S4, S5, S6 | worker: UX improvements (main.tsx, style.css, scene.ts if needed, docs) | pending |
 | T3 | S1–S5 | parent: browser check desktop and phone | |
+| T4 | S7, S6 | worker: Coming Soon, info rows, hidden upcoming names | |
 
 ## Log
 
@@ -83,4 +92,9 @@ on top of `feat/nav-a24`; not pushed.
   bar "bajoelencuadre · Colecciones · Polaroids PRONTO · Índice"; the gallery region is labelled
   «Galería interactiva de colecciones». The load error in src/collection.ts translated too. Phone
   (360/441/500 px), keyboard focus handoff, Índice keys, touch hint and reduced motion not seen.
+- L9 (user): "Sigue con las tareas, me gusta como va quedando. Añade de cambios: Texto Coming Soon en
+  lugar de pronto en polaroids, quitar el numero de coleccion en la descripcio, quita la linea negra
+  debajo de fecha. Oculta el nombre de las siguienrtes colecciones y el nav a ????? o proximamente"
+- L10 (parent): the reviewed slice-1 fix (c46c57e) was rebased into the branch chain; every replayed
+  commit builds; final tree identical to before; branch refs moved (backup/tipografia-ux kept).
 
