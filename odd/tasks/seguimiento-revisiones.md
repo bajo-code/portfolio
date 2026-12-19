@@ -26,6 +26,8 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F12 | 3e53de1 R2-003: DECISIONS still says "The ten albums are final" | specs/DECISIONS.md | fixed (DECISIONS data bullet: collections with title, dates, artists and photos; neutral ids for upcoming) |
 | F13 | 3e53de1 R3-002: deleting check-case-transition dropped the only checks of the lens reaching 1, its reversal and the 2.4 s / 1.9 s tweens | scripts/, specs/BOOKLET_ANIMATION.md | fixed (check-booklet-roll asserts lens 0→exactly 1, same path back, bookletDurations 2.4/1.9; BOOKLET_ANIMATION says so; not run here) |
 | F14 | 3e53de1 R3-003: check-booklet opens via scene.openBooklet(), bypassing click/Enter/route entry points | scripts/check-booklet.mjs | fixed (check-booklet opens the booklet with Enter on the page, focus cleared, instead of scene.openBooklet(); not run here) |
+| F15 | 35f396a R2-001: the T1 log line reads as if deleting algodon.webp were a mistake; only the leftover working copy was | odd/tasks/librillos-sin-sobre.md | open |
+| F16 | 35f396a R3-001: the lid keeps its construction x after the hover pull was removed | src/scene.ts | answered (makeCase sets lid.position.x = CASE.hingeX * MM, scene.ts:1322, the hinge) |
 
 ## Log
 
