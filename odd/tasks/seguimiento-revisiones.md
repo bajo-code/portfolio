@@ -32,6 +32,12 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F18 | aeda70e R3-001: crossing 650 px while a case is open jumped the row between 0° and −30° | src/scene.ts (turnRow) | resolved by a3e2a07 (phones keep the same turn) |
 | F19 | aeda70e R3-002: facing / screenRight / toCamera are zero until the first resize calls turnRow | src/scene.ts (constructor) | open |
 | F20 | aeda70e R3-003: no check that the open case's world pose matches for the turned and unturned row | scripts/ | open |
+| F21 | 63073bd R2-001: the sheet-spreading formula is written twice (makeCase and blockLoft) | src/scene.ts | open |
+| F22 | 63073bd R2-002: blockLoft sits between updateBooklet's doc comment and updateBooklet | src/scene.ts | open |
+| F23 | 63073bd R2-003 / R3-resting-lift-coupling: restingLift/BACK_LIFT hand-copy LeafThrough 0.1.8's sheetRestingLift; no guard against a library upgrade | src/scene.ts | open |
+| F24 | 63073bd R3-bound-depth-mismatch: the picking/flight bound stays 1.2 mm deep while a thick block is ~14 mm; edge-on clicks may miss | src/scene.ts | open |
+| F25 | 63073bd R3-rest-pose-through-case: a thick block's back sits behind the invisible case back; flight clearance at release unproved for thick booklets | src/scene.ts (frameFlyingBooklet), scripts/check-booklet-roll.mjs | open |
+| F26 | 63073bd R3-unverified-shader-injection: the paper-block shader only compiles at runtime | src/scene.ts (makePaperBlock) | answered (seen rendering in the browser at 780 and 645 px with no console errors; no automated check) |
 
 ## Log
 
