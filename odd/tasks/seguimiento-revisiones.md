@@ -38,6 +38,10 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F24 | 63073bd R3-bound-depth-mismatch: the picking/flight bound stays 1.2 mm deep while a thick block is ~14 mm; edge-on clicks may miss | src/scene.ts | open |
 | F25 | 63073bd R3-rest-pose-through-case: a thick block's back sits behind the invisible case back; flight clearance at release unproved for thick booklets | src/scene.ts (frameFlyingBooklet), scripts/check-booklet-roll.mjs | open |
 | F26 | 63073bd R3-unverified-shader-injection: the paper-block shader only compiles at runtime | src/scene.ts (makePaperBlock) | answered (seen rendering in the browser at 780 and 645 px with no console errors; no automated check) |
+| F27 | 8d4f392 R2-001/R2-002/R2-003/R2-004: comment wording (texture height range, stagger also scales the grain relief, hard-coded waver/strength constants that keep the tile seamless, an ambiguous DECISIONS sentence) | src/scene.ts, specs/BOOKLET_ANIMATION.md, specs/DECISIONS.md | open |
+| F28 | 8d4f392 R2-005 / R3-edge-cache-unbounded: EDGE_MAPS never cleared (fine for a fixed gallery) | src/scene.ts | open |
+| F29 | 8d4f392 R3-unverified-edge-rendering: normal-map sign and bowed band not checked visually | src/scene.ts | answered in part (edges seen rendering in the browser; relief direction not inspected closely) |
+| F30 | 8d4f392 R3-zero-leaf-crash: paperEdgeMaps throws for zero leaves | src/scene.ts | answered (rowPageCount is at least 4 pages, so leaves ≥ 2) |
 
 ## Log
 
