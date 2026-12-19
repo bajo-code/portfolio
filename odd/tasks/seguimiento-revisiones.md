@@ -1,7 +1,7 @@
 # Seguimiento de las revisiones nativas
 
 Non-blocking findings left by the approved native reviews, to fix as separate later work. None
-reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, e56f856, 3e53de1).
+reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, e56f856, 3e53de1) and the booklet commits (35f396a, aeda70e, 63073bd, 6224dbc+8d4f392, 0dbda5a+a3e2a07+8e511bf).
 
 ## Specs
 
@@ -42,6 +42,9 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F28 | 8d4f392 R2-005 / R3-edge-cache-unbounded: EDGE_MAPS never cleared (fine for a fixed gallery) | src/scene.ts | open |
 | F29 | 8d4f392 R3-unverified-edge-rendering: normal-map sign and bowed band not checked visually | src/scene.ts | answered in part (edges seen rendering in the browser; relief direction not inspected closely) |
 | F30 | 8d4f392 R3-zero-leaf-crash: paperEdgeMaps throws for zero leaves | src/scene.ts | answered (rowPageCount is at least 4 pages, so leaves ≥ 2) |
+| F31 | 0dbda5a..8e511bf R2-nested-ternary-restScale: phone and desktop rest scale in one nested ternary; `near` reads like the camera near plane | src/scene.ts (layout) | open |
+| F32 | 0dbda5a..8e511bf R2-unturn-coupling / R3-002: layout relies on turnRow having run and shares `unturn` by reference | src/scene.ts (turnRow, layout) | open |
+| F33 | 0dbda5a..8e511bf R3-001: the turned phone row has no automated check; touch flip, drag, intro rise and opening on phones unseen | phone check | answered in part (tilted phone row seen at 645 px; the rest is in the user's phone check) |
 
 ## Log
 
