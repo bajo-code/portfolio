@@ -42,8 +42,9 @@ try {
     assert.equal(interiorRequests.length, 0, 'Interior scans stay unloaded inside the case');
     await page.mouse.click(width / 2, 100);
     assert.ok(await page.evaluate(() => window.scene.opened >= 0), 'An outside click keeps the case open');
-    // The page has no Booklet button any more; this calls what it did.
-    await page.evaluate(() => window.scene.openBooklet());
+    // Enter on the page (on no control) takes the booklet out of the open case, as it opened it.
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.scene.bookletShown && !window.scene.viewBusy());
     const landed = await page.evaluate(() => {
       const scene = window.scene;
@@ -72,7 +73,8 @@ try {
     });
     assert.deepEqual(returned.lighting, initial.lighting, 'Closing restores the case lighting');
     assert.equal(returned.environment, initial.environment, 'Closing restores the gallery environment');
-    await page.evaluate(() => window.scene.openBooklet());
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('Enter');
     await page.waitForFunction(() => window.scene.bookletShown && !window.scene.viewBusy());
     await page.locator('.back-button').click();
     await page.waitForFunction(() => window.scene.reading < 0 && !window.scene.viewBusy());

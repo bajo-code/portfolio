@@ -37,13 +37,17 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
   });
   gl.enable(gl.RASTERIZER_DISCARD);
   const p=model.position.clone(),lidInverse=item.lid.matrixWorld.clone(),bodyInverse=item.body.matrixWorld.clone();
-  const casePath=[],bookletPath=[],heights=[],angles=[],landingY=[],spineDepths=[],paperTrack=[];
+  const casePath=[],lensPath=[],bookletPath=[],heights=[],angles=[],landingY=[],spineDepths=[],paperTrack=[];
   const projected=p.clone(),normal=p.clone();
   let lidHits=0,lidExample=null,reverseError=0,flatError=0,rollSag=0,tabs=0,tabSamples=[],worstTray={depth:0,t:0},insideRange={low:Infinity,high:-Infinity};
   for(let n=0;n<=200;n++){
    const t=n/200;s.read=t;s.updateViewPan();s.updateBooklet(0);s.scene.updateMatrixWorld(true);s.camera.updateMatrixWorld(true);
    let frameLow=Infinity,frameHigh=-Infinity;
    casePath.push(s.gallery.position.toArray());
+   // The view pan and the lens move as one (updateViewPan, setLens): the camera only backs off, and
+   // its lens shift is the short-screen raise alone, gone as the lens comes in.
+   const view=s.camera.view?.enabled?s.camera.view:{offsetX:0,offsetY:0};
+   lensPath.push([s.lens,s.gallery.position.y,s.camera.position.x,s.camera.position.y,view.offsetX,view.offsetY]);
    bookletPath.push([...item.booklet.position.toArray(),...item.booklet.quaternion.toArray(),...item.booklet.scale.toArray(),...item.bend.value.toArray()]);
    lidInverse.copy(item.lid.matrixWorld).invert();bodyInverse.copy(item.body.matrixWorld).invert();
    for(const sample of samplers){
@@ -106,6 +110,7 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
    const pose=[...item.booklet.position.toArray(),...item.booklet.quaternion.toArray(),...item.booklet.scale.toArray(),...item.bend.value.toArray()];
    for(let i=0;i<pose.length;i++)reverseError=Math.max(reverseError,Math.abs(pose[i]-bookletPath[n][i]));
    for(let axis=0;axis<3;axis++)reverseError=Math.max(reverseError,Math.abs(s.gallery.position.getComponent(axis)-casePath[n][axis]));
+   reverseError=Math.max(reverseError,Math.abs(s.lens-lensPath[n][0]));
   }
   // The paper's speed on screen through the extraction, px a step, to compare against the reviewed
   // motion after any change to its timing. That rises to about 8.7 at 0.35 (1440 × 900), dips once
@@ -119,7 +124,13 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
   const constantCaseDepth=casePath.every(p=>Math.abs(p[0])<1e-12&&Math.abs(p[2])<1e-12);
   spineDepths.sort((a,b)=>a-b);
   const minSpineGap=Math.min(...spineDepths.slice(1).map((z,i)=>z-spineDepths[i]));
-  return {maxZoomRatio,maxAngleError,handoffScaleError,handoffTurn,landingDrift,lidHits,lidExample,tabs,tabSamples,worstTray,insideRange,flatError,rollSag,steadyCase,reverseError,constantCaseDepth,minSpineGap,pause,pauseAt,speedProfile:speeds.filter((_,i)=>i%10===0).map(v=>+v.toFixed(1))};
+  // The rise per unit of lens (viewPanRise), read where the lens is whole, then held to every pose.
+  const rise=lensPath.at(-1)[1],raise=lensPath[0][5];
+  let panError=0,cameraError=0;
+  for(const [lens,y,x,cy,offsetX,offsetY] of lensPath){panError=Math.max(panError,Math.abs(y-lens*rise));cameraError=Math.max(cameraError,Math.abs(x),Math.abs(cy),Math.abs(offsetX),Math.abs(offsetY-raise*(1-lens)));}
+  const lensSteady=lensPath.every((p,n)=>!n||p[0]>=lensPath[n-1][0]);
+  const lens={start:lensPath[0][0],end:lensPath.at(-1)[0],rise,panError,cameraError,steady:lensSteady,durations:s.bookletDurations};
+  return {maxZoomRatio,maxAngleError,handoffScaleError,handoffTurn,landingDrift,lidHits,lidExample,tabs,tabSamples,worstTray,insideRange,flatError,rollSag,steadyCase,reverseError,constantCaseDepth,minSpineGap,lens,pause,pauseAt,speedProfile:speeds.filter((_,i)=>i%10===0).map(v=>+v.toFixed(1))};
  });
  console.log(`${width} × ${height}: pause ${(result.pause*100).toFixed(1)}% at ${result.pauseAt}, speed px/step ${result.speedProfile.join(' ')}`);
  assert.ok(result.minSpineGap>1e-5,`Sheets have distinct depths at the spine instead of overlapping: ${result.minSpineGap}`);
@@ -130,7 +141,13 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
  assert.ok(result.handoffScaleError<1e-6,`No size change at reader handoff: ${result.handoffScaleError}`);
  assert.ok(result.constantCaseDepth,'The box stays at constant depth without zooming');
  assert.ok(result.steadyCase,'The case pans upward without direction reversals');
- assert.ok(result.reverseError<1e-9,'The pages, bend and case retrace exactly the same path on closing');
+ assert.equal(result.lens.start,0,'The lens starts at the gallery\'s');
+ assert.equal(result.lens.end,1,'The lens reaches the reader\'s exactly');
+ assert.ok(result.lens.steady,'The lens only comes in as the booklet comes out');
+ assert.ok(result.lens.rise>0&&result.lens.panError<1e-9,`The row pans away with the lens: ${result.lens.panError}`);
+ assert.ok(result.lens.cameraError<1e-9,`The camera only backs off; its lens shift is the short-screen raise, gone with the lens: ${result.lens.cameraError}`);
+ assert.deepEqual(result.lens.durations,{open:2.4,close:1.9},'The extraction takes 2.4 s and the return 1.9 s');
+ assert.ok(result.reverseError<1e-9,'The pages, bend, case and lens retrace exactly the same path on closing');
  assert.equal(result.lidHits,0,`No page penetrates the lid plate, flanges or stops: ${JSON.stringify(result.lidExample)}`);
  assert.equal(result.tabs,0,'No page penetrates a lid holder');
  assert.equal(result.worstTray.depth,0,`No page penetrates the tray or hinge strip: ${JSON.stringify(result.worstTray)}`);

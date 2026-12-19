@@ -130,8 +130,9 @@ const C = {
   renderRadius: 5, revealRadius: 1, loadTimeout: 12000, artResolution: 1024, maxPixels: 8e6, pixelRatioNarrow: 3, pixelRatioWide: 2, slowFrame: 0.022, verySlowFrame: 0.04,
   // The booklet view: once the booklet starts round the cylinder (bookletPanStart) the row slides up
   // out of view by viewPanRise over viewPanFrom to viewPanUntil of a pan interval (viewPan), while
-  // the camera's lens lengthens to viewFOV degrees (it backs off to keep the framing, setLens) and
-  // the ambient light rises by viewAmbient as the gallery's lights go.
+  // the camera's lens lengthens to viewFOV degrees (it backs off to keep the framing, setLens).
+  // viewAmbient is added to the ambient light as the lens comes in, but the ambient light fades
+  // with the gallery's lights (bookletLightIn), so it shows only briefly before the reader's lights.
   viewFOV: 18, viewAmbient: 0.9, viewPanFrom: 0.2, viewPanUntil: 0.7, viewPanRise: 4.4,
   // A jump to another view (the wordmark, the browser's Back, a pasted link) doesn't play the steps
   // in between: the booklet drops leaveDrop down out of view over leaveDuration seconds (the page
@@ -371,7 +372,8 @@ const MM = 1 / 60;
 
 // Depths through the closed (invisible) case in millimetres, measured from its centre, plus the
 // hinge line and the booklet's centre across. The booklet's flight keeps clear of the tray's front
-// and the lid's inside (frameFlyingBooklet).
+// and the lid's inside (frameFlyingBooklet). The insert is gone but its layer stays as spacing:
+// trayFront, the booklet's flight surface, is measured from it.
 const CASE = (() => {
   const back = -C.caseDepth / 2;
   const insert = back + C.basePlate + 0.05;
@@ -530,13 +532,14 @@ function makeSharedResources(renderer: THREE.WebGLRenderer) {
   };
   // The paper grain every booklet shares (makeCase); LeafThrough wraps it in a texture of its own.
   const grain = document.createElement('canvas');
+  // The grain's one size: the worker makes it (proceduralParams) and fillProcedural draws it at this.
   grain.width = grain.height = GRAIN_SIZE;
   return { geometries, materials, anisotropy, grain };
 }
 
 // The parameters the procedural grain depends on, for the worker.
-function proceduralParams(): ProceduralParams {
-  return { grainSize: GRAIN_SIZE };
+function proceduralParams(shared: SharedResources): ProceduralParams {
+  return { grainSize: shared.grain.width };
 }
 
 // Generates the maps in a worker (procedural.worker.ts), or on this thread where that fails.
@@ -565,7 +568,7 @@ function generateInWorker(params: ProceduralParams) {
 
 // Puts the generated paper grain into its canvas.
 function fillProcedural(shared: SharedResources, maps: ProceduralMaps) {
-  shared.grain.getContext('2d')!.putImageData(new ImageData(maps.grain, GRAIN_SIZE, GRAIN_SIZE), 0, 0);
+  shared.grain.getContext('2d')!.putImageData(new ImageData(maps.grain, shared.grain.width, shared.grain.height), 0, 0);
 }
 
 // A 2 × 2 canvas of one colour: the stand-in for artwork that hasn't come.
@@ -1439,7 +1442,8 @@ export class GalleryScene {
   private openRoom = 0;
   // The blue rim light behind the gallery; it fades in the booklet view.
   private rimLight!: THREE.DirectionalLight;
-  // The ambient light, raised in the booklet view (viewAmbient) as the gallery's lights go.
+  // The ambient light: (ambientIntensity + viewAmbient × lens) × the gallery's light, so it fades
+  // with the gallery's lights and viewAmbient only shows briefly before the reader's lights (setLens).
   private ambientLight!: THREE.AmbientLight;
   private keyLight!: THREE.DirectionalLight;
   private fillLight!: THREE.DirectionalLight;
@@ -1626,7 +1630,7 @@ export class GalleryScene {
     // The procedural maps come from a worker, so making them doesn't hold the page (the loading
     // screen's count would stand still); the cases are built once they're in, since the booklets
     // take the paper grain as they're made. Then the artwork loads.
-    const artwork = generateInWorker(proceduralParams()).then((maps) => {
+    const artwork = generateInWorker(proceduralParams(this.shared)).then((maps) => {
       if (this.destroyed) return;
       fillProcedural(this.shared, maps);
       this.setAlbums(albums);
@@ -2124,7 +2128,9 @@ export class GalleryScene {
 
   // Runs `job` in a coming frame, one job per frame, and resolves once it has run (or, should the
   // collection go first, without running it). Ten arrivals handled as they came held a phone's
-  // main thread for a long moment.
+  // main thread for a long moment. The job timer calls done only after run, so what awaits this
+  // sees the job's effect: applyArt marks a case loaded only once its cover is on, and prepare's
+  // fallback covers every case whose cover is still queued.
   private inFrame(job: () => void) {
     return new Promise<void>((done) => {
       this.frameJobs.push({ run: job, done });

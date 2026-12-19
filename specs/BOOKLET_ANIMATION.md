@@ -329,7 +329,10 @@ The gallery FOV is 40°; the settled booklet FOV is 18° (`viewFOV`), with `view
 to the ambient light as the lens comes in; the camera stays level (see Reading angle).
 `lensDistance(fov)` backs the camera away as the FOV narrows, maintaining the reference plane's
 framing. Booklet keeps lens amount one while reading. Closing reverses
-the same transition; there is no separate camera reset during landing.
+the same transition; there is no separate camera reset during landing. `check-booklet-roll.mjs`
+checks that the lens goes from 0 to exactly 1 and back along the same path, that the row's pan
+is the lens amount by `viewPanRise`, and the 2.4 s / 1.9 s durations (the checks
+`check-case-transition.mjs` had, deleted with the CD player).
 
 ## 8. Landing: angle, position and size
 
@@ -584,7 +587,7 @@ references and interrupt a lifecycle check.
 | Script | Coverage |
 | --- | --- |
 | [check-booklet.mjs](../scripts/check-booklet.mjs) | Initial sheet count, lazy interior scans, shared object identity, no automatic first turn, outside clicks, page navigation, Escape/Close, reopening, restored lighting, browser/WebGL errors and reduced motion. Uses Surrender on desktop and a portrait phone, Mutter on a landscape phone and Citizen of Glass with reduced motion. |
-| [check-booklet-roll.mjs](../scripts/check-booklet-roll.mjs) | Actual formed-and-rolled shader vertices through WebGL2 transform feedback, 201 forward poses and reverse wrapper/bend/compression poses at 1440 × 900, 390 × 844 and 844 × 390. Album is an optional second argument (Surrender by default; Mutter is the thick booklet). |
+| [check-booklet-roll.mjs](../scripts/check-booklet-roll.mjs) | Actual formed-and-rolled shader vertices through WebGL2 transform feedback, 201 forward poses and reverse wrapper/bend/compression poses at 1440 × 900, 390 × 844 and 844 × 390. Album is an optional second argument (Surrender by default, from the old gallery: pass a current id). Also the view pan and lens: lens 0 to exactly 1 and back, the pan by `viewPanRise`, the camera only backing off, and the 2.4 s / 1.9 s durations. |
 
 The roll check explicitly tests clearance of the invisible case's lid plate, flanges, stops,
 holders, tray and hinge strip. It checks resting stack depth, a measurable travelling paper bend and equivalence

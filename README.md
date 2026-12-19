@@ -39,7 +39,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 | --- | --- |
 | `src/scene.ts` | Everything 3D: the `GalleryScene` class, the closed booklets on the row, the invisible case each booklet flies out of, the booklet's flight and reader, materials and shaders, input, motion and loading. All visual and motion tuning lives in the `C` object at the top. |
 | `src/main.tsx` | The Solid app (layout after a24.raviklaassens.com): loading screen, masthead (the wordmark, a link that reloads the home page, and the front booklet's info table under it, whose title is the button that opens the booklet, and a one-time touch hint), Diego / Cerrar top right, the menu bar at the bottom centre (Colecciones, Polaroids marked «Coming Soon», Índice opening upward, arrow keys in its list) and the arrows beside it, the artist list, the bubble cursor, keyboard handling, routing and history. Talks to the scene through its public methods. |
-| `src/collection.ts` | The types for `collection.json` and what the page gets from it, the loader (which picks AVIF or WebP), and the hash route helpers. |
+| `src/collection.ts` | The types for `collection.json` and what the page gets from it, the loader (which picks AVIF or WebP), and the path route helpers (`galleryLink`, `galleryPath`, `moveLegacyLinks`, which moves old hash and `?album=` links into the path). |
 | `src/procedural.ts`, `src/procedural.worker.ts` | LeafThrough's paper grain, generated once in a worker. |
 | `src/style.css`, `index.html` | The page shell and the self-hosted fonts; the HTML preloads the fonts and `collection.json`. |
 | `vite.config.ts` | The Solid plugin and `preloadArtwork`, which writes a preload link for every album's cover into the built page (on phones only the first album's small copies). |
@@ -76,7 +76,7 @@ PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scrip
 | `check-booklet-roll.mjs [url] [album]` | The page shaders on the GPU through transform feedback: 201 poses of the roll at three screen sizes, clearance of the (invisible) case's lid, holders and tray, a reversible path, a flat landing and the paper's speed profile. |
 | `check-album.mjs [url] [album id ...]` | Albums end to end (every album without ids), with the expectations read from collection.json: the booklet's page count and every panel drawn whole from its scan, and every page reached, on desktop and mobile. `SHOTS=<dir>` saves captures. |
 
-Run them after a change to the case rig, the booklet or the data; `bun run build` type-checks. The first two run on the current gallery: Surrender as the thin eight-page booklet, Mutter as the thick sixteen-page one, Citizen of Glass for the lazy interior requests.
+Run them after a change to the case rig, the booklet or the data; `bun run build` type-checks. `check-booklet.mjs` and `check-album.mjs` are stale: written for the old ten-album gallery (Surrender, Mutter, Citizen of Glass), they don't pass on the current collections until rewritten. `check-booklet-roll.mjs` needs the album id, as its default (`surrender`) is gone too.
 
 Beyond the checks, review has used ad-hoc scripts kept outside the repo, with `playwright-core` and headless Chrome on the GPU (`--use-angle=metal --enable-gpu --ignore-gpu-blocklist`; SwiftShader runs at about 9 fps):
 

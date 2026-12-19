@@ -164,6 +164,8 @@ function createBubble(options: BubbleOptions) {
   let target: HTMLElement | null = null;
   let cloned = '';
   let clonedBox = '';
+  // The element the clone was made from: only its own changes are synced in place (syncClone).
+  let clonedFrom: HTMLElement | null = null;
   const box = (element: HTMLElement) => {
     const rect = element.getBoundingClientRect();
     return [rect.left, rect.top, rect.width, rect.height].join('|');
@@ -176,10 +178,10 @@ function createBubble(options: BubbleOptions) {
     target = element;
     cloned = signature(element);
     clonedBox = box(element);
-    const source = element;
-    const rect = source.getBoundingClientRect();
-    const style = getComputedStyle(source);
-    const clone = source.cloneNode(true) as HTMLElement;
+    clonedFrom = element;
+    const rect = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    const clone = element.cloneNode(true) as HTMLElement;
     for (const node of [clone, ...clone.querySelectorAll<HTMLElement>('[id], [data-bubble]')]) {
       node.removeAttribute('id');
       node.removeAttribute('data-bubble');
@@ -197,7 +199,7 @@ function createBubble(options: BubbleOptions) {
     // Inline text lays out its line box differently once it stands alone, so line the clone's
     // content up with the original's.
     const from = contentRect(clone);
-    const to = contentRect(source);
+    const to = contentRect(element);
     clone.style.translate = `${to.left - from.left}px ${to.top - from.top}px`;
     mouse.left = rect.left;
     mouse.top = rect.top;
@@ -247,12 +249,12 @@ function createBubble(options: BubbleOptions) {
   }
   // When only the state of the element changed (its classes, at the same size and with the same
   // words), update the clone in place rather than rebuilding it, so its own transitions run inside
-  // the dot as they do on the page. Returns false if it needs a rebuild.
+  // the dot as they do on the page. Returns false if it needs a rebuild, as it does for another
+  // element, even one with the same words.
   function syncClone(element: HTMLElement) {
     const clone = layer.firstElementChild;
-    const original = element;
-    if (!clone || clone.textContent !== original.textContent) return false;
-    const from = original.querySelectorAll('*');
+    if (!clone || element !== clonedFrom || clone.textContent !== element.textContent) return false;
+    const from = element.querySelectorAll('*');
     const to = clone.querySelectorAll('*');
     if (from.length !== to.length) return false;
     from.forEach((node, index) => {

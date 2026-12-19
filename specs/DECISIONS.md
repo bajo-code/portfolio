@@ -33,8 +33,9 @@ update the section it belongs to rather than appending a dated entry.
   self-hosted type, procedural textures from a worker, a reveal that waits for the front case and
   its neighbours only, the rest arriving one job per frame. Lighthouse 12.8 (1 November 2026): 76
   mobile, 98 desktop; on a slow 4G phone the row is up in 5 s (was 12).
-- **The data**: `public/albums/collection.json` and `public/albums/<id>/`. The ten albums are
-  final, each with its cover and booklet pages, recorded in `sources`.
+- **The data**: `public/albums/collection.json` and `public/albums/<id>/`: the collections, each
+  with its title, dates, artists and their photos, its cover and booklet pages recorded in
+  `sources`; the upcoming ones (`soon`) have neutral ids (`coleccion-02` …).
 
 ## Decisions to keep
 
@@ -297,13 +298,14 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   level with the menu bar, on phones at the sides just above it (clear of the Artista bar too).
   The corner links «Diego»/«Cerrar» are 1.1× the wordmark size: 37.4 px on desktop, 26.4 px on
   phones, 24.2 px in landscape.
-- Routes and history: `HashRouter`, one route with `matchFilters`, so views never rebuild the
-  scene. Browsing replaces the entry; each view adds one and records its parent, so Close and
-  Escape go back through the history. A hash change the gallery didn't write that lands one step
+- Routes and history: the path (`/collection/<id>`, `/collection/<id>/booklet`), one route with
+  `matchFilters`, so views never rebuild the scene. Browsing replaces the entry; each view adds one
+  and records its parent, so Close and Escape go back through the history. A path change the
+  gallery didn't write that lands one step
   away plays as the page's own controls would; anything further jumps: the view leaves in one
   move (the booklet slides down, 0.6 s), the gallery resets unseen and fades in
   with the intro. Shrinking the cases away before the new intro was rejected (it read as a reset).
-  Old `?album=` links move into the hash. Close steps back only over entries this page pushed
+  Old hash (`#/<id>/…`) and `?album=` links move into the path. Close steps back only over entries this page pushed
   (the router stamps each entry's history index as `_depth`; beyond the index the page started at
   means pushed here); on the start entry, a link straight into a view or a reload there, it
   replaces instead. Before, the reveal's two writes in one tick were merged by the router into a
@@ -413,7 +415,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 
 ### The data
 
-- `collection.json`: the collection's name and theme and the ten albums; paths relative to each
+- `collection.json`: the collection's name and theme and its collections; paths relative to each
   album's folder. Each album's `sources` records the exact image used for the cover and the
   booklet; `bookletFit: contain` keeps each scanned panel whole when artwork crosses a spread's
   centre. `download-covers.sh` takes the cover from the release group (or
