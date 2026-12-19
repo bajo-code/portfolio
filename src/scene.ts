@@ -94,7 +94,7 @@ const C = {
   rowScale: 1.56, rowScaleNarrow: 0.88, rowFitHeight: 0.62,
   // Keep the near plane outside the scene but close enough to its objects to resolve paper
   // layers reliably. A 0.1 near plane wasted most depth precision in empty space by the camera.
-  cameraDistance: 4.4, cameraFOV: 40, cameraNear: 1, exposure: 0.86, environmentIntensity: 1, fogColor: '#ebe3d4',
+  cameraDistance: 4.4, cameraFOV: 40, cameraNear: 1, exposure: 0.86, environmentIntensity: 1, fogColor: '#efefef',
   ambientIntensity: 0.25, keyIntensity: 0.75, keyColor: '#fff9e8', keyX: 3.5, keyY: -8, fillIntensity: 0.3, rimIntensity: 0.75, rimColor: '#499ff5', topStripIntensity: 1.9,
   // The booklet's shadow (its sun's, see bookletSun) has its edges softened over shadowSoft texels,
   // with LeafThrough's demo's depth and normal biases (shadowBias) against acne. The key light was

@@ -52,9 +52,14 @@ licensed ones) before tuning.
   the booklet 120 × 120 mm, the lid plate with flanges; four half-round tabs on the lid's flanges
   hold the booklet and two short ribs stop it. The flight keeps the paper clear of these solids
   (see The booklet and `check-booklet-roll.mjs`).
-- The page is a warm beige (`#ebe3d4`, radial gradient, fog to match) with a light grain over it
+- The page is A24's light neutral grey (`--bg` `#efefef`, a barely lighter centre `#f3f3f3` and
+  edge `#e8e8e8`, fog `C.fogColor` to match) with near-black ink (`#111111`) and a light grain over it
   at 15% (24% read as a matte haze over everything; removing it entirely lost an effect the user
-  liked). A black page was rejected: the case's edges read as white outlines on it.
+  liked). It replaced the warm beige (`#ebe3d4`, "el color de fondo beige no me acaba de
+  convencer"); the panels over the page (menu bar, Índice, the setlist tab and panel) are white, with
+  neutral shadows. The booklet's paper (pages, `C.bookletEdge*`) stays warm: it is paper, not the
+  page; so does the phone setlist (a sheet on a black stage floor, an object). A black page was
+  rejected: the case's edges read as white outlines on it.
 - Opening turns the case to face the camera with no sideways angle (a sideways open case was
   rejected; it should face the viewer like an open book), tipped back `openTilt`, brought forward
   and scaled; the lid swings 180° from 30% on; the neighbours leave the screen (`openSpread` 5,
@@ -211,8 +216,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   opening are all gone (and the kraft first version before them). In git before the
   `feat/librillos-sin-sobre` branch.
 - bajoelencuadre: the front booklet is named in an info table under the wordmark, top left, as
-  a24.raviklaassens.com's film table: the title (site serif, `--title-size`), then ruled rows with
-  small spaced DM Mono labels and right-aligned values: FECHAS (`year`, or «Próximamente»),
+  a24.raviklaassens.com's film table, in a register apart from the italic brand in the corners
+  ("bajoelencuadre", «Diego»/«Cerrar»): the title upright in capitals (site serif,
+  `--title-size`, tight spacing), then rows between black hairlines with tiny DM Mono labels spaced
+  .2em and right-aligned DM Sans values, 34 px under the wordmark (24 on phones): FECHAS (`year`, or «Próximamente»),
   ARTISTAS (names while three or fewer, else their count; while the booklet is read, the artist
   picked, «Todos» for all), PÁGINAS (`bookletPageCount`, or derived as the scene does; not for
   collections still to come). 320 px on desktop, the width less margins on phones, only the title
@@ -230,8 +237,11 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   chose A24's): the wordmark top left is a plain link to the site's base that reloads the home page
   (before, plain text on the row and a client-side link elsewhere); «Diego» (about) top right on
   the row, replaced by «Cerrar» (open case, booklet, about, Polaroids). The menu (Colecciones,
-  Polaroids, Índice) is a light bar at the bottom centre (`--bg-center`, a hairline and a soft
-  shadow), the current section marked with a dot under it, Índice's list opening upward; the same
+  Polaroids, Índice) is A24's bar at the bottom centre: white, square corners, a very soft shadow,
+  a decorative "bajoelencuadre" at its left as A24's logo (`aria-hidden`: the wordmark top left is
+  already the home link; dropped at 440 px and narrower so the links fit 360 px), the links in
+  DM Sans, the current section in ink with a dot under it, the other sections grey (`#666`, 5.7:1 on
+  white), Índice in ink as A24's Index, its list opening upward in a white square panel; the same
   bar on phones, its links 44 px tall. It hides while a booklet is read (the arrows and, on phones,
   the Artista bar take the bottom). It replaced the centred top menu (on phones a second line under
   the wordmark). Type is Instrument Serif throughout, italic for the controls and the artist
@@ -246,7 +256,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   every frame for a second after clicks and keys. A 40 px dot with a white clone of the control
   inside over text controls; the plain dot over disabled controls and over the open case itself (a
   "Close" label there was rejected). The label stays closed while a keyboard focus ring shows. Hovered text
-  in the dot is the page beige.
+  in the dot is the page colour.
 - The arrows step along the row, and turn the pages while the booklet is out: at the screen's sides
   level with the menu bar, on phones at the sides just above it (clear of the Artista bar too).
   Corner links 16 px on phones, 15 px in landscape, 18 px on desktop.
@@ -272,10 +282,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   fading only once it shows 100; a `progressbar` for screen readers. Reduced motion, on desktop
   screens only (phones play the motion whatever the setting says: the page is the motion, and the
   setting is often on for other reasons; 1 November 2026): transitions jump, the page reveals at
-  once. The favicon is a rounded beige square with a dark disc (reflective and outlined versions
+  once. The favicon is a rounded light-grey square (the page's #efefef) with a near-black disc (reflective and outlined versions
   were less legible at tab size).
 - On iPhones the page runs under Safari's bars (`viewport-fit=cover`), so they take the page's
-  beige rather than white; the bars, corner buttons and about page keep clear of the screen's safe
+  grey rather than white; the bars, corner buttons and about page keep clear of the screen's safe
   areas (`--safe-top` and the rest, style.css). Safari 26 paints its bars in the root background
   colour, so on touch devices the page's vignette fades to that flat colour before the edges
   (it met the darker corner otherwise).

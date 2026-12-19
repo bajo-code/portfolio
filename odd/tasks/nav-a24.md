@@ -29,12 +29,27 @@ top left, Diego / Cerrar at the top right, the section nav as a bar at the botto
   unobstructed. Update README/DECISIONS where they describe the header, caption or nav; the
   "Rediseñar la navbar" decision is recorded with the A24 reference.
 
+- S7. "Diferencia un poco la zona de descripcion debajo del nombre de la web y mi nombre, desde el
+  punto de vista de diseño y user experience dale un toque mas diferente": the info table must read
+  as a different layer from the brand corners ("bajoelencuadre" top left, "Diego" top right):
+  brand = italic serif in the corners; info = A24's film-table register (title in large
+  uppercase serif, labels in small spaced mono, values in sans, hairline rules), with clear space
+  between the wordmark and the table.
+- S8. "Deja el nav con el mismo estilo que a24": the bottom nav as A24's: a white rectangular bar
+  (square corners), the site name at its left inside the bar, the current section in black with a
+  small dot under it, the others in grey, "Índice" with an up chevron opening upward.
+- S9. "cambia los colores de la web a los de a24, el color de fondo beige no me acaba de
+  convencer": A24's palette: a light neutral grey page with a soft paper grain (no beige), near-black
+  ink, grey for inactive items; the 3D scene's background/fog/ground and anything beige in the UI
+  (setlist panel, preloader, about page) follow it, so no beige shows anywhere.
+
 ## Tasks
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
 | T1 | S1–S6 | worker: src/main.tsx, src/style.css, docs | see git log |
 | T2 | S1–S6 | parent: browser check desktop and phone | |
+| T3 | S7, S8, S9 | worker: info table register, A24 bar, A24 palette (UI and scene) | see git log |
 
 ## Log
 
@@ -60,4 +75,24 @@ top left, Diego / Cerrar at the top right, the section nav as a bar at the botto
 - L5 (user): "manten quizas las flechas en la zxona inferior, de cara a user experience que es
   mejor?" — answer: keep them at the bottom, beside the bar (controls grouped in one band, thumb
   reach on phones, they stay off the booklet); already so in T1.
+- L6 (user): "Diferencia un poco la zona de descripcion debajo del nombre de la web y mi nombre,
+  desde el punto de vista de diseño y user experience dale un toque mas diferente. - Deja el nav con
+  el mismo estilo que a24 - cambia los colores de la web a los de a24, el color de fondo beige no me
+  acaba de convencer"
+- L7 (worker, T3): S7 info title upright uppercase serif (tight), DM Mono labels 10 px .2em, DM Sans
+  values 13 px, black hairlines, 34 px under the wordmark (24 phones). S8 `.site-nav` white, square,
+  soft neutral shadow, DM Sans links, decorative `aria-hidden` "bajoelencuadre" mark at its left
+  (hidden ≤ 440 px), current ink + dot, others #666, Índice ink as A24's Index, white square
+  panel. S9 CSS tokens --bg #efefef / --bg-center #f3f3f3 / --bg-edge #e8e8e8 / --ink #111111,
+  setlist tab/panel white, warm shadows neutral, theme-color and `C.fogColor` #efefef; booklet
+  paper and the phone setlist (stage floor, sheet) kept. Open: the runtime theme still comes from
+  public/albums/collection.json `theme` (beige; applyTheme sets the CSS vars, the meta and the fog
+  from it) and src/collection.ts defaultTheme, both outside T3's surfaces, as is the beige
+  public/favicon.svg. `bun run build`: tsc + vite green (built in 3.69 s). Not seen in a browser.
+- L8 (evidence, parent): the beige came from data (collection.json theme, collection.ts
+  defaultTheme, favicon); switched to #efefef / #f3f3f3 / #e8e8e8 / #111111. Browser at 1084 px:
+  --bg #efefef, --ink #111111; info table in its own register (uppercase serif title, mono
+  labels, sans values, black hairlines); white square bar with the site name, Colecciones with the
+  dot, Polaroids grey, Índice ⌃; while reading: bar hidden, ARTISTA row shows the picked artist,
+  arrows at the bottom; no beige visible. Phone not seen.
 

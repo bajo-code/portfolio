@@ -1,10 +1,10 @@
 {
   "name": "bajoelencuadre",
   "theme": {
-    "background": "#ebe3d4",
-    "backgroundCenter": "#f6f0e5",
-    "backgroundEdge": "#e1d7c5",
-    "ink": "#252521"
+    "background": "#efefef",
+    "backgroundCenter": "#f3f3f3",
+    "backgroundEdge": "#e8e8e8",
+    "ink": "#111111"
   },
   "albums": [
     {

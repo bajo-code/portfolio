@@ -57,7 +57,7 @@ const leafthrough = 'https://github.com/dmtrbrl/leafthrough';
 // spot keeps the same label, and the tip came up over a still hand), or a change of action (say
 // Next becoming Open after a click) hides the label and restarts the wait. Over a button or link (props
 // from .button: the text buttons and links) it becomes a larger dot, and a clone of the
-// element in the page's beige, laid over it and clipped to the dot, shows it beige inside the dot. The clone sits in one
+// element in the page's colour, laid over it and clipped to the dot, shows it in that colour inside the dot. The clone sits in one
 // layer above the bubble, so it works over blurred overlays too, whose blur would trap a copy beneath it.
 const labelDelay = 3000;
 const restSlop = 3;
@@ -843,6 +843,9 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       {/* El menú de bajoelencuadre, una barra abajo en el centro (como en A24): Colecciones (la fila
           de librillos), Polaroids e Índice, que despliega hacia arriba las colecciones. */}
       <nav class="site-nav" classList={{ 'is-hidden': !revealed() || bookletOpen() || leaving() }} aria-label="Menú">
+        {/* The brand inside the bar, as A24's logo; decorative, since the wordmark top left is
+            already the home link (one link, one tab stop). */}
+        <span class="nav-mark" aria-hidden="true">bajoelencuadre</span>
         <a class="nav-link" classList={{ 'is-on': !aboutOpen() && !polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(galleryPath(albums[active()].id))}
           onClick={(event) => {
             event.preventDefault();

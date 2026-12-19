@@ -87,7 +87,7 @@ export interface Collection extends Omit<CollectionConfig, 'theme' | 'albums'> {
   albums: Album[];
 }
 
-const defaultTheme: Theme = { background: '#ebe3d4', backgroundCenter: '#f6f0e5', backgroundEdge: '#e1d7c5', ink: '#252521' };
+const defaultTheme: Theme = { background: '#efefef', backgroundCenter: '#f3f3f3', backgroundEdge: '#e8e8e8', ink: '#111111' };
 
 // The site's base path, ending in /: the build's, or for a relative build (base './', as for a
 // preview hosted at an address not known in advance) the folder the page was opened from, taken

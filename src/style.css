@@ -17,7 +17,9 @@
    bars (viewport-fit=cover, index.html), so Safari's take the page's colour, and the controls
    keep clear of them. */
 :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); }
-:root { --bg: #ebe3d4; --bg-center: #f6f0e5; --bg-edge: #e1d7c5; --ink: #252521; font-family: 'DM Sans', Arial, sans-serif; color: var(--ink); font-synthesis: none; }
+/* A24's palette (a24.raviklaassens.com): a light neutral grey under the grain, near-black ink; the
+   vignette only a breath lighter in the middle. The beige (#ebe3d4) was replaced. */
+:root { --bg: #efefef; --bg-center: #f3f3f3; --bg-edge: #e8e8e8; --ink: #111111; font-family: 'DM Sans', Arial, sans-serif; color: var(--ink); font-synthesis: none; }
 /* The wordmark's height from the top: centred in a band the height of the caption that used to be
    under the booklet (eyebrow and title, now replaced by the info table), so the wordmark and the
    corner buttons keep their measured places. --bar-inset is also the menu bar's inset from the
@@ -79,7 +81,7 @@ body { touch-action: manipulation; }
 .bubble-body.is-shown.has-label { transform: scale(1); }
 .bubble-body.is-shown.has-label.is-pressed { transform: scale(.9); }
 .bubble-body.is-shown.is-button { transform: scale(.526); }
-/* Holds a clone of the button under the bubble in the page's beige, clipped to the dot. */
+/* Holds a clone of the button under the bubble in the page's colour, clipped to the dot. */
 .bubble-copy { position: fixed; z-index: 6; pointer-events: none; clip-path: circle(0 at 0 0); }
 .bubble-copy * { color: var(--bg) !important; opacity: 1 !important; }
 .bubble-label { font: 500 11px 'DM Mono', monospace; text-transform: uppercase; letter-spacing: .12em; opacity: 0; transition: opacity .2s ease; }
@@ -87,16 +89,18 @@ body { touch-action: manipulation; }
 .masthead { position: absolute; left: calc(42px + var(--safe-left)); top: calc(var(--masthead-top) + var(--safe-top)); z-index: 3; color: var(--ink); pointer-events: none; white-space: nowrap; transition: opacity .6s ease .3s; }
 .masthead.is-hidden { opacity: 0; }
 .wordmark { display: block; width: max-content; font: italic 400 var(--wordmark-size)/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; translate: 0 -2px; color: inherit; text-decoration: none; pointer-events: auto; }
-/* The front booklet's info under the wordmark, as A24's film table: the title, then ruled rows with
-   small spaced labels left and the values right-aligned. Text only, so the pointer reaches the row. */
-.album-info { width: min(320px, calc(100vw - 84px - var(--safe-left) - var(--safe-right))); margin-top: 22px; white-space: normal; transition: opacity .22s ease; }
+/* The front booklet's info under the wordmark, as A24's film table, a layer apart from the italic
+   brand in the corners: the title upright in capitals, then black hairline rows with tiny spaced
+   mono labels left and sans values right-aligned, well clear of the wordmark. Text only, so the
+   pointer reaches the row. */
+.album-info { width: min(320px, calc(100vw - 84px - var(--safe-left) - var(--safe-right))); margin-top: 34px; white-space: normal; transition: opacity .22s ease; }
 .album-info.is-switching { opacity: 0; }
 .album-info.is-leaving { opacity: 0; transition: opacity .3s ease; }
-.album-info .album-title { margin: 0 0 14px; text-wrap: balance; }
-.info-rows { margin: 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); }
-.info-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0 7px; border-top: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); }
-.info-row dt { flex: none; font: 500 10px/1.2 'DM Mono', monospace; letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 62%, var(--bg)); }
-.info-row dd { min-width: 0; margin: 0; font: italic 400 16px/1.2 'Atelier Fleur', 'Instrument Serif', Georgia, serif; text-align: right; font-variant-numeric: tabular-nums; }
+.album-info .album-title { margin: 0 0 14px; font-style: normal; text-transform: uppercase; letter-spacing: -.01em; line-height: 1; text-wrap: balance; }
+.info-rows { margin: 0; border-bottom: 1px solid var(--ink); }
+.info-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 8px 0 7px; border-top: 1px solid var(--ink); }
+.info-row dt { flex: none; font: 400 10px/1.2 'DM Mono', monospace; letter-spacing: .2em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 72%, var(--bg)); }
+.info-row dd { min-width: 0; margin: 0; font: 400 13px/1.25 'DM Sans', Arial, sans-serif; text-align: right; font-variant-numeric: tabular-nums; }
 /* Back and GitHub are centred on the masthead: the middle of their capitals (cap top to baseline)
    matches the wordmark's, measured from screenshots (the offsets from the masthead's top, here and
    per breakpoint). Matching whole ink centres, as first done, counted the wordmark's descenders
@@ -107,13 +111,16 @@ body { touch-action: manipulation; }
 .corner-button.about-link, .corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); padding: 0 10px; font: italic 400 var(--wordmark-size)/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; translate: 0 -2px; }
 .corner-button.is-shown { opacity: 1; visibility: visible; transition-duration: .3s, 0s; transition-delay: .5s, 0s; }
 /* bajoelencuadre, como A24: el título y la ficha del librillo arriba a la izquierda, «Diego» y Cerrar
-   arriba a la derecha, el menú en una barra clara abajo en el centro (oculta mientras se lee un
-   librillo, cuando abajo van las flechas y, en el móvil, la barra de Artista). */
-.site-nav { position: absolute; left: 50%; bottom: calc(var(--bar-inset) + var(--safe-bottom)); z-index: 5; translate: -50% 0; display: flex; align-items: stretch; gap: 2px; height: var(--nav-height); padding: 4px; border-radius: 999px; background: var(--bg-center); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), 0 10px 28px rgba(40, 30, 20, .14); font: 400 19px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; white-space: nowrap; transition: opacity .6s ease .3s, visibility .6s ease .3s; }
+   arriba a la derecha, el menú abajo en el centro en una barra blanca de esquinas rectas y sombra muy
+   suave, con la marca a su izquierda (oculta mientras se lee un librillo, cuando abajo van las
+   flechas y, en el móvil, la barra de Artista). Las secciones en gris salvo la actual, en tinta con
+   un punto; Índice en tinta, como Index en A24. */
+.site-nav { position: absolute; left: 50%; bottom: calc(var(--bar-inset) + var(--safe-bottom)); z-index: 5; translate: -50% 0; display: flex; align-items: stretch; gap: 2px; height: var(--nav-height); padding: 4px 4px 4px 18px; border-radius: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); font: 400 15px/1 'DM Sans', Arial, sans-serif; white-space: nowrap; transition: opacity .6s ease .3s, visibility .6s ease .3s; }
 .site-nav.is-hidden { opacity: 0; visibility: hidden; transition-delay: 0s; }
-.nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; text-decoration: none; transition: color .2s ease; }
-.site-nav:hover .nav-link { color: color-mix(in srgb, var(--ink) 55%, var(--bg)); }
-.site-nav .nav-link:hover, .nav-index.is-open > .nav-link { color: var(--ink); }
+/* The brand inside the bar, as A24's logo; decorative (the wordmark top left is the home link). */
+.nav-mark { display: flex; align-items: center; padding-right: 12px; color: var(--ink); font: italic 400 21px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; translate: 0 -1px; }
+.nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 16px; border: 0; border-radius: 0; background: none; color: #666; font: inherit; text-decoration: none; transition: color .2s ease; }
+.nav-link.is-on, .nav-index > .nav-link, .site-nav .nav-link:hover { color: var(--ink); }
 .nav-link.is-on::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 .nav-link svg { width: 11px; height: 11px; transition: transform .3s cubic-bezier(.32,.72,0,1); }
 /* The chevron points up: the list opens upward. */
@@ -122,7 +129,7 @@ body { touch-action: manipulation; }
 .nav-index.is-open .nav-link svg { transform: rotate(180deg); }
 /* Centred on the bar (positioned against .site-nav), above it; the bridge below it covers the gap
    and the bar's padding, so the pointer can go up from Índice without closing it. */
-.nav-dd { position: absolute; bottom: calc(100% + 10px); left: 50%; width: 360px; max-width: calc(100vw - 32px); padding: 14px 0; border-radius: 14px; background: var(--bg-center); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent), 0 14px 34px rgba(40, 30, 20, .16); opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity .2s, transform .3s cubic-bezier(.32,.72,0,1), visibility 0s linear .3s; }
+.nav-dd { position: absolute; bottom: calc(100% + 10px); left: 50%; width: 360px; max-width: calc(100vw - 32px); padding: 14px 0; border-radius: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 30px rgba(0, 0, 0, .08); opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity .2s, transform .3s cubic-bezier(.32,.72,0,1), visibility 0s linear .3s; }
 .nav-dd::before { content: ''; position: absolute; left: 0; right: 0; bottom: -14px; height: 14px; }
 .nav-index.is-open .nav-dd { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .2s, transform .3s cubic-bezier(.32,.72,0,1), visibility 0s; }
 .nav-dd ul { list-style: none; margin: 0 auto; padding: 0; width: min(260px, calc(100% - 80px)); max-height: min(320px, 52vh); overflow-y: auto; scrollbar-width: none; }
@@ -162,12 +169,12 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Se
 .preloader-count { font: italic 400 21px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
 /* bajoelencuadre, the setlist: a tab on the right edge, then a panel over the scene from the same
    edge, 290 px wide, clear of the booklet; on phones a bar along the bottom, then a sheet. */
-.setlist-tab { position: fixed; right: var(--safe-right); top: 50%; z-index: 4; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 46px; height: 180px; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); border-right: 0; border-radius: 10px 0 0 10px; background: #f3efe6; box-shadow: -8px 10px 24px rgba(40, 30, 20, .12); color: var(--ink); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, translate .3s ease; }
+.setlist-tab { position: fixed; right: var(--safe-right); top: 50%; z-index: 4; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 46px; height: 180px; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); border-right: 0; border-radius: 10px 0 0 10px; background: #fff; box-shadow: -8px 10px 24px rgba(0, 0, 0, .08); color: var(--ink); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, translate .3s ease; }
 .setlist-tab.is-shown { opacity: 1; visibility: visible; transition-delay: .2s, 0s, 0s; }
 .setlist-tab:hover { translate: -3px -50%; }
 .setlist-tab-label { writing-mode: vertical-rl; rotate: 180deg; font: italic 400 22px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; }
 .setlist-tab-now { display: none; }
-.setlist { position: fixed; top: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; width: 290px; box-sizing: border-box; padding: calc(var(--masthead-top) + var(--wordmark-size) + 50px + var(--safe-top)) calc(30px + var(--safe-right)) calc(28px + var(--safe-bottom)) 30px; background: rgba(243, 239, 230, .97); border-left: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); box-shadow: -18px 0 40px rgba(40, 30, 20, .12); translate: 100% 0; visibility: hidden; transition: translate .4s cubic-bezier(.32,.72,0,1), visibility .4s; }
+.setlist { position: fixed; top: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; width: 290px; box-sizing: border-box; padding: calc(var(--masthead-top) + var(--wordmark-size) + 50px + var(--safe-top)) calc(30px + var(--safe-right)) calc(28px + var(--safe-bottom)) 30px; background: rgba(255, 255, 255, .97); border-left: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); box-shadow: -18px 0 40px rgba(0, 0, 0, .08); translate: 100% 0; visibility: hidden; transition: translate .4s cubic-bezier(.32,.72,0,1), visibility .4s; }
 .setlist.is-shown { translate: 0 0; visibility: visible; }
 .setlist-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .setlist-label { font: italic 400 22px/1 'Atelier Fleur', 'Instrument Serif', Georgia, serif; color: var(--ink); }
@@ -215,10 +222,10 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Se
   /* The arrows above the menu bar, at the sides, also clear of the Artista bar (58 px) while reading. */
   .bottom-bar { left: calc(20px + var(--safe-left)); right: calc(20px + var(--safe-right)); bottom: calc(var(--bar-inset) + var(--nav-height) + 10px + var(--safe-bottom)); height: 44px; }
   .album-arrow { padding: 7px 10px; }
-  .album-info { width: calc(100vw - 40px - var(--safe-left) - var(--safe-right)); margin-top: 16px; }
+  .album-info { width: calc(100vw - 40px - var(--safe-left) - var(--safe-right)); margin-top: 24px; }
   .album-info .album-title { margin-bottom: 10px; font-size: 24px; }
   .info-row { padding: 6px 0 5px; }
-  .info-row dd { font-size: 15px; }
+  .info-row dd { font-size: 13px; }
   .about { padding-top: calc(var(--masthead-top) + var(--wordmark-size) + 30px + var(--safe-top)); padding-left: calc(22px + var(--safe-left)); padding-right: calc(22px + var(--safe-right)); }
   .about-body { font-size: 17px; }
   .about-credit { margin-top: 32px; padding-bottom: 24px; font-size: 11px; }
@@ -228,8 +235,14 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Se
   .corner-button { right: calc(10px + var(--safe-right)); top: calc(var(--masthead-top) - 2.65px + var(--safe-top)); }
   .masthead { left: calc(20px + var(--safe-left)); }
   /* The same bar; links 44 px tall to tap. */
-  .site-nav { gap: 0; font-size: 17px; }
-  .nav-link { padding: 0 12px; }
+  .site-nav { gap: 0; padding-left: 14px; }
+  .nav-mark { font-size: 18px; padding-right: 6px; }
+  .nav-link { padding: 0 11px; }
+}
+/* Too narrow for the mark and the three links (360 px phones): the links only. */
+@media (max-width: 440px) {
+  .site-nav { padding-left: 4px; }
+  .nav-mark { display: none; }
 }
 /* Short landscape screens (a phone turned sideways): the type round the graphics smaller and closer
    to the edges, so the booklets get the height (the scene sizes them for it too). */
@@ -246,7 +259,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Atelier Fleur', 'Instrument Se
   .corner-button { right: calc(16px + var(--safe-right)); top: calc(var(--masthead-top) - 4px + var(--safe-top)); }
   .masthead { left: calc(26px + var(--safe-left)); }
   :root { --nav-height: 44px; }
-  .site-nav { font-size: 17px; }
+  .site-nav { font-size: 14px; }
   /* Only the title: the rows would take the short screen's height. */
   .info-rows { display: none; }
   .album-info { margin-top: 10px; }
