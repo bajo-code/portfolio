@@ -42,6 +42,21 @@ const C = {
   // rough; the spine is the album's colour. Edge-on it read as a single sheet.
   bookletLeaf: 0.15, bookletCoverBoard: 0.3, bookletBlockMin: 1.2, bookletBlockMax: 14, bookletBlockInset: 0.4,
   bookletEdgePaper: '#f3efe6', bookletEdgeLine: '#d6cebf', bookletEdgeCover: '#e2dbcd', bookletEdgeRough: 0.9,
+  // The page edges as a stack of real sheets, as photobook edges look (paperEdgeMaps, drawn once
+  // per album from its id): bookletEdgeTexels texels a leaf across the edge (64 to 1024), the
+  // 256-texel width repeating every bookletEdgeTile mm along it. Each leaf is up to
+  // bookletEdgeSpacing thicker or thinner, bookletEdgeTone lighter or darker, its hairlines wavering
+  // bookletEdgeWobble of a leaf along the edge, with fibres of bookletEdgeGrain. Relief (a normal
+  // map at bookletEdgeRelief): each leaf stands up to bookletEdgeStagger mm proud or back, and each
+  // signature of bookletEdgeSignature leaves (16 pages) bookletEdgeSignatureStagger mm; between
+  // leaves a groove bookletEdgeGroove mm deep and bookletEdgeGrooveWidth of a leaf wide, between
+  // signatures bookletEdgeSignatureGroove times that and bookletEdgeSignatureShade darker. The
+  // fore-edge bows: its ends draw in bookletEdgeBow mm (pressed at the spine), its corners rounded
+  // bookletEdgeCorner mm; both stay inside bookletBlockInset, so the block keeps its bounds.
+  bookletEdgeTexels: 8, bookletEdgeTile: 40, bookletEdgeSpacing: 0.25, bookletEdgeTone: 0.035, bookletEdgeWobble: 0.25, bookletEdgeGrain: 0.03,
+  bookletEdgeRelief: 0.6, bookletEdgeStagger: 0.02, bookletEdgeSignature: 8, bookletEdgeSignatureStagger: 0.03,
+  bookletEdgeGroove: 0.03, bookletEdgeGrooveWidth: 0.2, bookletEdgeSignatureGroove: 1.6, bookletEdgeSignatureShade: 0.08,
+  bookletEdgeBow: 0.25, bookletEdgeCorner: 1,
   // Lid: half-round tabs on the top and bottom flanges hold the booklet's edges, lidTabInset in
   // from each side of the booklet (the paper leaves past them, setBookletRoll).
   lidTabInset: 16, lidTabRadius: 5,
@@ -954,9 +969,94 @@ function restingLift(x: number) {
   return 0.04 - 0.01 * (1 - Math.cos(((x - 0.72) / 0.28) * Math.PI / 2));
 }
 
+// The paper block's page edges for an album `thickness` mm thick: a colour canvas and a normal map
+// from the same leaves (see C.bookletEdge*), row 0 the cover's side. Drawn once per album and
+// thickness, the same every time (seeded by its id); the walls repeat them along their length.
+const EDGE_MAPS = new Map<string, { map: HTMLCanvasElement; normal: HTMLCanvasElement }>();
+function paperEdgeMaps(album: Album, thickness: number) {
+  const key = `${album.id}:${thickness}`;
+  const cached = EDGE_MAPS.get(key);
+  if (cached) return cached;
+  let seed = Math.floor(seedFrom(`${album.id}:edge`) * 4294967295);
+  const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const spread = () => 2 * random() - 1;
+  const leaves = Math.ceil(boundPageCount(album) / 2);
+  const width = 256, height = clamp(Math.ceil((C.bookletEdgeTexels * thickness) / C.bookletLeaf), 64, 1024);
+  const cover = Math.max(2, Math.round((height * C.bookletCoverBoard) / thickness));
+  // Each leaf: its share of the paper's rows, tone and how far it stands proud (mm); each line
+  // between leaves (0 and leaves are the covers'): its place, waver, strength and whether it
+  // parts two signatures.
+  const share = Array.from({ length: leaves }, () => 1 + C.bookletEdgeSpacing * spread());
+  const total = share.reduce((sum, value) => sum + value, 0);
+  const tone = share.map(() => C.bookletEdgeTone * spread());
+  const signatureOffset = Array.from({ length: Math.ceil(leaves / C.bookletEdgeSignature) }, () => C.bookletEdgeSignatureStagger * spread());
+  const offset = share.map((_, leaf) => signatureOffset[Math.floor(leaf / C.bookletEdgeSignature)] + C.bookletEdgeStagger * spread());
+  const leafRows = (height - 2 * cover) / leaves;
+  const lines = Array.from({ length: leaves + 1 }, (_, line) => {
+    const inner = line > 0 && line < leaves;
+    return {
+      at: cover + ((height - 2 * cover) * share.slice(0, line).reduce((sum, value) => sum + value, 0)) / total,
+      waver: inner ? C.bookletEdgeWobble * leafRows * random() : 0,
+      cycles: 1 + Math.floor(random() * 3),
+      phase: random(),
+      strength: 0.45 + 0.55 * random(),
+      signature: inner && line % C.bookletEdgeSignature === 0,
+    };
+  });
+  const streak = Float32Array.from({ length: height }, () => spread());
+  const heights = new Float32Array(width * height);
+  const colour = new Uint8ClampedArray(width * height * 4);
+  const rgb = (hex: string) => [16, 8, 0].map((shift) => (parseInt(hex.slice(1), 16) >> shift) & 255);
+  const [paper, hairline, board] = [rgb(C.bookletEdgePaper), rgb(C.bookletEdgeLine), rgb(C.bookletEdgeCover)];
+  const place = new Float32Array(leaves + 1);
+  for (let x = 0; x < width; x++) {
+    lines.forEach((line, i) => { place[i] = line.at + line.waver * Math.sin(2 * Math.PI * (line.cycles * x / width + line.phase)); });
+    let leaf = 0;
+    for (let y = 0; y < height; y++) {
+      const at = y + 0.5;
+      while (leaf < leaves - 1 && at >= place[leaf + 1]) leaf++;
+      const nearest = at - place[leaf] < place[leaf + 1] - at ? leaf : leaf + 1;
+      const line = lines[nearest], deeper = line.signature ? C.bookletEdgeSignatureGroove : 1;
+      const groove = Math.exp(-(((at - place[nearest]) / (C.bookletEdgeGrooveWidth * leafRows * deeper)) ** 2));
+      const grain = C.bookletEdgeGrain * (0.5 * streak[y] + spread());
+      const onCover = at < place[0] || at >= place[leaves];
+      heights[y * width + x] = (onCover ? 0 : offset[leaf]) - C.bookletEdgeGroove * deeper * groove + grain * C.bookletEdgeStagger;
+      const weight = Math.min(1, groove * line.strength * deeper);
+      const shade = 1 + (onCover ? 0 : tone[leaf]) + grain - (line.signature ? C.bookletEdgeSignatureShade * groove : 0);
+      const base = onCover ? board : paper, pixel = (y * width + x) * 4;
+      for (let channel = 0; channel < 3; channel++) colour[pixel + channel] = (base[channel] + (hairline[channel] - base[channel]) * weight) * shade;
+      colour[pixel + 3] = 255;
+    }
+  }
+  // The normal map: the heights' slopes in mm a mm, along the edge (wrapping, as the texture
+  // repeats) and across it (row 0 is up the texture, so its slope is down the rows).
+  const normal = new Uint8ClampedArray(width * height * 4);
+  const alongMm = C.bookletEdgeTile / width, acrossMm = thickness / height;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const h = (column: number, row: number) => heights[clamp(row, 0, height - 1) * width + ((column + width) % width)];
+      const nx = -(h(x + 1, y) - h(x - 1, y)) / (2 * alongMm), ny = (h(x, y + 1) - h(x, y - 1)) / (2 * acrossMm);
+      const length = Math.hypot(nx, ny, 1), pixel = (y * width + x) * 4;
+      normal[pixel] = (nx / length * 0.5 + 0.5) * 255;
+      normal[pixel + 1] = (ny / length * 0.5 + 0.5) * 255;
+      normal[pixel + 2] = (1 / length * 0.5 + 0.5) * 255;
+      normal[pixel + 3] = 255;
+    }
+  }
+  const canvasOf = (pixels: Uint8ClampedArray<ArrayBuffer>) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width, height });
+    canvas.getContext('2d')?.putImageData(new ImageData(pixels, width, height), 0, 0);
+    return canvas;
+  };
+  const maps = { map: canvasOf(colour), normal: canvasOf(normal) };
+  EDGE_MAPS.set(key, maps);
+  return maps;
+}
+
 // The paper block between a closed booklet's covers, `thickness` mm, in the page object's frame (a
 // page 1 wide, the spine up the y axis, the back page on z = 0): its top, bottom and fore-edge
-// walls show the stacked page edges, a hairline a leaf, and the spine wall is the album's colour.
+// walls, one band round the bowed fore-edge and its rounded corners, show the stacked page edges
+// (paperEdgeMaps), and the spine wall is the album's colour.
 // The walls bend with the sheets (the same deform, without the tuck), so they follow the paper
 // round the cylinder in flight. Hidden with the bounds once the booklet opens in the reader.
 function makePaperBlock(album: Album, thickness: number, anisotropy: number, deform: PaperDeform) {
@@ -966,51 +1066,55 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number, def
   const low = (x: number) => restingLift(x) * C.bookletBulge * BACK_LIFT;
   const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
   const geometry = new THREE.BufferGeometry();
-  // A wall along points (x, y), from the back page's height to the cover's, facing (dy, -dx).
-  const wall = (from: [number, number], to: [number, number], steps: number, group: number) => {
+  // A wall along a path of points (x, y), from the back page's height to the cover's, facing out
+  // (dy, -dx) of the path there; its texture runs along it a repeat every C.bookletEdgeTile mm.
+  const wall = (points: [number, number][], group: number) => {
     const start = index.length, first = position.length / 3;
-    const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
-    const length = Math.hypot(dx, dy);
-    for (let i = 0; i <= steps; i++) {
-      const x = from[0] + (dx * i) / steps, y = from[1] + (dy * i) / steps;
+    let along = 0;
+    points.forEach(([x, y], i) => {
+      const [before, after] = [points[Math.max(0, i - 1)], points[Math.min(points.length - 1, i + 1)]];
+      const [dx, dy] = [after[0] - before[0], after[1] - before[1]];
+      const length = Math.hypot(dx, dy);
+      if (i > 0) along += Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) * C.bookletSize / C.bookletEdgeTile;
       position.push(x, y, low(x), x, y, high(x));
       normal.push(dy / length, -dx / length, 0, dy / length, -dx / length, 0);
-      uv.push(i / steps, 0, i / steps, 1);
+      uv.push(along, 0, along, 1);
       if (i > 0) {
         const a = first + (i - 1) * 2;
         index.push(a, a + 2, a + 3, a, a + 3, a + 1);
       }
-    }
+    });
     geometry.addGroup(start, index.length - start, group);
   };
-  wall([edge, -half], [edge, half], 1, 0);
-  wall([edge, half], [spine, half], 48, 0);
-  wall([spine, -half], [edge, -half], 48, 0);
-  wall([spine, half], [spine, -half], 1, 1);
+  // Bottom, round the fore-edge and back along the top: the fore-edge's ends drawn in by the bow,
+  // its corners rounded, all inside the covers' edges.
+  const bow = C.bookletEdgeBow / C.bookletSize, round = C.bookletEdgeCorner / C.bookletSize;
+  const fore = (y: number) => edge - bow * (y / half) ** 2;
+  const corner = fore(half - round) - round;
+  const steps = (count: number, at: (t: number) => [number, number]) => Array.from({ length: count }, (_, i) => at(i / count));
+  const band = [
+    ...steps(48, (t) => [spine + (corner - spine) * t, -half]),
+    ...steps(6, (t) => [corner + round * Math.sin((t * Math.PI) / 2), -half + round - round * Math.cos((t * Math.PI) / 2)]),
+    ...steps(16, (t) => { const y = -half + round + (half - round) * 2 * t; return [fore(y), y]; }),
+    ...steps(6, (t) => [corner + round * Math.cos((t * Math.PI) / 2), half - round + round * Math.sin((t * Math.PI) / 2)]),
+    ...steps(48, (t) => [corner + (spine - corner) * t, half]),
+    [spine, half] as [number, number],
+  ];
+  wall(band, 0);
+  wall([[spine, half], [spine, -half]], 1);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geometry.setIndex(index);
-  // The page edges: the covers' edges at either end, and a hairline between each two leaves.
-  const canvas = Object.assign(document.createElement('canvas'), { width: 4, height: 512 });
-  const context = canvas.getContext('2d');
-  if (context) {
-    const leaves = Math.ceil(boundPageCount(album) / 2);
-    const cover = Math.max(2, Math.round((canvas.height * C.bookletCoverBoard) / thickness));
-    context.fillStyle = C.bookletEdgePaper;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = C.bookletEdgeCover;
-    context.fillRect(0, 0, canvas.width, cover);
-    context.fillRect(0, canvas.height - cover, canvas.width, cover);
-    context.fillStyle = C.bookletEdgeLine;
-    for (let leaf = 1; leaf < leaves; leaf++) {
-      context.globalAlpha = 0.45 + 0.55 * seedFrom(`${album.id}:${leaf}`);
-      context.fillRect(0, cover + Math.round((leaf * (canvas.height - 2 * cover)) / leaves), canvas.width, 1);
-    }
-  }
-  const map = new THREE.CanvasTexture(canvas);
+  const edgeMaps = paperEdgeMaps(album, thickness);
+  const texture = (canvas: HTMLCanvasElement) => {
+    const result = new THREE.CanvasTexture(canvas);
+    result.wrapS = THREE.RepeatWrapping;
+    result.anisotropy = anisotropy;
+    return result;
+  };
+  const map = texture(edgeMaps.map), normalMap = texture(edgeMaps.normal);
   map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = anisotropy;
   // Bent as the sheets are: their deform moves each point, and turns the normals with the paper.
   const bent = (material: THREE.MeshStandardMaterial) => {
     material.onBeforeCompile = (shader) => {
@@ -1024,7 +1128,7 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number, def
     return material;
   };
   const materials = [
-    bent(new THREE.MeshStandardMaterial({ map, roughness: C.bookletEdgeRough })),
+    bent(new THREE.MeshStandardMaterial({ map, normalMap, normalScale: new THREE.Vector2(C.bookletEdgeRelief, C.bookletEdgeRelief), roughness: C.bookletEdgeRough })),
     bent(new THREE.MeshStandardMaterial({ color: album.color || '#3b3a36', roughness: C.printRough })),
   ];
   const block = new THREE.Mesh(geometry, materials);
@@ -1684,6 +1788,7 @@ export class GalleryScene {
       item.paperBlock.geometry.dispose();
       item.paperBlock.material.forEach((material) => {
         material.map?.dispose();
+        material.normalMap?.dispose();
         material.dispose();
       });
       item.bookletTextures.forEach((texture) => texture.dispose());

@@ -41,6 +41,12 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
   booklets in the row are larger, the front one close to the share of the screen the front disc
   takes on a24.raviklaassens.com (about half the width on desktop), without crowding the caption,
   the header or the arrows.
+- S10. "hay alguna forma de mejorar la textura del borde para que parezca mas organico como
+  acumulacion de hojas?": the paper block's edges read as an organic stack of real sheets, not
+  even printed stripes: sheets slightly misaligned (tiny per-leaf offsets giving relief), leaves
+  grouped in signatures with a slightly deeper groove between them, uneven tone and spacing per
+  leaf with paper grain, and a fore-edge that is not perfectly flat (a slight bow from the
+  binding). Matches real photobook edges; stays subtle.
 - S7. Tuning in `C`; `bun run build` passes; README.md, specs/DECISIONS.md (envelope section →
   replaced, arc and entry recorded, envelope listed as replaced) and specs/BOOKLET_ANIMATION.md
   updated where they describe the envelope or the row.
@@ -52,6 +58,7 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
 | T1 | S1, S2, S3, S4, S7 | worker: remove the envelope, booklet directly in the row, flip shows the booklet back | f63507e |
 | T2 | S5, S6, S7 | worker: diagonal arc (desktop) and screen-aligned row (phones), load-in animation | 0ee19e8 |
 | T3 | S1–S6 | parent: browser check desktop and phone widths | |
+| T5 | S10, S7 | worker: organic page-edge texture and relief on the paper block | pending |
 | T4 | S8, S9, S7 | worker: booklet thickness by page count and larger booklets in the row | f55d33b |
 
 ## Log
@@ -115,3 +122,18 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
   short screens 1: about 750 px at 1449 × 1278. `bun run build`: green, built in 3.02 s. Not
   checked in a browser, nor the roll check (its resting-stack and plate expectations predate the
   block).
+- L10 (user, after seeing the paper block): "me gusta pero hay alguna forma de mejorar la textura del
+  borde para que parezca mas organico como acumulacion de hojas?"
+- L11 (T5 worker): src/scene.ts `paperEdgeMaps` draws the block's edge once per album and
+  thickness (seeded by its id, cached in `EDGE_MAPS`): a colour canvas and a normal map from the
+  same leaves, 256 wide repeating every `bookletEdgeTile` 40 mm, `bookletEdgeTexels` 8 rows a leaf
+  (64..1024; 680 for 12.75 mm). Per leaf: thickness ±`bookletEdgeSpacing` 0.25, tone
+  ±`bookletEdgeTone` 0.035, offset ±`bookletEdgeStagger` 0.02 mm plus its signature's
+  ±`bookletEdgeSignatureStagger` 0.03 mm (`bookletEdgeSignature` 8 leaves); hairlines waver
+  `bookletEdgeWobble` 0.25 of a leaf, are grooves `bookletEdgeGroove` 0.03 mm deep and
+  `bookletEdgeGrooveWidth` 0.2 of a leaf wide, ×`bookletEdgeSignatureGroove` 1.6 and
+  `bookletEdgeSignatureShade` 0.08 darker between signatures; fibre grain `bookletEdgeGrain` 0.03;
+  normal map at `bookletEdgeRelief` 0.6. `makePaperBlock`: top, fore-edge and bottom are one band,
+  the fore-edge's ends drawn in `bookletEdgeBow` 0.25 mm and corners rounded `bookletEdgeCorner`
+  1 mm, inside `bookletBlockInset`, so thickness, bounds, row and flight are unchanged; the normal
+  map is disposed with the map. `bun run build`: green, built in 3.01 s. Not checked in a browser.

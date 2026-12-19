@@ -68,8 +68,15 @@ Each draw widens that gap (`stackLoft`, `blockLoft`) so the sheets span the bloc
 number, in the row, in flight and in the reader, where LeafThrough's piles either side of the
 spine (sheet gap × sheets under) follow the reading. Closed, `makePaperBlock` adds the block's
 walls, a child of the flight bound seated like the page object (`seatInBooklet`): top, bottom and
-fore-edge walls `bookletBlockInset` inside the covers' edges, textured with a hairline a leaf and
-the covers' edges, and a spine in the album's colour. Their heights follow LeafThrough's resting
+fore-edge walls `bookletBlockInset` inside the covers' edges, one band whose fore-edge bows (its
+ends drawn in `bookletEdgeBow` 0.25 mm, corners rounded `bookletEdgeCorner` 1 mm, both inside the
+inset, so no bound or clearance changes), and a spine in the album's colour. The band's texture
+(`paperEdgeMaps`) is drawn once per album and thickness, seeded by the album's id and cached: a
+colour canvas and a normal map from the same leaves, 256 texels repeating every `bookletEdgeTile`
+mm along the edge and `bookletEdgeTexels` rows a leaf across it (64..1024; 680 for 12.75 mm).
+Each leaf has its own thickness, tone and offset (proud or back), each 8-leaf signature its own
+offset, the hairlines waver along the edge and are grooves in the relief, deeper and darker
+between signatures, with fibre grain over all. Their heights follow LeafThrough's resting
 bulge for the cover and the back page (`restingLift`), and they go through the same `deform`
 (without the tuck), their normals turned by the bend, so they follow the paper round the cylinder.
 They hide with the bound when `showPages` hands the object to the reader, and the sheets, tucked
@@ -490,7 +497,12 @@ durations are seconds, angles degrees, physical dimensions millimetres, margins 
 | `bookletWrinkles` / `bookletBulge` | 0.055 / 0.22 | The same gentle resting curve in the case and reader. |
 | `bookletSheetGap` | 0.007 mm | LeafThrough's gap between stacked sheets, widened per draw by `stackLoft` so they span the paper block. |
 | `bookletLeaf` / `bookletCoverBoard` / `bookletBlockMin` / `bookletBlockMax` | 0.15 / 0.3 / 1.2 / 14 mm | Paper block: a leaf, a cover, and the thickness's range. |
-| `bookletBlockInset` / `bookletEdgePaper` / `bookletEdgeLine` / `bookletEdgeCover` / `bookletEdgeRough` | 0.4 mm / `#f3efe6` / `#d6cebf` / `#e2dbcd` / 0.9 | The block's walls inside the covers' edges and their page-edge texture. |
+| `bookletBlockInset` / `bookletEdgePaper` / `bookletEdgeLine` / `bookletEdgeCover` / `bookletEdgeRough` | 0.4 mm / `#f3efe6` / `#d6cebf` / `#e2dbcd` / 0.9 | The block's walls inside the covers' edges and their page-edge colours. |
+| `bookletEdgeTexels` / `bookletEdgeTile` | 8 / 40 mm | Edge texture rows a leaf, and the length one 256-texel repeat covers. |
+| `bookletEdgeSpacing` / `bookletEdgeTone` / `bookletEdgeWobble` / `bookletEdgeGrain` | 0.25 / 0.035 / 0.25 / 0.03 | Per-leaf thickness and tone jitter, hairline waver (of a leaf) and fibre grain. |
+| `bookletEdgeRelief` / `bookletEdgeStagger` / `bookletEdgeSignature` / `bookletEdgeSignatureStagger` | 0.6 / 0.02 mm / 8 / 0.03 mm | Normal map strength, per-leaf and per-signature offsets, leaves a signature. |
+| `bookletEdgeGroove` / `bookletEdgeGrooveWidth` / `bookletEdgeSignatureGroove` / `bookletEdgeSignatureShade` | 0.03 mm / 0.2 / 1.6 / 0.08 | Groove between leaves (depth, width of a leaf), ×1.6 and darker between signatures. |
+| `bookletEdgeBow` / `bookletEdgeCorner` | 0.25 / 1 mm | The fore-edge's ends drawn in, and its rounded corners. |
 | `bookletBulgeRoom` | 1.2 mm | Room in the bound over the block for the cover's bulge. |
 | `bookletTuck` | 1.5 mm | Inset of the sheets under the outer one while the booklet is closed. |
 | `bookletSun` / `bookletTravelSun` / `bookletSunIn` | 2 / 1.6 / `[0, 0.35]` | Reading/travel directional light intensity, and the part of the way out over which the travel light comes in. |

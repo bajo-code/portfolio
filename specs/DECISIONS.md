@@ -163,8 +163,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `paper.sheetGap` (0.007 mm), so each draw widens it (`stackLoft`) for the sheets to span the
   block, in the row, in flight and open: its piles either side of the spine follow the reading.
   Closed (row and flight) an added mesh, `makePaperBlock`, shows the block: top, bottom and
-  fore-edge walls with a hairline a leaf on off-white and the covers' edges at either end, and a
-  spine in the album's colour, bent by the same deform as the sheets; it goes with the flight
+  fore-edge walls with the covers' edges at either end, and a spine in the album's colour, bent by
+  the same deform as the sheets. Its edges read as a stack of sheets, not even printed stripes
+  (the user: "mas organico como acumulacion de hojas"), after real photobook edges and subtle:
+  each leaf its own thickness, tone and offset, 8-leaf signatures with a deeper, darker groove,
+  hairlines that waver, fibre grain, and a normal map from the same leaves so the scene's lights
+  catch them; the fore-edge bows slightly (ends drawn in 0.25 mm, corners rounded 1 mm, inside
+  the covers). Drawn once per album, seeded by its id; it goes with the flight
   bounds when the reader takes over. The bounds sit deeper in the (invisible) lid so the cover
   stays under its plate, the paper bends about the block's middle, and the flight's envelope
   grows by half the block. The pressed 0.11 mm stack in the lid that sprang open to 1.2 mm out of
