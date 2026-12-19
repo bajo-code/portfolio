@@ -16,8 +16,8 @@ update the section it belongs to rather than appending a dated entry.
 
 - **The gallery**: the closed booklets, bare, their covers to the camera, on the diagonal arc of
   a24.raviklaassens.com (desktop) or, on phones, still turned but placed square to the screen, browsed
-  by drag, wheel, arrow keys and touch, with hover tilt, a bubble cursor and a caption under the
-  front one. Dragging the front booklet turns it over to show its back cover (`booklet-back`).
+  by drag, wheel, arrow keys and touch, with hover tilt, a bubble cursor and the front one's info
+  table under the wordmark, top left. Dragging the front booklet turns it over to show its back cover (`booklet-back`).
 - **The case rig**: an invisible jewel case under each booklet (lid, body, `CASE`, `lidAngle`, the
   open tween, `bookletRest`); none of its meshes is drawn. Opening the front booklet opens it, and
   the booklet's flight is computed from its lid. On phones it opens like a book (110°) and is
@@ -67,7 +67,7 @@ licensed ones) before tuning.
 - bajoelencuadre: the row is larger (the user asked for A24's size): `rowScale` 1.56 spreads its
   places and grows its booklets, so at 1449 × 1278 the front one is about 750 px wide, half the
   width as A24's front disc (it was about 480 px), capped so it is no taller than `rowFitHeight`
-  0.62 of the screen (1440 × 900 gets about 1.18) to keep the header and caption clear. Phones
+  0.62 of the screen (1440 × 900 gets about 1.18) to keep the header and the bottom bar clear. Phones
   `rowScaleNarrow` 0.88, the neighbours still peeking; short landscape screens unchanged. Only the
   row: the open case keeps `openScale` and the front booklet's lift, and the reader is sized from
   the camera, so opening and reading are the size they were.
@@ -210,24 +210,36 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   deleted), the booklet's hover pull out of it, its shade on the booklet, and its slide and fall on
   opening are all gone (and the kraft first version before them). In git before the
   `feat/librillos-sin-sobre` branch.
-- bajoelencuadre: the caption under the front booklet names the collection by its title alone,
-  with only its dates above it (its `year`; «Próximamente» for those still to come, the artist
-  picked while its booklet is read). «Colección 0N / …» was dropped from it.
+- bajoelencuadre: the front booklet is named in an info table under the wordmark, top left, as
+  a24.raviklaassens.com's film table: the title (site serif, `--title-size`), then ruled rows with
+  small spaced DM Mono labels and right-aligned values: FECHAS (`year`, or «Próximamente»),
+  ARTISTAS (names while three or fewer, else their count; while the booklet is read, the artist
+  picked, «Todos» for all), PÁGINAS (`bookletPageCount`, or derived as the scene does; not for
+  collections still to come). 320 px on desktop, the width less margins on phones, only the title
+  on short landscape screens. It fades with the front album and is the polite live region. It
+  replaced the caption under the booklet (dates over the title; «Colección 0N / …» was dropped
+  before that), which also opened the front album; Enter, Space and a click on the booklet still do.
 
 ### The page and its controls
 
 - One page, the gallery; the project description is in the README. The tab is "Discography" on
   the row and on the about page, and "Discography · <title> · <artist>" while the route is one of
   an album's views (open case, booklet); no view name. It follows the route, not the
-  scene, so the browser's Back changes it at once. The wordmark is plain text on
-  the row (a click would do nothing) and a link to `#/` elsewhere; "GitHub" top right; "About" top
-  left on the row, replaced by "Close" (open case or booklet), which says what it does ("Back"
-  didn't). Type is Instrument Serif throughout, italic for the controls and the artist
+  scene, so the browser's Back changes it at once. The layout follows a24.raviklaassens.com
+  ("Rediseñar la navbar": four directions were drawn in `design/nav-bajoelencuadre/`, and the user
+  chose A24's): the wordmark top left is a plain link to the site's base that reloads the home page
+  (before, plain text on the row and a client-side link elsewhere); «Diego» (about) top right on
+  the row, replaced by «Cerrar» (open case, booklet, about, Polaroids). The menu (Colecciones,
+  Polaroids, Índice) is a light bar at the bottom centre (`--bg-center`, a hairline and a soft
+  shadow), the current section marked with a dot under it, Índice's list opening upward; the same
+  bar on phones, its links 44 px tall. It hides while a booklet is read (the arrows and, on phones,
+  the Artista bar take the bottom). It replaced the centred top menu (on phones a second line under
+  the wordmark). Type is Instrument Serif throughout, italic for the controls and the artist
   line (Newsreader, Fraunces, Playfair Display, Libre Caslon, DM Serif Display, Source Serif 4,
-  Crimson Pro and several mono and grotesk faces were compared and rejected). Caption 34 / 16 px on
-  desktop, 28 / 14 on phones. The masthead is a band of the caption's height at the caption's inset
-  (`--bar-inset`, `--caption-height`, `--masthead-top`), so the two bars match; not on short
-  landscape screens, where the scene evens the gaps instead.
+  Crimson Pro and several mono and grotesk faces were compared and rejected). Info title 34 px on
+  desktop, 24 on phones. The wordmark keeps the place it had when it matched the old caption: a
+  band of that caption's height at `--bar-inset` from the top (`--caption-height`,
+  `--masthead-top`); not on short landscape screens, where the scene evens the gaps instead.
 - The bubble cursor: a dot on the pointer (a lagging follow was rejected) that grows over anything
   clickable and opens a label only after 3 s of rest (at once felt busy; 5 s was too long); moving
   3 px, a click or a change of action restarts the wait. It re-checks what is under a still pointer
@@ -235,8 +247,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   inside over text controls; the plain dot over disabled controls and over the open case itself (a
   "Close" label there was rejected). The label stays closed while a keyboard focus ring shows. Hovered text
   in the dot is the page beige.
-- The bottom bar's arrows step along the row, and turn the pages while the booklet is out. Links
-  16 px on phones, 15 px in landscape, 18 px on desktop.
+- The arrows step along the row, and turn the pages while the booklet is out: at the screen's sides
+  level with the menu bar, on phones at the sides just above it (clear of the Artista bar too).
+  Corner links 16 px on phones, 15 px in landscape, 18 px on desktop.
 - Routes and history: `HashRouter`, one route with `matchFilters`, so views never rebuild the
   scene. Browsing replaces the entry; each view adds one and records its parent, so Close and
   Escape go back through the history. A hash change the gallery didn't write that lands one step
@@ -248,13 +261,12 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   means pushed here); on the start entry, a link straight into a view or a reload there, it
   replaces instead. Before, the reveal's two writes in one tick were merged by the router into a
   replace of the start entry carrying a parent, and Close stepped back out of the site.
-- No input during a view change (`viewBusy()`): Back, Escape, Enter, Space, the wordmark, the
-  caption, clicks and drags do nothing while the intro, a jump, an opening, a closing or the
+- No input during a view change (`viewBusy()`): Back, Escape, Enter, Space, clicks and drags do nothing while the intro, a jump, an opening, a closing or the
   booklet's flight plays; moving along the row still works. The booklet comes out only once its
   case is fully open.
 - Keyboard: Enter or Space opens the front booklet; arrows, Home and End move along the row (and
   turn pages while the booklet is out); Escape closes; focus moves only to what replaces a control
-  that is going away (About to Close, and back). One `:focus-visible` ring for every control. The caption is a button on the row only.
+  that is going away (About to Close, and back). One `:focus-visible` ring for every control. Escape closes Índice.
 - Loading screen: a hairline ring filling clockwise from the top with the count inside, 0 to 100
   and no word ("Loading" and a plain bar until 31 October 2026), eased toward the real progress,
   fading only once it shows 100; a `progressbar` for screen readers. Reduced motion, on desktop

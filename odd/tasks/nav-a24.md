@@ -33,7 +33,7 @@ top left, Diego / Cerrar at the top right, the section nav as a bar at the botto
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1–S6 | worker: src/main.tsx, src/style.css, docs | |
+| T1 | S1–S6 | worker: src/main.tsx, src/style.css, docs | see git log |
 | T2 | S1–S6 | parent: browser check desktop and phone | |
 
 ## Log
@@ -45,3 +45,19 @@ top left, Diego / Cerrar at the top right, the section nav as a bar at the botto
   pill, 02 colophon, 03 negative edge, 04 full-screen index); the user chose the A24 layout above.
   Earlier the user said the current nav "esta muy visto" and wanted it reviewed on desktop,
   tablet and phone.
+- L3 (worker, T1): wordmark is `<a href={siteBase} target="_self">` (full reload, router skips it);
+  info table (title + FECHAS / ARTISTAS / PÁGINAS, live region) under it replaces the caption;
+  `.site-nav` is a `--bg-center` pill at the bottom centre, dot under the current item, Índice
+  opens upward, hidden while a booklet is read; arrows level with it on desktop, just above it on
+  phones (≤ 650 px). scene.ts untouched. `bun run build`: tsc + vite build green (built in 2.88 s).
+  Not yet seen in a browser (T2).
+- L4 (evidence, parent): browser at 1084×1272: wordmark and the info table top left (title, FECHAS
+  2024 – 2026, ARTISTAS 16, PÁGINAS), Diego top right, the bar at the bottom centre with the dot
+  under Colecciones, arrows at the screen sides level with the bar; no console errors. PÁGINAS
+  showed 34 (bookletPageCount) while the bound booklet the scene draws has 162 (one page per photo
+  plus covers); fixed to use the larger, as the scene's boundPageCount does. Phone (390×844) not
+  seen: the iframe check timed out.
+- L5 (user): "manten quizas las flechas en la zxona inferior, de cara a user experience que es
+  mejor?" — answer: keep them at the bottom, beside the bar (controls grouped in one band, thumb
+  reach on phones, they stay off the booklet); already so in T1.
+

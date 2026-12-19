@@ -1,6 +1,6 @@
 import { render } from 'solid-js/web';
-import { For, Match, Show, Switch, batch, createComputed, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from 'solid-js';
-import { A, Navigate, Route, Router, useLocation, useNavigate, useParams } from '@solidjs/router';
+import { For, Index, Match, Switch, batch, createComputed, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from 'solid-js';
+import { Navigate, Route, Router, useLocation, useNavigate, useParams } from '@solidjs/router';
 import type { Accessor } from 'solid-js';
 import { GalleryScene, prefersReducedMotion } from './scene';
 import type { PointerState } from './scene';
@@ -429,7 +429,6 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   let backButton!: HTMLButtonElement;
   let backByKeyboard = false;
   let prevArrow!: HTMLButtonElement;
-  let captionButton!: HTMLButtonElement;
   let nextArrow!: HTMLButtonElement;
   // The page about the project (/about), over the row: the gallery fades out and stays as it was.
   const [aboutOpen, setAboutOpen] = createSignal(false);
@@ -459,6 +458,25 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   const [setlistOpen, setSetlistOpen] = createSignal(false);
   const setlistShown = () => pageArrows() && Boolean(selected().artists?.length);
   const artistName = () => selected().artists?.find((item) => item.id === artist())?.name ?? 'Todos';
+  // The front booklet's info table under the wordmark (A24's film table): label and value rows.
+  // Artists by name while they fit on a line, else their count; while the booklet is read, the one picked.
+  const infoRows = () => {
+    const album = selected();
+    const artists = album.artists ?? [];
+    const rows: [string, string][] = [];
+    const dates = album.soon ? 'Próximamente' : album.year;
+    if (dates) rows.push(['Fechas', dates]);
+    if (artists.length) {
+      rows.push(bookletOpen() ? [artist() ? 'Artista' : 'Artistas', artistName()]
+        : ['Artistas', artists.length > 3 ? String(artists.length) : artists.map((item) => item.name).join(', ')]);
+    }
+    // As the scene counts the bound booklet's pages (boundPageCount, its thickness): one per photo
+    // plus the covers, or bookletPageCount when larger; none for collections still to come.
+    const photos = (album.artists ?? []).reduce((sum, item) => sum + item.photos.length, 0);
+    const pages = Math.max(album.bookletPageCount ?? (album.bookletScans?.length ? (album.bookletScans.length + 1) * 2 : 0), photos ? photos + 2 : 0);
+    if (!album.soon && pages) rows.push(['Páginas', String(pages)]);
+    return rows;
+  };
   let setlistPick = 0;
   // The panel closes with the pick: at the booklet's full size it would cover the right page's edge.
   function pickArtist(id: string | null) {
@@ -805,27 +823,25 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   });
 
   return (
-    <main class="app-shell" classList={{ 'has-setlist': setlistShown() }}>
+    <main class="app-shell">
       <div class="stage" classList={{ 'is-hidden': !revealed() || aboutOpen() || polaroidsOpen(), 'has-bubble': canBubble }} ref={stage} role="region" aria-label="Interactive album gallery" {...cursor.surface} />
       <header class="masthead" classList={{ 'is-hidden': !revealed() }}>
-        {/* From the booklet, back to the gallery's start (a jump, see Gallery). An open
-            case or the about page only closes, as with Close. Neither resets the gallery. On the row
-            a click would do nothing, so there it is plain text: no link, no bubble, and the pointer
-            reaches the row. */}
-        <Show when={pointer().opened >= 0 || bookletOpen() || aboutOpen() || polaroidsOpen()} fallback={<span class="wordmark">bajoelencuadre</span>}>
-          <A class="wordmark" classList={{ 'has-bubble': canBubble }} href="/" {...cursor.button}
-            onClick={(event) => {
-              if (busy()) return event.preventDefault();
-              if (bookletOpen()) return;
-              event.preventDefault();
-              if (polaroidsOpen()) setPolaroidsOpen(false);
-              else if (aboutOpen()) closeAbout();
-              else scene?.close();
-            }}>bajoelencuadre</A>
-        </Show>
+        {/* A plain link to the home page, which reloads it (as A24's name does); target="_self"
+            keeps the router from taking the click. */}
+        <a class="wordmark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" {...cursor.button}>bajoelencuadre</a>
+        {/* The front booklet's info, as A24's film table: its title, then ruled rows. It fades out on
+            the old album and back in on the new one, and is announced as it changes. */}
+        <section class="album-info" classList={{ 'is-switching': captionHidden(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} aria-live="polite">
+          <h2 class="album-title">{selected().title}</h2>
+          <dl class="info-rows">
+            <Index each={infoRows()}>{(row) => (
+              <div class="info-row"><dt>{row()[0]}</dt><dd>{row()[1]}</dd></div>
+            )}</Index>
+          </dl>
+        </section>
       </header>
-      {/* El menú de bajoelencuadre: Colecciones (la fila de librillos), Polaroids
-          e Índice, que despliega las colecciones y lleva a la que se elige. */}
+      {/* El menú de bajoelencuadre, una barra abajo en el centro (como en A24): Colecciones (la fila
+          de librillos), Polaroids e Índice, que despliega hacia arriba las colecciones. */}
       <nav class="site-nav" classList={{ 'is-hidden': !revealed() || bookletOpen() || leaving() }} aria-label="Menú">
         <a class="nav-link" classList={{ 'is-on': !aboutOpen() && !polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(galleryPath(albums[active()].id))}
           onClick={(event) => {
@@ -890,23 +906,12 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           <span class="preloader-count" aria-hidden="true">{Math.round(percent())}</span>
         </div>
       </div>
-      {/* The caption, with the arrows level with it either side. On the row it opens the album in
-          front (Tab reaches it between the arrows); in the other views it only names it. The arrows
-          browse the row, and turn the booklet's pages while it is out. */}
+      {/* The arrows, either side of the menu bar (above it on phones): they browse the row, and turn
+          the booklet's pages while it is out. */}
       <footer class="bottom-bar" classList={{ 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
         <button class="album-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={bookletOpen() ? 'Previous booklet pages' : 'Previous album'} disabled={bookletOpen() ? bookletPage().first <= 0 : active() === 0}
           inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}>←</button>
-        <div class="album-caption" classList={{ 'is-switching': captionHidden() }} aria-live="polite">
-          <button class="album-name" classList={{ 'has-bubble': canBubble }} type="button" ref={captionButton} disabled={pointer().opened >= 0}
-            aria-label={pointer().opened < 0 ? (selected().soon ? `${selected().title}: próximamente` : `Abrir ${selected().title}`) : undefined}
-            onClick={() => { if (!busy()) scene?.openBook(); }} {...cursor.button}>
-            {/* Over the title only the collection's dates (or Próximamente, or the artist picked while
-                reading its booklet), without «Colección 0N»; a blank line keeps the title in place. */}
-            <span class="eyebrow">{(selected().soon ? 'Próximamente' : bookletOpen() && selected().artists?.length ? artistName() : selected().year) || '\u00a0'}</span>
-            <span class="album-title">{selected().title}</span>
-          </button>
-        </div>
         <button class="album-arrow is-next" ref={nextArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={bookletOpen() ? 'Next booklet pages' : 'Next album'} disabled={bookletOpen() ? !pagesAhead() : active() === albums.length - 1}
           inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}>→</button>
