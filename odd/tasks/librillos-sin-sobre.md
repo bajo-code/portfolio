@@ -65,7 +65,7 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
 | T1 | S1, S2, S3, S4, S7 | worker: remove the envelope, booklet directly in the row, flip shows the booklet back | f63507e |
 | T2 | S5, S6, S7 | worker: diagonal arc (desktop) and screen-aligned row (phones), load-in animation | 0ee19e8 |
 | T3 | S1–S6 | parent: browser check desktop and phone widths | |
-| T7 | S12, S7 | worker: keep the row's diagonal turn on phones, screen-aligned placement | |
+| T7 | S12, S7 | worker: keep the row's diagonal turn on phones, screen-aligned placement | pending |
 | T6 | S11, S7 | parent inline: phone row (C.phone*, layout scale of neighbours) | |
 | T5 | S10, S7 | worker: organic page-edge texture and relief on the paper block | pending |
 | T4 | S8, S9, S7 | worker: booklet thickness by page count and larger booklets in the row | f55d33b |
@@ -159,3 +159,15 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
   estan un poco inclinados, no de frente". On A24 the row keeps its −30°/−30° turn on phones and
   only the per-place offset is mapped through the inverse of the row's rotation (L4/L12); here
   turnRow sets the turn to 0 on phones.
+- L15 (T7 worker): src/scene.ts `turnRow` turns the row −30°/−30° on every width and keeps the
+  turn's inverse (`unturn`); on phones `layout` adds (offset·phoneStep, −|d|·phoneDrop,
+  −|d|·phoneRecede)·rowScale rotated by `unturn`, so with the gallery's uniform scale the places
+  land on screen exactly where the flat row put them, the booklets turned with the row
+  (activeDiscY, the flow dip, the intro rise and the lean stay in the row's space, as on desktop).
+  facing/screenRight/toCamera come from the same turn, now equal on both sides of 650 px, so the
+  open case, the neighbours' way aside and the flight are screen-correct while open across the
+  breakpoint. Drag moves `position` only (screen-aligned through the mapped offsets); the swipe
+  push is mouse-only (hover). Front booklet's projected width (three.js, box with a 12.75 mm
+  block): 390 × 844 0.685 → 0.659 of the width, 645 × 900 0.469 → 0.453, so `rowScaleNarrow`
+  0.88 kept; no C keys changed, A24's extra neighbour turn not added. `bun run build`: green.
+  Not checked in a browser.

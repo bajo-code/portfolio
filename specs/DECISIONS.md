@@ -15,7 +15,7 @@ update the section it belongs to rather than appending a dated entry.
 ## What is built (31 October 2026)
 
 - **The gallery**: the closed booklets, bare, their covers to the camera, on the diagonal arc of
-  a24.raviklaassens.com (desktop) or a row square to the screen (phones), browsed
+  a24.raviklaassens.com (desktop) or, on phones, still turned but placed square to the screen, browsed
   by drag, wheel, arrow keys and touch, with hover tilt, a bubble cursor and a caption under the
   front one. Dragging the front booklet turns it over to show its back cover (`booklet-back`).
 - **The case rig**: an invisible jewel case under each booklet (lid, body, `CASE`, `lidAngle`, the
@@ -68,7 +68,7 @@ licensed ones) before tuning.
   places and grows its booklets, so at 1449 × 1278 the front one is about 750 px wide, half the
   width as A24's front disc (it was about 480 px), capped so it is no taller than `rowFitHeight`
   0.62 of the screen (1440 × 900 gets about 1.18) to keep the header and caption clear. Phones
-  `rowScaleNarrow` 1.2, the neighbours still peeking; short landscape screens unchanged. Only the
+  `rowScaleNarrow` 0.88, the neighbours still peeking; short landscape screens unchanged. Only the
   row: the open case keeps `openScale` and the front booklet's lift, and the reader is sized from
   the camera, so opening and reading are the size they were.
 - bajoelencuadre: the row is the diagonal arc of a24.raviklaassens.com, a site by the author of
@@ -85,10 +85,14 @@ licensed ones) before tuning.
   (`turnRow`), so opening and the booklet's flight are the same on screen as before.
 - Phones (650 px and narrower): the case opens into a V (`lidOpenAngleNarrow` 110°;
   120° was compared), the spine in the middle, scaled to the width less 32 px a side (`openFit`).
-  The row is square to the screen there, not diagonal (the reference does the same on phones):
-  each neighbour `phoneStep` 1.6 across, `phoneDrop` 0.16 down and `phoneRecede` 0.5 back a place,
-  peeking at the screen's edges, the front one `phoneLeadScale` 1.1 larger (replaces `hGapNarrow`
-  0.9 on the turned row). Landscape phones:
+  The row keeps its −30°, −30° turn there, so the booklets lean as on desktop (the user, from
+  A24 on a phone: "los articulos estan un poco inclinados, no de frente"; a row facing the camera
+  flat was replaced), but its places are square to the screen, as A24 does: each place's offset is
+  taken back through the turn (`turnRow` keeps its inverse), so each neighbour sits `phoneStep`
+  2.05 across, `phoneDrop` 0.55 down and `phoneRecede` 0.5 back a place on screen, peeking at the
+  screen's edges; the front one `phoneLeadScale` 1.5, the others `phoneSideScale` 0.6 (A24's
+  numbers; at 390 × 844 the front takes about 66% of the width turned, 68% flat). A24's extra turn
+  of the neighbours about the vertical on phones was not added. Landscape phones:
   `openFitShortMargin` 100 px, so the case's booklet grows to the reader's size rather than
   shrinking; the picture is raised to even the gaps (`rowRaiseShort`, `openRaiseShort`).
   A touch held still on the front booklet for `flipHoldTime` (0.45 s) turns it over, or back, since

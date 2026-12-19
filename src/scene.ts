@@ -82,8 +82,8 @@ const C = {
   // sits arcStep·d radians round, its sine times hGap·arcSpan across and depthGap·arcSpan·(1 − cos)
   // toward the camera in the row's space, turned back to the middle; the front one raised
   // activeDiscY, the others smaller by inactiveStep a place down to inactiveScale. On phones
-  // (narrowWidth px wide or less) the row is square to the screen: each place phoneStep across,
-  // phoneDrop down and phoneRecede back, the neighbours peeking at the screen's edges, the front
+  // (narrowWidth px wide or less) the row keeps its turn but its places are square to the screen:
+  // each place phoneStep across, phoneDrop down and phoneRecede back, the neighbours peeking at the screen's edges, the front
   // one phoneLeadScale and the others phoneSideScale (as on a24.raviklaassens.com: 1.5 and 0.6).
   galleryScale: 1.08, hGap: 2.3, depthGap: 1, arcStep: 0.35, arcSpan: 2.4, activeDiscY: 0.06, galleryRotX: -30, galleryRotY: -30, inactiveScale: 0.8, inactiveStep: 0.12,
   phoneStep: 2.05, phoneDrop: 0.55, phoneRecede: 0.5, phoneLeadScale: 1.5, phoneSideScale: 0.6,
@@ -1403,8 +1403,11 @@ export class GalleryScene {
   private bookletSide = 1;
   // On phones, how much the open case is scaled from openScale to fill the screen's width.
   private openFit = 1;
-  // A phone's screen (narrowWidth px wide or less): the row square to it (see turnRow).
+  // A phone's screen (narrowWidth px wide or less): the row's places square to it (see layout).
   private narrow = false;
+  // The inverse of the row's turn (set by turnRow), and a scratch vector for layout.
+  private unturn = new THREE.Quaternion();
+  private place = new THREE.Vector3();
   private overBooklet: boolean;
   // How far the camera has gone from the gallery's to the booklet view's (see setLens).
   private lens: number;
@@ -3151,14 +3154,14 @@ export class GalleryScene {
     return residual;
   }
 
-  // Turns the row: the diagonal on desktop, square to the screen on phones. The open case's
-  // rotation in the row's space (square to the camera, top tipped away) and the screen's right and
-  // toward-camera directions in it are worked out from the turn, so an open case, and with it the
-  // booklet's flight from its lid (lid.matrixWorld), sit the same on screen however the row turns.
+  // Turns the row: the diagonal, on phones too (as on a24.raviklaassens.com; there only the places
+  // are square to the screen, see layout). The open case's rotation in the row's space (square to
+  // the camera, top tipped away) and the screen's right and toward-camera directions in it are
+  // worked out from the turn, so an open case, and with it the booklet's flight from its lid
+  // (lid.matrixWorld), sit the same on screen however the row turns.
   private turnRow() {
-    const turn = this.narrow ? 0 : 1;
-    this.gallery.rotation.set(THREE.MathUtils.degToRad(C.galleryRotX) * turn, THREE.MathUtils.degToRad(C.galleryRotY) * turn, 0);
-    const unturn = this.gallery.quaternion.clone().invert();
+    this.gallery.rotation.set(THREE.MathUtils.degToRad(C.galleryRotX), THREE.MathUtils.degToRad(C.galleryRotY), 0);
+    const unturn = this.unturn.copy(this.gallery.quaternion).invert();
     const tipBack = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -THREE.MathUtils.degToRad(C.openTilt));
     this.facing.setFromQuaternion(unturn.clone().multiply(tipBack));
     this.screenRight.set(1, 0, 0).applyQuaternion(unturn);
@@ -3543,13 +3546,21 @@ export class GalleryScene {
       const offset = index - this.position;
       const distance = Math.abs(offset);
       const isActive = index === active;
-      // The arc (desktop) or, on phones, a row square to the screen (see C.phoneStep).
+      // The arc (desktop) or, on phones, places square to the screen (see C.phoneStep).
       const angle = narrow ? 0 : offset * C.arcStep;
       // Spread rowScale wider for its larger booklets; the front one's lift is the open case's too.
       const row = this.rowScale;
-      let x = (narrow ? offset * C.phoneStep : Math.sin(angle) * C.hGap * C.arcSpan) * row;
-      let y = (isActive ? C.activeDiscY : 0) - (dip * (isActive ? 0.7 : 1) + (narrow ? distance * C.phoneDrop : 0)) * row;
-      let z = (narrow ? -distance * C.phoneRecede : depth - Math.cos(angle) * depth) * row;
+      let x = narrow ? 0 : Math.sin(angle) * C.hGap * C.arcSpan * row;
+      let y = (isActive ? C.activeDiscY : 0) - dip * (isActive ? 0.7 : 1) * row;
+      let z = narrow ? 0 : (depth - Math.cos(angle) * depth) * row;
+      if (narrow) {
+        // The row stays turned; its places step across, down and back on screen, so the offset is
+        // taken back through the turn (the group's scale is uniform and already in these numbers).
+        const place = this.place.set(offset * C.phoneStep, -distance * C.phoneDrop, -distance * C.phoneRecede).multiplyScalar(row).applyQuaternion(this.unturn);
+        x += place.x;
+        y += place.y;
+        z += place.z;
+      }
       let rotX = 0;
       let rotY = -angle + lean * (isActive ? 1 : 1.12);
       let rotZ = -lean * C.flowBank * (isActive ? 0.7 : 1);
