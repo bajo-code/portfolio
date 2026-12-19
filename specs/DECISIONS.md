@@ -220,15 +220,16 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   ("bajoelencuadre", «Diego»/«Cerrar»), on A24's grid: the title upright in EB Garamond, normal
   case (its lowercase is the face's best part; capitals at this size needed tracking and ran long
   titles wide), 33 px (26 on phones, 24 on short landscape), on at most two lines; then rows on an
-  even rhythm (34 px, 28 on phones), a black hairline above each and one under the last, the label
+  even rhythm (34 px, 28 on phones), a black hairline above each (the one under the last was
+  removed: "quita la linea negra debajo de fecha"), the label
   left in Instrument Sans 500 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
   right in Instrument Sans 400 15 px (13 on phones), several names stacking right-aligned in their
-  row as A24's STARRING; in the top left corner, level with Diego: COLECCIÓN, the front one's place
-  and the total, zero-padded in tabular figures («01 / 06»; asked for back in the UX review, on the
-  row and while reading), FECHAS (`year`, or «Próximamente»),
+  row as A24's STARRING; in the top left corner, level with Diego: FECHAS (`year`, or «Próximamente»),
   and, only while the booklet is read, ARTISTA with the artist picked («Todos» for all); the
   ARTISTAS row with their names or count on the row was removed ("elimina la etiqueta del numero de
-  artistas"). The PÁGINAS row was removed ("quitar la linea de paginas"),
+  artistas"). The PÁGINAS row was removed ("quitar la linea de paginas"), and so was COLECCIÓN, the
+  front one's place and the total in tabular figures («01 / 06», from the UX review; "quitar el
+  numero de coleccion en la descripcion"),
   as was the first version's 34 px uppercase title with DM Mono labels and DM Sans values, which
   read as "tosco". 320 px on desktop, the width less margins on phones, only the title
   on short landscape screens. It fades with the front album and is the polite live region. It
@@ -236,6 +237,15 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   album; now the title does: it is a button named «Abrir «<title>»» (Tab reaches it), styled as the
   plain title with only a hairline underline on hover and the focus ring, opening the booklet as
   Enter, Space and a click on the booklet do; disabled for collections still «Próximamente».
+- bajoelencuadre: a collection still to come (`soon` in collection.json) never shows its name on
+  the page ("Oculta el nombre de las siguientes colecciones"): `shownTitle` (collection.ts) gives
+  «?????» for the info table's title, the Índice list (its date «Próximamente») and the tab; the
+  title button is named «Colección próximamente» and the bubble says «Próximamente». Its printed
+  cover and back page (`public/albums/<id>/`) carry the title, so the scene paints the title's band
+  over in the print's own paper tone and sets «?????» there in EB Garamond italic
+  (`hideSoonTitle`, scene.ts); the generated art does the same. Still revealing it: the album's
+  `id` (a slug of the name) in the address and the Índice links, the public collection.json, and
+  the image files themselves.
 
 ### The page and its controls
 
@@ -248,8 +258,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   (before, plain text on the row and a client-side link elsewhere); «Diego» (about) top right on
   the row, replaced by «Cerrar» (open case, booklet, about, Polaroids). The menu (Colecciones,
   Polaroids, Índice) is A24's bar at the bottom centre (Polaroids, with no content yet, stays but
-  is marked not ready: greyer, #8a8a8a, with a small «PRONTO» in spaced capitals after it, dropped
-  below 500 px so the bar still fits 360 px, and named «Polaroids, próximamente»; its page still
+  is marked not ready: greyer, #8a8a8a, with a small «COMING SOON» in spaced capitals after it
+  («PRONTO» before: "Texto Coming Soon en lugar de pronto"), dropped below 500 px so the bar
+  still fits 360 px, and named «Polaroids, próximamente»; its page still
   opens): white, square corners, a very soft shadow,
   the name as its first item (see above; on phones up to 440 px it stays, the bar a little tighter so all four fit 360 px), the links in
   Instrument Sans, the current section in ink with a dot under it, the other sections grey (`#666`, 5.7:1 on

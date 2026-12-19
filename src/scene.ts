@@ -16,6 +16,7 @@ const sourceKeyOf = (page: PageSource | undefined) => (page && isPageDescriptor(
 // Pages given as links load around the ones in view (C.bookletPreload); images and canvases, all at once.
 const bookletPreload = (pages: PageSource[]) => (pages.some((page) => typeof sourceKeyOf(page) === 'string') ? C.bookletPreload : pages.length);
 import type { Album } from './collection';
+import { hiddenTitle, shownTitle } from './collection';
 import { GRAIN_SIZE, generateProcedural } from './procedural';
 import type { ProceduralMaps, ProceduralParams } from './procedural';
 
@@ -670,8 +671,8 @@ function makeFallbackArt(album: Album, index: number) {
   ctx.letterSpacing = '8px';
   ctx.fillText((album.artist || '').toUpperCase(), 105, 120);
   ctx.letterSpacing = '0px';
-  fitText(ctx, album.title.toUpperCase(), 720, 88);
-  const words = album.title.toUpperCase().split(' ');
+  fitText(ctx, shownTitle(album).toUpperCase(), 720, 88);
+  const words = shownTitle(album).toUpperCase().split(' ');
   let lines = [''];
   for (const word of words) {
     const candidate = `${lines.at(-1)} ${word}`.trim();
@@ -704,6 +705,27 @@ function makeSquareCanvas(image: HTMLImageElement, side?: 'left' | 'right') {
   const crop = Math.min(width, height);
   const x = side === 'left' ? 0 : side === 'right' ? width - crop : (width - crop) / 2;
   canvas.getContext('2d')!.drawImage(image, x, (height - crop) / 2, crop, crop, 0, 0, size, size);
+  return canvas;
+}
+
+// bajoelencuadre: a collection still to come keeps its name hidden. Its printed cover and back page
+// (public/albums/<id>/) carry the title, so it is painted over in the paper's own tone, sampled
+// from the print, and «?????» is set in its place in the same italic; the rest of the design stays.
+// The bands are the title's in those files (cover: bottom-aligned above «PRÓXIMAMENTE», up to two
+// lines; back: one centred line above the site's name).
+const soonFont = () => document.fonts.load('italic 400 100px "EB Garamond"').catch(() => []);
+function hideSoonTitle(canvas: HTMLCanvasElement, part: PrintPart) {
+  const size = canvas.width;
+  const cover = part === 'cover';
+  const ctx = canvas.getContext('2d')!;
+  const [r, g, b] = ctx.getImageData(size / 2, size * 0.3, 1, 1).data;
+  ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+  if (cover) ctx.fillRect(size * 0.07, size * 0.52, size * 0.9, size * 0.29);
+  else ctx.fillRect(0, size * 0.78, size, size * 0.077);
+  ctx.fillStyle = '#211e1a';
+  ctx.font = `italic 400 ${Math.round(size * (cover ? 0.115 : 0.052))}px "EB Garamond", Georgia, serif`;
+  ctx.textAlign = cover ? 'left' : 'center';
+  ctx.fillText(hiddenTitle, cover ? size * 0.098 : size / 2, size * (cover ? 0.757 : 0.837));
   return canvas;
 }
 
@@ -1835,7 +1857,7 @@ export class GalleryScene {
       pending.push(this.loadImage(first, priority).then(async (cover) => {
         if (item.disposed) return;
         const fallback = cover ? null : makeFallbackArt(album, seed);
-        if (!(await this.applyArt(item, cover, fallback))) return;
+        if (!(await this.applyArt(item, album, cover, fallback))) return;
         item.artLoaded = true;
         item.artSmall = small;
         this.onProgress?.((loaded += 1), albums.length);
@@ -1869,10 +1891,12 @@ export class GalleryScene {
   // Puts a cover on a case, or the generated art where it is missing, in a frame of its own (one a
   // frame, as the covers arrive): the booklet takes it as its outer page. False if the case went
   // meanwhile.
-  private async applyArt(item: JewelCase, cover: HTMLImageElement | null, fallback: HTMLCanvasElement | null) {
+  private async applyArt(item: JewelCase, album: Album, cover: HTMLImageElement | null, fallback: HTMLCanvasElement | null) {
+    if (cover && album.soon) await soonFont();
     await this.inFrame(() => {
       if (item.disposed) return;
-      this.setPrint(item, 'cover', cover ? makeSquareCanvas(cover) : fallback!);
+      const art = cover ? makeSquareCanvas(cover) : fallback!;
+      this.setPrint(item, 'cover', cover && album.soon ? hideSoonTitle(art, 'cover') : art);
       this.syncBooklet(item);
     });
     return !item.disposed;
@@ -1886,7 +1910,7 @@ export class GalleryScene {
       if (!item.artSmall) return;
       const cover = await this.loadImage(this.albums[index].cover, 'high');
       if (item.disposed || !item.artSmall || !cover) return;
-      if (await this.applyArt(item, cover, null)) item.artSmall = false;
+      if (await this.applyArt(item, this.albums[index], cover, null)) item.artSmall = false;
     }));
   }
 
@@ -1895,11 +1919,15 @@ export class GalleryScene {
   private loadBookletBack(item: JewelCase, album: Album) {
     if (item.backLoaded) return;
     item.backLoaded = true;
-    void this.loadImage(album.bookletBack).then((bookletBack) => this.inFrame(() => {
-      if (item.disposed) return;
-      this.setPrint(item, 'bookletBack', bookletBack ? makeSquareCanvas(bookletBack, album.bookletBackCrop) : makeBookletBackCanvas(album));
-      this.syncBooklet(item);
-    }));
+    void this.loadImage(album.bookletBack).then(async (bookletBack) => {
+      if (bookletBack && album.soon) await soonFont();
+      await this.inFrame(() => {
+        if (item.disposed) return;
+        const back = bookletBack ? makeSquareCanvas(bookletBack, album.bookletBackCrop) : makeBookletBackCanvas(album);
+        this.setPrint(item, 'bookletBack', bookletBack && album.soon ? hideSoonTitle(back, 'bookletBack') : back);
+        this.syncBooklet(item);
+      });
+    });
   }
 
   // Sets one of a booklet's printed outer pages: the cover or the back page. They are drawn as the

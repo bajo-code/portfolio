@@ -38,7 +38,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 | Path | Role |
 | --- | --- |
 | `src/scene.ts` | Everything 3D: the `GalleryScene` class, the closed booklets on the row, the invisible case each booklet flies out of, the booklet's flight and reader, materials and shaders, input, motion and loading. All visual and motion tuning lives in the `C` object at the top. |
-| `src/main.tsx` | The Solid app (layout after a24.raviklaassens.com): loading screen, masthead (the wordmark, a link that reloads the home page, and the front booklet's info table under it, whose title is the button that opens the booklet, and a one-time touch hint), Diego / Cerrar top right, the menu bar at the bottom centre (Colecciones, Polaroids marked «pronto», Índice opening upward, arrow keys in its list) and the arrows beside it, the artist list, the bubble cursor, keyboard handling, routing and history. Talks to the scene through its public methods. |
+| `src/main.tsx` | The Solid app (layout after a24.raviklaassens.com): loading screen, masthead (the wordmark, a link that reloads the home page, and the front booklet's info table under it, whose title is the button that opens the booklet, and a one-time touch hint), Diego / Cerrar top right, the menu bar at the bottom centre (Colecciones, Polaroids marked «Coming Soon», Índice opening upward, arrow keys in its list) and the arrows beside it, the artist list, the bubble cursor, keyboard handling, routing and history. Talks to the scene through its public methods. |
 | `src/collection.ts` | The types for `collection.json` and what the page gets from it, the loader (which picks AVIF or WebP), and the hash route helpers. |
 | `src/procedural.ts`, `src/procedural.worker.ts` | LeafThrough's paper grain, generated once in a worker. |
 | `src/style.css`, `index.html` | The page shell and the self-hosted fonts; the HTML preloads the fonts and `collection.json`. |
@@ -50,7 +50,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 
 ## The collection
 
-`public/albums/collection.json` holds the collection's `name`, an optional `theme` and `albums`. Each album has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/albums/<id>/` (`cover`, its small copy for phones `coverSmall`, `bookletBack`, `bookletScans`, with `bookletPageCount` and `bookletFit`); `sources`, where each image came from; and `musicbrainz`, the release group and image picks the download script uses.
+`public/albums/collection.json` holds the collection's `name`, an optional `theme` and `albums`. Each album has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/albums/<id>/` (`cover`, its small copy for phones `coverSmall`, `bookletBack`, `bookletScans`, with `bookletPageCount` and `bookletFit`); `sources`, where each image came from; and `musicbrainz`, the release group and image picks the download script uses. `soon: true` marks a collection still to come: its booklet doesn't open and the page shows «?????» for its name (the title band on its cover and back is painted over at runtime), but its `id` still appears in the address, so give it a neutral one.
 
 Refreshing the data, for every album or the ones named:
 

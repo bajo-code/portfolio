@@ -4,7 +4,7 @@ import { Navigate, Route, Router, useLocation, useNavigate, useParams } from '@s
 import type { Accessor } from 'solid-js';
 import { GalleryScene, prefersReducedMotion } from './scene';
 import type { PointerState } from './scene';
-import { aboutPath, collectionPrefix, galleryLink, galleryModes, galleryPath, loadCollection, moveLegacyLinks, polaroidsPath, siteBase, sitePath } from './collection';
+import { aboutPath, collectionPrefix, galleryLink, galleryModes, galleryPath, loadCollection, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
 import type { Album, Collection, GalleryLink, GalleryMode, Theme } from './collection';
 import type { PageSource } from 'leafthrough';
 import './style.css';
@@ -471,15 +471,13 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   const setlistShown = () => pageArrows() && Boolean(selected().artists?.length);
   const artistName = () => selected().artists?.find((item) => item.id === artist())?.name ?? 'Todos';
   // The front booklet's info table under the wordmark (A24's film table): label and value rows.
-  // The collection's place in the row and the total (01 / 06), its dates, and while the booklet is
-  // read the artist picked.
+  // Its dates, and while the booklet is read the artist picked.
+  const datesOf = (album: Album) => (album.soon ? 'Próximamente' : album.year);
   const infoRows = () => {
     const album = selected();
     const artists = album.artists ?? [];
     const rows: [string, string][] = [];
-    const pad = (n: number) => String(n).padStart(2, '0');
-    rows.push(['Colección', `${pad(shown() + 1)} / ${pad(albums.length)}`]);
-    const dates = album.soon ? 'Próximamente' : album.year;
+    const dates = datesOf(album);
     if (dates) rows.push(['Fechas', dates]);
     // No artists row on the row (their count said little); while reading, the artist picked.
     if (artists.length && bookletOpen()) rows.push([artist() ? 'Artista' : 'Artistas', artistName()]);
@@ -893,8 +891,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
         <section class="album-info" classList={{ 'is-switching': captionHidden(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} aria-live="polite">
           <h2 class="album-title">
             <button class="album-title-button" classList={{ 'has-bubble': canBubble }} type="button" ref={titleButton}
-              aria-label={selected().soon ? undefined : `Abrir «${selected().title}»`} disabled={Boolean(selected().soon) || !browsing()}
-              onClick={() => { if (!busy()) scene?.openBook(); }} {...cursor.button}>{selected().title}</button>
+              aria-label={selected().soon ? 'Colección próximamente' : `Abrir «${selected().title}»`} disabled={Boolean(selected().soon) || !browsing()}
+              onClick={() => { if (!busy()) scene?.openBook(); }} {...cursor.button}>{shownTitle(selected())}</button>
           </h2>
           <dl class="info-rows">
             <Index each={infoRows()}>{(row) => (
@@ -927,7 +925,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             setIndexOpen(false);
             setAboutOpen(false);
             setPolaroidsOpen(true);
-          }} {...cursor.button}>Polaroids<span class="nav-soon" aria-hidden="true">pronto</span></a>
+          }} {...cursor.button}>Polaroids<span class="nav-soon" aria-hidden="true">Coming Soon</span></a>
         <div class="nav-index" ref={navIndex} classList={{ 'is-open': indexOpen() }}
           onMouseEnter={() => { if (canBubble) setIndexOpen(true); }} onMouseLeave={() => { if (canBubble) setIndexOpen(false); }}>
           <button class="nav-link" ref={indexButton} classList={{ 'has-bubble': canBubble }} type="button" aria-expanded={indexOpen()} onClick={() => setIndexOpen(canBubble ? true : !indexOpen())} {...cursor.button}>
@@ -945,7 +943,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
                     if (aboutOpen()) closeAbout();
                     if (!busy() && pointer().opened < 0) scene?.goTo(i(), 'click');
                   }}>
-                    <span class="nav-dd-name">{album.title}</span>{album.year && <span class="nav-dd-year">{album.year}</span>}
+                    <span class="nav-dd-name">{shownTitle(album)}</span>{datesOf(album) && <span class="nav-dd-year">{datesOf(album)}</span>}
                   </a>
                 </li>
               )}</For>
@@ -1100,7 +1098,7 @@ function Gallery(props: { collection: Collection }) {
   createEffect(() => {
     const [, , id, mode] = location.pathname.split('/');
     const album = mode ? props.collection.albums.find((item) => item.id === id) : undefined;
-    document.title = album ? `bajoelencuadre · ${album.title}` : 'bajoelencuadre';
+    document.title = album ? `bajoelencuadre · ${shownTitle(album)}` : 'bajoelencuadre';
   });
 
   function write(path: string) {

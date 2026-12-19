@@ -50,7 +50,7 @@ on top of `feat/nav-a24`; not pushed.
 | T1 | S1, S6 | worker: fonts (style.css, index.html, public/fonts, docs) | pending |
 | T2 | S2, S3, S4, S5, S6 | worker: UX improvements (main.tsx, style.css, scene.ts if needed, docs) | pending |
 | T3 | S1–S5 | parent: browser check desktop and phone | |
-| T4 | S7, S6 | worker: Coming Soon, info rows, hidden upcoming names | |
+| T4 | S7, S6 | worker: Coming Soon, info rows, hidden upcoming names | pending |
 
 ## Log
 
@@ -97,4 +97,18 @@ on top of `feat/nav-a24`; not pushed.
   debajo de fecha. Oculta el nombre de las siguienrtes colecciones y el nav a ????? o proximamente"
 - L10 (parent): the reviewed slice-1 fix (c46c57e) was rebased into the branch chain; every replayed
   commit builds; final tree identical to before; branch refs moved (backup/tipografia-ux kept).
+- L11 (evidence): T4 worker: bar suffix «Coming Soon» (same .nav-soon style, still hidden ≤500 px,
+  estimated ~465 px bar at 501 px, not measured; aria-label kept); COLECCIÓN row and its code
+  removed, no hairline under the last row; `shownTitle` (collection.ts) gives «?????» for soon
+  collections in the info title, Índice (date «Próximamente»), tab title and generated art; title
+  button named «Colección próximamente»; the soon covers/backs are image files with the title
+  baked in, so scene.ts (`hideSoonTitle`) paints the title band in the sampled paper tone and sets
+  «?????» in EB Garamond italic (band positions read from the files, not seen in a browser). Still
+  leaking: ids (slugs) in the address and Índice hrefs, public collection.json and image files,
+  vite.config.ts preloads. `bun run build` exit 0, no ts-ignore. Not checked in a browser.
+- L12 (evidence, parent): browser at 1084 px on /collection/una-semana-en-el-sur (soon): the cover
+  shows «?????» in place of the title with no visible patch, info table «????? · FECHAS
+  Próximamente» with no line under the last row, bar «Polaroids COMING SOON», document.title
+  «bajoelencuadre»; no console errors. Still revealing names: the URL slug and Índice hrefs (ids are
+  name slugs), and the public collection.json and image files.
 
