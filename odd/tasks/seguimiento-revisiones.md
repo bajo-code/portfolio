@@ -1,7 +1,7 @@
 # Seguimiento de las revisiones nativas
 
 Non-blocking findings left by the approved native reviews, to fix as separate later work. None
-reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, e56f856, 3e53de1) the booklet commits (35f396a, aeda70e, 63073bd, 6224dbc+8d4f392, 0dbda5a+a3e2a07+8e511bf) and the nav commits (7217cf4…11e5a66).
+reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, e56f856, 3e53de1) the booklet commits (35f396a, aeda70e, 63073bd, 6224dbc+8d4f392, 0dbda5a+a3e2a07+8e511bf) the nav commits (7217cf4…11e5a66) and the type/UX block (1a5ef00…5dcc708). Every commit on the four branches is reviewed.
 
 ## Specs
 
@@ -50,6 +50,18 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F36 | nav R3-003: short landscape hides the info rows, so dates, Próximamente and the picked artist are neither shown nor announced | src/style.css, src/main.tsx | open |
 | F37 | nav R2-001/R2-002/R2-003: DECISIONS contradicts itself on info-table sizes; a CSS comment cites a 320 px column (now 360); README still describes the top-left wordmark link | specs/DECISIONS.md, src/style.css, README.md, src/main.tsx comment | open |
 | F38 | nav R3-004: infoRows has no automated check (extract as a pure function with a small test) | src/main.tsx | open |
+| F39 | tipografía R2-brittle-line-citation: F16 cites a line number instead of a symbol | odd/tasks/seguimiento-revisiones.md | open |
+| F40 | tipografía R2-decisions-artista-label: DECISIONS says ARTISTA «Todos»; the code labels it Artistas | specs/DECISIONS.md | open |
+| F41 | tipografía R2-open-by-key-temporal-coupling / R3-002: the keyboard focus handoff relies on openBook updating pointer().opened synchronously and on browsing() one frame after close; nested ternary | src/main.tsx | open |
+| F42 | tipografía R2-readme-wordmark-still-stale: README main.tsx row still names the top-left wordmark (same as F37) | README.md | open |
+| F43 | tipografía R2-redundant-landscape-arrow-translate: a short-landscape arrow translate is now dead | src/style.css | open |
+| F44 | tipografía R2-soon-title-magic-bands: hideSoonTitle's bands, sizes and ink are unnamed constants tied to the current image files | src/scene.ts | open |
+| F45 | tipografía R2-task-log-stale-after-id-rename: tipografia-ux log doesn't record the id rename; T rows still say pending | odd/tasks/tipografia-ux.md | open |
+| F46 | tipografía R3-001: the touch hint can stay on screen if `revealed` toggles within its 6 s | src/main.tsx | open |
+| F47 | tipografía R3-003: Índice keyboard handling untested and relies on anchors existing while the list is closed | src/main.tsx | open |
+| F48 | tipografía R3-004 / R3-005: the new check-booklet-roll assertions read s.lens / s.bookletDurations and were never run; check-booklet's Enter path unproved | scripts/, src/scene.ts | open |
+| F49 | tipografía R3-006: old /collection/<old-slug> links no longer resolve after the id rename | src/main.tsx (moveLegacyLinks) | answered (intentional: the rename hides the names; upcoming collections had no content) |
+| F50 | tipografía R3-007: reduced motion on phones (turned row) unexercised | phone check | open |
 
 ## Log
 
