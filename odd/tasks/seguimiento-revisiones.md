@@ -28,6 +28,10 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F14 | 3e53de1 R3-003: check-booklet opens via scene.openBooklet(), bypassing click/Enter/route entry points | scripts/check-booklet.mjs | fixed (check-booklet opens the booklet with Enter on the page, focus cleared, instead of scene.openBooklet(); not run here) |
 | F15 | 35f396a R2-001: the T1 log line reads as if deleting algodon.webp were a mistake; only the leftover working copy was | odd/tasks/librillos-sin-sobre.md | open |
 | F16 | 35f396a R3-001: the lid keeps its construction x after the hover pull was removed | src/scene.ts | answered (makeCase sets lid.position.x = CASE.hingeX * MM, scene.ts:1322, the hinge) |
+| F17 | aeda70e R2-001 / R3-004: the intro's end relies on introOthersDelay + introOthersDuration ≤ introDuration (1.0 ≤ 1.05) with nothing enforcing it | src/scene.ts (C intro keys, playIntro) | open |
+| F18 | aeda70e R3-001: crossing 650 px while a case is open jumped the row between 0° and −30° | src/scene.ts (turnRow) | resolved by a3e2a07 (phones keep the same turn) |
+| F19 | aeda70e R3-002: facing / screenRight / toCamera are zero until the first resize calls turnRow | src/scene.ts (constructor) | open |
+| F20 | aeda70e R3-003: no check that the open case's world pose matches for the turned and unturned row | scripts/ | open |
 
 ## Log
 
