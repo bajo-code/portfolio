@@ -822,10 +822,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     <main class="app-shell">
       <div class="stage" classList={{ 'is-hidden': !revealed() || aboutOpen() || polaroidsOpen(), 'has-bubble': canBubble }} ref={stage} role="region" aria-label="Interactive album gallery" {...cursor.surface} />
       <header class="masthead" classList={{ 'is-hidden': !revealed() }}>
-        {/* A plain link to the home page, which reloads it (as A24's name does); target="_self"
-            keeps the router from taking the click. */}
-        <a class="wordmark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" {...cursor.button}>bajoelencuadre</a>
-        {/* The front booklet's info, as A24's film table: its title, then ruled rows. It fades out on
+        {/* The front booklet's info in the top left corner, as A24's film table: its title, then
+            ruled rows (the site's name is in the bar below). It fades out on
             the old album and back in on the new one, and is announced as it changes. */}
         <section class="album-info" classList={{ 'is-switching': captionHidden(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} aria-live="polite">
           <h2 class="album-title">{selected().title}</h2>
@@ -839,9 +837,9 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       {/* El menú de bajoelencuadre, una barra abajo en el centro (como en A24): Colecciones (la fila
           de librillos), Polaroids e Índice, que despliega hacia arriba las colecciones. */}
       <nav class="site-nav" classList={{ 'is-hidden': !revealed() || bookletOpen() || leaving() }} aria-label="Menú">
-        {/* The brand inside the bar, as A24's logo; decorative, since the wordmark top left is
-            already the home link (one link, one tab stop). */}
-        <span class="nav-mark" aria-hidden="true">bajoelencuadre</span>
+        {/* The site's name inside the bar, as A24's logo: the home link, a plain link that reloads
+            the page (target="_self" keeps the router from taking the click). */}
+        <a class="nav-mark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" {...cursor.button}>bajoelencuadre</a>
         <a class="nav-link" classList={{ 'is-on': !aboutOpen() && !polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(galleryPath(albums[active()].id))}
           onClick={(event) => {
             event.preventDefault();

@@ -17,7 +17,7 @@ update the section it belongs to rather than appending a dated entry.
 - **The gallery**: the closed booklets, bare, their covers to the camera, on the diagonal arc of
   a24.raviklaassens.com (desktop) or, on phones, still turned but placed square to the screen, browsed
   by drag, wheel, arrow keys and touch, with hover tilt, a bubble cursor and the front one's info
-  table under the wordmark, top left. Dragging the front booklet turns it over to show its back cover (`booklet-back`).
+  table in the top left corner. Dragging the front booklet turns it over to show its back cover (`booklet-back`).
 - **The case rig**: an invisible jewel case under each booklet (lid, body, `CASE`, `lidAngle`, the
   open tween, `bookletRest`); none of its meshes is drawn. Opening the front booklet opens it, and
   the booklet's flight is computed from its lid. On phones it opens like a book (110°) and is
@@ -215,7 +215,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   deleted), the booklet's hover pull out of it, its shade on the booklet, and its slide and fall on
   opening are all gone (and the kraft first version before them). In git before the
   `feat/librillos-sin-sobre` branch.
-- bajoelencuadre: the front booklet is named in an info table under the wordmark, top left, as
+- bajoelencuadre: the front booklet is named in an info table in the top left corner, as
   a24.raviklaassens.com's film table, in a register apart from the italic brand in the corners
   ("bajoelencuadre", «Diego»/«Cerrar»), on A24's grid: the title upright in Apple Garamond, normal
   case (its lowercase is the face's best part; capitals at this size needed tracking and ran long
@@ -223,7 +223,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   phones), a black hairline above each and one under the last, the label left in Instrument Sans
   500 10.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value right in Instrument Sans
   400 13.5 px (13 on phones), several names stacking right-aligned in their row as A24's STARRING;
-  on the wordmark's left edge, 30 px under it (24 on phones): FECHAS (`year`, or «Próximamente»),
+  in the top left corner, level with Diego (title 30 px, 24 on phones; rows 34 px): FECHAS (`year`, or «Próximamente»),
   ARTISTAS (names, one a line, while three or fewer, else their count; while the booklet is read,
   the artist picked, «Todos» for all). The PÁGINAS row was removed ("quitar la linea de paginas"),
   as was the first version's 34 px uppercase title with DM Mono labels and DM Sans values, which
@@ -239,12 +239,11 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   an album's views (open case, booklet); no view name. It follows the route, not the
   scene, so the browser's Back changes it at once. The layout follows a24.raviklaassens.com
   ("Rediseñar la navbar": four directions were drawn in `design/nav-bajoelencuadre/`, and the user
-  chose A24's): the wordmark top left is a plain link to the site's base that reloads the home page
+  chose A24's): the name "bajoelencuadre" inside the bottom bar, at its left as A24's logo, is the home link: a plain link to the site's base that reloads the home page (the separate wordmark top left was removed, so the info table took that corner)
   (before, plain text on the row and a client-side link elsewhere); «Diego» (about) top right on
   the row, replaced by «Cerrar» (open case, booklet, about, Polaroids). The menu (Colecciones,
   Polaroids, Índice) is A24's bar at the bottom centre: white, square corners, a very soft shadow,
-  a decorative "bajoelencuadre" at its left as A24's logo (`aria-hidden`: the wordmark top left is
-  already the home link; dropped at 440 px and narrower so the links fit 360 px), the links in
+  the name as its first item (see above; on phones up to 440 px it stays, the bar a little tighter so all four fit 360 px), the links in
   Instrument Sans, the current section in ink with a dot under it, the other sections grey (`#666`, 5.7:1 on
   white), Índice in ink as A24's Index, its list opening upward in a white square panel; the same
   bar on phones, its links 44 px tall. It hides while a booklet is read (the arrows and, on phones,
