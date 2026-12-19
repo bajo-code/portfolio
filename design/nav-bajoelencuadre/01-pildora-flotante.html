@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>01 · Píldora flotante — navegación de bajoelencuadre</title>
+<style>
+:root{--bg:#ebe3d4;--bg-center:#f6f0e5;--bg-edge:#e1d7c5;--ink:#252521;--muted:#57544c;--rule:rgba(37,37,33,.55);--board:#d8cfbe;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{position:relative;width:1440px;height:900px;overflow:hidden;background:var(--board);color:var(--ink);font-family:var(--sans)}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+ol,ul{list-style:none;margin:0;padding:0}
+p{margin:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.board-head{position:absolute;left:32px;right:32px;top:26px;display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+.board-head h1{margin:0;font:italic 400 32px/1 var(--serif);white-space:nowrap}
+.board-head h1 span{margin-right:12px;font:500 12px/1 var(--mono);font-style:normal;letter-spacing:.1em;vertical-align:middle}
+.board-head p{max-width:760px;font:14px/1.4 var(--sans);text-align:right}
+.lbl{margin:0 0 8px;font:500 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#3f3d37}
+.col-desk{position:absolute;left:32px;top:92px;width:749px}
+.col-phone{position:absolute;left:821px;top:92px;width:587px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border-radius:6px;box-shadow:0 0 0 1px rgba(37,37,33,.25),0 14px 34px rgba(40,30,20,.16)}
+.frame.desk{width:749px;height:468px}
+.frame.detail{width:749px;height:262px}
+.vp{position:absolute;left:0;top:0;transform-origin:0 0}
+.vp.desk{width:1440px;height:900px;transform:scale(.52)}
+.vp.phone{width:390px;height:844px;transform:scale(.62)}
+.sec{margin-top:16px}
+.phones{display:flex;gap:34px;padding-left:6px}
+.phones figure{margin:0}
+.phones figcaption{margin-bottom:14px}
+.frame.phone{width:242px;height:524px;border-radius:28px;box-shadow:0 0 0 6px #22211e,0 16px 34px rgba(40,30,20,.22)}
+.notes{margin-top:30px;font:13px/1.45 var(--sans)}
+.notes h2{margin:0 0 10px;font:500 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.notes li{position:relative;padding-left:16px;margin-bottom:6px}
+.notes li::before{content:"—";position:absolute;left:0}
+.page{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 48% 38%,var(--bg-center) 0,var(--bg) 68%,var(--bg-edge) 100%);font-family:var(--serif);color:var(--ink)}
+.bk{position:absolute;width:var(--s);height:var(--s);left:calc(var(--x) - var(--s) / 2);top:calc(var(--y) - var(--s) / 2);transform:perspective(1600px) rotateX(9deg) rotateY(-24deg) rotateZ(-4deg);background:linear-gradient(140deg,#3a3731 0,#1d1c19 55%,#141311 100%);border-radius:2px;box-shadow:inset 0 0 0 1px rgba(246,240,229,.1),22px 30px 46px rgba(52,40,26,.3)}
+.bk.front::before{content:"";position:absolute;inset:9%;background:radial-gradient(ellipse at 36% 30%,rgba(246,240,229,.5),rgba(246,240,229,.12) 30%,transparent 58%),radial-gradient(ellipse at 70% 78%,rgba(214,150,80,.28),transparent 45%)}
+.bk.front::after{content:"";position:absolute;left:9%;right:9%;bottom:4.5%;height:1px;background:rgba(246,240,229,.25)}
+.wm{position:absolute;font:italic 400 34px/1 var(--serif);white-space:nowrap}
+.phone .wm{font-size:24px}
+.cap{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:900px;text-align:center}
+.cap .eb{display:block;font:italic 400 16px/1.1 var(--serif);color:var(--muted)}
+.cap .tt{display:block;margin-top:2px;font:400 34px/1.05 var(--serif)}
+.phone .cap{width:260px}
+.phone .cap .eb{font-size:14px}
+.phone .cap .tt{font-size:28px}
+.arr{position:absolute;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;font:italic 400 30px/1 var(--serif);text-decoration:none;color:var(--ink)}
+.arr:hover{background:rgba(37,37,33,.07)}
+.phone .arr{width:44px;height:44px;font-size:26px}
+.arr.mono{width:auto;height:44px;padding:0 14px;border-radius:4px;font:500 13px/1 var(--mono);letter-spacing:.14em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;z-index:4;display:none;background:rgba(235,227,212,.74)}
+.is-open .scrim{display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.pill{position:absolute;left:50%;bottom:32px;z-index:5;transform:translateX(-50%)}
+.pill>ul{display:flex;gap:2px;padding:5px;background:var(--ink);border-radius:999px;box-shadow:0 10px 30px rgba(37,37,33,.22)}
+.pill>ul a,.pill>ul button{display:flex;align-items:center;gap:7px;height:40px;padding:0 18px;border-radius:999px;color:var(--bg);text-decoration:none;font:400 18px/1 var(--serif);white-space:nowrap}
+.pill>ul a:hover,.pill>ul button:hover,.pill>ul [aria-expanded=true]{background:rgba(235,227,212,.16)}
+.pill>ul [aria-current=page]{background:var(--bg);color:var(--ink)}
+.pill>ul [aria-current=page]:hover{background:var(--bg-center)}
+.pill :focus-visible{outline:3px solid var(--bg);outline-offset:3px}
+.pill svg{transition:transform .25s ease}
+.pill [aria-expanded=true] svg{transform:rotate(180deg)}
+.pop{position:absolute;left:50%;bottom:calc(100% + 10px);width:400px;padding:16px 8px 8px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:20px;box-shadow:0 18px 40px rgba(37,37,33,.25)}
+.pop-h{display:flex;justify-content:space-between;margin:0 12px 8px;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#cfc5b2}
+.pop a{display:grid;grid-template-columns:30px 1fr auto;align-items:baseline;gap:8px;padding:10px 12px;border-radius:12px;color:var(--bg);text-decoration:none}
+.pop a:hover{background:rgba(235,227,212,.12)}
+.pop a[aria-current=true]{background:var(--bg);color:var(--ink)}
+.pop .n,.pop .y{font:12px/1 var(--mono);color:#cfc5b2}
+.pop a[aria-current=true] .n,.pop a[aria-current=true] .y{color:var(--muted)}
+.pop .t{font:400 19px/1.2 var(--serif)}
+.vp.phone .pill{bottom:30px}
+.vp.phone .pill>ul{padding:4px}
+.vp.phone .pill>ul a,.vp.phone .pill>ul button{height:44px;padding:0 11px;font-size:16px;gap:5px}
+.vp.phone .pop{width:366px;padding:14px 6px 6px}
+.vp.phone .pop a{min-height:48px;padding:13px 12px}
+.vp.phone .pop .t{font-size:18px}
+</style>
+</head>
+<body>
+<main>
+<header class="board-head"><h1><span>01</span>Píldora flotante</h1><p>Al alcance del pulgar y con un patrón que se entiende al instante; es casi la referencia de A24 tal cual, y la píldora oscura comparte el borde inferior con el pie de foto y las flechas.</p></header>
+<section class="col-desk" aria-label="Escritorio">
+<p class="lbl">Escritorio · 1440 × 900 · al 52 % · interactivo</p>
+<div class="frame desk"><div class="vp desk"><div class="page" data-scope><div class="bk front" style="--x:720px;--y:390px;--s:400px" aria-hidden="true"></div><div class="bk " style="--x:360px;--y:600px;--s:230px" aria-hidden="true"></div><div class="bk " style="--x:150px;--y:748px;--s:160px" aria-hidden="true"></div><div class="bk " style="--x:1078px;--y:208px;--s:236px" aria-hidden="true"></div><div class="bk " style="--x:1292px;--y:92px;--s:166px" aria-hidden="true"></div><p class="cap" style="top:640px"><span class="eb">2024 – 2026</span><span class="tt">Entre tupés, creepers y rockabilly</span></p><a class="arr" href="#" style="left:30px;bottom:30px" aria-label="Colección anterior: «AMO»">←</a><a class="arr" href="#" style="right:30px;bottom:30px" aria-label="Colección siguiente: Una semana en el sur">→</a><header><p class="wm" style="left:42px;top:46px">bajoelencuadre</p></header><nav class="pill" aria-label="Secciones (escritorio)"><ul><li><a href="#" aria-current="page">Colecciones</a></li><li><a href="#">Polaroids</a></li><li><button type="button" aria-expanded="false" aria-controls="idx-d">Índice <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></li><li><a href="#">Diego</a></li></ul><div class="pop" id="idx-d" hidden><p class="pop-h"><span>Índice</span><span>6 colecciones</span></p><ol><li><a href="#" aria-current="true"><span class="n">01</span><span class="t">Entre tupés, creepers y rockabilly</span><span class="y">2024 – 2026<span class="sr"> (en pantalla)</span></span></a></li><li><a href="#"><span class="n">02</span><span class="t">Una semana en el sur</span><span class="y"></span></a></li><li><a href="#"><span class="n">03</span><span class="t">Viaje a la costa norte</span><span class="y"></span></a></li><li><a href="#"><span class="n">04</span><span class="t">Mecánica geriátrica</span><span class="y"></span></a></li><li><a href="#"><span class="n">05</span><span class="t">Días en la capital</span><span class="y"></span></a></li><li><a href="#"><span class="n">06</span><span class="t">«AMO»</span><span class="y"></span></a></li></ol></div></nav></div></div></div>
+<p class="lbl sec">Detalle · Índice abierto · al 60 %</p>
+<div class="frame detail" inert><div class="vp desk" style="transform:translate(-57.599999999999994px,-277.8px) scale(0.6)"><div class="page is-open" data-scope><div class="bk front" style="--x:720px;--y:390px;--s:400px" aria-hidden="true"></div><div class="bk " style="--x:360px;--y:600px;--s:230px" aria-hidden="true"></div><div class="bk " style="--x:150px;--y:748px;--s:160px" aria-hidden="true"></div><div class="bk " style="--x:1078px;--y:208px;--s:236px" aria-hidden="true"></div><div class="bk " style="--x:1292px;--y:92px;--s:166px" aria-hidden="true"></div><p class="cap" style="top:640px"><span class="eb">2024 – 2026</span><span class="tt">Entre tupés, creepers y rockabilly</span></p><a class="arr" href="#" style="left:30px;bottom:30px" aria-label="Colección anterior: «AMO»">←</a><a class="arr" href="#" style="right:30px;bottom:30px" aria-label="Colección siguiente: Una semana en el sur">→</a><header><p class="wm" style="left:42px;top:46px">bajoelencuadre</p></header><nav class="pill" aria-label="Secciones (escritorio)"><ul><li><a href="#" aria-current="page">Colecciones</a></li><li><a href="#">Polaroids</a></li><li><button type="button" aria-expanded="true" aria-controls="idx-do">Índice <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></li><li><a href="#">Diego</a></li></ul><div class="pop" id="idx-do"><p class="pop-h"><span>Índice</span><span>6 colecciones</span></p><ol><li><a href="#" aria-current="true"><span class="n">01</span><span class="t">Entre tupés, creepers y rockabilly</span><span class="y">2024 – 2026<span class="sr"> (en pantalla)</span></span></a></li><li><a href="#"><span class="n">02</span><span class="t">Una semana en el sur</span><span class="y"></span></a></li><li><a href="#"><span class="n">03</span><span class="t">Viaje a la costa norte</span><span class="y"></span></a></li><li><a href="#"><span class="n">04</span><span class="t">Mecánica geriátrica</span><span class="y"></span></a></li><li><a href="#"><span class="n">05</span><span class="t">Días en la capital</span><span class="y"></span></a></li><li><a href="#"><span class="n">06</span><span class="t">«AMO»</span><span class="y"></span></a></li></ol></div></nav></div></div></div>
+</section>
+<section class="col-phone" aria-label="Móvil">
+<div class="phones">
+<figure><figcaption class="lbl">Móvil · 390 × 844 · interactivo</figcaption><div class="frame phone"><div class="vp phone"><div class="page" data-scope><div class="bk front" style="--x:195px;--y:350px;--s:270px" aria-hidden="true"></div><div class="bk " style="--x:38px;--y:565px;--s:118px" aria-hidden="true"></div><div class="bk " style="--x:356px;--y:168px;--s:128px" aria-hidden="true"></div><p class="cap" style="top:560px"><span class="eb">2024 – 2026</span><span class="tt">Entre tupés, creepers y rockabilly</span></p><a class="arr" href="#" style="left:6px;top:576px" aria-label="Colección anterior: «AMO»">←</a><a class="arr" href="#" style="right:6px;top:576px" aria-label="Colección siguiente: Una semana en el sur">→</a><header><p class="wm" style="left:20px;top:30px">bajoelencuadre</p></header><div class="scrim" aria-hidden="true"></div><nav class="pill" aria-label="Secciones (móvil)"><ul><li><a href="#" aria-current="page">Colecciones</a></li><li><a href="#">Polaroids</a></li><li><button type="button" aria-expanded="false" aria-controls="idx-p">Índice <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></li><li><a href="#">Diego</a></li></ul><div class="pop" id="idx-p" hidden><p class="pop-h"><span>Índice</span><span>6 colecciones</span></p><ol><li><a href="#" aria-current="true"><span class="n">01</span><span class="t">Entre tupés, creepers y rockabilly</span><span class="y">2024 – 2026<span class="sr"> (en pantalla)</span></span></a></li><li><a href="#"><span class="n">02</span><span class="t">Una semana en el sur</span><span class="y"></span></a></li><li><a href="#"><span class="n">03</span><span class="t">Viaje a la costa norte</span><span class="y"></span></a></li><li><a href="#"><span class="n">04</span><span class="t">Mecánica geriátrica</span><span class="y"></span></a></li><li><a href="#"><span class="n">05</span><span class="t">Días en la capital</span><span class="y"></span></a></li><li><a href="#"><span class="n">06</span><span class="t">«AMO»</span><span class="y"></span></a></li></ol></div></nav></div></div></div></figure>
+<figure><figcaption class="lbl">Móvil · Índice abierto</figcaption><div class="frame phone" inert><div class="vp phone"><div class="page is-open" data-scope><div class="bk front" style="--x:195px;--y:350px;--s:270px" aria-hidden="true"></div><div class="bk " style="--x:38px;--y:565px;--s:118px" aria-hidden="true"></div><div class="bk " style="--x:356px;--y:168px;--s:128px" aria-hidden="true"></div><p class="cap" style="top:560px"><span class="eb">2024 – 2026</span><span class="tt">Entre tupés, creepers y rockabilly</span></p><a class="arr" href="#" style="left:6px;top:576px" aria-label="Colección anterior: «AMO»">←</a><a class="arr" href="#" style="right:6px;top:576px" aria-label="Colección siguiente: Una semana en el sur">→</a><header><p class="wm" style="left:20px;top:30px">bajoelencuadre</p></header><div class="scrim" aria-hidden="true"></div><nav class="pill" aria-label="Secciones (móvil)"><ul><li><a href="#" aria-current="page">Colecciones</a></li><li><a href="#">Polaroids</a></li><li><button type="button" aria-expanded="true" aria-controls="idx-po">Índice <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button></li><li><a href="#">Diego</a></li></ul><div class="pop" id="idx-po"><p class="pop-h"><span>Índice</span><span>6 colecciones</span></p><ol><li><a href="#" aria-current="true"><span class="n">01</span><span class="t">Entre tupés, creepers y rockabilly</span><span class="y">2024 – 2026<span class="sr"> (en pantalla)</span></span></a></li><li><a href="#"><span class="n">02</span><span class="t">Una semana en el sur</span><span class="y"></span></a></li><li><a href="#"><span class="n">03</span><span class="t">Viaje a la costa norte</span><span class="y"></span></a></li><li><a href="#"><span class="n">04</span><span class="t">Mecánica geriátrica</span><span class="y"></span></a></li><li><a href="#"><span class="n">05</span><span class="t">Días en la capital</span><span class="y"></span></a></li><li><a href="#"><span class="n">06</span><span class="t">«AMO»</span><span class="y"></span></a></li></ol></div></nav></div></div></div></figure>
+</div>
+<div class="notes"><h2>Cómo funciona</h2><ul><li>Las cuatro secciones en un solo objeto, abajo y al centro, al alcance del pulgar en el móvil; arriba solo queda el wordmark.</li><li>La sección actual va rellena en claro; el foco es un anillo aparte, así que nunca se confunde con la selección.</li><li>Índice se abre hacia arriba, sobre la píldora; Esc o un clic fuera lo cierran y el foco vuelve al botón.</li><li>En el móvil las flechas suben a los lados del pie de foto (44 px) para no pelearse con la píldora; las cuatro entradas caben en 390 px, justas en 360.</li><li>Riesgo: es la referencia casi literal, y la píldora oscura es el único bloque sólido de una página muy clara.</li></ul></div>
+</section>
+</main>
+<script>document.querySelectorAll('[aria-controls]').forEach(function(btn){var t=document.getElementById(btn.getAttribute('aria-controls'));if(!t||btn.closest('[inert]'))return;var scope=btn.closest('[data-scope]');function set(open,back){btn.setAttribute('aria-expanded',String(open));t.hidden=!open;if(scope)scope.classList.toggle('is-open',open);if(open&&t.hasAttribute('data-focus-first')){var f=t.querySelector('a,button');if(f)f.focus();}if(!open&&back)btn.focus();}
+btn.addEventListener('click',function(){set(btn.getAttribute('aria-expanded')!=='true',false);});
+[btn,t].forEach(function(el){el.addEventListener('keydown',function(e){if(e.key==='Escape'&&btn.getAttribute('aria-expanded')==='true'){e.stopPropagation();set(false,true);}});});
+t.querySelectorAll('[data-close]').forEach(function(c){c.addEventListener('click',function(){set(false,true);});});
+document.addEventListener('click',function(e){if(btn.getAttribute('aria-expanded')==='true'&&!t.contains(e.target)&&!btn.contains(e.target))set(false,false);});});
+document.querySelectorAll('a[href="#"]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();});});</script>
+</body>
+</html>
