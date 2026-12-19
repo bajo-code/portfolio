@@ -467,10 +467,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     const rows: [string, string][] = [];
     const dates = album.soon ? 'Próximamente' : album.year;
     if (dates) rows.push(['Fechas', dates]);
-    if (artists.length) {
-      rows.push(bookletOpen() ? [artist() ? 'Artista' : 'Artistas', artistName()]
-        : ['Artistas', artists.length > 3 ? String(artists.length) : artists.map((item) => item.name).join('\n')]);
-    }
+    // No artists row on the row (their count said little); while reading, the artist picked.
+    if (artists.length && bookletOpen()) rows.push([artist() ? 'Artista' : 'Artistas', artistName()]);
     return rows;
   };
   let setlistPick = 0;

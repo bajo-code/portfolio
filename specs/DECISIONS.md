@@ -224,8 +224,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   left in Instrument Sans 500 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
   right in Instrument Sans 400 15 px (13 on phones), several names stacking right-aligned in their
   row as A24's STARRING; in the top left corner, level with Diego: FECHAS (`year`, or «Próximamente»),
-  ARTISTAS (names, one a line, while three or fewer, else their count; while the booklet is read,
-  the artist picked, «Todos» for all). The PÁGINAS row was removed ("quitar la linea de paginas"),
+  and, only while the booklet is read, ARTISTA with the artist picked («Todos» for all); the
+  ARTISTAS row with their names or count on the row was removed ("elimina la etiqueta del numero de
+  artistas"). The PÁGINAS row was removed ("quitar la linea de paginas"),
   as was the first version's 34 px uppercase title with DM Mono labels and DM Sans values, which
   read as "tosco". 320 px on desktop, the width less margins on phones, only the title
   on short landscape screens. It fades with the front album and is the polite live region. It
