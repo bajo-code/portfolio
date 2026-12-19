@@ -52,7 +52,7 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
 | T1 | S1, S2, S3, S4, S7 | worker: remove the envelope, booklet directly in the row, flip shows the booklet back | f63507e |
 | T2 | S5, S6, S7 | worker: diagonal arc (desktop) and screen-aligned row (phones), load-in animation | 0ee19e8 |
 | T3 | S1–S6 | parent: browser check desktop and phone widths | |
-| T4 | S8, S9, S7 | worker: booklet thickness by page count and larger booklets in the row | pending |
+| T4 | S8, S9, S7 | worker: booklet thickness by page count and larger booklets in the row | f55d33b |
 
 ## Log
 
