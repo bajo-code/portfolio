@@ -356,3 +356,8 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, visibility !important; transition-duration: .15s !important; transition-delay: 0s !important; animation: none !important; }
 }
+
+/* The collection's title always in capitals and always two lines tall (line-height 1.1), so a
+   one-line name keeps the FECHA row and its hairline in the same place when the collection changes. */
+.album-info .album-title { text-transform: uppercase; letter-spacing: .02em; min-height: 2.2em; }
+.album-info .album-title-button { text-transform: inherit; letter-spacing: inherit; }
