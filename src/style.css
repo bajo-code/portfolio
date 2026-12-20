@@ -368,3 +368,9 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
   .setlist-tab-label { display: none; }
   .setlist-head, .setlist-all { border-bottom: 0; }
 }
+
+/* The Índice list spans the bar's full width, its rows at the bar's own type (15 px Instrument Sans). */
+.nav-dd { left: 0; width: 100%; max-width: none; transform: translate(0, 6px); }
+.nav-index.is-open .nav-dd { transform: translate(0, 0); }
+.nav-dd ul { width: auto; margin: 0 18px; }
+.nav-dd a { font: 400 15px/1.2 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; padding: 8px 4px; }
