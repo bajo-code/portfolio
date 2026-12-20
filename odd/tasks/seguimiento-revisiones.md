@@ -73,6 +73,9 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F59 | b4072cb R2-001 / R2-002 / R2-004 / R3-004: check-info-rows name matching (type refs, object keys, destructuring, regex import parsing); a focus comment contradicts the code | scripts/check-info-rows.mjs, src/main.tsx | open |
 | F60 | ad65f4a R2-001 / R2-002 / R2-003: tooltip text duplicates aria-label ternaries; document.title re-implements the soon check instead of shownTitle; the blank-title fallback and the Índice badge/date expression repeated inline | src/main.tsx | open |
 | F61 | ad65f4a R3-001: no check pins shownTitle/datesOf for soon and normal collections | scripts/check-info-rows.mjs | open |
+| F62 | 73b44ef R2-001 / R3-001 (PRIORITY): Diego/Cerrar now use --mark-size but keep the old translate (-wordmark*.05) and comment, so they sit off the wordmark line; DECISIONS still says 1.1x the wordmark | src/style.css, specs/DECISIONS.md | open |
+| F63 | 73b44ef R2-002 / R2-003: arrow clamp hard-codes 44px+10px as 54px; `bottom` in publishBottom holds negated NDC | src/style.css, src/scene.ts | open |
+| F64 | 73b44ef R3-002 / R3-003: --scene-bottom publication untested; the arrows' 0.4 s top glide may run under reduced motion | src/scene.ts, src/style.css | open |
 
 ## Log
 
