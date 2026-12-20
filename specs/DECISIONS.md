@@ -361,8 +361,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   colour, so on touch devices the page's vignette fades to that flat colour before the edges
   (it met the darker corner otherwise).
 - The artist list of a concert collection (bajoelencuadre): while a booklet is read, a bar at the
-  bottom centre, in the menu bar's place and like it (white, square, its height and shadow), under
-  the arrows. On desktop (design 01 of `design/selector-artistas/`, "Barra A24 con lista hacia
+  bottom centre, in the menu bar's place and like it (white, square, its height and shadow, flush
+  with the bottom edge with 14 px of air inside under the text), under the arrows. On desktop (design 01 of `design/selector-artistas/`, "Barra A24 con lista hacia
   arriba"; chosen over the earlier right-edge tab and 290 px panel beside the booklet, now removed)
   it reads «ARTISTA · <name> ⌃», up to 360 px wide, and opens and closes the list upward from
   it: a white panel 8 px above, up to 600 px wide, «Todos» across the top, then the artists
