@@ -731,13 +731,13 @@ const SOON_TITLE = {
 const soonFont = () => document.fonts.load('italic 400 100px "EB Garamond"').catch(() => []);
 function hideSoonTitle(canvas: HTMLCanvasElement, part: PrintPart) {
   const size = canvas.width;
-  const { band: [x, y, width, height], size: type, at, align } = SOON_TITLE[part];
+  const { band: [x, y, width, height], size: fontShare, at, align } = SOON_TITLE[part];
   const ctx = canvas.getContext('2d')!;
   const [r, g, b] = ctx.getImageData(size * SOON_TITLE.paperAt[0], size * SOON_TITLE.paperAt[1], 1, 1).data;
   ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
   ctx.fillRect(size * x, size * y, size * width, size * height);
   ctx.fillStyle = SOON_TITLE.ink;
-  ctx.font = `italic 400 ${Math.round(size * type)}px "EB Garamond", Georgia, serif`;
+  ctx.font = `italic 400 ${Math.round(size * fontShare)}px "EB Garamond", Georgia, serif`;
   ctx.textAlign = align;
   ctx.fillText(hiddenTitle, size * at[0], size * at[1]);
   return canvas;
@@ -1002,7 +1002,7 @@ if (import.meta.env.DEV) {
   void import('leafthrough/package.json?raw').then(({ default: raw }) => {
     const { version } = JSON.parse(raw) as { version: string };
     if (version !== RESTING_LIFT_VERSION) console.warn(`LeafThrough ${version}: restingLift and BACK_LIFT (scene.ts) copy ${RESTING_LIFT_VERSION}'s resting bulge; check them`);
-  });
+  }).catch((error: unknown) => console.warn('LeafThrough version check failed', error));
 }
 function restingLift(x: number) {
   const smooth = (from: number, to: number) => {

@@ -11,6 +11,22 @@ const source = ts.createSourceFile('collection.ts', readFileSync(path, 'utf8'), 
 const wanted = ['datesOf', 'infoRows'];
 const parts = source.statements.filter((node) => ts.isFunctionDeclaration(node) && wanted.includes(node.name?.text));
 assert.equal(parts.length, wanted.length, `collection.ts declares ${wanted.join(' and ')} as functions`);
+// Run alone, they may use only each other and globals: name any other top-level binding they read.
+// shortcut: matches by name (property names skipped), not by scope; a local shadowing a top-level
+// name is flagged too, rename it or extract that binding as well.
+const topLevel = new Set(source.statements.flatMap((node) => {
+  if (ts.isVariableStatement(node)) return node.declarationList.declarations.map((d) => d.name.getText(source));
+  if (ts.isImportDeclaration(node)) return node.importClause ? node.importClause.getText(source).replace(/[{}]|type /g, '').split(',').map((n) => n.trim().split(/\s+as\s+/).pop()) : [];
+  if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node) || ts.isEnumDeclaration(node)) && node.name) return [node.name.text];
+  return [];
+}).filter((name) => !wanted.includes(name)));
+const unknown = new Set();
+const visit = (node) => {
+  if (ts.isIdentifier(node) && topLevel.has(node.text) && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node)) unknown.add(node.text);
+  ts.forEachChild(node, visit);
+};
+parts.forEach(visit);
+assert.equal(unknown.size, 0, `${wanted.join(' and ')} read ${[...unknown].join(', ')} from collection.ts; extract them too (check-info-rows.mjs)`);
 const js = ts.transpileModule(parts.map((node) => node.getText(source)).join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
 const { infoRows } = await import(`data:text/javascript,${encodeURIComponent(js)}`);
 

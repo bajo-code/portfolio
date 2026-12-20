@@ -62,11 +62,11 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F48 | tipografía R3-004 / R3-005: the new check-booklet-roll assertions read s.lens / s.bookletDurations and were never run; check-booklet's Enter path unproved | scripts/, src/scene.ts | answered (scene.ts has every member the checks read: lens, bookletDurations {open: C.readDuration 2.4, close: C.unreadDuration 1.9}, gallery, camera, updateViewPan, viewBusy and the rest; running check-booklet-roll and check-booklet's Enter path needs a browser run) |
 | F49 | tipografía R3-006: old /collection/<old-slug> links no longer resolve after the id rename | src/main.tsx (moveLegacyLinks) | answered (intentional: the rename hides the names; upcoming collections had no content) |
 | F50 | tipografía R3-007: reduced motion on phones (turned row) unexercised | phone check | answered (reduced motion on the turned phone row needs a phone or browser run; the code path is the same on every width: playIntro's reducedMotion branch) |
-| F51 | c67e343 R2-001 / R3-001: a refused openBook leaves `opening` set; a later pointer or route open of the same album moves focus to Cerrar as if from the keyboard | src/main.tsx (openFrom) | open |
-| F52 | c67e343 R3-002: the pending focus target has no timeout; it can steal focus much later | src/main.tsx (focus effect) | open |
-| F53 | c67e343 R2-002: new nested ternary with an implicit aboutLink default in the focus effect | src/main.tsx | open |
-| F54 | c67e343 R2-003 / R2-004 / R3-004 / R3-005: `type` naming in hideSoonTitle; README bar row reads as two items; dev version check lacks a catch; check-info-rows extraction is fragile | src/scene.ts, README.md, scripts/check-info-rows.mjs | open |
-| F55 | c67e343 R3-003: the new focus handoff is unchecked in a browser | keyboard check | open |
+| F51 | c67e343 R2-001 / R3-001: a refused openBook leaves `opening` set; a later pointer or route open of the same album moves focus to Cerrar as if from the keyboard | src/main.tsx (openFrom) | fixed (openFrom names the opener only for the scene.openBook() call and clears it after, since the scene reports its open state synchronously (updateCursor); the isOpen computed also clears it on any open or close; openFrom checks busy() itself, so Enter/Space and the title click share the guard) |
+| F52 | c67e343 R3-002: the pending focus target has no timeout; it can steal focus much later | src/main.tsx (focus effect) | fixed (handFocus: the target lapses after 2 s or at the next open/close, and is dropped if focus is meanwhile on anything but the page or the element that held it when asked) |
+| F53 | c67e343 R2-002: new nested ternary with an implicit aboutLink default in the focus effect | src/main.tsx | fixed (canFocus: a switch over Cerrar, the title and Diego, anything else false) |
+| F54 | c67e343 R2-003 / R2-004 / R3-004 / R3-005: `type` naming in hideSoonTitle; README bar row reads as two items; dev version check lacks a catch; check-info-rows extraction is fragile | src/scene.ts, README.md, scripts/check-info-rows.mjs | fixed (hideSoonTitle's `type` is `fontShare`; README: the name, itself the home link; the dev version check warns on a failed import; check-info-rows fails naming any other collection.ts top-level binding the extracted functions read) |
+| F55 | c67e343 R3-003: the new focus handoff is unchecked in a browser | keyboard check | answered (needs a browser keyboard run, unchanged; the handoff now also lapses after 2 s and yields to a focus the user moved, F51–F53) |
 
 ## Log
 
@@ -81,3 +81,6 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
   `node scripts/check-info-rows.mjs`: 7 cases pass. Not run: the browser checks (check-booklet,
   check-booklet-roll, check-album); the phone title wrap (F34) and the focus handoff (F41) not seen
   in a browser.
+- L4 (writer): F51–F54 fixed, F55 answered (c67e343 review). `bun run build` green;
+  `node scripts/check-info-rows.mjs`: 7 cases pass, and fails naming the binding when infoRows
+  reads another top-level one (tried on a scratch copy). The focus handoff not seen in a browser.

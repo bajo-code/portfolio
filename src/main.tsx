@@ -632,46 +632,68 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   // runs only when the case opens or closes, not on every pointer change, and a computation, so
   // focus is read before the controls go inert or disabled, which drops it.
   // Opened from the title (or Enter/Space on the page), focus goes to Close and comes back to the
-  // title. The opener is named before the scene is asked to open (openFrom), with the album it
-  // opens, and taken when the open state is seen, however soon the scene reports it.
+  // title. The opener is named only for the scene.openBook() call (openFrom): the scene reports its
+  // open state synchronously (updateCursor), so a declined open, or one on a case already open,
+  // leaves nothing behind for a later open to take.
   const isOpen = createMemo(() => pointer().opened >= 0);
   let opening: { opener: HTMLElement; index: number } | null = null;
   let returnFocus: HTMLElement | null = null;
-  // The control to move focus to once it can take it (see the effect below).
-  const [focusTo, setFocusTo] = createSignal<HTMLElement | null>(null);
+  // The control to move focus to once it can take it (see the effect below), and the element that
+  // held focus when it was asked for.
+  const [focusTo, setFocusTo] = createSignal<{ to: HTMLElement; from: Element | null } | null>(null);
+  let focusTimer = 0;
+  function handFocus(to: HTMLElement | null) {
+    window.clearTimeout(focusTimer);
+    setFocusTo(to ? { to, from: document.activeElement } : null);
+    // Not taken within 2 s, it lapses rather than move focus much later.
+    if (to) focusTimer = window.setTimeout(() => setFocusTo(null), 2000);
+  }
   function openFrom(opener: HTMLElement | null) {
-    if (!scene || albums[active()]?.soon) return;
+    if (!scene || busy() || albums[active()]?.soon) return;
     opening = opener ? { opener, index: active() } : null;
     scene.openBook();
+    opening = null;
   }
   createComputed(on(isOpen, (open) => {
     const focused = document.activeElement;
     const byKeyboard = Boolean(focused?.matches(':focus-visible'));
-    setFocusTo(null);
+    const pending = opening;
+    opening = null;
+    handFocus(null);
     if (open) {
-      const named = opening?.index === pointer().opened ? opening.opener : null;
-      opening = null;
+      const named = pending?.index === pointer().opened ? pending.opener : null;
       if (named) returnFocus = named;
       else returnFocus = byKeyboard && focused === aboutLink ? aboutLink : null;
-      if (returnFocus) setFocusTo(backButton);
+      if (returnFocus) handFocus(backButton);
       return;
     }
     const opener = returnFocus;
     returnFocus = null;
     if (focused !== backButton) return;
-    if (backByKeyboard) setFocusTo(opener ?? aboutLink);
+    if (backByKeyboard) handFocus(opener ?? aboutLink);
     else backButton.blur();
   }, { defer: true }));
-  // Focus moves once its target is there to take it, after the page has updated: Close once shown,
-  // the title once enabled again (the row browsing, the album not «soon»), About once shown. It
-  // waits rather than falling back to another control.
+  // Whether a focus target can take focus now: Close once shown, the title once enabled again (the
+  // row browsing, the album not «soon»), About once shown. Nothing else is a target.
+  function canFocus(to: HTMLElement) {
+    switch (to) {
+      case backButton: return isOpen();
+      case titleButton: return browsing() && !selected().soon;
+      case aboutLink: return aboutShown();
+      default: return false;
+    }
+  }
+  // Focus moves once its target is there to take it, after the page has updated. It waits rather
+  // than falling back to another control, and is dropped if focus went elsewhere meanwhile (only
+  // the page itself, or the control that asked, hands it on).
   createEffect(() => {
-    const to = focusTo();
-    if (!to) return;
-    const usable = to === backButton ? isOpen() : to === titleButton ? browsing() && !selected().soon : aboutShown();
-    if (!usable) return;
-    setFocusTo(null);
-    to.focus({ preventScroll: true });
+    const pending = focusTo();
+    if (!pending) return;
+    const now = document.activeElement;
+    if (now && now !== document.body && now !== pending.from) { handFocus(null); return; }
+    if (!canFocus(pending.to)) return;
+    handFocus(null);
+    pending.to.focus({ preventScroll: true });
   });
 
   // Put away, the booklet goes back to every artist for its next opening, and the setlist closes.
@@ -799,13 +821,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     // Space toggles the front case and Enter opens it, unless a control has focus: then the key is
     // that control's (Enter on an arrow steps, on the title opens).
     const onControl = Boolean((event.target as Element | null)?.closest?.('button, a, input, textarea, select'));
-    if (event.key === ' ' && !onControl) {
+    if ((event.key === ' ' || event.key === 'Enter') && !onControl) {
       event.preventDefault();
-      if (!busy()) openByKeyboard();
-    }
-    if (event.key === 'Enter' && !onControl) {
-      event.preventDefault();
-      if (busy()) return;
       openByKeyboard();
     }
     if (event.key === 'Escape') back();
@@ -901,7 +918,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           <h2 class="album-title">
             <button class="album-title-button" classList={{ 'has-bubble': canBubble }} type="button" ref={titleButton}
               aria-label={selected().soon ? 'Colección próximamente' : `Abrir «${selected().title}»`} disabled={Boolean(selected().soon) || !browsing()}
-              onClick={() => { if (!busy()) openFrom(titleButton.matches(':focus-visible') ? titleButton : null); }} {...cursor.button}>{shownTitle(selected())}</button>
+              onClick={() => openFrom(titleButton.matches(':focus-visible') ? titleButton : null)} {...cursor.button}>{shownTitle(selected())}</button>
           </h2>
           <dl class="info-rows">
             <Index each={infoRows(selected(), bookletOpen(), artist())}>{(row) => (
