@@ -416,6 +416,8 @@ const CATCH_UP = 10;
 
 // Reused by updateBooklet every frame.
 const TUCK_SCRATCH = { point: new THREE.Vector3(), matrix: new THREE.Matrix4() };
+// Reused by publishBottom.
+const BOTTOM_POINT = new THREE.Vector3();
 const BOOKLET_SCRATCH = {
   paper: new THREE.Vector3(),
   restPosition: new THREE.Vector3(), restQuaternion: new THREE.Quaternion(), restScale: new THREE.Vector3(),
@@ -1462,6 +1464,8 @@ export class GalleryScene {
   // open case's.
   private short = false;
   private openRoom = 0;
+  // The last --scene-bottom published (publishBottom), in px.
+  private sceneBottom = NaN;
   // The blue rim light behind the gallery; it fades in the booklet view.
   private rimLight!: THREE.DirectionalLight;
   // The ambient light: (ambientIntensity + viewAmbient × lens) × the gallery's light, so it fades
@@ -3142,8 +3146,12 @@ export class GalleryScene {
     this.renderer.render(this.scene, this.camera);
     if (this.forceFrames > 0) this.forceFrames -= 1;
     const busy = this.press || this.inertia !== 0 || this.settle !== 0 || this.flow !== 0 || this.tweens.size || residual > 0.001 || this.forceFrames > 0 || this.frameJobs.length > 0;
-    if (busy) this.raf = requestAnimationFrame(this.frame);
-    else if (this.quality > 0 && !this.qualityRecoveryTimer) {
+    if (busy) {
+      this.raf = requestAnimationFrame(this.frame);
+      return;
+    }
+    this.publishBottom();
+    if (this.quality > 0 && !this.qualityRecoveryTimer) {
       // Once the animation is idle, return to a sharp image. The adaptive renderer only lowered
       // resolution before, so a phone stayed blurry after a heavy stretch.
       this.qualityRecoveryTimer = window.setTimeout(() => {
@@ -3154,6 +3162,33 @@ export class GalleryScene {
         this.applyPixelRatio();
       }, 250);
     }
+  }
+
+  // Where the front case ends on screen (the open booklet's pages while reading), in px from the
+  // stage's top, as --scene-bottom on the page: the arrows sit under it (style.css, .bottom-bar).
+  // Published once the scene is still, so the arrows don't bob with the row's motion.
+  private publishBottom() {
+    let bottom = -Infinity;
+    const project = (object: THREE.Object3D, x: number, y: number) => {
+      bottom = Math.max(bottom, -BOTTOM_POINT.set(x, y, 0).applyMatrix4(object.matrixWorld).project(this.camera).y);
+    };
+    const magazine = this.reading >= 0 && this.bookletShown ? this.magazine : null;
+    if (magazine) {
+      const { x, y, width, height } = magazine.bounds.pages;
+      for (const u of [x, x + width]) for (const v of [y, y + height]) project(magazine, u, v);
+    } else {
+      // The pick plane is the case's front, in the case's place (not turned with its spin).
+      const pick = this.cases[this.active]?.pick;
+      if (!pick) return;
+      if (!pick.geometry.boundingBox) pick.geometry.computeBoundingBox();
+      const box = pick.geometry.boundingBox;
+      if (!box) return;
+      for (const u of [box.min.x, box.max.x]) for (const v of [box.min.y, box.max.y]) project(pick, u, v);
+    }
+    const px = Math.round(((bottom + 1) / 2) * Math.max(1, this.element.clientHeight));
+    if (!Number.isFinite(px) || px === this.sceneBottom) return;
+    this.sceneBottom = px;
+    document.documentElement.style.setProperty('--scene-bottom', `${px}px`);
   }
 
   // The motion over `dt` seconds: the row's scroll, the cases, the view's pan and the booklet. Returns

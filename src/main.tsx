@@ -999,8 +999,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           <span class="preloader-count" aria-hidden="true">{Math.round(percent())}</span>
         </div>
       </div>
-      {/* The arrows, either side of the menu bar (above it on phones): they browse the row, and turn
-          the booklet's pages while it is out. */}
+      {/* The arrows, a pair under the front booklet (under its pages while it is out): they browse the
+          row, and turn the booklet's pages while it is out. */}
       <footer class="bottom-bar" classList={{ 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
         <button class="album-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} title={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} disabled={bookletOpen() ? bookletPage().first <= 0 : active() === 0}
@@ -1010,7 +1010,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5" /></svg></button>
       </footer>
       {/* bajoelencuadre, the setlist of a concert collection's booklet: a tab on the right edge (on
-          phones, a bar along the bottom with the artist showing) opens the list of its artists over
+          phones, a bar at the bottom centre, in the menu bar's place, with the artist showing) opens the list of its artists over
           the scene, beside the booklet rather than over it. Picking one turns the booklet back to its
           cover and opens it again on that artist's pages; Todos, on all of them. */}
       <button class="setlist-tab" classList={{ 'is-shown': setlistShown() && !setlistOpen(), 'has-bubble': canBubble }} type="button"

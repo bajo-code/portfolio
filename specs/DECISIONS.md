@@ -277,8 +277,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   collection's dates small and right-aligned where it has them; the same bar on phones, its links
   44 px tall. Every control in the corners and the bar, the arrows and the info table's title has
   a hit area of at least 44 × 44 px (an invisible box centred on it, nothing moves) and shrinks to
-  .97 while pressed (explicit transition properties; none with reduced motion). It hides while a booklet is read (the arrows and, on phones,
-  the Artista bar take the bottom). It replaced the centred top menu (on phones a second line under
+  .97 while pressed (explicit transition properties; none with reduced motion). It hides while a booklet is read (on phones the Artista bar
+  takes its place). It replaced the centred top menu (on phones a second line under
   the wordmark). Two families: EB Garamond (OFL) for the serif throughout (brand, titles, corner
   links, setlist, about page, loading count), italic for the controls and the artist line, with
   Instrument Sans as its companion sans in the info table, the menu bar, the bubble label and the
@@ -301,8 +301,14 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   inside over text controls; the plain dot over disabled controls and over the open case itself (a
   "Close" label there was rejected). The label stays closed while a keyboard focus ring shows. Hovered text
   in the dot is the page colour.
-- The arrows step along the row, and turn the pages while the booklet is out: at the screen's sides
-  level with the menu bar, on phones at the sides just above it (clear of the Artista bar too).
+- The arrows step along the row, and turn the pages while the booklet is out: a centred pair (150 px
+  band, 44 px hit areas) 14 px under the front booklet, or under the open booklet's pages while
+  reading, on every screen ("moveria las flechas para moverse debajo de los libros"). The scene
+  publishes that bottom as `--scene-bottom` (scene.ts, `publishBottom`: the front case's pick plane
+  or the magazine's `bounds.pages`, projected) once it is still, and the arrows glide there; they
+  never go lower than 10 px above the menu bar's place (on phones while reading, the Artista bar's).
+  On short landscape screens the booklets take the height, so the arrows stay at the screen's
+  sides level with the menu bar, as they were everywhere before.
   The corner links «Diego»/«Cerrar» are 1.1× the wordmark size: 37.4 px on desktop, 26.4 px on
   phones, 24.2 px in landscape.
 - Routes and history: the path (`/collection/<id>`, `/collection/<id>/booklet`), one route with
@@ -351,7 +357,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   colour, so on touch devices the page's vignette fades to that flat colour before the edges
   (it met the darker corner otherwise).
 - The artist list of a concert collection (bajoelencuadre): on desktop a tab on the right edge and
-  a 290 px panel beside the booklet. On phones a bar along the bottom opens it over the whole
+  a 290 px panel beside the booklet. On phones a bar at the bottom centre, in the menu bar's place
+  and like it (white, square, 52 px tall, up to 320 px wide; «Artista» and the artist picked),
+  opens it over the whole
   screen as a real object, a setlist taped to the stage floor (D1 of the mobile alternatives in the
   design canvas): black painted boards, a crumpled sheet folded in four held at its top corners with
   gaffer tape, the names in marker and the one picked circled, «Seleccionar artista» and
