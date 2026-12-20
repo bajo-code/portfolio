@@ -62,6 +62,11 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F48 | tipografía R3-004 / R3-005: the new check-booklet-roll assertions read s.lens / s.bookletDurations and were never run; check-booklet's Enter path unproved | scripts/, src/scene.ts | answered (scene.ts has every member the checks read: lens, bookletDurations {open: C.readDuration 2.4, close: C.unreadDuration 1.9}, gallery, camera, updateViewPan, viewBusy and the rest; running check-booklet-roll and check-booklet's Enter path needs a browser run) |
 | F49 | tipografía R3-006: old /collection/<old-slug> links no longer resolve after the id rename | src/main.tsx (moveLegacyLinks) | answered (intentional: the rename hides the names; upcoming collections had no content) |
 | F50 | tipografía R3-007: reduced motion on phones (turned row) unexercised | phone check | answered (reduced motion on the turned phone row needs a phone or browser run; the code path is the same on every width: playIntro's reducedMotion branch) |
+| F51 | c67e343 R2-001 / R3-001: a refused openBook leaves `opening` set; a later pointer or route open of the same album moves focus to Cerrar as if from the keyboard | src/main.tsx (openFrom) | open |
+| F52 | c67e343 R3-002: the pending focus target has no timeout; it can steal focus much later | src/main.tsx (focus effect) | open |
+| F53 | c67e343 R2-002: new nested ternary with an implicit aboutLink default in the focus effect | src/main.tsx | open |
+| F54 | c67e343 R2-003 / R2-004 / R3-004 / R3-005: `type` naming in hideSoonTitle; README bar row reads as two items; dev version check lacks a catch; check-info-rows extraction is fragile | src/scene.ts, README.md, scripts/check-info-rows.mjs | open |
+| F55 | c67e343 R3-003: the new focus handoff is unchecked in a browser | keyboard check | open |
 
 ## Log
 
