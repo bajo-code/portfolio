@@ -663,8 +663,16 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   function handFocus(to: HTMLElement | null) {
     window.clearTimeout(focusTimer);
     setFocusTo(to ? { to, from: document.activeElement } : null);
-    // Not taken within 2 s, it lapses rather than move focus much later.
-    if (to) focusTimer = window.setTimeout(() => setFocusTo(null), 2000);
+    // Not taken within 2 s of the scene coming to rest, it lapses rather than move focus much later;
+    // while the booklet or the case is still moving (closing takes longer than 2 s) it keeps waiting.
+    if (to) armFocusLapse(to);
+  }
+  function armFocusLapse(to: HTMLElement) {
+    focusTimer = window.setTimeout(() => {
+      const p = pointer();
+      if (!canFocus(to) && (busy() || p.bookletOut || p.reading)) armFocusLapse(to);
+      else setFocusTo(null);
+    }, 2000);
   }
   function openFrom(opener: HTMLElement | null) {
     if (!scene || busy() || albums[active()]?.soon) return;

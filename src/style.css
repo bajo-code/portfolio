@@ -131,9 +131,9 @@ body { touch-action: manipulation; }
    (g, p, y) and left them 3 to 4 px low. */
 .corner-button { position: absolute; right: calc(32px + var(--safe-right)); top: calc(var(--masthead-top) + .75px + var(--safe-top)); z-index: 4; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: italic 400 18px/1.1 'Fenice', Georgia, serif; text-decoration: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
 /* Visible at once when shown (only the fade is delayed), so it can take focus straight away. */
-/* Diego, a la altura del wordmark: un 10% mayor, su caja
-   centrada donde estaba (sube la mitad de lo que crece). */
-.corner-button.about-link, .corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); padding: 0 10px; font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; translate: 0 calc(-2px - var(--wordmark-size) * .05); }
+/* Diego/Cerrar at the bar's name size (--mark-size), lowered by --mark-shift so the middle of their
+   capitals meets the middle of the title's first line's (measured in Fenice per breakpoint). */
+.corner-button.about-link, .corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); padding: 0 10px; font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; translate: 0 var(--mark-shift); }
 .corner-button.is-shown { opacity: 1; visibility: visible; transition-duration: .3s, 0s, .12s; transition-delay: .5s, 0s, 0s; }
 /* bajoelencuadre, como A24: el título y la ficha del librillo arriba a la izquierda, «Diego» y Cerrar
    arriba a la derecha, el menú abajo en el centro en una barra blanca de esquinas rectas y sombra muy
@@ -144,7 +144,7 @@ body { touch-action: manipulation; }
 .site-nav.is-hidden { opacity: 0; visibility: hidden; transition-delay: 0s; }
 /* The site's name inside the bar, as A24's logo: the home link (it reloads the page). */
 /* One size for the name in the bar and the corner links (Diego, Cerrar). */
-:root { --mark-size: 23px; }
+:root { --mark-size: 23px; --mark-shift: 7.5px; }
 .nav-mark { display: flex; align-items: center; padding-right: 12px; color: var(--ink); font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; text-decoration: none; translate: 0 -1px; position: relative; transition: scale .12s ease; }
 .nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 16px; border: 0; border-radius: 0; background: none; color: #666; font: inherit; text-decoration: none; transition: color .2s ease, scale .12s ease; }
 /* Polaroids has no content yet: greyer than the live sections (#8a8a8a, 3.4:1 on white), with a
@@ -294,7 +294,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
   .masthead { left: calc(20px + var(--safe-left)); }
   /* The same bar; links 44 px tall to tap. */
   .site-nav { gap: 0; padding-left: 14px; }
-  :root { --mark-size: 19.5px; }
+  :root { --mark-size: 19.5px; --mark-shift: 5px; }
   .nav-mark { padding-right: 6px; }
   .nav-link { padding: 0 11px; }
 }
@@ -302,7 +302,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
    The name stays at 16 px here: larger, the bar passes 345 px at 360 px. */
 @media (max-width: 440px) {
   .site-nav { padding-left: 12px; font-size: 13.5px; }
-  :root { --mark-size: 16px; }
+  :root { --mark-size: 16px; --mark-shift: 6.5px; }
   .nav-mark { padding-right: 4px; }
   .nav-link { padding: 0 8px; }
 }

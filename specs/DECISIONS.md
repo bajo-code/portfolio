@@ -312,8 +312,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   never go lower than 10 px above the menu bar's place (while reading, the Artista bar's, so both show, the arrows above).
   On short landscape screens the booklets take the height, so the arrows stay at the screen's
   sides level with the menu bar, as they were everywhere before.
-  The corner links «Diego»/«Cerrar» are 1.1× the wordmark size: 37.4 px on desktop, 26.4 px on
-  phones, 24.2 px in landscape.
+  The corner links «Diego»/«Cerrar» take the bar's name size (`--mark-size`: 23 px on desktop, 19.5
+  at 650 px and narrower, 16 at 440 px and narrower), lowered by `--mark-shift` (7.5 / 5 / 6.5 px)
+  so the middle of their capitals meets the title's first line's, measured in Fenice.
 - Routes and history: the path (`/collection/<id>`, `/collection/<id>/booklet`), one route with
   `matchFilters`, so views never rebuild the scene. Browsing replaces the entry; each view adds one
   and records its parent, so Close and Escape go back through the history. A path change the
