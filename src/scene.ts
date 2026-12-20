@@ -183,7 +183,7 @@ const C = {
   bookletPanFrom: 0.4,
   bookletFlightMargin: 64, bookletFlightMarginShort: 44, bookletFlightDepth: 6, bookletClearance: 1, bookletClearanceApron: 10,
   bookletTilt: 0, bookletRaise: 0.03,
-  bookletFitWidth: 0.84, bookletFitHeight: 0.64, bookletCentreFollow: 7,
+  bookletFitWidth: 0.9, bookletFitHeight: 0.7, bookletCentreFollow: 7,
   // bajoelencuadre: on a phone the page nearly the screen's width (at 0.82 its photos read too
   // small) and higher up (bookletRaisePhone, not bookletRaise), toward the menu, where there was room.
   bookletFitPhone: 0.96, bookletRaisePhone: 0.14,
