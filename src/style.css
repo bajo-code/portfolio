@@ -60,10 +60,11 @@ body { touch-action: manipulation; }
 .stage canvas { display: block; width: 100%; height: 100%; }
 .stage { transition: opacity .7s ease; }
 .stage.is-hidden { opacity: 0; }
-/* The arrows' band: a centred pair 14 px under the front booklet (the open booklet's pages while
-   reading), whose bottom the scene publishes as --scene-bottom (scene.ts, publishBottom), but never
-   lower than 10 px above the menu bar's place (on phones while reading, the Artista bar's). */
-.bottom-bar { position: absolute; left: 50%; top: min(calc(var(--scene-bottom, 100vh) + 14px), calc(100% - var(--bar-inset) - var(--safe-bottom) - var(--nav-height) - 54px)); z-index: 3; width: 150px; height: 44px; translate: -50% 0; pointer-events: none; }
+/* The arrows' band: a centred pair (about 124 px between them) 28 px under the front booklet (the
+   open booklet's pages while reading), whose bottom the scene publishes as --scene-bottom (scene.ts,
+   publishBottom), but never lower than 10 px above the menu bar's place (on phones while reading,
+   the Artista bar's). */
+.bottom-bar { position: absolute; left: 50%; top: min(calc(var(--scene-bottom, 100vh) + 28px), calc(100% - var(--bar-inset) - var(--safe-bottom) - var(--nav-height) - 54px)); z-index: 3; width: 212px; height: 44px; translate: -50% 0; pointer-events: none; }
 /* The arrows are centred on the band: thin drawn arrows (neither family has the ← → glyphs), sized
    in em so the font sizes per breakpoint still set them. */
 .album-arrow { position: absolute; top: 50%; translate: 0 -50%; display: block; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: 400 30px/1 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
@@ -110,7 +111,14 @@ body { touch-action: manipulation; }
    Level with Diego across the top (the same masthead). Text only, so the pointer
    reaches the row. */
 .album-info { width: min(360px, calc(100vw - 84px - var(--safe-left) - var(--safe-right))); margin-top: 0; white-space: normal; transition: opacity .22s ease; }
-.album-info.is-switching { opacity: 0; }
+/* A24's change (main.tsx, captionPhase): each line is masked (the title's mask a little deeper for
+   descenders; the hairlines stay put), and its text slides up out of it, then the new text up into
+   it from below, 40 ms a line (--line) apart. */
+.info-mask { display: block; clip-path: inset(0 -1em -.15em); }
+.info-row dt, .info-row dd { clip-path: inset(0 -1em); }
+.info-text { display: block; transition: translate .3s cubic-bezier(.32,.72,0,1) calc(var(--line, 0) * 40ms); }
+.album-info.is-switching .info-text { translate: 0 -115%; transition-duration: .18s; }
+.album-info.is-entering .info-text { translate: 0 115%; transition: none; }
 .album-info.is-leaving { opacity: 0; transition: opacity .3s ease; }
 /* Normal case: Garamond's lowercase is its best part, and capitals at this size would need wide
    tracking and run long titles off the 360 px column. */

@@ -427,9 +427,10 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   const [loading, setLoading] = createSignal({ loaded: 0, total: albums.length });
   const [ready, setReady] = createSignal(false);
   const [revealed, setRevealed] = createSignal(false);
-  // The caption shows its own index, so it can fade out on the old album before switching.
+  // The caption shows its own index, so its lines can slide out on the old album before switching:
+  // 'out' slides them up out of their masks, 'in' parks the new ones below, then back to 'idle'.
   const [shown, setShown] = createSignal(startIndex);
-  const [captionHidden, setCaptionHidden] = createSignal(false);
+  const [captionPhase, setCaptionPhase] = createSignal<'idle' | 'out' | 'in'>('idle');
   const selected = () => albums[shown()];
   const reducedMotion = prefersReducedMotion();
   let captionTimer = 0;
@@ -508,19 +509,25 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   };
   const cursor = createBubble({ label: bubbleLabel, revealed });
 
-  // Fades the caption out, swaps in the new album, and fades it back in. Moves through several
-  // albums in a row keep it hidden until they settle.
+  // A24's change: the caption's lines slide up out of their masks (staggered 40 ms a line), the
+  // new album swaps in parked below, and its lines slide up into place. Moves through several
+  // albums in a row keep it out until they settle. Reduced motion: an instant swap.
   createEffect(on(active, (index) => {
     clearTimeout(captionTimer);
     if (reducedMotion || !revealed()) {
       setShown(index);
       return;
     }
-    setCaptionHidden(true);
+    setCaptionPhase('out');
+    const lines = 1 + infoRows(selected(), bookletOpen(), artist()).length;
     captionTimer = window.setTimeout(() => {
-      setShown(index);
-      setCaptionHidden(false);
-    }, 220);
+      batch(() => {
+        setShown(index);
+        setCaptionPhase('in');
+      });
+      void titleButton.offsetWidth; // commit the parked position so the slide in transitions
+      setCaptionPhase('idle');
+    }, 180 + 40 * (lines - 1));
   }, { defer: true }));
 
   // The loading counter, 0 to 100. Loading finishes album by album, so it counts up smoothly towards
@@ -912,17 +919,18 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       <div class="stage" classList={{ 'is-hidden': !revealed() || aboutOpen() || polaroidsOpen(), 'has-bubble': canBubble }} ref={stage} role="region" aria-label="Galería interactiva de colecciones" {...cursor.surface} />
       <header class="masthead" classList={{ 'is-hidden': !revealed() }}>
         {/* The front booklet's info in the top left corner, as A24's film table: its title, then
-            ruled rows (the site's name is in the bar below). It fades out on
-            the old album and back in on the new one, and is announced as it changes. */}
-        <section class="album-info" classList={{ 'is-switching': captionHidden(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} aria-live="polite">
+            ruled rows (the site's name is in the bar below). Each line slides up out of its mask
+            on the old album and up into it on the new one (--line staggers them), and is announced
+            as it changes. */}
+        <section class="album-info" classList={{ 'is-switching': captionPhase() === 'out', 'is-entering': captionPhase() === 'in', 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} aria-live="polite">
           <h2 class="album-title">
             <button class="album-title-button" classList={{ 'has-bubble': canBubble }} type="button" ref={titleButton}
               aria-label={selected().soon ? 'Colección próximamente' : `Abrir «${selected().title}»`} title={selected().soon ? 'Colección próximamente' : `Abrir «${selected().title}»`} disabled={Boolean(selected().soon) || !browsing()}
-              onClick={() => openFrom(titleButton.matches(':focus-visible') ? titleButton : null)} {...cursor.button}>{shownTitle(selected()) || '\u00a0'}</button>
+              onClick={() => openFrom(titleButton.matches(':focus-visible') ? titleButton : null)} {...cursor.button}><span class="info-mask"><span class="info-text" style={{ '--line': 0 }}>{shownTitle(selected()) || '\u00a0'}</span></span></button>
           </h2>
           <dl class="info-rows">
-            <Index each={infoRows(selected(), bookletOpen(), artist())}>{(row) => (
-              <div class="info-row"><dt>{row()[0]}</dt><dd>{row()[1]}</dd></div>
+            <Index each={infoRows(selected(), bookletOpen(), artist())}>{(row, i) => (
+              <div class="info-row"><dt><span class="info-text" style={{ '--line': i + 1 }}>{row()[0]}</span></dt><dd><span class="info-text" style={{ '--line': i + 1 }}>{row()[1]}</span></dd></div>
             )}</Index>
           </dl>
         </section>

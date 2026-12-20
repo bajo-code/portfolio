@@ -238,7 +238,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   84 px short of the right edge: its first line shares the masthead's line with «Diego»/«Cerrar»,
   so a long title wraps before the corner link instead of running under it (the rows keep the
   full width). Only the title shows on short landscape screens; the rows stay for screen readers
-  (visually hidden), so the dates, «Próximamente» and the artist picked are still announced. It fades with the front album and is the polite live region. It
+  (visually hidden), so the dates, «Próximamente» and the artist picked are still announced. It
+  changes with the front album as A24's does, not with a fade ("como a24 en lugar de un fade in"):
+  each line (the title, each row's label and value) is masked and its text slides up out of view
+  (.18 s), then the new text slides up into place from below (.3 s, cubic-bezier(.32,.72,0,1)),
+  40 ms a line apart, about .55 s in all; the hairlines stay put (`captionPhase`, main.tsx). The
+  title is masked as one block, not per wrapped line. Reduced motion: an instant swap. It is the
+  polite live region, announced once per change. It
   replaced the caption under the booklet (dates over the title), which also opened the front
   album; now the title does: it is a button named «Abrir «<title>»» (Tab reaches it), styled as the
   plain title with no hover underline ("quita el subrayado en hover") and the focus ring, opening the booklet as
@@ -302,10 +308,11 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   "Close" label there was rejected). The label stays closed while a keyboard focus ring shows. Hovered text
   in the dot is the page colour.
 - The arrows step along the row, and turn the pages while the booklet is out: a centred pair (150 px
-  band, 44 px hit areas) 14 px under the front booklet, or under the open booklet's pages while
-  reading, on every screen ("moveria las flechas para moverse debajo de los libros"). The scene
+  band, 44 px hit areas, about 124 px apart) 28 px under the front booklet, or under the open
+  booklet's pages while reading, on every screen ("moveria las flechas para moverse debajo de los
+  libros"); 14 px under it in a 150 px band before ("baja mas las flechas, separalas un poco"). The scene
   publishes that bottom as `--scene-bottom` (scene.ts, `publishBottom`: the front case's pick plane
-  or the magazine's `bounds.pages`, projected) once it is still, and the arrows glide there; they
+  or the magazine's `bounds.pages`, projected) once it is still, and the arrows glide there (no glide with reduced motion); they
   never go lower than 10 px above the menu bar's place (on phones while reading, the Artista bar's).
   On short landscape screens the booklets take the height, so the arrows stay at the screen's
   sides level with the menu bar, as they were everywhere before.
