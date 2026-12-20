@@ -14,7 +14,7 @@ aviso obligatorio:
 
 Required Notice: Copyright (c) 2026 Dmytro Barylo (https://github.com/dmtrbrl/discography)
 
-Las fotografías son de Diego Bajo. Las fuentes de `public/fonts/` tienen sus propias licencias (ver
+Las fotografías son de Diego Bajo. Las fuentes de `public/fonts/` tienen su propia licencia (ver
 `public/fonts/README.md`). La documentación técnica de abajo viene de la versión original: su
 reproductor, el disco y el inserto se quitaron, y de la caja solo queda la geometría invisible de la
 que sale el vuelo del librillo.
@@ -45,7 +45,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 | `vite.config.ts` | The Solid plugin and `preloadArtwork`, which writes a preload link for every album's cover into the built page (on phones only the first album's small copies). |
 | `public/albums/collection.json` | The collection (see below). |
 | `public/albums/<id>/` | One album's artwork: `cover`, its small copy `cover-small` and `booklet-back` (`.avif` with a `.webp` twin), and the booklet's pages in `booklet/`. |
-| `public/fonts/` | EB Garamond and Instrument Sans as woff2, both under the SIL Open Font License (`OFL.txt`). |
+| `public/fonts/` | ITC Fenice (Regular and Oblique) as woff2, the only typeface; see its README. |
 | `scripts/` | The data scripts and the checks (below). |
 
 ## The collection

@@ -1,20 +1,8 @@
-/* The page's typefaces, served from here (public/fonts; see its README) instead of Google
-   Fonts: no stylesheet round trip and no two extra connections before the type can show, and
-   index.html preloads the first view's files. Two families: EB Garamond is the serif (brand,
-   titles, controls), Instrument Sans its companion sans (info table, menu bar, labels). */
-@font-face { font-family: 'EB Garamond'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/eb-garamond-400-normal.woff2') format('woff2'); }
-@font-face { font-family: 'EB Garamond'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/eb-garamond-400-italic.woff2') format('woff2'); }
-@font-face { font-family: 'EB Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/eb-garamond-500-normal.woff2') format('woff2'); }
-@font-face { font-family: 'EB Garamond'; font-style: italic; font-weight: 500; font-display: swap; src: url('/fonts/eb-garamond-500-italic.woff2') format('woff2'); }
-@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/instrument-sans-400.woff2') format('woff2'); }
-@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/instrument-sans-500.woff2') format('woff2'); }
-/* Metric-matched stand-ins while the files load (swap), so the text barely moves when they land:
-   size-adjust is the ratio of the faces' letter-frequency-weighted average widths (EB Garamond
-   .377 em upright / .365 italic, Georgia .439 / .448, Instrument Sans .452, Arial .441) and the
-   overrides are the web font's ascent and descent (1.007 / .298 and .97 / .25) over that ratio. */
-@font-face { font-family: 'EB Garamond Fallback'; font-style: normal; font-weight: 400 500; src: local('Georgia'); size-adjust: 85.9%; ascent-override: 117.2%; descent-override: 34.7%; line-gap-override: 0%; }
-@font-face { font-family: 'EB Garamond Fallback'; font-style: italic; font-weight: 400 500; src: local('Georgia Italic'), local('Georgia-Italic'); size-adjust: 81.6%; ascent-override: 123.4%; descent-override: 36.5%; line-gap-override: 0%; }
-@font-face { font-family: 'Instrument Sans Fallback'; font-style: normal; font-weight: 400 500; src: local('Arial'), local('ArialMT'); size-adjust: 102.6%; ascent-override: 94.5%; descent-override: 24.4%; line-gap-override: 0%; }
+/* The page's typeface, served from here (public/fonts; see its README) instead of a font service:
+   no stylesheet round trip, and index.html preloads both files. One family, ITC Fenice, for all
+   the type; it has no 500, so 400-500 both map to the Regular and its Oblique (no synthesis). */
+@font-face { font-family: 'Fenice'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('/fonts/FeniceStd-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Fenice'; font-style: italic; font-weight: 400 500; font-display: swap; src: url('/fonts/FeniceStd-Oblique.woff2') format('woff2'); }
 
 /* The collection's theme (collection.json) sets these; the values here only show before it loads. */
 /* The screen's safe areas (a phone's notch and home indicator): the page runs under the browser's
@@ -23,7 +11,7 @@
 :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); }
 /* A24's palette (a24.raviklaassens.com): a light neutral grey under the grain, near-black ink; the
    vignette only a breath lighter in the middle. The beige (#ebe3d4) was replaced. */
-:root { --bg: #efefef; --bg-center: #f3f3f3; --bg-edge: #e8e8e8; --ink: #111111; font-family: 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; color: var(--ink); font-synthesis: none; }
+:root { --bg: #efefef; --bg-center: #f3f3f3; --bg-edge: #e8e8e8; --ink: #111111; font-family: 'Fenice', Georgia, serif; color: var(--ink); font-synthesis: none; }
 /* The wordmark's height from the top: centred in a band the height of the caption that used to be
    under the booklet (eyebrow and title, now replaced by the info table), so the wordmark and the
    corner buttons keep their measured places. --bar-inset is also the menu bar's inset from the
@@ -46,7 +34,7 @@ button, input { font: inherit; }
 button { cursor: pointer; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .app-shell { position: relative; min-height: 100svh; overflow: hidden; }
-.load-error { margin: 0; padding: 42px; font: 500 12px 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; }
+.load-error { margin: 0; padding: 42px; font: 500 12px 'Fenice', Georgia, serif; }
 /* The grain lies over the whole document, like the background, so neither fades when views switch.
    Light (15%; at 24% it read as a matte haze over everything). */
 body::before { content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .15; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E"); }
@@ -67,7 +55,7 @@ body { touch-action: manipulation; }
 .bottom-bar { position: absolute; left: 50%; top: min(calc(var(--scene-bottom, 100vh) + 28px), calc(100% - var(--bar-inset) - var(--safe-bottom) - var(--nav-height) - 54px)); z-index: 3; width: 212px; height: 44px; translate: -50% 0; pointer-events: none; }
 /* The arrows are centred on the band: thin drawn arrows (neither family has the ← → glyphs), sized
    in em so the font sizes per breakpoint still set them. */
-.album-arrow { position: absolute; top: 50%; translate: 0 -50%; display: block; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: 400 30px/1 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
+.album-arrow { position: absolute; top: 50%; translate: 0 -50%; display: block; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: 400 30px/1 'Fenice', Georgia, serif; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
 .arrow-icon { display: block; width: .8em; height: .4em; fill: none; stroke: currentColor; stroke-width: 1.2px; overflow: visible; }
 .album-arrow.is-prev { left: 0; }
 .album-arrow.is-next { right: 0; }
@@ -100,13 +88,13 @@ body { touch-action: manipulation; }
 /* Holds a clone of the button under the bubble in the page's colour, clipped to the dot. */
 .bubble-copy { position: fixed; z-index: 6; pointer-events: none; clip-path: circle(0 at 0 0); }
 .bubble-copy * { color: var(--bg) !important; opacity: 1 !important; }
-.bubble-label { font: 500 11px 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; text-transform: uppercase; letter-spacing: .12em; opacity: 0; transition: opacity .2s ease; }
+.bubble-label { font: 500 11px 'Fenice', Georgia, serif; text-transform: uppercase; letter-spacing: .12em; opacity: 0; transition: opacity .2s ease; }
 .has-label .bubble-label { opacity: 1; transition-delay: .08s; }
 .masthead { position: absolute; left: calc(42px + var(--safe-left)); top: calc(var(--masthead-top) + var(--safe-top)); z-index: 3; color: var(--ink); pointer-events: none; white-space: nowrap; transition: opacity .6s ease .3s; }
 .masthead.is-hidden { opacity: 0; }
 /* The front booklet's info in the top left corner, on A24's film-table grid, a layer apart from
-   the italic brand (Diego, the name in the bar): the title upright in EB Garamond, then rows on an even 34 px
-   rhythm, a black hairline above each (none under the last), small spaced Instrument Sans caps
+   the italic brand (Diego, the name in the bar): the title upright in Fenice, then rows on an even 34 px
+   rhythm, a black hairline above each (none under the last), small spaced Fenice caps
    left and the value right, several names stacking right-aligned in their row (A24's STARRING).
    Level with Diego across the top (the same masthead). Text only, so the pointer
    reaches the row. */
@@ -120,7 +108,7 @@ body { touch-action: manipulation; }
 .album-info.is-switching .info-text { translate: 0 -115%; transition-duration: .18s; }
 .album-info.is-entering .info-text { translate: 0 115%; transition: none; }
 .album-info.is-leaving { opacity: 0; transition: opacity .3s ease; }
-/* Normal case: Garamond's lowercase is its best part, and capitals at this size would need wide
+/* Normal case: Fenice's lowercase is its best part, and capitals at this size would need wide
    tracking and run long titles off the 360 px column. */
 /* The title is the button that opens the front booklet (Tab reaches it): it looks as the plain
    title did, no underline on hover; the padding carries the focus ring. Text
@@ -128,36 +116,36 @@ body { touch-action: manipulation; }
 .album-title-button { position: relative; display: inline-block; max-width: calc(100% + 20px); margin: -4px -10px; padding: 4px 10px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; text-align: left; text-wrap: inherit; pointer-events: auto; transition: scale .12s ease; }
 .album-title-button:disabled { cursor: default; }
 /* Touch screens, once: how the row works, under the info table (main.tsx, the touch hint). */
-.touch-hint { margin: 12px 0 0; font: 400 12px/1.3 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; letter-spacing: .02em; color: color-mix(in srgb, var(--ink) 65%, var(--bg)); opacity: 0; transition: opacity .4s ease; }
+.touch-hint { margin: 12px 0 0; font: 400 12px/1.3 'Fenice', Georgia, serif; letter-spacing: .02em; color: color-mix(in srgb, var(--ink) 65%, var(--bg)); opacity: 0; transition: opacity .4s ease; }
 .touch-hint.is-shown { opacity: 1; }
 .album-info .album-title { margin: 0 0 14px; font-size: 33px; font-style: normal; letter-spacing: 0; line-height: 1.1; text-wrap: balance; }
 .info-rows { margin: 0; }
 /* 1 + 8 + 18 + 7 = 34 px a row; a value of several lines grows it by 18 px a line. */
 .info-row { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; min-height: 34px; padding: 8px 0 7px; border-top: 1px solid var(--ink); }
 /* Ink at 65% on the grey: about 5.5:1. */
-.info-row dt { flex: none; font: 500 11.5px/18px 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, var(--bg)); }
-.info-row dd { min-width: 0; margin: 0; font: 400 15px/18px 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; text-align: right; white-space: pre-line; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.info-row dt { flex: none; font: 500 11.5px/18px 'Fenice', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, var(--bg)); }
+.info-row dd { min-width: 0; margin: 0; font: 400 15px/18px 'Fenice', Georgia, serif; text-align: right; white-space: pre-line; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 /* Back and GitHub are centred on the masthead: the middle of their capitals (cap top to baseline)
    matches the wordmark's, measured from screenshots (the offsets from the masthead's top, here and
    per breakpoint). Matching whole ink centres, as first done, counted the wordmark's descenders
    (g, p, y) and left them 3 to 4 px low. */
-.corner-button { position: absolute; right: calc(32px + var(--safe-right)); top: calc(var(--masthead-top) + .75px + var(--safe-top)); z-index: 4; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: italic 400 18px/1.1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; text-decoration: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
+.corner-button { position: absolute; right: calc(32px + var(--safe-right)); top: calc(var(--masthead-top) + .75px + var(--safe-top)); z-index: 4; display: flex; align-items: center; gap: 8px; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: italic 400 18px/1.1 'Fenice', Georgia, serif; text-decoration: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
 /* Visible at once when shown (only the fade is delayed), so it can take focus straight away. */
-/* Diego, a la altura del wordmark: un 10% mayor (EB Garamond tiene la x más baja), su caja
+/* Diego, a la altura del wordmark: un 10% mayor, su caja
    centrada donde estaba (sube la mitad de lo que crece). */
-.corner-button.about-link, .corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); padding: 0 10px; font: italic 400 var(--mark-size)/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; translate: 0 calc(-2px - var(--wordmark-size) * .05); }
+.corner-button.about-link, .corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); padding: 0 10px; font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; translate: 0 calc(-2px - var(--wordmark-size) * .05); }
 .corner-button.is-shown { opacity: 1; visibility: visible; transition-duration: .3s, 0s, .12s; transition-delay: .5s, 0s, 0s; }
 /* bajoelencuadre, como A24: el título y la ficha del librillo arriba a la izquierda, «Diego» y Cerrar
    arriba a la derecha, el menú abajo en el centro en una barra blanca de esquinas rectas y sombra muy
    suave, con la marca a su izquierda (oculta mientras se lee un librillo, cuando abajo van las
    flechas y, en el móvil, la barra de Artista). Las secciones en gris salvo la actual, en tinta con
    un punto; Índice en tinta, como Index en A24. */
-.site-nav { position: absolute; left: 50%; bottom: calc(var(--bar-inset) + var(--safe-bottom)); z-index: 5; translate: -50% 0; display: flex; align-items: stretch; gap: 2px; height: var(--nav-height); padding: 4px 4px 4px 18px; border-radius: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); font: 400 15px/1 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; white-space: nowrap; transition: opacity .6s ease .3s, visibility .6s ease .3s; }
+.site-nav { position: absolute; left: 50%; bottom: calc(var(--bar-inset) + var(--safe-bottom)); z-index: 5; translate: -50% 0; display: flex; align-items: stretch; gap: 2px; height: var(--nav-height); padding: 4px 4px 4px 18px; border-radius: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); font: 400 15px/1 'Fenice', Georgia, serif; white-space: nowrap; transition: opacity .6s ease .3s, visibility .6s ease .3s; }
 .site-nav.is-hidden { opacity: 0; visibility: hidden; transition-delay: 0s; }
 /* The site's name inside the bar, as A24's logo: the home link (it reloads the page). */
 /* One size for the name in the bar and the corner links (Diego, Cerrar). */
 :root { --mark-size: 23px; }
-.nav-mark { display: flex; align-items: center; padding-right: 12px; color: var(--ink); font: italic 400 var(--mark-size)/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; text-decoration: none; translate: 0 -1px; position: relative; transition: scale .12s ease; }
+.nav-mark { display: flex; align-items: center; padding-right: 12px; color: var(--ink); font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; text-decoration: none; translate: 0 -1px; position: relative; transition: scale .12s ease; }
 .nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 16px; border: 0; border-radius: 0; background: none; color: #666; font: inherit; text-decoration: none; transition: color .2s ease, scale .12s ease; }
 /* Polaroids has no content yet: greyer than the live sections (#8a8a8a, 3.4:1 on white), with a
    small «Coming Soon» in spaced capitals (the faces have no small caps and synthesis is off). */
@@ -181,20 +169,20 @@ body { touch-action: manipulation; }
 .nav-dd-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Each collection's dates, where it has them: small, right-aligned, in the item's colour at 65%. */
 .nav-dd-year { flex: none; font-size: 12px; letter-spacing: .02em; opacity: .65; font-variant-numeric: tabular-nums; }
-.about-title { margin: 0 0 .6em; font: italic 400 calc(var(--title-size) * 1.55)/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: var(--ink); }
+.about-title { margin: 0 0 .6em; font: italic 400 calc(var(--title-size) * 1.55)/1 'Fenice', Georgia, serif; color: var(--ink); }
 /* The about page: a column of text in the middle and the credit at the bottom, where the caption is,
    as on the old title screen. Over the row, which fades out meanwhile; under the top bar and the
    bubble, so both keep working. */
 .about { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: calc(var(--masthead-top) + var(--wordmark-size) + 34px + var(--safe-top)) calc(24px + var(--safe-right)) 0 calc(24px + var(--safe-left)); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
 .about.is-shown { opacity: 1; visibility: visible; transition: opacity .5s ease .2s, visibility 0s; }
-.about-body { max-width: 30em; margin: auto 0; font: 400 21px/1.45 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: color-mix(in srgb, var(--ink) 72%, var(--bg)); text-wrap: pretty; }
+.about-body { max-width: 30em; margin: auto 0; font: 400 21px/1.45 'Fenice', Georgia, serif; color: color-mix(in srgb, var(--ink) 72%, var(--bg)); text-wrap: pretty; }
 .about-body p { margin: 0 0 .9em; }
 .about-body p:last-child { margin-bottom: 0; }
 .about-body a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.about-credit { margin: 40px 0 0; padding-bottom: calc(var(--bar-inset) + var(--safe-bottom)); font: 400 13px/1.1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: color-mix(in srgb, var(--ink) 40%, var(--bg)); }
+.about-credit { margin: 40px 0 0; padding-bottom: calc(var(--bar-inset) + var(--safe-bottom)); font: 400 13px/1.1 'Fenice', Georgia, serif; color: color-mix(in srgb, var(--ink) 40%, var(--bg)); }
 .about-credit a { padding: 4px 10px; margin: 0 -10px; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .about-credit a:hover { color: var(--ink); }
-h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; font-weight: 400; font-size: var(--title-size); letter-spacing: -.005em; line-height: 1.05; }
+h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-weight: 400; font-size: var(--title-size); letter-spacing: -.005em; line-height: 1.05; }
 .bottom-bar { transition: opacity .6s ease .3s, visibility .6s ease .3s, top .4s cubic-bezier(.32,.72,0,1); }
 .bottom-bar.is-hidden { opacity: 0; visibility: hidden; }
 /* During a jump the controls go with the view, and come back with the intro. */
@@ -209,23 +197,23 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
 .preloader-rail { stroke: color-mix(in srgb, var(--ink) 15%, var(--bg)); }
 .preloader-arc { stroke: var(--ink); stroke-dasharray: 100; }
 /* Tabular figures, so the count doesn't shift as it changes. */
-.preloader-count { font: italic 400 23px/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+.preloader-count { font: italic 400 23px/1 'Fenice', Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
 /* bajoelencuadre, the setlist. These base rules are what phones build on (below); on desktop
    (min-width: 651px, further down) it is A24's white bar at the bottom centre, in the menu bar's
    place (hidden while reading) and under the arrows, its list opening upward from it. */
 .setlist-tab { position: fixed; right: var(--safe-right); top: 50%; z-index: 4; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 46px; height: 180px; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); border-right: 0; border-radius: 10px 0 0 10px; background: #fff; box-shadow: -8px 10px 24px rgba(0, 0, 0, .08); color: var(--ink); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, translate .3s ease; }
 .setlist-tab.is-shown { opacity: 1; visibility: visible; transition-delay: .2s, 0s, 0s; }
 .setlist-tab:hover { translate: -3px -50%; }
-.setlist-tab-label { writing-mode: vertical-rl; rotate: 180deg; font: italic 400 24px/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; }
+.setlist-tab-label { writing-mode: vertical-rl; rotate: 180deg; font: italic 400 24px/1 'Fenice', Georgia, serif; }
 .setlist-tab-now { display: none; }
 .setlist { position: fixed; top: 0; right: 0; bottom: 0; z-index: 4; display: flex; flex-direction: column; width: 290px; box-sizing: border-box; padding: calc(var(--masthead-top) + var(--wordmark-size) + 50px + var(--safe-top)) calc(30px + var(--safe-right)) calc(28px + var(--safe-bottom)) 30px; background: rgba(255, 255, 255, .97); border-left: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); box-shadow: -18px 0 40px rgba(0, 0, 0, .08); translate: 100% 0; visibility: hidden; transition: translate .4s cubic-bezier(.32,.72,0,1), visibility .4s; }
 .setlist.is-shown { translate: 0 0; visibility: visible; }
 .setlist-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.setlist-label { font: italic 400 24px/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: var(--ink); }
-.setlist-close { width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 20px/1 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; }
+.setlist-label { font: italic 400 24px/1 'Fenice', Georgia, serif; color: var(--ink); }
+.setlist-close { width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 20px/1 'Fenice', Georgia, serif; }
 .setlist-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) transparent; }
 .setlist-all { margin-bottom: 10px; }
-.setlist-item { position: relative; display: block; width: 100%; height: 34px; padding: 0; border: 0; background: none; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 400 21px/34px 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: color-mix(in srgb, var(--ink) 50%, transparent); transition: color .2s ease; }
+.setlist-item { position: relative; display: block; width: 100%; height: 34px; padding: 0; border: 0; background: none; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 400 21px/34px 'Fenice', Georgia, serif; color: color-mix(in srgb, var(--ink) 50%, transparent); transition: color .2s ease; }
 .setlist-item:hover { color: var(--ink); }
 .setlist-item.is-on { color: var(--ink); }
 .setlist-sheet { display: contents; }
@@ -237,15 +225,15 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
 @media (min-width: 651px) {
   .setlist-tab { top: auto; right: auto; left: 50%; bottom: calc(var(--bar-inset) + var(--safe-bottom)); translate: -50% 0; flex-direction: row; justify-content: flex-start; width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); height: var(--nav-height); padding: 0 20px; border: 0; border-radius: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); text-align: left; }
   .setlist-tab:hover { translate: -50% 0; }
-  .setlist-tab-label { flex: none; writing-mode: horizontal-tb; rotate: none; font: 500 11.5px/1 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
-  .setlist-tab-now { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 22px/1.1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; }
+  .setlist-tab-label { flex: none; writing-mode: horizontal-tb; rotate: none; font: 500 11.5px/1 'Fenice', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
+  .setlist-tab-now { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 22px/1.1 'Fenice', Georgia, serif; }
   .setlist-tab-chev { display: block; flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: transform .3s cubic-bezier(.32,.72,0,1); }
   .setlist-tab:hover .setlist-tab-chev { transform: translateY(-2px); }
   .setlist-tab[aria-expanded='true'] .setlist-tab-chev { transform: rotate(180deg); }
   .setlist { top: auto; right: auto; left: 50%; bottom: calc(var(--bar-inset) + var(--safe-bottom) + var(--nav-height) + 8px); width: min(600px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: calc(100vh - var(--bar-inset) - var(--safe-bottom) - var(--nav-height) - 32px - var(--safe-top)); padding: 16px 22px 12px; border: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 30px rgba(0, 0, 0, .08); opacity: 0; translate: -50% 10px; transition: opacity .25s ease, translate .35s cubic-bezier(.32,.72,0,1), visibility .35s; }
   .setlist.is-shown { opacity: 1; translate: -50% 0; }
   .setlist-head { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--ink); }
-  .setlist-label { font: 500 11.5px/1 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
+  .setlist-label { font: 500 11.5px/1 'Fenice', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
   .setlist-list { display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: 28px; }
   .setlist-all { grid-column: 1 / -1; margin-bottom: 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
   .setlist-item { height: 44px; padding: 0 6px; font-size: 20px; line-height: 44px; color: color-mix(in srgb, var(--ink) 62%, #fff); }
@@ -257,8 +245,8 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
   .setlist-tab:hover { translate: -50% 0; }
   /* Open, the sheet covers the screen and the bar steps away, as before the desktop bar. */
   .setlist-tab.is-shown[aria-expanded='true'] { opacity: 0; visibility: hidden; transition-delay: 0s; }
-  .setlist-tab-label { writing-mode: horizontal-tb; rotate: none; font: italic 400 17.5px/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: color-mix(in srgb, var(--ink) 60%, transparent); }
-  .setlist-tab-now { display: block; flex: 1; min-width: 0; margin-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: italic 400 22px/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; }
+  .setlist-tab-label { writing-mode: horizontal-tb; rotate: none; font: italic 400 17.5px/1 'Fenice', Georgia, serif; color: color-mix(in srgb, var(--ink) 60%, transparent); }
+  .setlist-tab-now { display: block; flex: 1; min-width: 0; margin-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: italic 400 22px/1 'Fenice', Georgia, serif; }
   /* Open, the setlist taped to the stage floor (D1 in the design canvas): the floor over the whole
      screen, and a crumpled sheet folded in four, held at its top corners with gaffer tape, coming up
      from the bottom and running off it. The names are written in marker; the one picked, circled. */
@@ -273,10 +261,10 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
   .setlist-narrow { display: inline; }
   .setlist-head { margin-bottom: 2px; mix-blend-mode: multiply; }
   .setlist-label { font-size: 20px; color: #151515; -webkit-text-stroke: .35px #151515; opacity: .75; }
-  .setlist-close { width: auto; height: 44px; margin-right: -4px; font: italic 400 24px/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: #151515; -webkit-text-stroke: .35px #151515; }
+  .setlist-close { width: auto; height: 44px; margin-right: -4px; font: italic 400 24px/1 'Fenice', Georgia, serif; color: #151515; -webkit-text-stroke: .35px #151515; }
   .setlist-list { margin: 0 -28px; padding: 2px 28px 10px; mix-blend-mode: multiply; }
   .setlist-all { margin-bottom: 6px; padding-bottom: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 14'%3E%3Cpath d='M 3 8 C 40 3, 90 11, 136 5' fill='none' stroke='%23151515' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 100% / 140px 14px no-repeat; }
-  .setlist-item { display: inline-block; width: auto; max-width: 100%; height: 37px; overflow: visible; font: italic 400 clamp(22px, 6.6vw, 27px)/37px 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: #151515; -webkit-text-stroke: .35px #151515; transform-origin: left center; }
+  .setlist-item { display: inline-block; width: auto; max-width: 100%; height: 37px; overflow: visible; font: italic 400 clamp(22px, 6.6vw, 27px)/37px 'Fenice', Georgia, serif; color: #151515; -webkit-text-stroke: .35px #151515; transform-origin: left center; }
   .setlist-item:hover { color: #151515; }
   .setlist-all .setlist-item { height: 46px; font-size: 41px; line-height: 46px; }
   .setlist-item.is-on::after { content: ''; position: absolute; left: -24px; right: -20px; top: -5px; bottom: -6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 230 60' preserveAspectRatio='none'%3E%3Cpath d='M 18 34 C 10 12, 80 2, 150 6 C 205 9, 222 24, 205 42 C 186 58, 70 60, 30 48 C 8 41, 6 26, 40 14' fill='none' stroke='%23151515' stroke-width='3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; pointer-events: none; }
@@ -288,7 +276,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
   :root { --bar-inset: 24px; --wordmark-size: 24px; --eyebrow-size: 14px; --title-size: 28px; --nav-height: 52px; }
   .album-arrow { padding: 7px 10px; }
   .album-info { width: calc(100vw - 40px - var(--safe-left) - var(--safe-right)); margin-top: 0; }
-  /* The title's first line shares the masthead's line with «Diego»/«Cerrar» (EB Garamond italic
+  /* The title's first line shares the masthead's line with «Diego»/«Cerrar» (Fenice oblique
      26.4 px: about 58 and 69 px of text, ending 20 px from the screen's right), so it stops 84 px
      short of the table's right edge, about 15 px clear of «Cerrar», and wraps (balanced) before
      it: 236 px at 360 px wide, 266 at 390, 521 at 645. The rows below keep the full width. */
@@ -369,11 +357,11 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
   .setlist-head, .setlist-all { border-bottom: 0; }
 }
 
-/* The Índice list spans the bar's full width, its rows at the bar's own type (15 px Instrument Sans). */
+/* The Índice list spans the bar's full width, its rows at the bar's own type (15 px Fenice). */
 .nav-dd { left: 0; width: 100%; max-width: none; transform: translate(0, 6px); }
 .nav-index.is-open .nav-dd { transform: translate(0, 0); }
 .nav-dd ul { width: auto; margin: 0 18px; }
-.nav-dd a { font: 400 15px/1.2 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; padding: 8px 4px; }
+.nav-dd a { font: 400 15px/1.2 'Fenice', Georgia, serif; padding: 8px 4px; }
 
 /* As on a24.raviklaassens.com: the menu sits bare near the bottom edge, no white box; opening Índice
    turns the bar and its list into one white panel the bar's full width, the list attached above. */
@@ -392,14 +380,14 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
 .nav-index.is-open .nav-dd li:nth-child(5) { transition-delay: .24s; } .nav-index.is-open .nav-dd li:nth-child(n+6) { transition-delay: .28s; }
 @media (prefers-reduced-motion: reduce) { .nav-dd, .nav-dd li { transition: opacity .15s ease !important; clip-path: none !important; transform: none !important; } }
 
-/* The info table as A24's film table: wider, one face throughout (EB Garamond), air between the
+/* The info table as A24's film table: wider, one face throughout (Fenice), air between the
    title and the rows, the hairline under each row instead of above it. */
 .album-info { width: min(480px, calc(100vw - 84px - var(--safe-left) - var(--safe-right))); }
 .album-info .album-title { margin-bottom: 22px; }
 .info-rows { border-bottom: 0; }
 .info-row { border-top: 0; border-bottom: 1px solid var(--ink); }
-.info-row dt { font: 400 12px/18px 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; letter-spacing: .18em; }
-.info-row dd { font: 400 18px/18px 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; }
+.info-row dt { font: 400 12px/18px 'Fenice', Georgia, serif; letter-spacing: .18em; }
+.info-row dd { font: 400 18px/18px 'Fenice', Georgia, serif; }
 @media (max-width: 650px) { .album-info { width: calc(100vw - 40px - var(--safe-left) - var(--safe-right)); } }
 
 /* The bar reaches the screen's bottom edge (its 14 px of air now inside it), so the white panel of

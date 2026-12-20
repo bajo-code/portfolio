@@ -219,13 +219,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `feat/librillos-sin-sobre` branch.
 - bajoelencuadre: the front booklet is named in an info table in the top left corner, as
   a24.raviklaassens.com's film table, in a register apart from the italic brand in the corners
-  ("bajoelencuadre", «Diego»/«Cerrar»), on A24's grid: the title upright in EB Garamond, normal
+  ("bajoelencuadre", «Diego»/«Cerrar»), on A24's grid: the title upright in Fenice, normal
   case (its lowercase is the face's best part; capitals at this size needed tracking and ran long
   titles wide), 33 px (26 on phones, 24 on short landscape), on at most two lines; then rows on an
   even rhythm (34 px, 28 on phones), a black hairline above each (the one under the last was
   removed: "quita la linea negra debajo de fecha"), the label
-  left in Instrument Sans 500 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
-  right in Instrument Sans 400 15 px (13 on phones), several names stacking right-aligned in their
+  left in Fenice 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
+  right in Fenice 15 px (13 on phones), several names stacking right-aligned in their
   row as A24's STARRING; in the top left corner, level with Diego: FECHA (`year`, or «Próximamente»; FECHAS before: "cambia fechas a fecha"),
   and, only while the booklet is read, ARTISTA with the artist picked, or ARTISTAS «Todos» for
   every artist (`infoRows`, collection.ts, checked by `scripts/check-info-rows.mjs`); the
@@ -278,26 +278,22 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   still fits 360 px, and named «Polaroids, próximamente»; its page still
   opens): white, square corners, a very soft shadow,
   the name as its first item (see above; on phones up to 440 px it stays, the bar a little tighter so all four fit 360 px), the links in
-  Instrument Sans, the current section in ink with a dot under it, the other sections grey (`#666`, 5.7:1 on
+  Fenice, the current section in ink with a dot under it, the other sections grey (`#666`, 5.7:1 on
   white), Índice in ink as A24's Index, its list opening upward in a white square panel, each
   collection's dates small and right-aligned where it has them; the same bar on phones, its links
   44 px tall. Every control in the corners and the bar, the arrows and the info table's title has
   a hit area of at least 44 × 44 px (an invisible box centred on it, nothing moves) and shrinks to
   .97 while pressed (explicit transition properties; none with reduced motion). It hides while a booklet is read (the Artista bar
   takes its place). It replaced the centred top menu (on phones a second line under
-  the wordmark). Two families: EB Garamond (OFL) for the serif throughout (brand, titles, corner
-  links, setlist, about page, loading count), italic for the controls and the artist line, with
-  Instrument Sans as its companion sans in the info table, the menu bar, the bubble label and the
-  setlist's ›; the arrows are thin inline SVG (neither family has ← →). EB Garamond replaced Apple
-  Garamond for its free licence (Apple's was never cleared for the web; EB Garamond had never been
-  tried, so it was not among the rejected faces); its x-height is lower than ITC/Apple Garamond's
-  and its letters wider, so the serif sizes went up about 8–10% (the name in the bar 23 px, 19.5
-  at 650 px and narrower, still 16 at 440 px and narrower so the bar fits 360 px; «Diego»/«Cerrar»
-  1.1× the wordmark size; setlist, about page and loading count likewise). DM Sans and DM Mono
-  (arrows, ×, bubble label) were folded into Instrument Sans. Apple Garamond had replaced
-  Instrument Serif and the Atelier Fleur demo (Newsreader, Fraunces, Playfair Display, Libre
-  Caslon, DM Serif Display, Source Serif 4, Crimson Pro and several mono and grotesk faces were
-  compared and rejected before that). The wordmark keeps the place it had when it matched the old caption: a
+  the wordmark). One family, ITC Fenice (Regular and Oblique), for all the type: brand, titles,
+  corner links, setlist, about page, loading count, the info table, the menu bar and the bubble
+  label, oblique for the controls and the artist line; Fenice has no 500, so 400-500 map to the
+  Regular (no synthesis). The arrows are thin inline SVG. Fenice replaced EB Garamond (serif) and
+  Instrument Sans (sans) at the owner's request, licence knowingly not cleared; the sizes were
+  kept from the Garamond tuning. Before that EB Garamond had replaced Apple Garamond, which had
+  replaced Instrument Serif and the Atelier Fleur demo (Newsreader, Fraunces, Playfair Display,
+  Libre Caslon, DM Serif Display, Source Serif 4, Crimson Pro and several mono and grotesk faces
+  were compared and rejected before that). The wordmark keeps the place it had when it matched the old caption: a
   band of that caption's height at `--bar-inset` from the top (`--caption-height`,
   `--masthead-top`); not on short landscape screens, where the scene evens the gaps instead.
 - The bubble cursor: a dot on the pointer (a lagging follow was rejected) that grows over anything
@@ -347,7 +343,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   «Colección siguiente», «Páginas anteriores/siguientes del librillo», «Cargando colecciones»,
   «Páginas 2–3 de 12 del librillo».
 - Touch screens (`hover: none` and `pointer: coarse`) get a one-time hint under the info table,
-  «Desliza · mantén para girar» (Instrument Sans 12 px, ink at 65%), hidden from screen readers;
+  «Desliza · mantén para girar» (Fenice 12 px, ink at 65%), hidden from screen readers;
   it fades after the first press on the row or 6 s and is never shown again (localStorage; where
   storage throws, it shows again next visit).
 - Loading screen: a hairline ring filling clockwise from the top with the count inside, 0 to 100
@@ -411,9 +407,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   waited for the whole row (1.5 MB): on a slow 4G phone with its CPU slowed 4× the row took 12 s
   to appear; it took 5 s after.
 - The type is served from `public/fonts/` (woff2, `font-display: swap`); no Google Fonts
-  `@import`. `index.html` preloads only the first view's faces: EB Garamond 400 italic and upright
-  and Instrument Sans 400. Until they land, metric-matched local stand-ins (Georgia, Arial with
-  `size-adjust` and ascent/descent overrides, `src/style.css`) keep the layout from jumping.
+  `@import`. `index.html` preloads both Fenice files (Regular and Oblique); until they land the
+  text shows in Georgia (no metric-matched stand-in for Fenice yet).
 - The start: LeafThrough's paper grain is generated in a worker, one grain for all the booklets;
   the scene is built after the loading screen's first paint; the stand-in art is the album's colour,
   the generated art drawn only when nothing comes; every texture upload and each case's inside
@@ -460,9 +455,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 
 - The author's original source code is under PolyForm Noncommercial 1.0.0 to allow noncommercial
   reuse, modification and distribution. The license does not cover third-party album artwork,
-  scans or logos; the self-hosted fonts keep their own licence: EB Garamond and Instrument Sans are both under the
-  SIL Open Font License (`public/fonts/README.md`, `OFL.txt`). Apple Garamond, whose licence was
-  never cleared, was removed.
+  scans or logos; the self-hosted font keeps its own licence: ITC Fenice is commercial and its web licence has
+  not been cleared (the owner's decision; `public/fonts/README.md`).
 
 ## Known gaps and ideas not planned
 
