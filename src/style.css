@@ -401,3 +401,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
 .info-row dt { font: 400 12px/18px 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; letter-spacing: .18em; }
 .info-row dd { font: 400 18px/18px 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; }
 @media (max-width: 650px) { .album-info { width: calc(100vw - 40px - var(--safe-left) - var(--safe-right)); } }
+
+/* The bar reaches the screen's bottom edge (its 14 px of air now inside it), so the white panel of
+   an open Índice runs down to the edge with no gap under it. */
+.site-nav { bottom: var(--safe-bottom); height: calc(var(--nav-height) + 14px); padding-bottom: 18px; }
