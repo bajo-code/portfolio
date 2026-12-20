@@ -183,10 +183,10 @@ const C = {
   bookletPanFrom: 0.4,
   bookletFlightMargin: 64, bookletFlightMarginShort: 44, bookletFlightDepth: 6, bookletClearance: 1, bookletClearanceApron: 10,
   bookletTilt: 0, bookletRaise: 0.03,
-  bookletFitWidth: 0.9, bookletFitHeight: 0.64, bookletMinFit: 0.45, bookletTopReserve: 220, bookletBottomReserve: 62, bookletArrowRoom: 80, bookletCentreFollow: 7,
+  bookletFitWidth: 0.9, bookletFitHeight: 0.64, bookletMinFit: 0.45, bookletTopReserve: 220, bookletBottomReserve: 62, bookletTopReservePhone: 190, bookletBottomReservePhone: 66, bookletArrowsPhone: 72, bookletArrowRoom: 80, bookletCentreFollow: 7,
   // bajoelencuadre: on a phone the page nearly the screen's width (at 0.82 its photos read too
-  // small) and higher up (bookletRaisePhone, not bookletRaise), toward the menu, where there was room.
-  bookletFitPhone: 0.96, bookletRaisePhone: 0.14,
+  // small), centred with its arrows between the info table and the artist bar (resize).
+  bookletFitPhone: 0.96,
   // Use the same gently formed paper in the lid and reader. Its resting curve fits under
   // the lid without depth compression, so extraction never inflates it into a new shape.
   bookletWrinkles: 0.055, bookletBulge: 0.22,
@@ -1525,7 +1525,7 @@ export class GalleryScene {
   // How far above the middle the booklet is read, a share of the half-height (C.bookletRaise).
   private bookletRaiseWide: number = C.bookletRaise;
   private get bookletRaise(): number {
-    return this.bookletSingle ? C.bookletRaisePhone : this.bookletRaiseWide;
+    return this.bookletRaiseWide;
   }
   private overPage: PageSide | null = null;
   // The press on the stage began on the booklet's pages, so its click is LeafThrough's.
@@ -3019,7 +3019,14 @@ export class GalleryScene {
     this.setLens(this.lens);
     // The booklet's page, as large as its open spread fits, or on phones its single page.
     this.bookletSingle = narrow;
-    if (narrow) this.bookletPage = Math.min(halfWidth * 2 * C.bookletFitPhone, halfHeight * 2 * C.bookletFitHeight);
+    if (narrow) {
+      this.bookletPage = Math.min(halfWidth * 2 * C.bookletFitPhone, halfHeight * 2 * C.bookletFitHeight);
+      // Phones: the page and its arrows below it (bookletArrowsPhone px) centred as one between the
+      // info table's bottom (bookletTopReservePhone px) and the artist bar's top (bookletBottomReserve).
+      // shortcut: fixed px reserves like desktop's; retune them if the table or bar change.
+      const top = C.bookletTopReservePhone, bottom = height - C.bookletBottomReservePhone - C.bookletArrowsPhone;
+      this.bookletRaiseWide = 1 - (top + bottom) / height;
+    }
     else {
       // Desktop: the open booklet centred between the info table's bottom (bookletTopReserve px
       // from the top) and the bar's top (bookletBottomReserve px from the bottom), as large as

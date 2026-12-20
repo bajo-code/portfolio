@@ -370,19 +370,21 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   bottom centre, in the menu bar's place and like it (white, square, its height and shadow, flush
   with the bottom edge with 14 px of air inside under the text), under the arrows. On desktop (design 01 of `design/selector-artistas/`, "Barra A24 con lista hacia
   arriba"; chosen over the earlier right-edge tab and 290 px panel beside the booklet, now removed)
-  it reads «ARTISTA · <name> ⌃», up to 360 px wide, and opens and closes the list upward from
-  it: a white panel 8 px above, up to 600 px wide, «Todos» across the top, then the artists
-  alphabetically in two columns, 44 px rows, the one picked in inverted ink. Open, it covers the
-  booklet's lower half (no scrim). Opening puts focus on the artist picked; Arrow Up from the bar
+  it reads «<name> ⌃», up to 360 px wide, and opens and closes the list upward from
+  it like the Índice: docked on the bar at its width, unfolding upward (clip, .7 s), «Todos» then
+  the artists alphabetically one per row at the menu's 15 px, the one picked in inverted ink, in a
+  short list (at most 320 px or half the screen) with a thin scroll bar; no heading or ×, the bar
+  toggles it. Opening puts focus on the artist picked; Arrow Up from the bar
   opens it; in the list the arrows move in reading order (round), Home and End to the ends, instead
-  of turning pages; Escape, a pick, × or a press outside close it, focus back on the bar if it was
-  in the list. With reduced motion only the fade is left. On phones it is the same bar and list,
-  sized down: the bar up to 320 px wide, the list nearly the screen's width (12 px each side) in one
-  column, names at 19 px. The phone's earlier full-screen setlist taped to the stage floor (D1 of
-  the mobile alternatives: painted boards, a crumpled sheet with gaffer tape, names in marker) was
-  removed as too much of a gimmick ("una cutrez"), with its textures in `public/setlist/`; before it
-  a plain white sheet with tape, a jukebox window, a record's back cover and the lab envelope's back
-  had been rejected.
+  of turning pages; Escape, a pick or a press outside close it, focus back on the bar if it was
+  in the list. With reduced motion it shows without the unfold. Phones, tablets and desktop share
+  it (the name at 20 px on phones). It replaced a 600 px two-column panel 8 px above the bar and, on
+  phones, a full-screen setlist taped to the stage floor (painted boards, a crumpled sheet with
+  gaffer tape, names in marker), removed as too much of a gimmick ("una cutrez") with its textures;
+  before it a plain white sheet with tape, a jukebox window, a record's back cover and the lab
+  envelope's back had been rejected. On phones the open booklet and its arrows sit centred between
+  the info table and the bar (`bookletTopReservePhone`, `bookletBottomReservePhone`,
+  `bookletArrowsPhone`); it was raised toward the table with a wide gap above the bar.
 
 ### Loading and performance
 

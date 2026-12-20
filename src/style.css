@@ -238,13 +238,19 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .setlist-all { grid-column: 1 / -1; margin-bottom: 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
 .setlist-item { height: 44px; padding: 0 6px; font-size: 20px; line-height: 44px; color: color-mix(in srgb, var(--ink) 62%, #fff); }
 .setlist-item.is-on { background: var(--ink); color: #fff; }
+/* Open, the list as the Índice: docked on the bar at its width, unfolding upward, the names one
+   per row at the menu's size in a short list (at most 320 px or half the screen) that scrolls. */
+.setlist { bottom: calc(var(--safe-bottom) + var(--nav-height) + 14px); width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: none; padding: 14px 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .06); opacity: 1; translate: -50% 0; clip-path: inset(100% 0 0 0); transition: clip-path .7s cubic-bezier(.22,.8,.2,1), visibility 0s linear .7s; }
+.setlist.is-shown { clip-path: inset(0); transition-delay: 0s; }
+.setlist-head { display: none; }
+.setlist-list { display: block; flex: none; max-height: min(320px, 52vh); margin: 0 20px; }
+.setlist-all { margin-bottom: 0; }
+.setlist-item { height: auto; padding: 8px 4px; font: 400 15px/1.2 'Fenice', Georgia, serif; }
 @media (max-width: 650px) {
-  /* Phones: the same bar and list, sized down: the list nearly the screen's width, one column. */
-  .setlist-tab { width: min(320px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); padding: 0 18px 14px; }
   .setlist-tab-now { font-size: 20px; }
-  .setlist { width: calc(100vw - 24px - var(--safe-left) - var(--safe-right)); padding: 12px 16px 10px; }
-  .setlist-list { grid-template-columns: 1fr; }
-  .setlist-item { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setlist { transition: visibility 0s linear .2s; }
 }
 @media (max-width: 650px) {
   :root { --bar-inset: 24px; --wordmark-size: 24px; --eyebrow-size: 14px; --title-size: 28px; --nav-height: 52px; }
