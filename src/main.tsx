@@ -917,8 +917,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
         <section class="album-info" classList={{ 'is-switching': captionHidden(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} aria-live="polite">
           <h2 class="album-title">
             <button class="album-title-button" classList={{ 'has-bubble': canBubble }} type="button" ref={titleButton}
-              aria-label={selected().soon ? 'Colección próximamente' : `Abrir «${selected().title}»`} disabled={Boolean(selected().soon) || !browsing()}
-              onClick={() => openFrom(titleButton.matches(':focus-visible') ? titleButton : null)} {...cursor.button}>{shownTitle(selected())}</button>
+              aria-label={selected().soon ? 'Colección próximamente' : `Abrir «${selected().title}»`} title={selected().soon ? 'Colección próximamente' : `Abrir «${selected().title}»`} disabled={Boolean(selected().soon) || !browsing()}
+              onClick={() => openFrom(titleButton.matches(':focus-visible') ? titleButton : null)} {...cursor.button}>{shownTitle(selected()) || '\u00a0'}</button>
           </h2>
           <dl class="info-rows">
             <Index each={infoRows(selected(), bookletOpen(), artist())}>{(row) => (
@@ -935,8 +935,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       <nav class="site-nav" classList={{ 'is-hidden': !revealed() || bookletOpen() || leaving() }} aria-label="Menú">
         {/* The site's name inside the bar, as A24's logo: the home link, a plain link that reloads
             the page (target="_self" keeps the router from taking the click). */}
-        <a class="nav-mark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" {...cursor.button}>bajoelencuadre</a>
-        <a class="nav-link" classList={{ 'is-on': !aboutOpen() && !polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(galleryPath(albums[active()].id))}
+        <a class="nav-mark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" title="bajoelencuadre — inicio" {...cursor.button}>bajoelencuadre</a>
+        <a class="nav-link" classList={{ 'is-on': !aboutOpen() && !polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(galleryPath(albums[active()].id))} title="Colecciones"
           onClick={(event) => {
             event.preventDefault();
             setIndexOpen(false);
@@ -944,7 +944,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             if (aboutOpen()) closeAbout();
             else if (!busy() && pointer().opened < 0) scene?.goTo(0, 'click');
           }} {...cursor.button}>Colecciones</a>
-        <a class="nav-link is-soon" classList={{ 'is-on': polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(polaroidsPath)} aria-label="Polaroids, próximamente"
+        <a class="nav-link is-soon" classList={{ 'is-on': polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(polaroidsPath)} aria-label="Polaroids, próximamente" title="Polaroids"
           onClick={(event) => {
             event.preventDefault();
             if (busy()) return;
@@ -954,7 +954,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           }} {...cursor.button}>Polaroids<span class="nav-soon" aria-hidden="true">Coming Soon</span></a>
         <div class="nav-index" ref={navIndex} classList={{ 'is-open': indexOpen() }}
           onMouseEnter={() => { if (canBubble) setIndexOpen(true); }} onMouseLeave={() => { if (canBubble) setIndexOpen(false); }}>
-          <button class="nav-link" ref={indexButton} classList={{ 'has-bubble': canBubble }} type="button" aria-expanded={indexOpen()} onClick={() => setIndexOpen(canBubble ? true : !indexOpen())} {...cursor.button}>
+          <button class="nav-link" ref={indexButton} classList={{ 'has-bubble': canBubble }} type="button" title="Índice" aria-expanded={indexOpen()} onClick={() => setIndexOpen(canBubble ? true : !indexOpen())} {...cursor.button}>
             Índice
             <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
           </button>
@@ -962,14 +962,14 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             <ul>
               <For each={albums}>{(album, i) => (
                 <li classList={{ 'is-current': i() === active() }}>
-                  <a href={sitePath(galleryPath(album.id))} onClick={(event) => {
+                  <a href={sitePath(galleryPath(album.id))} title={album.soon ? 'Coming Soon' : album.title} aria-label={album.soon ? 'Colección próximamente' : undefined} onClick={(event) => {
                     event.preventDefault();
                     setIndexOpen(false);
                     setPolaroidsOpen(false);
                     if (aboutOpen()) closeAbout();
                     if (!busy() && pointer().opened < 0) scene?.goTo(i(), 'click');
                   }}>
-                    <span class="nav-dd-name">{shownTitle(album)}</span>{datesOf(album) && <span class="nav-dd-year">{datesOf(album)}</span>}
+                    <span class="nav-dd-name">{shownTitle(album) || '\u00a0'}</span>{album.soon ? <span class="nav-dd-soon">Coming Soon</span> : datesOf(album) && <span class="nav-dd-year">{datesOf(album)}</span>}
                   </a>
                 </li>
               )}</For>
@@ -980,8 +980,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       {/* The right corner: About on the row, Close in the other views (one fades out as the other
           fades in). */}
       <a class="corner-button about-link" classList={{ 'is-shown': aboutShown(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} ref={aboutLink}
-        tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Diego</a>
-      <button class="corner-button back-button" classList={{ 'is-shown': (pointer().opened >= 0 || aboutOpen() || polaroidsOpen()) && !leaving(), 'has-bubble': canBubble }} type="button" ref={backButton} onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
+        tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} title="Diego" onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Diego</a>
+      <button class="corner-button back-button" classList={{ 'is-shown': (pointer().opened >= 0 || aboutOpen() || polaroidsOpen()) && !leaving(), 'has-bubble': canBubble }} type="button" ref={backButton} title="Cerrar" onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
         tabIndex={pointer().opened >= 0 || aboutOpen() || polaroidsOpen() ? 0 : -1} aria-hidden={pointer().opened < 0 && !aboutOpen() && !polaroidsOpen()} {...cursor.button}>
         Cerrar
       </button>
@@ -1003,10 +1003,10 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           the booklet's pages while it is out. */}
       <footer class="bottom-bar" classList={{ 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
         <button class="album-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
-          aria-label={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} disabled={bookletOpen() ? bookletPage().first <= 0 : active() === 0}
+          aria-label={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} title={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} disabled={bookletOpen() ? bookletPage().first <= 0 : active() === 0}
           inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5" /></svg></button>
         <button class="album-arrow is-next" ref={nextArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
-          aria-label={bookletOpen() ? 'Páginas siguientes del librillo' : 'Colección siguiente'} disabled={bookletOpen() ? !pagesAhead() : active() === albums.length - 1}
+          aria-label={bookletOpen() ? 'Páginas siguientes del librillo' : 'Colección siguiente'} title={bookletOpen() ? 'Páginas siguientes del librillo' : 'Colección siguiente'} disabled={bookletOpen() ? !pagesAhead() : active() === albums.length - 1}
           inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5" /></svg></button>
       </footer>
       {/* bajoelencuadre, the setlist of a concert collection's booklet: a tab on the right edge (on
@@ -1014,7 +1014,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           the scene, beside the booklet rather than over it. Picking one turns the booklet back to its
           cover and opens it again on that artist's pages; Todos, on all of them. */}
       <button class="setlist-tab" classList={{ 'is-shown': setlistShown() && !setlistOpen(), 'has-bubble': canBubble }} type="button"
-        aria-label={`Abrir artistas (${artistName()})`} aria-expanded={setlistOpen()} aria-controls="setlist"
+        aria-label={`Abrir artistas (${artistName()})`} title={`Abrir artistas (${artistName()})`} aria-expanded={setlistOpen()} aria-controls="setlist"
         inert={setlistShown() && !setlistOpen() ? undefined : true} onClick={() => setSetlistOpen(true)} {...cursor.button}>
         <span class="setlist-tab-label">Artista</span>
         <span class="setlist-tab-now">{artistName()}</span>
@@ -1028,7 +1028,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
         <span class="setlist-tape is-right" aria-hidden="true" />
         <div class="setlist-head">
           <span class="setlist-label"><span class="setlist-wide">Artista</span><span class="setlist-narrow">Seleccionar artista</span></span>
-          <button class="setlist-close" classList={{ 'has-bubble': canBubble }} type="button" aria-label="Cerrar artistas" onClick={() => setSetlistOpen(false)} {...cursor.button}>
+          <button class="setlist-close" classList={{ 'has-bubble': canBubble }} type="button" aria-label="Cerrar artistas" title="Cerrar artistas" onClick={() => setSetlistOpen(false)} {...cursor.button}>
             <span class="setlist-wide" aria-hidden="true">›</span><span class="setlist-narrow" aria-hidden="true">Cerrar ×</span>
           </button>
         </div>
@@ -1124,7 +1124,7 @@ function Gallery(props: { collection: Collection }) {
   createEffect(() => {
     const [, , id, mode] = location.pathname.split('/');
     const album = mode ? props.collection.albums.find((item) => item.id === id) : undefined;
-    document.title = album ? `bajoelencuadre · ${shownTitle(album)}` : 'bajoelencuadre';
+    document.title = album && !album.soon ? `bajoelencuadre · ${album.title}` : 'bajoelencuadre';
   });
 
   function write(path: string) {

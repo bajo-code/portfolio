@@ -113,11 +113,10 @@ body { touch-action: manipulation; }
 /* Normal case: Garamond's lowercase is its best part, and capitals at this size would need wide
    tracking and run long titles off the 360 px column. */
 /* The title is the button that opens the front booklet (Tab reaches it): it looks as the plain
-   title did, with only a hairline underline on hover; the padding carries the focus ring. Text
+   title did, no underline on hover; the padding carries the focus ring. Text
    only takes the pointer, so the row still gets drags round it. */
-.album-title-button { position: relative; display: inline-block; max-width: calc(100% + 20px); margin: -4px -10px; padding: 4px 10px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; text-align: left; text-wrap: inherit; text-decoration: underline 1px transparent; text-underline-offset: .12em; pointer-events: auto; transition: text-decoration-color .2s ease, scale .12s ease; }
+.album-title-button { position: relative; display: inline-block; max-width: calc(100% + 20px); margin: -4px -10px; padding: 4px 10px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; line-height: inherit; text-align: left; text-wrap: inherit; pointer-events: auto; transition: scale .12s ease; }
 .album-title-button:disabled { cursor: default; }
-@media (hover: hover) { .album-title-button:not(:disabled):hover { text-decoration-color: color-mix(in srgb, var(--ink) 45%, transparent); } }
 /* Touch screens, once: how the row works, under the info table (main.tsx, the touch hint). */
 .touch-hint { margin: 12px 0 0; font: 400 12px/1.3 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; letter-spacing: .02em; color: color-mix(in srgb, var(--ink) 65%, var(--bg)); opacity: 0; transition: opacity .4s ease; }
 .touch-hint.is-shown { opacity: 1; }
@@ -151,7 +150,7 @@ body { touch-action: manipulation; }
 /* Polaroids has no content yet: greyer than the live sections (#8a8a8a, 3.4:1 on white), with a
    small «Coming Soon» in spaced capitals (the faces have no small caps and synthesis is off). */
 .nav-link.is-soon:not(.is-on) { color: #8a8a8a; }
-.nav-soon { font-size: 9.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; translate: 0 -1px; }
+.nav-soon, .nav-dd-soon { font-size: 9.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; translate: 0 -1px; }
 .nav-link.is-on, .nav-index > .nav-link, .site-nav .nav-link:hover { color: var(--ink); }
 .nav-link.is-on::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 .nav-link svg { width: 11px; height: 11px; transition: transform .3s cubic-bezier(.32,.72,0,1); }

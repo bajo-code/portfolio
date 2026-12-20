@@ -19,7 +19,7 @@ const sourceKeyOf = (page: PageSource | undefined) => (page && isPageDescriptor(
 // Pages given as links load around the ones in view (C.bookletPreload); images and canvases, all at once.
 const bookletPreload = (pages: PageSource[]) => (pages.some((page) => typeof sourceKeyOf(page) === 'string') ? C.bookletPreload : pages.length);
 import type { Album } from './collection';
-import { hiddenTitle, shownTitle } from './collection';
+import { shownTitle } from './collection';
 import { GRAIN_SIZE, generateProcedural } from './procedural';
 import type { ProceduralMaps, ProceduralParams } from './procedural';
 
@@ -715,31 +715,24 @@ function makeSquareCanvas(image: HTMLImageElement, side?: 'left' | 'right') {
 
 // bajoelencuadre: a collection still to come keeps its name hidden. Its printed cover and back page
 // (public/albums/<id>/) carry the title, so it is painted over in the paper's own tone, sampled
-// from the print, and «?????» is set in its place in the same italic; the rest of the design stays.
+// from the print, and left blank; the rest of the design stays.
 // The bands are the title's in those files (cover: bottom-aligned above «PRÓXIMAMENTE», up to two
 // lines; back: one centred line above the site's name).
 // Measured from public/albums/coleccion-02…06/cover.webp and booklet-back.webp (one layout for all
 // five), in shares of the square: where the paper tone is sampled, the band painted over (x, y,
-// width, height), «?????»'s size and its anchor (x, baseline), and the print's ink. New art with
-// another layout needs them measured again.
+// width, height). New art with another layout needs them measured again.
 const SOON_TITLE = {
   paperAt: [0.5, 0.3],
-  ink: '#211e1a',
-  cover: { band: [0.07, 0.52, 0.9, 0.29], size: 0.115, at: [0.098, 0.757], align: 'left' },
-  bookletBack: { band: [0, 0.78, 1, 0.077], size: 0.052, at: [0.5, 0.837], align: 'center' },
+  cover: { band: [0.07, 0.52, 0.9, 0.29] },
+  bookletBack: { band: [0, 0.78, 1, 0.077] },
 } as const;
-const soonFont = () => document.fonts.load('italic 400 100px "EB Garamond"').catch(() => []);
 function hideSoonTitle(canvas: HTMLCanvasElement, part: PrintPart) {
   const size = canvas.width;
-  const { band: [x, y, width, height], size: fontShare, at, align } = SOON_TITLE[part];
+  const [x, y, width, height] = SOON_TITLE[part].band;
   const ctx = canvas.getContext('2d')!;
   const [r, g, b] = ctx.getImageData(size * SOON_TITLE.paperAt[0], size * SOON_TITLE.paperAt[1], 1, 1).data;
   ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
   ctx.fillRect(size * x, size * y, size * width, size * height);
-  ctx.fillStyle = SOON_TITLE.ink;
-  ctx.font = `italic 400 ${Math.round(size * fontShare)}px "EB Garamond", Georgia, serif`;
-  ctx.textAlign = align;
-  ctx.fillText(hiddenTitle, size * at[0], size * at[1]);
   return canvas;
 }
 
@@ -1927,7 +1920,6 @@ export class GalleryScene {
   // frame, as the covers arrive): the booklet takes it as its outer page. False if the case went
   // meanwhile.
   private async applyArt(item: JewelCase, album: Album, cover: HTMLImageElement | null, fallback: HTMLCanvasElement | null) {
-    if (cover && album.soon) await soonFont();
     await this.inFrame(() => {
       if (item.disposed) return;
       const art = cover ? makeSquareCanvas(cover) : fallback!;
@@ -1955,7 +1947,6 @@ export class GalleryScene {
     if (item.backLoaded) return;
     item.backLoaded = true;
     void this.loadImage(album.bookletBack).then(async (bookletBack) => {
-      if (bookletBack && album.soon) await soonFont();
       await this.inFrame(() => {
         if (item.disposed) return;
         const back = bookletBack ? makeSquareCanvas(bookletBack, album.bookletBackCrop) : makeBookletBackCanvas(album);

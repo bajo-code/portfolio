@@ -50,7 +50,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 
 ## The collection
 
-`public/albums/collection.json` holds the collection's `name`, an optional `theme` and `albums`. Each album has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/albums/<id>/` (`cover`, its small copy for phones `coverSmall`, `bookletBack`, `bookletScans`, with `bookletPageCount` and `bookletFit`); `sources`, where each image came from; and `musicbrainz`, the release group and image picks the download script uses. `soon: true` marks a collection still to come: its booklet doesn't open and the page shows «?????» for its name (the title band on its cover and back is painted over at runtime), but its `id` still appears in the address, so give it a neutral one.
+`public/albums/collection.json` holds the collection's `name`, an optional `theme` and `albums`. Each album has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/albums/<id>/` (`cover`, its small copy for phones `coverSmall`, `bookletBack`, `bookletScans`, with `bookletPageCount` and `bookletFit`); `sources`, where each image came from; and `musicbrainz`, the release group and image picks the download script uses. `soon: true` marks a collection still to come: its booklet doesn't open and the page leaves its name blank («Coming Soon» in the Índice; the title band on its cover and back is painted over at runtime), but its `id` still appears in the address, so give it a neutral one.
 
 Refreshing the data, for every album or the ones named:
 

@@ -226,7 +226,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   removed: "quita la linea negra debajo de fecha"), the label
   left in Instrument Sans 500 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
   right in Instrument Sans 400 15 px (13 on phones), several names stacking right-aligned in their
-  row as A24's STARRING; in the top left corner, level with Diego: FECHAS (`year`, or «Próximamente»),
+  row as A24's STARRING; in the top left corner, level with Diego: FECHA (`year`, or «Próximamente»; FECHAS before: "cambia fechas a fecha"),
   and, only while the booklet is read, ARTISTA with the artist picked, or ARTISTAS «Todos» for
   every artist (`infoRows`, collection.ts, checked by `scripts/check-info-rows.mjs`); the
   ARTISTAS row with their names or count on the row was removed ("elimina la etiqueta del numero de
@@ -241,15 +241,17 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   (visually hidden), so the dates, «Próximamente» and the artist picked are still announced. It fades with the front album and is the polite live region. It
   replaced the caption under the booklet (dates over the title), which also opened the front
   album; now the title does: it is a button named «Abrir «<title>»» (Tab reaches it), styled as the
-  plain title with only a hairline underline on hover and the focus ring, opening the booklet as
+  plain title with no hover underline ("quita el subrayado en hover") and the focus ring, opening the booklet as
   Enter, Space and a click on the booklet do; disabled for collections still «Próximamente».
 - bajoelencuadre: a collection still to come (`soon` in collection.json) never shows its name on
   the page ("Oculta el nombre de las siguientes colecciones"): `shownTitle` (collection.ts) gives
-  «?????» for the info table's title, the Índice list (its date «Próximamente») and the tab; the
-  title button is named «Colección próximamente» and the bubble says «Próximamente». Its printed
+  nothing for the info table's title (a no-break space keeps its height), the Índice list, where its
+  row is blank with a small «Coming Soon» in the Polaroids badge's style in place of the date, and
+  the tab (plain «bajoelencuadre»); «?????» was shown before ("quita el ???? … dejalo en blanco"). The
+  title button and the Índice link are named «Colección próximamente» and the bubble says «Próximamente». Its printed
   cover and back page (`public/albums/<id>/`) carry the title, so the scene paints the title's band
-  over in the print's own paper tone and sets «?????» there in EB Garamond italic
-  (`hideSoonTitle`, scene.ts); the generated art does the same. Their ids are neutral (`coleccion-02` …
+  over in the print's own paper tone and leaves it blank
+  (`hideSoonTitle`, scene.ts); the generated art leaves the title out too. Their ids are neutral (`coleccion-02` …
   `coleccion-06`, renamed with their folders under public/albums/) so the address and the Índice
   links don't reveal them; still revealing the name: the `title` in the public collection.json
   and the image files themselves. A collection keeps its neutral id once it has content.
