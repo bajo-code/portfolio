@@ -47,10 +47,10 @@ on top of `feat/nav-a24`; not pushed.
 
 | ID | Specs | Route | Commit |
 |---|---|---|---|
-| T1 | S1, S6 | worker: fonts (style.css, index.html, public/fonts, docs) | pending |
-| T2 | S2, S3, S4, S5, S6 | worker: UX improvements (main.tsx, style.css, scene.ts if needed, docs) | pending |
+| T1 | S1, S6 | worker: fonts (style.css, index.html, public/fonts, docs) | 1a5ef00 |
+| T2 | S2, S3, S4, S5, S6 | worker: UX improvements (main.tsx, style.css, scene.ts if needed, docs) | 90145ae |
 | T3 | S1–S5 | parent: browser check desktop and phone | |
-| T4 | S7, S6 | worker: Coming Soon, info rows, hidden upcoming names | pending |
+| T4 | S7, S6 | worker: Coming Soon, info rows, hidden upcoming names | 0ff531f, 4fd201a (neutral ids) |
 
 ## Log
 
@@ -111,4 +111,9 @@ on top of `feat/nav-a24`; not pushed.
   Próximamente» with no line under the last row, bar «Polaroids COMING SOON», document.title
   «bajoelencuadre»; no console errors. Still revealing names: the URL slug and Índice hrefs (ids are
   name slugs), and the public collection.json and image files.
+- L13 (parent): 4fd201a renamed the five upcoming collections' ids to neutral ones (`coleccion-02`
+  … `coleccion-06`), their folders under public/albums/ with them, so the address and the Índice
+  links no longer reveal the names; old /collection/<old-slug> links no longer resolve (intended,
+  seguimiento-revisiones F49). Still revealing: the `title` in the public collection.json and the
+  image files. T rows filled from git log (T1 1a5ef00, T2 90145ae, T4 0ff531f + 4fd201a).
 

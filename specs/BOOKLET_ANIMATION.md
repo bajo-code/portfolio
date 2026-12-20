@@ -56,7 +56,8 @@ All visual and motion defaults belong in the top-level `C` object in `scene.ts`.
 Each case owns a `LeafThroughObject`, `item.bookletModel`, from the beginning. `magazine` is a
 reference to that same object while it is being read. The invisible `item.booklet` mesh is a
 120 × 120 mm picking/flight bound, rather than a visible replacement for the paper; its depth,
-`item.bookletDepth`, is the paper block plus `bookletBulgeRoom` (1.2 mm) for the cover's bulge.
+`item.bookletDepth`, is the paper block plus `bookletBulgeRoom` (1.2 mm) for the cover's bulge,
+and its box is that deep too (one per case), so a thick booklet edge-on still takes a click.
 
 ### The paper block
 
@@ -73,7 +74,9 @@ ends drawn in `bookletEdgeBow` 0.25 mm, corners rounded `bookletEdgeCorner` 1 mm
 inset, so no bound or clearance changes), and a spine in the album's colour. The band's texture
 (`paperEdgeMaps`) is drawn once per album and thickness, seeded by the album's id and cached: a
 colour canvas and a normal map from the same leaves, 256 texels repeating every `bookletEdgeTile`
-mm along the edge and `bookletEdgeTexels` rows a leaf across it (64..1024; 680 for 12.75 mm).
+mm along the edge and, across it, `bookletEdgeTexels` rows for each leaf's worth of the
+thickness, kept to 64..1024 rows (680 for 12.75 mm). `bookletEdgeStagger` scales the fibre
+grain's relief as well as the leaves' offsets.
 Each leaf has its own thickness, tone and offset (proud or back), each 8-leaf signature its own
 offset, the hairlines waver along the edge and are grooves in the relief, deeper and darker
 between signatures, with fibre grain over all. Their heights follow LeafThrough's resting
@@ -125,7 +128,7 @@ event when `read >= 1`.
   to the screen while the booklets lean with the row. The open
   case's pose (`facing`, square to the camera and tipped back `openTilt`) and the screen's
   directions (`screenRight`, `toCamera`) are worked out in the row's space from that turn
-  (`turnRow`, on every resize), so the open case, its lid and so the flight's source pose are the
+  (`turnRow`, once in the constructor, before any layout: the turn is the same on every width), so the open case, its lid and so the flight's source pose are the
   same on screen whatever the row's turn; the flight reads only world matrices.
 - During reading the magazine is a direct child of the scene and follows `bookletRig`.
   The rig also positions its lighting and shadow floor.

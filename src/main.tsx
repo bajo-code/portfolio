@@ -4,7 +4,7 @@ import { Navigate, Route, Router, useLocation, useNavigate, useParams } from '@s
 import type { Accessor } from 'solid-js';
 import { GalleryScene, prefersReducedMotion } from './scene';
 import type { PointerState } from './scene';
-import { aboutPath, collectionPrefix, galleryLink, galleryModes, galleryPath, loadCollection, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
+import { aboutPath, collectionPrefix, datesOf, galleryLink, galleryModes, galleryPath, infoRows, loadCollection, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
 import type { Album, Collection, GalleryLink, GalleryMode, Theme } from './collection';
 import type { PageSource } from 'leafthrough';
 import './style.css';
@@ -438,8 +438,6 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   let backByKeyboard = false;
   // The info table's title, the named control that opens the front booklet (as Enter and a click do).
   let titleButton!: HTMLButtonElement;
-  // Set while Enter or Space on the page opens the booklet, so focus goes to Close as from a control.
-  let openByKey = false;
   let navIndex!: HTMLDivElement;
   let indexButton!: HTMLButtonElement;
   let prevArrow!: HTMLButtonElement;
@@ -472,19 +470,6 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   const [setlistOpen, setSetlistOpen] = createSignal(false);
   const setlistShown = () => pageArrows() && Boolean(selected().artists?.length);
   const artistName = () => selected().artists?.find((item) => item.id === artist())?.name ?? 'Todos';
-  // The front booklet's info table under the wordmark (A24's film table): label and value rows.
-  // Its dates, and while the booklet is read the artist picked.
-  const datesOf = (album: Album) => (album.soon ? 'Próximamente' : album.year);
-  const infoRows = () => {
-    const album = selected();
-    const artists = album.artists ?? [];
-    const rows: [string, string][] = [];
-    const dates = datesOf(album);
-    if (dates) rows.push(['Fechas', dates]);
-    // No artists row on the row (their count said little); while reading, the artist picked.
-    if (artists.length && bookletOpen()) rows.push([artist() ? 'Artista' : 'Artistas', artistName()]);
-    return rows;
-  };
   let setlistPick = 0;
   // The panel closes with the pick: at the booklet's full size it would cover the right page's edge.
   function pickArtist(id: string | null) {
@@ -646,27 +631,48 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   // included, makes the focused element count as keyboard-focused from then on. A memo, so this
   // runs only when the case opens or closes, not on every pointer change, and a computation, so
   // focus is read before the controls go inert or disabled, which drops it.
-  // Opened from the title (or Enter/Space on the page), focus goes to Close and comes back to the title.
+  // Opened from the title (or Enter/Space on the page), focus goes to Close and comes back to the
+  // title. The opener is named before the scene is asked to open (openFrom), with the album it
+  // opens, and taken when the open state is seen, however soon the scene reports it.
   const isOpen = createMemo(() => pointer().opened >= 0);
+  let opening: { opener: HTMLElement; index: number } | null = null;
   let returnFocus: HTMLElement | null = null;
+  // The control to move focus to once it can take it (see the effect below).
+  const [focusTo, setFocusTo] = createSignal<HTMLElement | null>(null);
+  function openFrom(opener: HTMLElement | null) {
+    if (!scene || albums[active()]?.soon) return;
+    opening = opener ? { opener, index: active() } : null;
+    scene.openBook();
+  }
   createComputed(on(isOpen, (open) => {
     const focused = document.activeElement;
     const byKeyboard = Boolean(focused?.matches(':focus-visible'));
+    setFocusTo(null);
     if (open) {
-      const from = openByKey || (byKeyboard && focused === titleButton) ? titleButton : byKeyboard && focused === aboutLink ? aboutLink : null;
-      returnFocus = from;
-      if (from) requestAnimationFrame(() => backButton.focus({ preventScroll: true }));
+      const named = opening?.index === pointer().opened ? opening.opener : null;
+      opening = null;
+      if (named) returnFocus = named;
+      else returnFocus = byKeyboard && focused === aboutLink ? aboutLink : null;
+      if (returnFocus) setFocusTo(backButton);
       return;
     }
     const opener = returnFocus;
     returnFocus = null;
-    requestAnimationFrame(() => {
-      if (focused !== backButton) return;
-      // Read here: the title is still disabled while this computation runs.
-      if (backByKeyboard) (opener && !opener.matches(':disabled') ? opener : aboutLink).focus({ preventScroll: true });
-      else backButton.blur();
-    });
+    if (focused !== backButton) return;
+    if (backByKeyboard) setFocusTo(opener ?? aboutLink);
+    else backButton.blur();
   }, { defer: true }));
+  // Focus moves once its target is there to take it, after the page has updated: Close once shown,
+  // the title once enabled again (the row browsing, the album not «soon»), About once shown. It
+  // waits rather than falling back to another control.
+  createEffect(() => {
+    const to = focusTo();
+    if (!to) return;
+    const usable = to === backButton ? isOpen() : to === titleButton ? browsing() && !selected().soon : aboutShown();
+    if (!usable) return;
+    setFocusTo(null);
+    to.focus({ preventScroll: true });
+  });
 
   // Put away, the booklet goes back to every artist for its next opening, and the setlist closes.
   // Open, the list closes at a press anywhere outside it, which does nothing else (it doesn't turn
@@ -726,7 +732,9 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
 
   // Índice by keyboard: Arrow Down/Up from its button open the list on the current collection, and
   // in the list move between its items (round), Home and End to the first and last; Escape closes
-  // it and returns focus to the button. Returns whether the key was taken.
+  // it and returns focus to the button. Returns whether the key was taken. The list's links are
+  // always rendered (closed, the panel is only visibility: hidden), so they are there to query
+  // before it opens; they are focused a frame later, once it shows.
   function onIndexKey(event: KeyboardEvent) {
     const items = [...navIndex.querySelectorAll<HTMLAnchorElement>('.nav-dd a')];
     const at = items.indexOf(event.target as HTMLAnchorElement);
@@ -748,12 +756,9 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     return true;
   }
 
-  // The front booklet, opened from the keyboard (Enter or Space on the page).
-  function openByKeyboard() {
-    openByKey = true;
-    scene?.openBook();
-    openByKey = false;
-  }
+  // The front booklet, opened from the keyboard (Enter or Space on the page): focus comes back to
+  // the title, its named control.
+  const openByKeyboard = () => openFrom(titleButton);
 
   // The scene owns the motion and reports the case in front back through setActive.
   function onKeyDown(event: KeyboardEvent) {
@@ -840,7 +845,9 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     const dismiss = () => setHint(false);
     const timer = window.setTimeout(dismiss, 6000);
     stage.addEventListener('pointerdown', dismiss, { once: true });
+    // Hidden with its timer, so a toggle of `revealed` within the 6 s can't leave it showing.
     onCleanup(() => {
+      setHint(false);
       clearTimeout(timer);
       stage.removeEventListener('pointerdown', dismiss);
     });
@@ -894,10 +901,10 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           <h2 class="album-title">
             <button class="album-title-button" classList={{ 'has-bubble': canBubble }} type="button" ref={titleButton}
               aria-label={selected().soon ? 'Colección próximamente' : `Abrir «${selected().title}»`} disabled={Boolean(selected().soon) || !browsing()}
-              onClick={() => { if (!busy()) scene?.openBook(); }} {...cursor.button}>{shownTitle(selected())}</button>
+              onClick={() => { if (!busy()) openFrom(titleButton.matches(':focus-visible') ? titleButton : null); }} {...cursor.button}>{shownTitle(selected())}</button>
           </h2>
           <dl class="info-rows">
-            <Index each={infoRows()}>{(row) => (
+            <Index each={infoRows(selected(), bookletOpen(), artist())}>{(row) => (
               <div class="info-row"><dt>{row()[0]}</dt><dd>{row()[1]}</dd></div>
             )}</Index>
           </dl>

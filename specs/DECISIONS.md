@@ -179,8 +179,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   each leaf its own thickness, tone and offset, 8-leaf signatures with a deeper, darker groove,
   hairlines that waver, fibre grain, and a normal map from the same leaves so the scene's lights
   catch them; the fore-edge bows slightly (ends drawn in 0.25 mm, corners rounded 1 mm, inside
-  the covers). Drawn once per album, seeded by its id; it goes with the flight
-  bounds when the reader takes over. The bounds sit deeper in the (invisible) lid so the cover
+  the covers). Its edge texture is drawn once per album and thickness, seeded by its id; the block
+  hides with the flight bounds when the reader takes over. The invisible picking bounds are as
+  deep as the booklet (block and bulge room), so a thick one edge-on still takes a click. The bounds sit deeper in the (invisible) lid so the cover
   stays under its plate, the paper bends about the block's middle, and the flight's envelope
   grows by half the block. The pressed 0.11 mm stack in the lid that sprang open to 1.2 mm out of
   it (`bookletStackOut`) is gone with it. The sheets under the outer one draw in 1.5 mm
@@ -226,14 +227,18 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   left in Instrument Sans 500 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
   right in Instrument Sans 400 15 px (13 on phones), several names stacking right-aligned in their
   row as A24's STARRING; in the top left corner, level with Diego: FECHAS (`year`, or «Próximamente»),
-  and, only while the booklet is read, ARTISTA with the artist picked («Todos» for all); the
+  and, only while the booklet is read, ARTISTA with the artist picked, or ARTISTAS «Todos» for
+  every artist (`infoRows`, collection.ts, checked by `scripts/check-info-rows.mjs`); the
   ARTISTAS row with their names or count on the row was removed ("elimina la etiqueta del numero de
   artistas"). The PÁGINAS row was removed ("quitar la linea de paginas"), and so was COLECCIÓN, the
   front one's place and the total in tabular figures («01 / 06», from the UX review; "quitar el
   numero de coleccion en la descripcion"),
   as was the first version's 34 px uppercase title with DM Mono labels and DM Sans values, which
-  read as "tosco". 320 px on desktop, the width less margins on phones, only the title
-  on short landscape screens. It fades with the front album and is the polite live region. It
+  read as "tosco". 360 px on desktop, the width less margins on phones, where the title stops
+  84 px short of the right edge: its first line shares the masthead's line with «Diego»/«Cerrar»,
+  so a long title wraps before the corner link instead of running under it (the rows keep the
+  full width). Only the title shows on short landscape screens; the rows stay for screen readers
+  (visually hidden), so the dates, «Próximamente» and the artist picked are still announced. It fades with the front album and is the polite live region. It
   replaced the caption under the booklet (dates over the title), which also opened the front
   album; now the title does: it is a button named «Abrir «<title>»» (Tab reaches it), styled as the
   plain title with only a hairline underline on hover and the focus ring, opening the booklet as
@@ -317,7 +322,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   reaches; arrows, Home and End move along the row (and turn pages while the booklet is out);
   Escape closes; focus moves only to what replaces a control that is going away (About to Close,
   and back), and when the booklet is opened from the keyboard (the title, or Enter/Space on the
-  page) focus goes to «Cerrar» and back to the title when it closes. One `:focus-visible` ring for
+  page) focus goes to «Cerrar» and back to the title when it closes: the title is named as the
+  opener before the scene is asked to open, and focus waits until its target can take it (the
+  title enabled again) rather than falling back to «Diego». One `:focus-visible` ring for
   every control. Índice: Arrow Down/Up from its button open the list on the current collection;
   in the list they move between the items (round), Home and End to the first and last, and Escape
   closes it and returns focus to the button. Every accessible name, label and live text is in
@@ -359,7 +366,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - bajoelencuadre: the intro is a24.raviklaassens.com's entry, played at the reveal (and after a
   jump): the front booklet rises from below and behind, edge-on, turning to face the camera as it
   grows (about 0.8 early, then 1) over 1.05 s; the neighbours then grow in outward one by one from
-  depth, 0.9 s starting 0.1 s in, staggered 0.28·min(d, 4)/4, all on the energy ease
+  depth, 0.9 s starting 0.1 s in (clamped to end by the front one's 1.05 s, which marks the
+  intro's end), staggered 0.28·min(d, 4)/4, all on the energy ease
   cubic-bezier(.32, .72, 0, 1). The camera doesn't move; with reduced motion (any screen) the row
   just shows. Tuning: `introDuration`, `introOthersDelay`, `introOthersDuration`, `introRise`,
   `introBack`, `introTurn`, `flightStagger*`, `flightRecede`.

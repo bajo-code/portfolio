@@ -11,6 +11,9 @@ const rowPageCount = (album: Album) => Math.max(4, album.bookletPageCount ?? ((a
 const boundPageCount = (album: Album) => Math.max(rowPageCount(album), 2 + (album.artists ?? []).reduce((sum, artist) => sum + artist.photos.length, 0));
 // Its paper block's thickness in mm, by its leaves and covers (see C.bookletLeaf).
 const blockThickness = (album: Album) => clamp(Math.ceil(boundPageCount(album) / 2) * C.bookletLeaf + 2 * C.bookletCoverBoard, C.bookletBlockMin, C.bookletBlockMax);
+// How many times its LeafThrough gap the sheets stand apart (stackLoft), `pages` of them spanning a
+// `block` mm paper block at `sheetGap` mm a gap.
+const blockLoft = (block: number, sheetGap: number, pages: number) => block / (sheetGap * Math.max(1, Math.ceil(pages / 2) - 1));
 // What a page shows (its image, whatever its alt), to tell whether two pages are the same.
 const sourceKeyOf = (page: PageSource | undefined) => (page && isPageDescriptor(page) ? page.src : page);
 // Pages given as links load around the ones in view (C.bookletPreload); images and canvases, all at once.
@@ -119,7 +122,8 @@ const C = {
   // the way, then 1), over introDuration s. The neighbours start introOthersDelay s in and take
   // introOthersDuration s, outward one by one (flightStaggerIn·min(d, flightStaggerMax)/
   // flightStaggerMax of the way each), growing from nothing and coming forward flightRecede. The
-  // camera doesn't move.
+  // camera doesn't move. The front one's tween marks the intro's end, so playIntro clamps the
+  // neighbours' to end by then (introOthersDelay + introOthersDuration ≤ introDuration).
   flightRecede: 2.2, flightStaggerIn: 0.28, flightStaggerMax: 4, flightPopScaleIn: 0.02, introDuration: 1.05,
   introOthersDelay: 0.1, introOthersDuration: 0.9, introRise: 1, introBack: 0.5, introTurn: 90,
   touchDragSpan: 1.8, touchFlickVelocity: 0.035,
@@ -523,8 +527,6 @@ function seedFrom(text: string | number) {
 function makeSharedResources(renderer: THREE.WebGLRenderer) {
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
   const geometries = {
-    // Picking bounds; the visible booklet is LeafThrough's formed page stack.
-    booklet: new THREE.BoxGeometry(C.bookletSize * MM, C.bookletSize * MM, C.bookletBulgeRoom * MM),
     casePick: new THREE.PlaneGeometry(C.caseWidth * MM, C.caseHeight * MM),
   };
   const materials = {
@@ -716,19 +718,28 @@ function makeSquareCanvas(image: HTMLImageElement, side?: 'left' | 'right') {
 // from the print, and «?????» is set in its place in the same italic; the rest of the design stays.
 // The bands are the title's in those files (cover: bottom-aligned above «PRÓXIMAMENTE», up to two
 // lines; back: one centred line above the site's name).
+// Measured from public/albums/coleccion-02…06/cover.webp and booklet-back.webp (one layout for all
+// five), in shares of the square: where the paper tone is sampled, the band painted over (x, y,
+// width, height), «?????»'s size and its anchor (x, baseline), and the print's ink. New art with
+// another layout needs them measured again.
+const SOON_TITLE = {
+  paperAt: [0.5, 0.3],
+  ink: '#211e1a',
+  cover: { band: [0.07, 0.52, 0.9, 0.29], size: 0.115, at: [0.098, 0.757], align: 'left' },
+  bookletBack: { band: [0, 0.78, 1, 0.077], size: 0.052, at: [0.5, 0.837], align: 'center' },
+} as const;
 const soonFont = () => document.fonts.load('italic 400 100px "EB Garamond"').catch(() => []);
 function hideSoonTitle(canvas: HTMLCanvasElement, part: PrintPart) {
   const size = canvas.width;
-  const cover = part === 'cover';
+  const { band: [x, y, width, height], size: type, at, align } = SOON_TITLE[part];
   const ctx = canvas.getContext('2d')!;
-  const [r, g, b] = ctx.getImageData(size / 2, size * 0.3, 1, 1).data;
+  const [r, g, b] = ctx.getImageData(size * SOON_TITLE.paperAt[0], size * SOON_TITLE.paperAt[1], 1, 1).data;
   ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-  if (cover) ctx.fillRect(size * 0.07, size * 0.52, size * 0.9, size * 0.29);
-  else ctx.fillRect(0, size * 0.78, size, size * 0.077);
-  ctx.fillStyle = '#211e1a';
-  ctx.font = `italic 400 ${Math.round(size * (cover ? 0.115 : 0.052))}px "EB Garamond", Georgia, serif`;
-  ctx.textAlign = cover ? 'left' : 'center';
-  ctx.fillText(hiddenTitle, cover ? size * 0.098 : size / 2, size * (cover ? 0.757 : 0.837));
+  ctx.fillRect(size * x, size * y, size * width, size * height);
+  ctx.fillStyle = SOON_TITLE.ink;
+  ctx.font = `italic 400 ${Math.round(size * type)}px "EB Garamond", Georgia, serif`;
+  ctx.textAlign = align;
+  ctx.fillText(hiddenTitle, size * at[0], size * at[1]);
   return canvas;
 }
 
@@ -982,7 +993,17 @@ function seatInBooklet(item: Pick<JewelCase, 'bookletModel' | 'paperBlock' | 'bo
 // LeafThrough 0.1.8's resting bulge across a sheet at x (its sheetRestingLift, 0 at the spine to 1
 // at the edge), in page widths before paper.bulge and the sheet's place in the stack: the cover's
 // is 1, the back page's BACK_LIFT. The paper block's walls follow it to meet both covers.
+// Hand-copied from that version (the library doesn't export it): after an upgrade, compare its
+// sheetRestingLift and the back page's lift with these, then bump RESTING_LIFT_VERSION. The dev
+// server warns when the installed version differs.
 const BACK_LIFT = 0.31;
+const RESTING_LIFT_VERSION = '0.1.8';
+if (import.meta.env.DEV) {
+  void import('leafthrough/package.json?raw').then(({ default: raw }) => {
+    const { version } = JSON.parse(raw) as { version: string };
+    if (version !== RESTING_LIFT_VERSION) console.warn(`LeafThrough ${version}: restingLift and BACK_LIFT (scene.ts) copy ${RESTING_LIFT_VERSION}'s resting bulge; check them`);
+  });
+}
 function restingLift(x: number) {
   const smooth = (from: number, to: number) => {
     const t = clamp((x - from) / (to - from), 0, 1);
@@ -997,6 +1018,8 @@ function restingLift(x: number) {
 // The paper block's page edges for an album `thickness` mm thick: a colour canvas and a normal map
 // from the same leaves (see C.bookletEdge*), row 0 the cover's side. Drawn once per album and
 // thickness, the same every time (seeded by its id); the walls repeat them along their length.
+// shortcut: never cleared, one pair of canvases per album and thickness, fine for the fixed
+// gallery; clear it in setAlbums if collections ever swap in one page.
 const EDGE_MAPS = new Map<string, { map: HTMLCanvasElement; normal: HTMLCanvasElement }>();
 function paperEdgeMaps(album: Album, thickness: number) {
   const key = `${album.id}:${thickness}`;
@@ -1006,11 +1029,13 @@ function paperEdgeMaps(album: Album, thickness: number) {
   const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   const spread = () => 2 * random() - 1;
   const leaves = Math.ceil(boundPageCount(album) / 2);
+  // The texture's height: bookletEdgeTexels rows for each leaf's worth of the thickness, kept to 64..1024 rows.
   const width = 256, height = clamp(Math.ceil((C.bookletEdgeTexels * thickness) / C.bookletLeaf), 64, 1024);
   const cover = Math.max(2, Math.round((height * C.bookletCoverBoard) / thickness));
   // Each leaf: its share of the paper's rows, tone and how far it stands proud (mm); each line
   // between leaves (0 and leaves are the covers'): its place, waver, strength and whether it
-  // parts two signatures.
+  // parts two signatures. A waver runs whole cycles (1 to 3) across the 256 texels, so the tile
+  // repeats seamlessly; a hairline's strength is 0.45 to 1 (none fainter than about half).
   const share = Array.from({ length: leaves }, () => 1 + C.bookletEdgeSpacing * spread());
   const total = share.reduce((sum, value) => sum + value, 0);
   const tone = share.map(() => C.bookletEdgeTone * spread());
@@ -1043,6 +1068,7 @@ function paperEdgeMaps(album: Album, thickness: number) {
       const nearest = at - place[leaf] < place[leaf + 1] - at ? leaf : leaf + 1;
       const line = lines[nearest], deeper = line.signature ? C.bookletEdgeSignatureGroove : 1;
       const groove = Math.exp(-(((at - place[nearest]) / (C.bookletEdgeGrooveWidth * leafRows * deeper)) ** 2));
+      // bookletEdgeStagger also scales the fibre grain's relief (below), not only the leaves' offsets.
       const grain = C.bookletEdgeGrain * (0.5 * streak[y] + spread());
       const onCover = at < place[0] || at >= place[leaves];
       heights[y * width + x] = (onCover ? 0 : offset[leaf]) - C.bookletEdgeGroove * deeper * groove + grain * C.bookletEdgeStagger;
@@ -1247,7 +1273,7 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
   const block = blockThickness(album);
   const bookletDepth = block + C.bookletBulgeRoom;
   const halfDepth = { value: bookletDepth * MM / 2 };
-  const stackLoft = { value: block / (sheetGap * Math.max(1, Math.ceil(pageCount / 2) - 1)) };
+  const stackLoft = { value: blockLoft(block, sheetGap, pageCount) };
   const trueColour = { value: 1 }, trueShade = { value: 0 };
   const bookletSources: PageSource[] = Array.from({ length: pageCount }, () => blank);
   // Until the artwork comes, the album's colour stands in for the cover (setAlbums); the generated art (makeFallbackArt) is drawn only if none comes.
@@ -1320,8 +1346,10 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
   // cuerpo y su tapa siguen montados porque el vuelo del librillo se calcula con ellos.
   body.add(lid);
   lid.position.x = CASE.hingeX * MM;
-  // Invisible bounds for picking; the actual object is already a stack of formed paper sheets.
-  const booklet = new THREE.Mesh(geometries.booklet, materials.pick);
+  // Invisible bounds for picking, as deep as the booklet (block and bulge room), so a thick one
+  // edge-on still takes the click; the actual object is already a stack of formed paper sheets.
+  // Only pickBooklet reads its geometry: the flight samples the paper itself (frameFlyingBooklet).
+  const booklet = new THREE.Mesh(new THREE.BoxGeometry(C.bookletSize * MM, C.bookletSize * MM, bookletDepth * MM), materials.pick);
   booklet.add(bookletModel);
   const paperBlock = makePaperBlock(album, block, shared.anisotropy, bookletDeform(bend, bookletFlatten, { value: 0 }, halfDepth));
   booklet.add(paperBlock);
@@ -1429,7 +1457,8 @@ export class GalleryScene {
   private openFit = 1;
   // A phone's screen (narrowWidth px wide or less): the row's places square to it (see layout).
   private narrow = false;
-  // The inverse of the row's turn (set by turnRow), and a scratch vector for layout.
+  // The inverse of the row's turn (set by turnRow, in the constructor before any layout), and a
+  // scratch vector for layout.
   private unturn = new THREE.Quaternion();
   private place = new THREE.Vector3();
   private overBooklet: boolean;
@@ -1591,10 +1620,11 @@ export class GalleryScene {
     this.camera.position.set(0, 0, C.cameraDistance);
     this.camera.lookAt(0, 0, 0);
     this.gallery = new THREE.Group();
-    // The row's turn and these, worked out from it, are set by resize (turnRow).
+    // The row's turn and these, worked out from it: the same on every width, so set once here.
     this.facing = new THREE.Euler();
     this.screenRight = new THREE.Vector3();
     this.toCamera = new THREE.Vector3();
+    this.turnRow();
     // Index of the case that is open or opening, or -1.
     this.opened = -1;
     // Hidden until the reveal (prepare, reveal).
@@ -1813,6 +1843,7 @@ export class GalleryScene {
         material.dispose();
       });
       item.bookletModel.dispose();
+      item.booklet.geometry.dispose();
       item.paperBlock.geometry.dispose();
       item.paperBlock.material.forEach((material) => {
         material.map?.dispose();
@@ -1970,13 +2001,14 @@ export class GalleryScene {
       this.afterIntro();
       return;
     }
-    // The neighbours' tween ends first (introOthersDelay + introOthersDuration), so this one marks the intro's end.
+    // This tween marks the intro's end, so the neighbours' is clamped to end by then.
     this.introTween = this.tween(this.intro, { active: 1 }, C.introDuration, ease.glide, () => {
       this.introTween = null;
       this.updateCursor();
       this.afterIntro();
     });
-    this.tween(this.intro, { others: 1 }, C.introOthersDuration, ease.linear, null, C.introOthersDelay);
+    const othersDelay = Math.min(C.introOthersDelay, C.introDuration);
+    this.tween(this.intro, { others: 1 }, Math.min(C.introOthersDuration, C.introDuration - othersDelay), ease.linear, null, othersDelay);
   }
 
   // Minimal tween runner, advanced from the render loop.
@@ -2497,7 +2529,7 @@ export class GalleryScene {
         item.bookletSources = pages;
         item.bookletModel.update({ pages, preload: pages.length });
       }
-      item.stackLoft.value = this.blockLoft(item, Math.min(item.bookletModel.pageCount, rest));
+      item.stackLoft.value = blockLoft(item.paperThickness, item.sheetGap, Math.min(item.bookletModel.pageCount, rest));
       seatInBooklet(item);
       item.bookletModel.update({ lighting: bookletLighting(false) });
     }
@@ -2973,7 +3005,6 @@ export class GalleryScene {
     this.lidAngle = narrow ? C.lidOpenAngleNarrow : C.lidOpenAngle;
     this.bookletSide = narrow ? -1 : 1;
     this.narrow = narrow;
-    this.turnRow();
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     // Narrow viewports shrink the whole gallery so the front case still fits.
@@ -3194,11 +3225,11 @@ export class GalleryScene {
   // (lid.matrixWorld), sit the same on screen however the row turns.
   private turnRow() {
     this.gallery.rotation.set(THREE.MathUtils.degToRad(C.galleryRotX), THREE.MathUtils.degToRad(C.galleryRotY), 0);
-    const unturn = this.unturn.copy(this.gallery.quaternion).invert();
+    this.unturn.copy(this.gallery.quaternion).invert();
     const tipBack = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -THREE.MathUtils.degToRad(C.openTilt));
-    this.facing.setFromQuaternion(unturn.clone().multiply(tipBack));
-    this.screenRight.set(1, 0, 0).applyQuaternion(unturn);
-    this.toCamera.set(0, 0, 1).applyQuaternion(unturn);
+    this.facing.setFromQuaternion(this.unturn.clone().multiply(tipBack));
+    this.screenRight.set(1, 0, 0).applyQuaternion(this.unturn);
+    this.toCamera.set(0, 0, 1).applyQuaternion(this.unturn);
   }
 
   // The booklet's view pan: once the booklet starts round the cylinder (bookletPanStart) the row
@@ -3218,11 +3249,6 @@ export class GalleryScene {
   // holders are clear; the same paper straightens and settles on its front cover.
   // The same magazine lies where it lands, closed on the cover in the same place, and keeps
   // its open spread centred. On a jump both drop out of view.
-  // How many times its LeafThrough gap the sheets stand apart, `pages` of them spanning the paper block.
-  private blockLoft(item: JewelCase, pages: number) {
-    return item.paperThickness / (item.sheetGap * Math.max(1, Math.ceil(pages / 2) - 1));
-  }
-
   private updateBooklet(dt: number) {
     const item = this.cases[this.reading];
     this.renderer.shadowMap.autoUpdate = Boolean(item);
@@ -3235,7 +3261,7 @@ export class GalleryScene {
     }
     const t = this.read;
     // However many sheets the booklet has now, they span its paper block (see C.bookletSheetGap).
-    const loft = this.blockLoft(item, item.bookletModel.pageCount);
+    const loft = blockLoft(item.paperThickness, item.sheetGap, item.bookletModel.pageCount);
     const { restPosition, restQuaternion, restScale, readPosition, readQuaternion, backUp, turn, matrix, axis, tilt, centre, roll, shift, untilt, still, heading } = BOOKLET_SCRATCH;
     // The reader keeps the camera setLens gives it. Account for its viewpoint during the roll,
     // keeping the intended reading height and angle without a second camera move.
@@ -3588,7 +3614,8 @@ export class GalleryScene {
       let z = narrow ? 0 : (depth - Math.cos(angle) * depth) * row;
       if (narrow) {
         // The row stays turned; its places step across, down and back on screen, so the offset is
-        // taken back through the turn (the group's scale is uniform and already in these numbers).
+        // taken back through the turn (the group's scale is uniform and already in these numbers;
+        // this.unturn is turnRow's, set in the constructor).
         const place = this.place.set(offset * C.phoneStep, -distance * C.phoneDrop, -distance * C.phoneRecede).multiplyScalar(row).applyQuaternion(this.unturn);
         x += place.x;
         y += place.y;
@@ -3599,8 +3626,10 @@ export class GalleryScene {
       let rotZ = -lean * C.flowBank * (isActive ? 0.7 : 1);
       // On phones the front one is phoneLeadScale and the others phoneSideScale, eased over the
       // last place so a move doesn't jump.
-      const near = Math.max(0, 1 - distance);
-      const restScale = (narrow ? C.phoneSideScale + (C.phoneLeadScale - C.phoneSideScale) * near : isActive ? 1 : Math.max(C.inactiveScale, 1 - distance * C.inactiveStep)) * C.caseScale * row;
+      const lead = Math.max(0, 1 - distance);
+      const phoneScale = C.phoneSideScale + (C.phoneLeadScale - C.phoneSideScale) * lead;
+      const desktopScale = isActive ? 1 : Math.max(C.inactiveScale, 1 - distance * C.inactiveStep);
+      const restScale = (narrow ? phoneScale : desktopScale) * C.caseScale * row;
       let scale = restScale * this.intro.active;
       if (isActive) {
         // Intro: the front one rises from below and behind, turning from edge-on to the camera.

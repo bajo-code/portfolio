@@ -94,8 +94,9 @@ a24.raviklaassens.com and play its load-in animation. Branch `feat/librillos-sin
   untouched, so the closed LeafThroughObject (cover page 0, back page `booklet-back`) is what the
   row shows and the spin group flips. `bun run build` (tsc && vite build): green, built in 3.04 s.
   DECISIONS/README updated; BOOKLET_ANIMATION had no envelope text (its "envelope" is the flight's
-  depth bound). public/envelope/algodon.webp: deletion staged by mistake with `git rm --cached`,
-  the working file is still on disk (untracked) for the parent to remove. Not checked in a browser (T3).
+  depth bound). public/envelope/algodon.webp: its deletion is intended (the envelope is gone);
+  only the method slipped: `git rm --cached` staged it and left the working copy on disk
+  (untracked) for the parent to remove. Not checked in a browser (T3).
 - L6 (T2 worker): the row already had the reference's arc formula (same author); src/scene.ts now
   takes its numbers as they are, since unit and camera coincide (60 mm unit: the 120 mm booklet is
   the 2-unit disc; camera 4.4 at 40°): `galleryRotX`/`galleryRotY` −22 → −30, `hGap` 2.8 → 2.3,

@@ -90,6 +90,21 @@ export interface Collection extends Omit<CollectionConfig, 'theme' | 'albums'> {
 // The name the page shows: a collection still to come keeps its own hidden («?????»).
 export const hiddenTitle = '?????';
 export const shownTitle = (album: Pick<AlbumConfig, 'title' | 'soon'>) => (album.soon ? hiddenTitle : album.title);
+// A collection's dates as the page shows them: «Próximamente» while it is still to come.
+export function datesOf(album: Pick<AlbumConfig, 'year' | 'soon'>) {
+  return album.soon ? 'Próximamente' : album.year;
+}
+// The info table's rows (label, value) under the front collection's title: its dates and, only
+// while its booklet is read, the artist picked (ARTISTA) or every artist (ARTISTAS «Todos»).
+// Pure, so scripts/check-info-rows.mjs checks it without a browser.
+export function infoRows(album: Pick<AlbumConfig, 'year' | 'soon' | 'artists'>, reading: boolean, artist: string | null): [string, string][] {
+  const rows: [string, string][] = [];
+  const dates = datesOf(album);
+  if (dates) rows.push(['Fechas', dates]);
+  const artists = album.artists ?? [];
+  if (artists.length && reading) rows.push([artist ? 'Artista' : 'Artistas', artists.find((item) => item.id === artist)?.name ?? 'Todos']);
+  return rows;
+}
 
 const defaultTheme: Theme = { background: '#efefef', backgroundCenter: '#f3f3f3', backgroundEdge: '#e8e8e8', ink: '#111111' };
 

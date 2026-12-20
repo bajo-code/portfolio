@@ -111,7 +111,7 @@ body { touch-action: manipulation; }
 .album-info.is-switching { opacity: 0; }
 .album-info.is-leaving { opacity: 0; transition: opacity .3s ease; }
 /* Normal case: Garamond's lowercase is its best part, and capitals at this size would need wide
-   tracking and run long titles off the 320 px column. */
+   tracking and run long titles off the 360 px column. */
 /* The title is the button that opens the front booklet (Tab reaches it): it looks as the plain
    title did, with only a hairline underline on hover; the padding carries the focus ring. Text
    only takes the pointer, so the row still gets drags round it. */
@@ -251,11 +251,19 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
 }
 @media (max-width: 650px) {
   :root { --bar-inset: 24px; --wordmark-size: 24px; --eyebrow-size: 14px; --title-size: 28px; --nav-height: 52px; }
-  /* The arrows above the menu bar, at the sides, also clear of the Artista bar (58 px) while reading. */
+  /* The arrows above the menu bar, at the sides, also clear of the Artista bar (58 px) while reading:
+     their band starts 86 px up (68 on a short landscape phone, --bar-inset 14 + --nav-height 44 + 10),
+     so no lift is needed when the bar shows. Above 650 px the Artista control is the right edge's
+     180 px tab, centred on the height; it would only reach the arrows' band on screens under about
+     296 px tall. */
   .bottom-bar { left: calc(20px + var(--safe-left)); right: calc(20px + var(--safe-right)); bottom: calc(var(--bar-inset) + var(--nav-height) + 10px + var(--safe-bottom)); height: 44px; }
   .album-arrow { padding: 7px 10px; }
   .album-info { width: calc(100vw - 40px - var(--safe-left) - var(--safe-right)); margin-top: 0; }
-  .album-info .album-title { margin-bottom: 12px; font-size: 26px; }
+  /* The title's first line shares the masthead's line with «Diego»/«Cerrar» (EB Garamond italic
+     26.4 px: about 58 and 69 px of text, ending 20 px from the screen's right), so it stops 84 px
+     short of the table's right edge, about 15 px clear of «Cerrar», and wraps (balanced) before
+     it: 236 px at 360 px wide, 266 at 390, 521 at 645. The rows below keep the full width. */
+  .album-info .album-title { max-width: calc(100% - 84px); margin-bottom: 12px; font-size: 26px; }
   /* 28 px rows. */
   .info-row { min-height: 28px; padding: 6px 0 5px; }
   .info-row dd { font-size: 13px; }
@@ -298,12 +306,14 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
   .masthead { left: calc(26px + var(--safe-left)); }
   :root { --nav-height: 44px; }
   .site-nav { font-size: 14px; }
-  /* Only the title: the rows would take the short screen's height. */
-  .info-rows { display: none; }
+  /* Only the title shows: the rows would take the short screen's height. They stay for screen
+     readers (visually hidden, as .sr-only), so the live region still announces the dates,
+     «Próximamente» and the artist picked. */
+  .info-rows { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .album-info { margin-top: 0; }
   .album-info .album-title { font-size: 24px; }
   .bottom-bar { left: calc(26px + var(--safe-left)); right: calc(26px + var(--safe-right)); }
-  .album-arrow { font-size: 24px; translate: 0 -50%; }
+  .album-arrow { font-size: 24px; }
 }
 /* Reduced motion, on every screen (scene.ts, prefersReducedMotion): only short fades are left
    (what shows and hides still fades in .15 s), no movement, scaling or press shrink. !important
