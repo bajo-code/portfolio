@@ -239,11 +239,12 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .setlist-item { height: 44px; padding: 0 6px; font-size: 20px; line-height: 44px; color: color-mix(in srgb, var(--ink) 62%, #fff); }
 .setlist-item.is-on { background: var(--ink); color: #fff; }
 /* Open, the list as the Índice: docked on the bar at its width, unfolding upward, the names one
-   per row at the menu's size in a short list (at most 320 px or half the screen) that scrolls. */
+   per row at the menu's size in a short list (at most 320 px or half the screen) that scrolls,
+   its rows 260 px wide at most and centred, 12 px clear of the scroll bar. */
 .setlist { bottom: calc(var(--safe-bottom) + var(--nav-height) + 14px); width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: none; padding: 14px 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .06); opacity: 1; translate: -50% 0; clip-path: inset(100% 0 0 0); transition: clip-path .7s cubic-bezier(.22,.8,.2,1), visibility 0s linear .7s; }
 .setlist.is-shown { clip-path: inset(0); transition-delay: 0s; }
 .setlist-head { display: none; }
-.setlist-list { display: block; flex: none; max-height: min(320px, 52vh); margin: 0 20px; }
+.setlist-list { display: block; flex: none; width: min(260px, calc(100% - 80px)); max-height: min(320px, 52vh); margin: 0 auto; padding-right: 12px; box-sizing: content-box; }
 /* A24's index scroll bar: 4 px, square, a black thumb on a light grey track, no arrows. Chrome only
    draws ::-webkit-scrollbar while the standard properties are unset, so those are for Firefox only. */
 .setlist-list { scrollbar-width: auto; scrollbar-color: auto; }
