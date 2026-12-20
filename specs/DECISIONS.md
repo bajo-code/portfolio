@@ -58,8 +58,10 @@ licensed ones) before tuning.
   at 15% (24% read as a matte haze over everything; removing it entirely lost an effect the user
   liked). It replaced the warm beige (`#ebe3d4`, "el color de fondo beige no me acaba de
   convencer"); the panels over the page (menu bar, Índice, the Artista bar and its list) are white, with
-  neutral shadows. The booklet's paper (pages, `C.bookletEdge*`) stays warm: it is paper, not the
-  page; so does the phone setlist (a sheet on a black stage floor, an object). A black page was
+  neutral shadows. The booklet's paper (pages, `C.bookletEdge*`) is a neutral white like the paper of
+  Fred Herzog's *Modern Color* (Hatje Cantz): the pages' cream margins (#f3f0e8) were too yellow, so
+  the setlist page images were recoloured to neutral (about #f6f6f6, spine shading kept); the
+  phone setlist stays warm (a sheet on a black stage floor, an object). A black page was
   rejected: the case's edges read as white outlines on it.
 - Opening turns the case to face the camera with no sideways angle (a sideways open case was
   rejected; it should face the viewer like an open book), tipped back `openTilt`, brought forward

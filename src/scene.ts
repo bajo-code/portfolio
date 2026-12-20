@@ -45,7 +45,7 @@ const C = {
   // of bookletEdgeLine on bookletEdgePaper, the covers' edges bookletEdgeCover, bookletEdgeRough
   // rough; the spine is the album's colour. Edge-on it read as a single sheet.
   bookletLeaf: 0.15, bookletCoverBoard: 0.3, bookletBlockMin: 1.2, bookletBlockMax: 14, bookletBlockInset: 0.4,
-  bookletEdgePaper: '#f3efe6', bookletEdgeLine: '#d6cebf', bookletEdgeCover: '#e2dbcd', bookletEdgeRough: 0.9,
+  bookletEdgePaper: '#f5f5f3', bookletEdgeLine: '#d4d4d2', bookletEdgeCover: '#e0e0de', bookletEdgeRough: 0.9,
   // The page edges as a stack of real sheets, as photobook edges look (paperEdgeMaps, drawn once
   // per album from its id): bookletEdgeTexels texels a leaf across the edge (64 to 1024), the
   // 256-texel width repeating every bookletEdgeTile mm along it. Each leaf is up to
