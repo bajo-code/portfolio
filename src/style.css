@@ -380,3 +380,24 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
 .site-nav { bottom: calc(14px + var(--safe-bottom)); background: transparent; box-shadow: none; transition: background-color .2s ease, box-shadow .2s ease, opacity .6s ease .3s, visibility .6s ease .3s; }
 .site-nav:has(.nav-index.is-open) { background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
 .nav-dd { bottom: 100%; box-shadow: 0 -10px 30px rgba(0, 0, 0, .06); }
+
+/* Índice opens as on A24: the white panel unfolds from the bar (clip from the bottom up) and the
+   rows rise in one after another, slow and soft. */
+.nav-dd { clip-path: inset(100% 0 0 0); transform: none; transition: clip-path .7s cubic-bezier(.22,.8,.2,1), opacity .4s ease, visibility 0s linear .7s; }
+.nav-index.is-open .nav-dd { clip-path: inset(0 0 0 0); transform: none; transition: clip-path .7s cubic-bezier(.22,.8,.2,1), opacity .3s ease, visibility 0s; }
+.nav-dd li { opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .6s cubic-bezier(.22,.8,.2,1); }
+.nav-index.is-open .nav-dd li { opacity: 1; transform: none; }
+.nav-index.is-open .nav-dd li:nth-child(1) { transition-delay: .08s; } .nav-index.is-open .nav-dd li:nth-child(2) { transition-delay: .12s; }
+.nav-index.is-open .nav-dd li:nth-child(3) { transition-delay: .16s; } .nav-index.is-open .nav-dd li:nth-child(4) { transition-delay: .2s; }
+.nav-index.is-open .nav-dd li:nth-child(5) { transition-delay: .24s; } .nav-index.is-open .nav-dd li:nth-child(n+6) { transition-delay: .28s; }
+@media (prefers-reduced-motion: reduce) { .nav-dd, .nav-dd li { transition: opacity .15s ease !important; clip-path: none !important; transform: none !important; } }
+
+/* The info table as A24's film table: wider, one face throughout (EB Garamond), air between the
+   title and the rows, the hairline under each row instead of above it. */
+.album-info { width: min(480px, calc(100vw - 84px - var(--safe-left) - var(--safe-right))); }
+.album-info .album-title { margin-bottom: 22px; }
+.info-rows { border-bottom: 0; }
+.info-row { border-top: 0; border-bottom: 1px solid var(--ink); }
+.info-row dt { font: 400 12px/18px 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; letter-spacing: .18em; }
+.info-row dd { font: 400 18px/18px 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; }
+@media (max-width: 650px) { .album-info { width: calc(100vw - 40px - var(--safe-left) - var(--safe-right)); } }
