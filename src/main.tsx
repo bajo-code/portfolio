@@ -465,16 +465,27 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   const pagesAhead = () => bookletPage().loops || bookletPage().last < bookletPage().count - 1;
   const pageArrows = () => bookletOpen() && bookletPage().count > 0;
   // bajoelencuadre, the setlist: the artist picked in a concert collection's booklet (null, all of
-  // them), and its panel, which comes in from the right edge over the scene without covering the
-  // booklet (on phones, a sheet from the bottom). Only once the booklet's pages show.
+  // them), and its list, which opens upward from the Artista bar at the bottom centre (on phones,
+  // a sheet from the bottom over the whole screen). Only once the booklet's pages show.
   const [artist, setArtist] = createSignal<string | null>(null);
   const [setlistOpen, setSetlistOpen] = createSignal(false);
   const setlistShown = () => pageArrows() && Boolean(selected().artists?.length);
   const artistName = () => selected().artists?.find((item) => item.id === artist())?.name ?? 'Todos';
   let setlistPick = 0;
-  // The panel closes with the pick: at the booklet's full size it would cover the right page's edge.
-  function pickArtist(id: string | null) {
+  // Open, focus goes to the artist picked; closed, back to the bar if it was in the list.
+  let setlistTab: HTMLButtonElement | undefined;
+  function openSetlist() {
+    setSetlistOpen(true);
+    requestAnimationFrame(() => setlistPanel?.querySelector<HTMLElement>('.setlist-item.is-on')?.focus({ preventScroll: true }));
+  }
+  function closeSetlist() {
+    const inside = setlistPanel?.contains(document.activeElement) ?? false;
     setSetlistOpen(false);
+    if (inside) setlistTab?.focus({ preventScroll: true });
+  }
+  // The list closes with the pick: open, it covers the booklet's lower half.
+  function pickArtist(id: string | null) {
+    closeSetlist();
     if (id === artist()) return;
     setArtist(id);
     const index = shown();
@@ -705,15 +716,15 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
 
   // Put away, the booklet goes back to every artist for its next opening, and the setlist closes.
   // Open, the list closes at a press anywhere outside it, which does nothing else (it doesn't turn
-  // a page or drag the booklet), as well as with its close button and Escape.
+  // a page or drag the booklet), as well as with its close button, the bar itself and Escape.
   let setlistPanel: HTMLElement | undefined;
   createEffect(() => {
     if (!setlistOpen()) return;
     const outside = (event: PointerEvent) => {
-      if (!setlistPanel || setlistPanel.contains(event.target as Node)) return;
+      if (!setlistPanel || setlistPanel.contains(event.target as Node) || setlistTab?.contains(event.target as Node)) return;
       event.preventDefault();
       event.stopPropagation();
-      setSetlistOpen(false);
+      closeSetlist();
     };
     // From the next task, so the press that opened it doesn't close it again.
     const timer = window.setTimeout(() => document.addEventListener('pointerdown', outside, true));
@@ -785,6 +796,29 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     return true;
   }
 
+  // The setlist by keyboard: Arrow Up from the bar opens it (it opens upward); in the list the
+  // arrows move between the names in reading order (round), Home and End to the first and last,
+  // instead of turning the booklet's pages. Returns whether the key was taken.
+  function onSetlistKey(event: KeyboardEvent) {
+    if (event.altKey || event.metaKey || event.ctrlKey || !setlistPanel) return false;
+    if (event.target === setlistTab) {
+      if (event.key !== 'ArrowUp' || setlistOpen()) return false;
+      event.preventDefault();
+      openSetlist();
+      return true;
+    }
+    const items = [...setlistPanel.querySelectorAll<HTMLElement>('.setlist-item')];
+    const at = items.indexOf(event.target as HTMLElement);
+    if (at < 0) return false;
+    const last = items.length - 1;
+    const next = at === last ? 0 : at + 1, prev = at === 0 ? last : at - 1;
+    const to = ({ ArrowDown: next, ArrowRight: next, ArrowUp: prev, ArrowLeft: prev, Home: 0, End: last } as Record<string, number>)[event.key];
+    if (to === undefined) return false;
+    event.preventDefault();
+    items[to].focus({ preventScroll: true });
+    return true;
+  }
+
   // The front booklet, opened from the keyboard (Enter or Space on the page): focus comes back to
   // the title, its named control.
   const openByKeyboard = () => openFrom(titleButton);
@@ -792,6 +826,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   // The scene owns the motion and reports the case in front back through setActive.
   function onKeyDown(event: KeyboardEvent) {
     if (!event.altKey && !event.metaKey && !event.ctrlKey && navIndex.contains(event.target as Node) && onIndexKey(event)) return;
+    if (bookletOpen() && onSetlistKey(event)) return;
     // The booklet: the arrow keys turn its pages, Home and End go to its covers, Escape closes it.
     if (bookletOpen()) {
       if (event.altKey || event.metaKey || event.ctrlKey || !scene) return;
@@ -801,7 +836,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       if (event.key === 'End') { event.preventDefault(); scene.turnTo(bookletPage().count - 1); }
       if (event.key === 'Escape') {
         event.preventDefault();
-        if (setlistOpen()) setSetlistOpen(false);
+        if (setlistOpen()) closeSetlist();
         else back();
       }
       return;
@@ -1017,27 +1052,28 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           aria-label={bookletOpen() ? 'Páginas siguientes del librillo' : 'Colección siguiente'} title={bookletOpen() ? 'Páginas siguientes del librillo' : 'Colección siguiente'} disabled={bookletOpen() ? !pagesAhead() : active() === albums.length - 1}
           inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5" /></svg></button>
       </footer>
-      {/* bajoelencuadre, the setlist of a concert collection's booklet: a tab on the right edge (on
-          phones, a bar at the bottom centre, in the menu bar's place, with the artist showing) opens the list of its artists over
-          the scene, beside the booklet rather than over it. Picking one turns the booklet back to its
+      {/* bajoelencuadre, the setlist of a concert collection's booklet: a white bar at the bottom
+          centre, in the menu bar's place and under the arrows, «Artista · <name> ⌃», opens the list
+          of its artists upward from it (and closes it again). Picking one turns the booklet back to its
           cover and opens it again on that artist's pages; Todos, on all of them. */}
-      <button class="setlist-tab" classList={{ 'is-shown': setlistShown() && !setlistOpen(), 'has-bubble': canBubble }} type="button"
-        aria-label={`Abrir artistas (${artistName()})`} title={`Abrir artistas (${artistName()})`} aria-expanded={setlistOpen()} aria-controls="setlist"
-        inert={setlistShown() && !setlistOpen() ? undefined : true} onClick={() => setSetlistOpen(true)} {...cursor.button}>
+      <button class="setlist-tab" ref={setlistTab} classList={{ 'is-shown': setlistShown(), 'has-bubble': canBubble }} type="button"
+        aria-label={`Elegir artista (${artistName()})`} title={`Elegir artista (${artistName()})`} aria-expanded={setlistOpen()} aria-controls="setlist"
+        inert={setlistShown() ? undefined : true} onClick={() => (setlistOpen() ? closeSetlist() : openSetlist())} {...cursor.button}>
         <span class="setlist-tab-label">Artista</span>
         <span class="setlist-tab-now">{artistName()}</span>
+        <svg class="setlist-tab-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4" /></svg>
       </button>
       {/* On phones the list is a setlist taped to the stage floor, over the whole screen: the sheet
           comes up from the bottom, and a press on the floor around it closes it. */}
       <aside id="setlist" ref={setlistPanel} class="setlist" classList={{ 'is-shown': setlistShown() && setlistOpen() }} aria-label="Artistas"
-        inert={setlistShown() && setlistOpen() ? undefined : true} onClick={(event) => { if (event.target === event.currentTarget) setSetlistOpen(false); }}>
+        inert={setlistShown() && setlistOpen() ? undefined : true} onClick={(event) => { if (event.target === event.currentTarget) closeSetlist(); }}>
         <div class="setlist-sheet">
         <span class="setlist-tape is-left" aria-hidden="true" />
         <span class="setlist-tape is-right" aria-hidden="true" />
         <div class="setlist-head">
-          <span class="setlist-label"><span class="setlist-wide">Artista</span><span class="setlist-narrow">Seleccionar artista</span></span>
-          <button class="setlist-close" classList={{ 'has-bubble': canBubble }} type="button" aria-label="Cerrar artistas" title="Cerrar artistas" onClick={() => setSetlistOpen(false)} {...cursor.button}>
-            <span class="setlist-wide" aria-hidden="true">›</span><span class="setlist-narrow" aria-hidden="true">Cerrar ×</span>
+          <span class="setlist-label"><span class="setlist-wide">Artistas</span><span class="setlist-narrow">Seleccionar artista</span></span>
+          <button class="setlist-close" classList={{ 'has-bubble': canBubble }} type="button" aria-label="Cerrar artistas" title="Cerrar artistas" onClick={closeSetlist} {...cursor.button}>
+            <span class="setlist-wide" aria-hidden="true">×</span><span class="setlist-narrow" aria-hidden="true">Cerrar ×</span>
           </button>
         </div>
         <ul class="setlist-list">

@@ -57,7 +57,7 @@ licensed ones) before tuning.
   edge `#e8e8e8`, fog `C.fogColor` to match) with near-black ink (`#111111`) and a light grain over it
   at 15% (24% read as a matte haze over everything; removing it entirely lost an effect the user
   liked). It replaced the warm beige (`#ebe3d4`, "el color de fondo beige no me acaba de
-  convencer"); the panels over the page (menu bar, Índice, the setlist tab and panel) are white, with
+  convencer"); the panels over the page (menu bar, Índice, the Artista bar and its list) are white, with
   neutral shadows. The booklet's paper (pages, `C.bookletEdge*`) stays warm: it is paper, not the
   page; so does the phone setlist (a sheet on a black stage floor, an object). A black page was
   rejected: the case's edges read as white outlines on it.
@@ -283,7 +283,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   collection's dates small and right-aligned where it has them; the same bar on phones, its links
   44 px tall. Every control in the corners and the bar, the arrows and the info table's title has
   a hit area of at least 44 × 44 px (an invisible box centred on it, nothing moves) and shrinks to
-  .97 while pressed (explicit transition properties; none with reduced motion). It hides while a booklet is read (on phones the Artista bar
+  .97 while pressed (explicit transition properties; none with reduced motion). It hides while a booklet is read (the Artista bar
   takes its place). It replaced the centred top menu (on phones a second line under
   the wordmark). Two families: EB Garamond (OFL) for the serif throughout (brand, titles, corner
   links, setlist, about page, loading count), italic for the controls and the artist line, with
@@ -313,7 +313,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   libros"); 14 px under it in a 150 px band before ("baja mas las flechas, separalas un poco"). The scene
   publishes that bottom as `--scene-bottom` (scene.ts, `publishBottom`: the front case's pick plane
   or the magazine's `bounds.pages`, projected) once it is still, and the arrows glide there (no glide with reduced motion); they
-  never go lower than 10 px above the menu bar's place (on phones while reading, the Artista bar's).
+  never go lower than 10 px above the menu bar's place (while reading, the Artista bar's, so both show, the arrows above).
   On short landscape screens the booklets take the height, so the arrows stay at the screen's
   sides level with the menu bar, as they were everywhere before.
   The corner links «Diego»/«Cerrar» are 1.1× the wordmark size: 37.4 px on desktop, 26.4 px on
@@ -363,10 +363,18 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   areas (`--safe-top` and the rest, style.css). Safari 26 paints its bars in the root background
   colour, so on touch devices the page's vignette fades to that flat colour before the edges
   (it met the darker corner otherwise).
-- The artist list of a concert collection (bajoelencuadre): on desktop a tab on the right edge and
-  a 290 px panel beside the booklet. On phones a bar at the bottom centre, in the menu bar's place
-  and like it (white, square, 52 px tall, up to 320 px wide; «Artista» and the artist picked),
-  opens it over the whole
+- The artist list of a concert collection (bajoelencuadre): while a booklet is read, a bar at the
+  bottom centre, in the menu bar's place and like it (white, square, its height and shadow), under
+  the arrows. On desktop (design 01 of `design/selector-artistas/`, "Barra A24 con lista hacia
+  arriba"; chosen over the earlier right-edge tab and 290 px panel beside the booklet, now removed)
+  it reads «ARTISTA · <name> ⌃», up to 360 px wide, and opens and closes the list upward from
+  it: a white panel 8 px above, up to 600 px wide, «Todos» across the top, then the artists
+  alphabetically in two columns, 44 px rows, the one picked in inverted ink. Open, it covers the
+  booklet's lower half (no scrim). Opening puts focus on the artist picked; Arrow Up from the bar
+  opens it; in the list the arrows move in reading order (round), Home and End to the ends, instead
+  of turning pages; Escape, a pick, × or a press outside close it, focus back on the bar if it was
+  in the list. With reduced motion only the fade is left. On phones the bar is 52 px tall, up to
+  320 px wide («Artista» and the artist picked), and opens the list over the whole
   screen as a real object, a setlist taped to the stage floor (D1 of the mobile alternatives in the
   design canvas): black painted boards, a crumpled sheet folded in four held at its top corners with
   gaffer tape, the names in marker and the one picked circled, «Seleccionar artista» and

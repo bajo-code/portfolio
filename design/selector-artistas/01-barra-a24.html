@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>01 · Barra A24 con lista hacia arriba — selector de artistas</title>
+<style>
+:root{--bg:#efefef;--ink:#111;--muted:#5e5e5e;--rule:rgba(17,17,17,.16);--board:#d6d6d6;--serif:"EB Garamond",Garamond,"Iowan Old Style","Palatino Linotype",Georgia,serif;--sans:"Instrument Sans","Helvetica Neue",Arial,system-ui,sans-serif;--ease:cubic-bezier(.32,.72,0,1);--shadow:0 12px 32px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.08)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{position:relative;width:1440px;height:900px;overflow:hidden;background:var(--board);color:var(--ink);font-family:var(--sans)}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0}
+button{cursor:pointer}
+ul,ol,dl{list-style:none;margin:0;padding:0}
+p,h1,h2,h3{margin:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.board-head{position:absolute;left:32px;right:32px;top:24px;display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+.board-head h1{font:400 34px/1 var(--serif);white-space:nowrap}
+.board-head h1 span{margin-right:14px;font:500 12px/1 var(--sans);letter-spacing:.14em;vertical-align:middle;color:var(--muted)}
+.board-head p{max-width:780px;font:14px/1.45 var(--sans);text-align:right}
+.state{position:absolute;top:84px;margin:0;width:676px}
+.state.s1{left:32px}.state.s2{left:732px}
+.lbl{display:block;margin:0 0 9px;font:500 11.5px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#3d3d3d}
+.frame{position:relative;width:676px;height:423px;overflow:hidden;box-shadow:0 0 0 1px rgba(17,17,17,.22),0 14px 34px rgba(0,0,0,.14)}
+.vp{position:absolute;left:0;top:0;width:1440px;height:900px;transform:scale(.469444);transform-origin:0 0}
+.notes{position:absolute;left:32px;right:32px;top:560px;display:grid;grid-template-columns:repeat(4,1fr);gap:28px;font:13.5px/1.5 var(--sans)}
+.notes h2{margin:0 0 8px;padding-top:8px;border-top:1px solid var(--ink);font:500 11.5px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.notes li{position:relative;padding-left:14px;margin-bottom:5px}
+.notes li::before{content:"—";position:absolute;left:0}
+kbd{font:500 11px/1 var(--sans);padding:2px 5px;border:1px solid rgba(17,17,17,.35);border-radius:3px;background:#f6f6f6}
+/* the reading view */
+.page{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 42%,#f4f4f4 0,var(--bg) 62%,#e7e7e7 100%);color:var(--ink);font-family:var(--sans)}
+.page::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(0,0,0,.055) .6px,transparent .8px),radial-gradient(rgba(0,0,0,.04) .6px,transparent .8px);background-size:3px 3px,7px 7px;background-position:0 0,2px 3px}
+.info{position:absolute;left:42px;top:38px;z-index:3;width:360px}
+.info h2{margin:0 0 14px;font:400 33px/1.1 var(--serif)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:24px;min-height:34px;padding:8px 0 7px;border-top:1px solid var(--ink)}
+.row dt{font:500 11.5px/18px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.row dd{margin:0;font:400 15px/18px var(--sans);text-align:right}
+.cerrar{position:absolute;right:32px;top:36px;z-index:3;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;font:italic 400 18px/1.1 var(--serif);color:var(--ink);text-decoration:none}
+.spread{position:absolute;left:300px;top:186px;width:840px;height:420px;display:flex;box-shadow:0 34px 60px rgba(0,0,0,.20),0 2px 6px rgba(0,0,0,.14)}
+.pg{flex:1}
+.pg.l{background:radial-gradient(ellipse at 40% 30%,rgba(255,236,206,.62),rgba(255,236,206,.1) 24%,transparent 50%),radial-gradient(ellipse at 34% 78%,rgba(30,30,30,.9),transparent 40%),radial-gradient(ellipse at 75% 88%,rgba(178,108,52,.35),transparent 42%),linear-gradient(165deg,#34312d,#121110 70%)}
+.pg.r{background:radial-gradient(ellipse at 62% 40%,rgba(255,240,214,.48),transparent 34%),radial-gradient(ellipse at 22% 20%,rgba(150,160,170,.18),transparent 40%),linear-gradient(200deg,#2a2826,#0f0e0d 72%)}
+.spread::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:70px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(0,0,0,.38) 49%,rgba(255,255,255,.07) 51%,transparent)}
+.arrows{position:absolute;left:50%;top:640px;z-index:2;width:212px;height:44px;transform:translateX(-50%);display:flex;justify-content:space-between}
+.arrows button{display:grid;place-items:center;width:56px;height:44px}
+.arrows svg{width:26px;height:13px;fill:none;stroke:var(--ink);stroke-width:1.2}
+.scrim{position:absolute;inset:0;z-index:4;background:rgba(239,239,239,.62);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility .3s}
+.is-open .scrim{opacity:1;visibility:visible}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.k{font:500 11.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.chev{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.4;transition:transform .3s var(--ease)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+
+.bar{position:absolute;left:50%;bottom:40px;z-index:5;width:360px;transform:translateX(-50%)}
+.bar-trigger{display:flex;align-items:center;gap:14px;width:100%;height:54px;padding:0 20px;background:#fff;box-shadow:var(--shadow);text-align:left}
+.bar-trigger .v{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 22px/1 var(--serif)}
+.bar-trigger:hover .chev{transform:translateY(-2px)}
+.is-open .bar-trigger .chev{transform:rotate(180deg)}
+.bar-panel{position:absolute;left:50%;bottom:calc(100% + 8px);width:600px;padding:18px 22px 12px;background:#fff;box-shadow:var(--shadow);opacity:0;visibility:hidden;transform:translate(-50%,10px);transition:opacity .25s ease,transform .35s var(--ease),visibility .35s}
+.is-open .bar-panel{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.bar-head{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.bar-head .hint{font:12px/1 var(--sans);color:var(--muted)}
+.bar-list{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;padding-top:6px}
+.bar-list li:first-child{grid-column:1/-1;border-bottom:1px solid var(--rule);margin-bottom:4px}
+.bar-list button{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:10px 6px;text-align:left;font:400 20px/1.15 var(--serif);color:var(--muted)}
+.bar-list button span:first-child{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bar-list button small{flex:none;font:400 12px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--muted)}
+.bar-list button:hover,.bar-list button.is-on{color:var(--ink)}
+.bar-list button.is-on{background:var(--ink);color:#fff}
+.bar-list button.is-on small{color:#d6d6d6}
+</style>
+</head>
+<body>
+<header class="board-head"><h1><span>01</span>Barra A24 con lista hacia arriba</h1><p>La barra blanca de abajo vuelve mientras se lee, pero solo con el artista: «Artista · MFC Chicken ⌃». Al pulsarla, la lista sube desde la propia barra en dos columnas, con las fotos de cada uno.</p></header>
+<main>
+<figure class="state s1"><figcaption class="lbl">Cerrado · leyendo el librillo</figcaption><div class="frame"><div class="vp" data-cur="1" data-open="0"><div class="page">
+  <section class="info" aria-label="Ficha de la colección"><h2>Entre tupés, creepers y rockabilly</h2>
+    <dl><div class="row"><dt>Fecha</dt><dd>2024 – 2026</dd></div><div class="row"><dt class="js-key">Artista</dt><dd class="js-now">MFC Chicken</dd></div></dl></section>
+  <a class="cerrar" href="#" onclick="return false">Cerrar <span aria-hidden="true">×</span></a>
+  <div class="spread" role="img" aria-label="Librillo abierto, doble página"><div class="pg l"></div><div class="pg r"></div></div>
+  <nav class="arrows" aria-label="Páginas del librillo"><button type="button" aria-label="Páginas anteriores del librillo"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5"/></svg></button><button type="button" aria-label="Páginas siguientes del librillo"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5"/></svg></button></nav>
+  <div class="scrim js-close" aria-hidden="true"></div>
+  <div class="bar">
+  <div class="bar-panel" id="lista-a" role="dialog" aria-label="Elegir artista">
+    <div class="bar-head"><span class="k">Artistas · 16</span><span class="hint"><kbd>Esc</kbd> para cerrar</span></div>
+    <ul class="bar-list"><li><button type="button" class="js-item" data-i="0"><span>Todos</span><small>160 fotos</small></button></li><li><button type="button" class="js-item" data-i="1"><span>MFC Chicken</span><small>17 fotos</small></button></li><li><button type="button" class="js-item" data-i="2"><span>Claudio &amp; The Roosters</span><small>17 fotos</small></button></li><li><button type="button" class="js-item" data-i="3"><span>Los Vólidos</span><small>1 foto</small></button></li><li><button type="button" class="js-item" data-i="4"><span>Charlie Hightone</span><small>1 foto</small></button></li><li><button type="button" class="js-item" data-i="5"><span>La Perra Blanco</span><small>17 fotos</small></button></li><li><button type="button" class="js-item" data-i="6"><span>The Howlin Ramblers</span><small>4 fotos</small></button></li><li><button type="button" class="js-item" data-i="7"><span>MFC Chicken &amp; Barrence Whitfield</span><small>4 fotos</small></button></li><li><button type="button" class="js-item" data-i="8"><span>The Five Cannons</span><small>3 fotos</small></button></li><li><button type="button" class="js-item" data-i="9"><span>Legacaster &amp; Friends</span><small>12 fotos</small></button></li><li><button type="button" class="js-item" data-i="10"><span>The Nite Howlers</span><small>9 fotos</small></button></li><li><button type="button" class="js-item" data-i="11"><span>Strike Rockabilly</span><small>6 fotos</small></button></li><li><button type="button" class="js-item" data-i="12"><span>Los Torontos</span><small>15 fotos</small></button></li><li><button type="button" class="js-item" data-i="13"><span>The Radions</span><small>14 fotos</small></button></li><li><button type="button" class="js-item" data-i="14"><span>The Kabooms</span><small>18 fotos</small></button></li><li><button type="button" class="js-item" data-i="15"><span>The Hot Jivers</span><small>12 fotos</small></button></li><li><button type="button" class="js-item" data-i="16"><span>The Rhythm Aces</span><small>10 fotos</small></button></li></ul>
+  </div>
+  <button type="button" class="bar-trigger js-trigger" aria-expanded="false" aria-controls="lista-a"><span class="k js-key">Artista</span><span class="v js-now">MFC Chicken</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4"/></svg></button>
+</div>
+</div></div></div></figure>
+<figure class="state s2"><figcaption class="lbl">Abierto · eligiendo artista</figcaption><div class="frame"><div class="vp" data-cur="1" data-open="1"><div class="page">
+  <section class="info" aria-label="Ficha de la colección"><h2>Entre tupés, creepers y rockabilly</h2>
+    <dl><div class="row"><dt>Fecha</dt><dd>2024 – 2026</dd></div><div class="row"><dt class="js-key">Artista</dt><dd class="js-now">MFC Chicken</dd></div></dl></section>
+  <a class="cerrar" href="#" onclick="return false">Cerrar <span aria-hidden="true">×</span></a>
+  <div class="spread" role="img" aria-label="Librillo abierto, doble página"><div class="pg l"></div><div class="pg r"></div></div>
+  <nav class="arrows" aria-label="Páginas del librillo"><button type="button" aria-label="Páginas anteriores del librillo"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5"/></svg></button><button type="button" aria-label="Páginas siguientes del librillo"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5"/></svg></button></nav>
+  <div class="scrim js-close" aria-hidden="true"></div>
+  <div class="bar">
+  <div class="bar-panel" id="lista-b" role="dialog" aria-label="Elegir artista">
+    <div class="bar-head"><span class="k">Artistas · 16</span><span class="hint"><kbd>Esc</kbd> para cerrar</span></div>
+    <ul class="bar-list"><li><button type="button" class="js-item" data-i="0"><span>Todos</span><small>160 fotos</small></button></li><li><button type="button" class="js-item" data-i="1"><span>MFC Chicken</span><small>17 fotos</small></button></li><li><button type="button" class="js-item" data-i="2"><span>Claudio &amp; The Roosters</span><small>17 fotos</small></button></li><li><button type="button" class="js-item" data-i="3"><span>Los Vólidos</span><small>1 foto</small></button></li><li><button type="button" class="js-item" data-i="4"><span>Charlie Hightone</span><small>1 foto</small></button></li><li><button type="button" class="js-item" data-i="5"><span>La Perra Blanco</span><small>17 fotos</small></button></li><li><button type="button" class="js-item" data-i="6"><span>The Howlin Ramblers</span><small>4 fotos</small></button></li><li><button type="button" class="js-item" data-i="7"><span>MFC Chicken &amp; Barrence Whitfield</span><small>4 fotos</small></button></li><li><button type="button" class="js-item" data-i="8"><span>The Five Cannons</span><small>3 fotos</small></button></li><li><button type="button" class="js-item" data-i="9"><span>Legacaster &amp; Friends</span><small>12 fotos</small></button></li><li><button type="button" class="js-item" data-i="10"><span>The Nite Howlers</span><small>9 fotos</small></button></li><li><button type="button" class="js-item" data-i="11"><span>Strike Rockabilly</span><small>6 fotos</small></button></li><li><button type="button" class="js-item" data-i="12"><span>Los Torontos</span><small>15 fotos</small></button></li><li><button type="button" class="js-item" data-i="13"><span>The Radions</span><small>14 fotos</small></button></li><li><button type="button" class="js-item" data-i="14"><span>The Kabooms</span><small>18 fotos</small></button></li><li><button type="button" class="js-item" data-i="15"><span>The Hot Jivers</span><small>12 fotos</small></button></li><li><button type="button" class="js-item" data-i="16"><span>The Rhythm Aces</span><small>10 fotos</small></button></li></ul>
+  </div>
+  <button type="button" class="bar-trigger js-trigger" aria-expanded="false" aria-controls="lista-b"><span class="k js-key">Artista</span><span class="v js-now">MFC Chicken</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4"/></svg></button>
+</div>
+</div></div></div></figure>
+</main>
+<section class="notes" aria-label="Notas"><div><h2>Cómo funciona</h2><ul><li>Cerrado: una sola pieza, centrada bajo las flechas de página, con el artista actual.</li><li>Abierto: la lista crece hacia arriba desde la barra; «Todos» va primero, a todo el ancho.</li><li>Elegir cierra la lista y la ficha de arriba cambia a la vez.</li></ul></div><div><h2>Por qué encaja</h2><ul><li>Es la misma barra blanca de la web, cuadrada y con sombra suave: nada nuevo que aprender.</li><li>Abajo y al centro, donde ya están las flechas: el ojo no sale del librillo.</li></ul></div><div><h2>Lo que cuesta</h2><ul><li>Abierta tapa la mitad inferior del librillo (con velo claro encima).</li><li>Dos piezas apiladas bajo el librillo: flechas y barra compiten un poco.</li></ul></div><div><h2>Accesibilidad</h2><ul><li>Botón con <code>aria-expanded</code>; al abrir, el foco va al artista actual.</li><li><kbd>Esc</kbd> o clic fuera cierran y devuelven el foco a la barra.</li><li>Filas de 44 px; actual en tinta invertida, no solo por color.</li></ul></div></section>
+<script>
+const A=[["Todos",160],["MFC Chicken",17],["Claudio & The Roosters",17],["Los Vólidos",1],["Charlie Hightone",1],["La Perra Blanco",17],["The Howlin Ramblers",4],["MFC Chicken & Barrence Whitfield",4],["The Five Cannons",3],["Legacaster & Friends",12],["The Nite Howlers",9],["Strike Rockabilly",6],["Los Torontos",15],["The Radions",14],["The Kabooms",18],["The Hot Jivers",12],["The Rhythm Aces",10]];
+const H={open(vp,o){if(o){const b=vp.querySelector('.bar-list .is-on');if(b&&vp.dataset.open!=='1')b.focus();}}};
+document.querySelectorAll('.vp').forEach(vp=>{
+  const page=vp.querySelector('.page');const trig=vp.querySelector('.js-trigger');let cur=+vp.dataset.cur;
+  const isOpen=()=>page.classList.contains('is-open');
+  const setOpen=(o,focus)=>{page.classList.toggle('is-open',o);vp.querySelectorAll('.js-trigger').forEach(t=>t.setAttribute('aria-expanded',String(o)));if(H.open)H.open(vp,o,cur,focus);if(!o&&focus&&trig)trig.focus();};
+  const pick=i=>{cur=(i+A.length)%A.length;
+    vp.querySelectorAll('.js-now').forEach(e=>e.textContent=A[cur][0]);
+    vp.querySelectorAll('.js-key').forEach(e=>e.textContent=cur?'Artista':'Artistas');
+    vp.querySelectorAll('.js-pos').forEach(e=>e.textContent=cur?String(cur).padStart(2,'0')+' / '+String(A.length-1).padStart(2,'0'):'16 artistas');
+    vp.querySelectorAll('.js-item').forEach(b=>{const on=+b.dataset.i===cur;b.classList.toggle('is-on',on);if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
+    if(H.pick)H.pick(vp,cur);};
+  vp.addEventListener('click',e=>{
+    const it=e.target.closest('.js-item');if(it){pick(+it.dataset.i);if(!it.closest('[data-keep]'))setOpen(false,true);return;}
+    const st=e.target.closest('.js-step');if(st){pick(cur+(+st.dataset.dir));return;}
+    if(e.target.closest('.js-trigger')){setOpen(!isOpen(),false);return;}
+    if(e.target.closest('.js-close'))setOpen(false,true);});
+  vp.addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen()){e.preventDefault();setOpen(false,true);}if(H.key)H.key(vp,e,cur,pick);});
+  pick(cur);setOpen(vp.dataset.open==='1',false);
+});</script>
+</body>
+</html>

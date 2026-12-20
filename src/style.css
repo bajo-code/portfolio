@@ -210,9 +210,9 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
 .preloader-arc { stroke: var(--ink); stroke-dasharray: 100; }
 /* Tabular figures, so the count doesn't shift as it changes. */
 .preloader-count { font: italic 400 23px/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
-/* bajoelencuadre, the setlist: a tab on the right edge, then a panel over the scene from the same
-   edge, 290 px wide, clear of the booklet; on phones a bar at the bottom centre, in the menu bar's
-   place (hidden while reading), then a sheet. */
+/* bajoelencuadre, the setlist. These base rules are what phones build on (below); on desktop
+   (min-width: 651px, further down) it is A24's white bar at the bottom centre, in the menu bar's
+   place (hidden while reading) and under the arrows, its list opening upward from it. */
 .setlist-tab { position: fixed; right: var(--safe-right); top: 50%; z-index: 4; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; width: 46px; height: 180px; padding: 0; border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); border-right: 0; border-radius: 10px 0 0 10px; background: #fff; box-shadow: -8px 10px 24px rgba(0, 0, 0, .08); color: var(--ink); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, translate .3s ease; }
 .setlist-tab.is-shown { opacity: 1; visibility: visible; transition-delay: .2s, 0s, 0s; }
 .setlist-tab:hover { translate: -3px -50%; }
@@ -229,11 +229,34 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
 .setlist-item:hover { color: var(--ink); }
 .setlist-item.is-on { color: var(--ink); }
 .setlist-sheet { display: contents; }
-.setlist-tape, .setlist-narrow { display: none; }
+.setlist-tape, .setlist-narrow, .setlist-tab-chev { display: none; }
+/* Desktop (design/selector-artistas/01-barra-a24.html): the bar as the menu bar (white, square, its
+   soft shadow, height and inset), «ARTISTA · <name> ⌃»; open, the list rises 8 px above it, 600 px
+   wide, «Todos» across the top, then the names in two columns, 44 px rows, the one picked in
+   inverted ink. The arrows' band already stops 10 px above this place (.bottom-bar). */
+@media (min-width: 651px) {
+  .setlist-tab { top: auto; right: auto; left: 50%; bottom: calc(var(--bar-inset) + var(--safe-bottom)); translate: -50% 0; flex-direction: row; justify-content: flex-start; width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); height: var(--nav-height); padding: 0 20px; border: 0; border-radius: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); text-align: left; }
+  .setlist-tab:hover { translate: -50% 0; }
+  .setlist-tab-label { flex: none; writing-mode: horizontal-tb; rotate: none; font: 500 11.5px/1 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
+  .setlist-tab-now { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 22px/1.1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; }
+  .setlist-tab-chev { display: block; flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: transform .3s cubic-bezier(.32,.72,0,1); }
+  .setlist-tab:hover .setlist-tab-chev { transform: translateY(-2px); }
+  .setlist-tab[aria-expanded='true'] .setlist-tab-chev { transform: rotate(180deg); }
+  .setlist { top: auto; right: auto; left: 50%; bottom: calc(var(--bar-inset) + var(--safe-bottom) + var(--nav-height) + 8px); width: min(600px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: calc(100vh - var(--bar-inset) - var(--safe-bottom) - var(--nav-height) - 32px - var(--safe-top)); padding: 16px 22px 12px; border: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 30px rgba(0, 0, 0, .08); opacity: 0; translate: -50% 10px; transition: opacity .25s ease, translate .35s cubic-bezier(.32,.72,0,1), visibility .35s; }
+  .setlist.is-shown { opacity: 1; translate: -50% 0; }
+  .setlist-head { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--ink); }
+  .setlist-label { font: 500 11.5px/1 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
+  .setlist-list { display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: 28px; }
+  .setlist-all { grid-column: 1 / -1; margin-bottom: 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
+  .setlist-item { height: 44px; padding: 0 6px; font-size: 20px; line-height: 44px; color: color-mix(in srgb, var(--ink) 62%, #fff); }
+  .setlist-item.is-on { background: var(--ink); color: #fff; }
+}
 @media (max-width: 650px) {
   /* As the menu bar: white, square, its soft shadow, its height (52 px) and inset, about its width. */
   .setlist-tab { top: auto; right: auto; bottom: calc(var(--bar-inset) + var(--safe-bottom)); left: 50%; translate: -50% 0; flex-direction: row; justify-content: space-between; align-items: center; width: min(320px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); height: var(--nav-height); padding: 0 18px; border: 0; border-radius: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); }
   .setlist-tab:hover { translate: -50% 0; }
+  /* Open, the sheet covers the screen and the bar steps away, as before the desktop bar. */
+  .setlist-tab.is-shown[aria-expanded='true'] { opacity: 0; visibility: hidden; transition-delay: 0s; }
   .setlist-tab-label { writing-mode: horizontal-tb; rotate: none; font: italic 400 17.5px/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; color: color-mix(in srgb, var(--ink) 60%, transparent); }
   .setlist-tab-now { display: block; flex: 1; min-width: 0; margin-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: italic 400 22px/1 'EB Garamond', 'EB Garamond Fallback', Georgia, serif; }
   /* Open, the setlist taped to the stage floor (D1 in the design canvas): the floor over the whole
