@@ -244,6 +244,16 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .setlist.is-shown { clip-path: inset(0); transition-delay: 0s; }
 .setlist-head { display: none; }
 .setlist-list { display: block; flex: none; max-height: min(320px, 52vh); margin: 0 20px; }
+/* A24's index scroll bar: 4 px, square, a black thumb on a light grey track, no arrows. Chrome only
+   draws ::-webkit-scrollbar while the standard properties are unset, so those are for Firefox only. */
+.setlist-list { scrollbar-width: auto; scrollbar-color: auto; }
+.setlist-list::-webkit-scrollbar { width: 4px; }
+.setlist-list::-webkit-scrollbar-track { background: #d9d6d3; }
+.setlist-list::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 0; }
+.setlist-list::-webkit-scrollbar-button { display: none; }
+@supports not selector(::-webkit-scrollbar) {
+  .setlist-list { scrollbar-width: thin; scrollbar-color: var(--ink) #d9d6d3; }
+}
 .setlist-all { margin-bottom: 0; }
 .setlist-item { height: auto; padding: 8px 4px; font: 400 15px/1.2 'Fenice', Georgia, serif; }
 @media (max-width: 650px) {
