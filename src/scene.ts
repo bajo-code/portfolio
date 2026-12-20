@@ -183,7 +183,7 @@ const C = {
   bookletPanFrom: 0.4,
   bookletFlightMargin: 64, bookletFlightMarginShort: 44, bookletFlightDepth: 6, bookletClearance: 1, bookletClearanceApron: 10,
   bookletTilt: 0, bookletRaise: 0.03,
-  bookletFitWidth: 0.9, bookletFitHeight: 0.7, bookletTopReserve: 220, bookletBottomReserve: 62, bookletArrowRoom: 80, bookletCentreFollow: 7,
+  bookletFitWidth: 0.9, bookletFitHeight: 0.64, bookletMinFit: 0.45, bookletTopReserve: 220, bookletBottomReserve: 62, bookletArrowRoom: 80, bookletCentreFollow: 7,
   // bajoelencuadre: on a phone the page nearly the screen's width (at 0.82 its photos read too
   // small) and higher up (bookletRaisePhone, not bookletRaise), toward the menu, where there was room.
   bookletFitPhone: 0.96, bookletRaisePhone: 0.14,
@@ -3026,7 +3026,8 @@ export class GalleryScene {
       // fits with bookletArrowRoom px above and below it (the arrows go under it).
       // shortcut: the reserves are fixed px, not measured; retune them if the table or bar change.
       const top = C.bookletTopReserve, bottom = height - C.bookletBottomReserve;
-      const room = Math.max(0, bottom - top - 2 * C.bookletArrowRoom) / height;
+      // On short windows it never drops below bookletMinFit of the height, even if it then crowds them.
+      const room = Math.max(C.bookletMinFit, (bottom - top - 2 * C.bookletArrowRoom) / height);
       this.bookletPage = Math.min(halfWidth * C.bookletFitWidth, halfHeight * 2 * room);
       this.bookletRaiseWide = 1 - (top + bottom) / height;
     }
