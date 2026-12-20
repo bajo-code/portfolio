@@ -217,61 +217,34 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .setlist-item:hover { color: var(--ink); }
 .setlist-item.is-on { color: var(--ink); }
 .setlist-sheet { display: contents; }
-.setlist-tape, .setlist-narrow, .setlist-tab-chev { display: none; }
-/* Desktop (design/selector-artistas/01-barra-a24.html): the bar as the menu bar (white, square, its
-   soft shadow, height, flush with the bottom edge like it), «ARTISTA · <name> ⌃»; open, the list rises 8 px above it, 600 px
-   wide, «Todos» across the top, then the names in two columns, 44 px rows, the one picked in
-   inverted ink. The arrows' band already stops 10 px above this place (.bottom-bar). */
-@media (min-width: 651px) {
-  .setlist-tab { top: auto; right: auto; left: 50%; bottom: var(--safe-bottom); translate: -50% 0; flex-direction: row; justify-content: flex-start; width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); height: calc(var(--nav-height) + 14px); padding: 0 20px 14px; border: 0; border-radius: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); text-align: left; }
-  .setlist-tab:hover { translate: -50% 0; }
-  .setlist-tab-label { flex: none; writing-mode: horizontal-tb; rotate: none; font: 500 11.5px/1 'Fenice', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
-  .setlist-tab-now { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 22px/1.1 'Fenice', Georgia, serif; }
-  .setlist-tab-chev { display: block; flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: transform .3s cubic-bezier(.32,.72,0,1); }
-  .setlist-tab:hover .setlist-tab-chev { transform: translateY(-2px); }
-  .setlist-tab[aria-expanded='true'] .setlist-tab-chev { transform: rotate(180deg); }
-  .setlist { top: auto; right: auto; left: 50%; bottom: calc(var(--safe-bottom) + var(--nav-height) + 14px + 8px); width: min(600px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: calc(100vh - var(--safe-bottom) - var(--nav-height) - 46px - var(--safe-top)); padding: 16px 22px 12px; border: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 30px rgba(0, 0, 0, .08); opacity: 0; translate: -50% 10px; transition: opacity .25s ease, translate .35s cubic-bezier(.32,.72,0,1), visibility .35s; }
-  .setlist.is-shown { opacity: 1; translate: -50% 0; }
-  .setlist-head { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--ink); }
-  .setlist-label { font: 500 11.5px/1 'Fenice', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
-  .setlist-list { display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: 28px; }
-  .setlist-all { grid-column: 1 / -1; margin-bottom: 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
-  .setlist-item { height: 44px; padding: 0 6px; font-size: 20px; line-height: 44px; color: color-mix(in srgb, var(--ink) 62%, #fff); }
-  .setlist-item.is-on { background: var(--ink); color: #fff; }
-}
+.setlist-narrow, .setlist-tab-chev { display: none; }
+/* The artist bar (design/selector-artistas/01-barra-a24.html), on every screen: the bar as the menu
+   bar (white, square, its soft shadow, height, flush with the bottom edge like it), «<name> ⌃»;
+   open, the list rises 8 px above it, up to 600 px wide, «Todos» across the top, then the names in
+   two columns (one on phones), 44 px rows, the one picked in inverted ink. The arrows' band already
+   stops 10 px above this place (.bottom-bar). */
+.setlist-tab { top: auto; right: auto; left: 50%; bottom: var(--safe-bottom); translate: -50% 0; flex-direction: row; justify-content: flex-start; width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); height: calc(var(--nav-height) + 14px); padding: 0 20px 14px; border: 0; border-radius: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); text-align: left; }
+.setlist-tab:hover { translate: -50% 0; }
+.setlist-tab-label { flex: none; writing-mode: horizontal-tb; rotate: none; font: 500 11.5px/1 'Fenice', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
+.setlist-tab-now { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 22px/1.1 'Fenice', Georgia, serif; }
+.setlist-tab-chev { display: block; flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; transition: transform .3s cubic-bezier(.32,.72,0,1); }
+.setlist-tab:hover .setlist-tab-chev { transform: translateY(-2px); }
+.setlist-tab[aria-expanded='true'] .setlist-tab-chev { transform: rotate(180deg); }
+.setlist { top: auto; right: auto; left: 50%; bottom: calc(var(--safe-bottom) + var(--nav-height) + 14px + 8px); width: min(600px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: calc(100vh - var(--safe-bottom) - var(--nav-height) - 46px - var(--safe-top)); padding: 16px 22px 12px; border: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 30px rgba(0, 0, 0, .08); opacity: 0; translate: -50% 10px; transition: opacity .25s ease, translate .35s cubic-bezier(.32,.72,0,1), visibility .35s; }
+.setlist.is-shown { opacity: 1; translate: -50% 0; }
+.setlist-head { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--ink); }
+.setlist-label { font: 500 11.5px/1 'Fenice', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
+.setlist-list { display: grid; grid-template-columns: 1fr 1fr; align-content: start; column-gap: 28px; }
+.setlist-all { grid-column: 1 / -1; margin-bottom: 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
+.setlist-item { height: 44px; padding: 0 6px; font-size: 20px; line-height: 44px; color: color-mix(in srgb, var(--ink) 62%, #fff); }
+.setlist-item.is-on { background: var(--ink); color: #fff; }
 @media (max-width: 650px) {
-  /* As the menu bar: white, square, its soft shadow, flush with the bottom edge like it (its height plus
-     14 px of air inside, under the text), about its width. */
-  .setlist-tab { top: auto; right: auto; bottom: var(--safe-bottom); left: 50%; translate: -50% 0; flex-direction: row; justify-content: space-between; align-items: center; width: min(320px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); height: calc(var(--nav-height) + 14px); padding: 0 18px 14px; border: 0; border-radius: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); }
-  .setlist-tab:hover { translate: -50% 0; }
-  /* Open, the sheet covers the screen and the bar steps away, as before the desktop bar. */
-  .setlist-tab.is-shown[aria-expanded='true'] { opacity: 0; visibility: hidden; transition-delay: 0s; }
-  .setlist-tab-label { writing-mode: horizontal-tb; rotate: none; font: italic 400 17.5px/1 'Fenice', Georgia, serif; color: color-mix(in srgb, var(--ink) 60%, transparent); }
-  .setlist-tab-now { display: block; flex: 1; min-width: 0; margin-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font: italic 400 22px/1 'Fenice', Georgia, serif; }
-  /* Open, the setlist taped to the stage floor (D1 in the design canvas): the floor over the whole
-     screen, and a crumpled sheet folded in four, held at its top corners with gaffer tape, coming up
-     from the bottom and running off it. The names are written in marker; the one picked, circled. */
-  .setlist { inset: 0; z-index: 7; width: auto; max-height: none; padding: 0; border: 0; border-radius: 0; background: #1c1b19 url('/setlist/suelo.webp') center / cover; box-shadow: none; translate: none; opacity: 0; transition: opacity .35s ease, visibility .35s; }
-  .setlist.is-shown { opacity: 1; }
-  .setlist-sheet { position: absolute; left: calc(22px + var(--safe-left)); right: calc(22px + var(--safe-right)); top: calc(34px + var(--safe-top)); bottom: -48px; display: flex; flex-direction: column; padding: 58px 24px calc(64px + var(--safe-bottom)) 30px; background: #eeeae0 url('/setlist/papel.webp') center top / cover; box-shadow: 6px 14px 26px rgba(0, 0, 0, .6); rotate: -1.3deg; translate: 0 calc(100% + 60px); transition: translate .55s cubic-bezier(.32,.72,0,1); }
-  .setlist.is-shown .setlist-sheet { translate: 0 0; }
-  .setlist-tape { display: block; position: absolute; top: -16px; z-index: 1; width: 175px; height: 76px; background: url('/setlist/cinta.webp') center / 100% 100% no-repeat; filter: drop-shadow(1px 3px 2px rgba(0, 0, 0, .45)); pointer-events: none; }
-  .setlist-tape.is-left { left: -62px; rotate: -45deg; }
-  .setlist-tape.is-right { right: -62px; rotate: 45deg; scale: -1 1; }
-  .setlist-wide { display: none; }
-  .setlist-narrow { display: inline; }
-  .setlist-head { margin-bottom: 2px; mix-blend-mode: multiply; }
-  .setlist-label { font-size: 20px; color: #151515; -webkit-text-stroke: .35px #151515; opacity: .75; }
-  .setlist-close { width: auto; height: 44px; margin-right: -4px; font: italic 400 24px/1 'Fenice', Georgia, serif; color: #151515; -webkit-text-stroke: .35px #151515; }
-  .setlist-list { margin: 0 -28px; padding: 2px 28px 10px; mix-blend-mode: multiply; }
-  .setlist-all { margin-bottom: 6px; padding-bottom: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 14'%3E%3Cpath d='M 3 8 C 40 3, 90 11, 136 5' fill='none' stroke='%23151515' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 0 100% / 140px 14px no-repeat; }
-  .setlist-item { display: inline-block; width: auto; max-width: 100%; height: 37px; overflow: visible; font: italic 400 clamp(22px, 6.6vw, 27px)/37px 'Fenice', Georgia, serif; color: #151515; -webkit-text-stroke: .35px #151515; transform-origin: left center; }
-  .setlist-item:hover { color: #151515; }
-  .setlist-all .setlist-item { height: 46px; font-size: 41px; line-height: 46px; }
-  .setlist-item.is-on::after { content: ''; position: absolute; left: -24px; right: -20px; top: -5px; bottom: -6px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 230 60' preserveAspectRatio='none'%3E%3Cpath d='M 18 34 C 10 12, 80 2, 150 6 C 205 9, 222 24, 205 42 C 186 58, 70 60, 30 48 C 8 41, 6 26, 40 14' fill='none' stroke='%23151515' stroke-width='3' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / 100% 100% no-repeat; pointer-events: none; }
-  .setlist-list li:nth-child(3n + 2) .setlist-item { rotate: -.8deg; translate: 3px 0; }
-  .setlist-list li:nth-child(3n) .setlist-item { rotate: .6deg; translate: -1px 0; }
-  .setlist-list li:nth-child(4n + 1) .setlist-item { rotate: .3deg; translate: 4px 0; }
+  /* Phones: the same bar and list, sized down: the list nearly the screen's width, one column. */
+  .setlist-tab { width: min(320px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); padding: 0 18px 14px; }
+  .setlist-tab-now { font-size: 20px; }
+  .setlist { width: calc(100vw - 24px - var(--safe-left) - var(--safe-right)); padding: 12px 16px 10px; }
+  .setlist-list { grid-template-columns: 1fr; }
+  .setlist-item { font-size: 19px; }
 }
 @media (max-width: 650px) {
   :root { --bar-inset: 24px; --wordmark-size: 24px; --eyebrow-size: 14px; --title-size: 28px; --nav-height: 52px; }
@@ -351,12 +324,10 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .album-info .album-title { text-transform: uppercase; letter-spacing: .02em; min-height: 2.2em; }
 .album-info .album-title-button { text-transform: inherit; letter-spacing: inherit; }
 
-/* Desktop artist bar: no «Artista» label (the chevron and the name say enough; the button keeps its
+/* The artist bar: no «Artista» label (the chevron and the name say enough; the button keeps its
    accessible name) and no separator lines in its list. */
-@media (min-width: 651px) {
-  .setlist-tab-label { display: none; }
-  .setlist-head, .setlist-all { border-bottom: 0; }
-}
+.setlist-tab-label { display: none; }
+.setlist-head, .setlist-all { border-bottom: 0; }
 
 /* The Índice list spans the bar's full width, its rows at the bar's own type (15 px Fenice). */
 .nav-dd { left: 0; width: 100%; max-width: none; transform: translate(0, 6px); }

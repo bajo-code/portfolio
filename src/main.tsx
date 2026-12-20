@@ -1076,8 +1076,6 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       <aside id="setlist" ref={setlistPanel} class="setlist" classList={{ 'is-shown': setlistShown() && setlistOpen() }} aria-label="Artistas"
         inert={setlistShown() && setlistOpen() ? undefined : true} onClick={(event) => { if (event.target === event.currentTarget) closeSetlist(); }}>
         <div class="setlist-sheet">
-        <span class="setlist-tape is-left" aria-hidden="true" />
-        <span class="setlist-tape is-right" aria-hidden="true" />
         <div class="setlist-head">
           <span class="setlist-label"><span class="setlist-wide">Artistas</span><span class="setlist-narrow">Seleccionar artista</span></span>
           <button class="setlist-close" classList={{ 'has-bubble': canBubble }} type="button" aria-label="Cerrar artistas" title="Cerrar artistas" onClick={closeSetlist} {...cursor.button}>

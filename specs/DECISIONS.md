@@ -60,8 +60,7 @@ licensed ones) before tuning.
   convencer"); the panels over the page (menu bar, Índice, the Artista bar and its list) are white, with
   neutral shadows. The booklet's paper (pages, `C.bookletEdge*`) is a neutral white like the paper of
   Fred Herzog's *Modern Color* (Hatje Cantz): the pages' cream margins (#f3f0e8) were too yellow, so
-  the setlist page images were recoloured to neutral (about #f6f6f6, spine shading kept); the
-  phone setlist stays warm (a sheet on a black stage floor, an object). A black page was
+  the setlist page images were recoloured to neutral (about #f6f6f6, spine shading kept). A black page was
   rejected: the case's edges read as white outlines on it.
 - Opening turns the case to face the camera with no sideways angle (a sideways open case was
   rejected; it should face the viewer like an open book), tipped back `openTilt`, brought forward
@@ -377,15 +376,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   booklet's lower half (no scrim). Opening puts focus on the artist picked; Arrow Up from the bar
   opens it; in the list the arrows move in reading order (round), Home and End to the ends, instead
   of turning pages; Escape, a pick, × or a press outside close it, focus back on the bar if it was
-  in the list. With reduced motion only the fade is left. On phones the bar is 52 px tall, up to
-  320 px wide («Artista» and the artist picked), and opens the list over the whole
-  screen as a real object, a setlist taped to the stage floor (D1 of the mobile alternatives in the
-  design canvas): black painted boards, a crumpled sheet folded in four held at its top corners with
-  gaffer tape, the names in marker and the one picked circled, «Seleccionar artista» and
-  «Cerrar ×» at its head. The sheet comes up from the bottom; a press on the floor closes it. The
-  textures are in `public/setlist/` (made procedurally; a photo or scan of a real setlist would be
-  the next step). A plain white sheet with a strip of tape was tried and rejected as dull, as were
-  a jukebox window, a record's back cover and the lab envelope's back.
+  in the list. With reduced motion only the fade is left. On phones it is the same bar and list,
+  sized down: the bar up to 320 px wide, the list nearly the screen's width (12 px each side) in one
+  column, names at 19 px. The phone's earlier full-screen setlist taped to the stage floor (D1 of
+  the mobile alternatives: painted boards, a crumpled sheet with gaffer tape, names in marker) was
+  removed as too much of a gimmick ("una cutrez"), with its textures in `public/setlist/`; before it
+  a plain white sheet with tape, a jukebox window, a record's back cover and the lab envelope's back
+  had been rejected.
 
 ### Loading and performance
 
