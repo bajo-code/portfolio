@@ -71,6 +71,8 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F57 | b4072cb R2-003 / R3-003: the opener relies on the scene reporting the open synchronously; `opening` cleared in two places | src/main.tsx | open |
 | F58 | b4072cb R3-002 / R2-005: busy() guard now only in openFrom; Space/Enter merged; route opens during a flight are dropped | src/main.tsx | open |
 | F59 | b4072cb R2-001 / R2-002 / R2-004 / R3-004: check-info-rows name matching (type refs, object keys, destructuring, regex import parsing); a focus comment contradicts the code | scripts/check-info-rows.mjs, src/main.tsx | open |
+| F60 | ad65f4a R2-001 / R2-002 / R2-003: tooltip text duplicates aria-label ternaries; document.title re-implements the soon check instead of shownTitle; the blank-title fallback and the Índice badge/date expression repeated inline | src/main.tsx | open |
+| F61 | ad65f4a R3-001: no check pins shownTitle/datesOf for soon and normal collections | scripts/check-info-rows.mjs | open |
 
 ## Log
 
