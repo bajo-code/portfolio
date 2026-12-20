@@ -132,6 +132,11 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   reader's lens (`viewFOV`, `viewAmbient`), at constant depth and scale; nothing shrinks, retreats
   or shakes. The booklet is read head-on (`bookletTilt` 0, the camera level): facing a raised
   camera the square page drew 10% taller than wide.
+- On desktop the open booklet is centred between the info table's bottom and the bottom bar's top
+  (`bookletTopReserve` 220 px, `bookletBottomReserve` 62 px), as large as fits with 80 px for the
+  arrows above and below (`bookletArrowRoom`), up to 90% of the screen's width for the spread
+  (`bookletFitWidth`); it was 84% wide, 64% of the height and 3% above the middle, which left a
+  wide gap over the bar. Phones are unchanged.
 - It stays on its cover until a page is turned (no automatic first turn). Spreads centre as they
   open, a closed cover only once its turn has landed. Closing, the booklet centres on its cover
   while the pages turn back, and the way back starts as the turn lands (centred only after it,
