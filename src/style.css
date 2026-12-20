@@ -361,3 +361,10 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
    one-line name keeps the FECHA row and its hairline in the same place when the collection changes. */
 .album-info .album-title { text-transform: uppercase; letter-spacing: .02em; min-height: 2.2em; }
 .album-info .album-title-button { text-transform: inherit; letter-spacing: inherit; }
+
+/* Desktop artist bar: no «Artista» label (the chevron and the name say enough; the button keeps its
+   accessible name) and no separator lines in its list. */
+@media (min-width: 651px) {
+  .setlist-tab-label { display: none; }
+  .setlist-head, .setlist-all { border-bottom: 0; }
+}
