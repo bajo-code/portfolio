@@ -374,3 +374,9 @@ h1, .album-title { margin: 2px 0 0; font-family: 'EB Garamond', 'EB Garamond Fal
 .nav-index.is-open .nav-dd { transform: translate(0, 0); }
 .nav-dd ul { width: auto; margin: 0 18px; }
 .nav-dd a { font: 400 15px/1.2 'Instrument Sans', 'Instrument Sans Fallback', Arial, sans-serif; padding: 8px 4px; }
+
+/* As on a24.raviklaassens.com: the menu sits bare near the bottom edge, no white box; opening Índice
+   turns the bar and its list into one white panel the bar's full width, the list attached above. */
+.site-nav { bottom: calc(14px + var(--safe-bottom)); background: transparent; box-shadow: none; transition: background-color .2s ease, box-shadow .2s ease, opacity .6s ease .3s, visibility .6s ease .3s; }
+.site-nav:has(.nav-index.is-open) { background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
+.nav-dd { bottom: 100%; box-shadow: 0 -10px 30px rgba(0, 0, 0, .06); }
