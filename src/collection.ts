@@ -16,19 +16,8 @@ export type Motif = 'sun' | 'waves' | 'arches' | 'rings' | 'lines';
 // What scripts/download-covers.sh needs; not used by the page.
 export interface MusicBrainzSource {
   releaseGroup: string;
-  release?: string;
   coverRelease?: string;
-  backImage?: string;
-  backHalf?: 'left' | 'right';
   bookletBack?: string;
-}
-
-// A track on the CD (scripts/fetch-tracks.mjs): its length in seconds and its Apple Music track
-// ID, when Apple has it, for the 30-second preview.
-export interface Track {
-  title: string;
-  length?: number;
-  apple?: number;
 }
 
 export interface AlbumConfig {
@@ -39,15 +28,10 @@ export interface AlbumConfig {
   year: string;
   kind: string;
   cover: string;
-  // Scan of the printed CD.
-  disc?: string;
-  // Small copies of the disc scan and the cover (scripts/optimize-images.mjs), loaded first on
-  // phones so the row shows sooner on a slow connection; the full size follows once it is up.
-  discSmall?: string;
+  // A small copy of the cover (scripts/optimize-images.mjs), loaded first on phones so the row
+  // shows sooner on a slow connection; the full size follows once it is up.
   coverSmall?: string;
-  // Back insert, ideally with its spines.
-  back?: string;
-  // The booklet's back page, seen inside the open lid.
+  // The booklet's back page.
   bookletBack?: string;
   // Some archived booklet backs are the left or right panel of an outer spread.
   bookletBackCrop?: 'left' | 'right';
@@ -57,20 +41,11 @@ export interface AlbumConfig {
   bookletFit?: 'cover' | 'contain';
   // Printed sides, including covers, known without downloading/decoding the interior scans.
   bookletPageCount?: number;
-  tracks?: Track[];
-  // The album on Apple Music (an iTunes collection ID), for previews and the store link.
-  appleMusic?: number;
-  // Storefront used for both album and track IDs; older entries use the US catalogue.
-  appleMusicCountry?: string;
-  // The album on Spotify (its album ID), for the link in the player.
-  spotify?: string;
-  // Where to buy the CD, when the artist's own shop sells it; otherwise the page searches Amazon.
-  buy?: string;
   color?: string;
   accent?: string;
   motif?: Motif;
   // bajoelencuadre: a collection still to come. Its booklet sits in the row with a "Próximamente"
-  // cover and does not open.
+  // cover and does not open; its name is not shown anywhere on the page (shownTitle).
   soon?: boolean;
   // bajoelencuadre: the artists of a concert collection, in date order, with the name the list
   // shows and their photos' pages in date order (made from the photos in public/albums/<id>/<folder>/);
@@ -112,7 +87,25 @@ export interface Collection extends Omit<CollectionConfig, 'theme' | 'albums'> {
   albums: Album[];
 }
 
-const defaultTheme: Theme = { background: '#ebe3d4', backgroundCenter: '#f6f0e5', backgroundEdge: '#e1d7c5', ink: '#252521' };
+// The name the page shows: a collection still to come keeps its own hidden (left blank).
+export const shownTitle = (album: Pick<AlbumConfig, 'title' | 'soon'>) => (album.soon ? '' : album.title);
+// A collection's dates as the page shows them: «Próximamente» while it is still to come.
+export function datesOf(album: Pick<AlbumConfig, 'year' | 'soon'>) {
+  return album.soon ? 'Próximamente' : album.year;
+}
+// The info table's rows (label, value) under the front collection's title: its dates and, only
+// while its booklet is read, the artist picked (ARTISTA) or every artist (ARTISTAS «Todos»).
+// Pure, so scripts/check-info-rows.mjs checks it without a browser.
+export function infoRows(album: Pick<AlbumConfig, 'year' | 'soon' | 'artists'>, reading: boolean, artist: string | null): [string, string][] {
+  const rows: [string, string][] = [];
+  const dates = datesOf(album);
+  if (dates) rows.push(['Fecha', dates]);
+  const artists = album.artists ?? [];
+  if (artists.length && reading) rows.push([artist ? 'Artista' : 'Artistas', artists.find((item) => item.id === artist)?.name ?? 'Todos']);
+  return rows;
+}
+
+const defaultTheme: Theme = { background: '#efefef', backgroundCenter: '#f3f3f3', backgroundEdge: '#e8e8e8', ink: '#111111' };
 
 // The site's base path, ending in /: the build's, or for a relative build (base './', as for a
 // preview hosted at an address not known in advance) the folder the page was opened from, taken
@@ -133,7 +126,7 @@ export const avifSupported = new Promise<boolean>((resolve) => {
 });
 
 // bajoelencuadre: the album in front and its view, as a path: /collection/<id>, plus /booklet while
-// its booklet is out (/open and /listen, from the CD version, open the booklet too). The page keeps
+// its booklet is out (/open and /listen, old links from the CD version, open the booklet too). The page keeps
 // it up to date, so a link restores the gallery as it was. /about and /polaroids are pages shown
 // over the gallery (the gallery stays as it was). The server must answer every path with the page
 // itself: Vite does in development, and the build copies index.html to 404.html for GitHub Pages.
@@ -182,7 +175,7 @@ export async function loadCollection(): Promise<Collection> {
   // Servers with a single-page fallback answer a missing file with the page itself, so a body that
   // isn't JSON also means there is no collection.
   const config: CollectionConfig | null = response.ok ? await response.json().catch(() => null) : null;
-  if (!config?.albums?.length) throw new Error(`No collection with albums at ${url.pathname}`);
+  if (!config?.albums?.length) throw new Error(`No hay ninguna colección en ${url.pathname}`);
   return {
     ...config,
     theme: { ...defaultTheme, ...config.theme },
@@ -194,10 +187,7 @@ export async function loadCollection(): Promise<Collection> {
         ...album,
         artist: album.artist || config.name,
         cover: resolve(album.cover),
-        disc: resolve(album.disc),
-        discSmall: resolve(album.discSmall),
         coverSmall: resolve(album.coverSmall),
-        back: resolve(album.back),
         bookletBack: resolve(album.bookletBack),
         bookletScans: album.bookletScans?.map((path) => resolve(path)!),
         artists: album.artists?.map((artist) => ({

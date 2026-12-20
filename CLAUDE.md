@@ -11,6 +11,6 @@ is open, the project is complete). `README.md` has how to run the project, its l
 - When something lands or a decision changes, update the section it belongs to in
   `specs/DECISIONS.md`; the dated history lives in git, not in the files. How-to material goes in
   `README.md`.
-- The ten albums are final. Their data, including each edition's image sources and the Apple and
-  Spotify IDs, is in `public/albums/collection.json`; each album's artwork is in
+- The collections' data (title, dates, artists and their photos) is in
+  `public/albums/collection.json`; each collection's artwork is in
   `public/albums/<id>/`; `scripts/check-album.mjs` checks any album end to end against the data.

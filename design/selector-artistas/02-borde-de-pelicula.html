@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>02 · Tira de nombres como borde de película — selector de artistas</title>
+<style>
+:root{--bg:#efefef;--ink:#111;--muted:#5e5e5e;--rule:rgba(17,17,17,.16);--board:#d6d6d6;--serif:"EB Garamond",Garamond,"Iowan Old Style","Palatino Linotype",Georgia,serif;--sans:"Instrument Sans","Helvetica Neue",Arial,system-ui,sans-serif;--ease:cubic-bezier(.32,.72,0,1);--shadow:0 12px 32px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.08)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{position:relative;width:1440px;height:900px;overflow:hidden;background:var(--board);color:var(--ink);font-family:var(--sans)}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0}
+button{cursor:pointer}
+ul,ol,dl{list-style:none;margin:0;padding:0}
+p,h1,h2,h3{margin:0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.board-head{position:absolute;left:32px;right:32px;top:24px;display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+.board-head h1{font:400 34px/1 var(--serif);white-space:nowrap}
+.board-head h1 span{margin-right:14px;font:500 12px/1 var(--sans);letter-spacing:.14em;vertical-align:middle;color:var(--muted)}
+.board-head p{max-width:780px;font:14px/1.45 var(--sans);text-align:right}
+.state{position:absolute;top:84px;margin:0;width:676px}
+.state.s1{left:32px}.state.s2{left:732px}
+.lbl{display:block;margin:0 0 9px;font:500 11.5px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#3d3d3d}
+.frame{position:relative;width:676px;height:423px;overflow:hidden;box-shadow:0 0 0 1px rgba(17,17,17,.22),0 14px 34px rgba(0,0,0,.14)}
+.vp{position:absolute;left:0;top:0;width:1440px;height:900px;transform:scale(.469444);transform-origin:0 0}
+.notes{position:absolute;left:32px;right:32px;top:560px;display:grid;grid-template-columns:repeat(4,1fr);gap:28px;font:13.5px/1.5 var(--sans)}
+.notes h2{margin:0 0 8px;padding-top:8px;border-top:1px solid var(--ink);font:500 11.5px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.notes li{position:relative;padding-left:14px;margin-bottom:5px}
+.notes li::before{content:"—";position:absolute;left:0}
+kbd{font:500 11px/1 var(--sans);padding:2px 5px;border:1px solid rgba(17,17,17,.35);border-radius:3px;background:#f6f6f6}
+/* the reading view */
+.page{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 42%,#f4f4f4 0,var(--bg) 62%,#e7e7e7 100%);color:var(--ink);font-family:var(--sans)}
+.page::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(0,0,0,.055) .6px,transparent .8px),radial-gradient(rgba(0,0,0,.04) .6px,transparent .8px);background-size:3px 3px,7px 7px;background-position:0 0,2px 3px}
+.info{position:absolute;left:42px;top:38px;z-index:3;width:360px}
+.info h2{margin:0 0 14px;font:400 33px/1.1 var(--serif)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:24px;min-height:34px;padding:8px 0 7px;border-top:1px solid var(--ink)}
+.row dt{font:500 11.5px/18px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.row dd{margin:0;font:400 15px/18px var(--sans);text-align:right}
+.cerrar{position:absolute;right:32px;top:36px;z-index:3;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 10px;font:italic 400 18px/1.1 var(--serif);color:var(--ink);text-decoration:none}
+.spread{position:absolute;left:300px;top:186px;width:840px;height:420px;display:flex;box-shadow:0 34px 60px rgba(0,0,0,.20),0 2px 6px rgba(0,0,0,.14)}
+.pg{flex:1}
+.pg.l{background:radial-gradient(ellipse at 40% 30%,rgba(255,236,206,.62),rgba(255,236,206,.1) 24%,transparent 50%),radial-gradient(ellipse at 34% 78%,rgba(30,30,30,.9),transparent 40%),radial-gradient(ellipse at 75% 88%,rgba(178,108,52,.35),transparent 42%),linear-gradient(165deg,#34312d,#121110 70%)}
+.pg.r{background:radial-gradient(ellipse at 62% 40%,rgba(255,240,214,.48),transparent 34%),radial-gradient(ellipse at 22% 20%,rgba(150,160,170,.18),transparent 40%),linear-gradient(200deg,#2a2826,#0f0e0d 72%)}
+.spread::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:70px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(0,0,0,.38) 49%,rgba(255,255,255,.07) 51%,transparent)}
+.arrows{position:absolute;left:50%;top:640px;z-index:2;width:212px;height:44px;transform:translateX(-50%);display:flex;justify-content:space-between}
+.arrows button{display:grid;place-items:center;width:56px;height:44px}
+.arrows svg{width:26px;height:13px;fill:none;stroke:var(--ink);stroke-width:1.2}
+.scrim{position:absolute;inset:0;z-index:4;background:rgba(239,239,239,.62);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility .3s}
+.is-open .scrim{opacity:1;visibility:visible}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.k{font:500 11.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.chev{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.4;transition:transform .3s var(--ease)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+
+.film{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:stretch;height:56px;border-top:1px solid var(--rule);background:rgba(239,239,239,.94);transition:height .4s var(--ease),background-color .3s ease}
+.is-open .film{height:132px;background:#fff;box-shadow:0 -14px 34px rgba(0,0,0,.08)}
+.film-tag{flex:none;display:flex;flex-direction:column;justify-content:center;gap:6px;width:190px;padding:0 0 0 42px}
+.film-tag .js-pos{font:400 12px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--muted)}
+.film-track{position:relative;flex:1;min-width:0}
+.film-list{display:flex;align-items:stretch;height:100%;overflow-x:auto;overflow-y:hidden;scroll-behavior:smooth;scrollbar-width:none;padding:0 60px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 70px,#000 calc(100% - 70px),transparent);mask-image:linear-gradient(90deg,transparent,#000 70px,#000 calc(100% - 70px),transparent)}
+.film-list::-webkit-scrollbar{display:none}
+.film-list li{flex:none;display:flex}
+.film-list button{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;min-height:44px;padding:0 18px;white-space:nowrap;color:var(--muted)}
+.film-list .nm{font:500 12px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase;transition:font-size .3s var(--ease)}
+.film-list .fr{display:none;font:500 10.5px/1 var(--sans);letter-spacing:.16em;color:var(--muted)}
+.film-list button::after{content:"";position:absolute;left:18px;right:18px;bottom:14px;height:1.5px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ease)}
+.film-list button:hover{color:var(--ink)}
+.film-list button.is-on{color:var(--ink)}
+.film-list button.is-on::after{transform:scaleX(1)}
+.film-list li+li button::before{content:"▸";position:absolute;left:-5px;top:50%;transform:translateY(-50%);font-size:9px;color:#9a9a9a}
+.is-open .film-list .nm{font:400 26px/1 var(--serif);letter-spacing:0;text-transform:none}
+.is-open .film-list .fr{display:block}
+.is-open .film-list button{padding:0 26px}
+.is-open .film-list button::after{left:26px;right:26px;bottom:28px}
+.film-step{position:absolute;top:50%;z-index:1;display:grid;place-items:center;width:44px;height:44px;transform:translateY(-50%);background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.film-step svg{width:20px;height:10px;fill:none;stroke:var(--ink);stroke-width:1.3}
+.film-step.prev{left:6px}.film-step.next{right:6px}
+.film-toggle{flex:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 32px 0 22px;border-left:1px solid var(--rule);font:italic 400 18px/1 var(--serif)}
+.is-open .film-toggle .chev{transform:rotate(180deg)}
+.is-open .scrim{opacity:0;visibility:hidden}
+.film-toggle .when-open{display:none}.is-open .film-toggle .when-open{display:inline}.is-open .film-toggle .when-closed{display:none}
+</style>
+</head>
+<body>
+<header class="board-head"><h1><span>02</span>Tira de nombres como borde de película</h1><p>Los artistas corren a lo ancho del borde inferior como el texto impreso en el canto de un negativo. Siempre a la vista y elegibles con un toque; «Ampliar» la convierte en una tira grande con número de fotograma.</p></header>
+<main>
+<figure class="state s1"><figcaption class="lbl">Cerrado · leyendo el librillo</figcaption><div class="frame"><div class="vp" data-cur="1" data-open="0"><div class="page">
+  <section class="info" aria-label="Ficha de la colección"><h2>Entre tupés, creepers y rockabilly</h2>
+    <dl><div class="row"><dt>Fecha</dt><dd>2024 – 2026</dd></div><div class="row"><dt class="js-key">Artista</dt><dd class="js-now">MFC Chicken</dd></div></dl></section>
+  <a class="cerrar" href="#" onclick="return false">Cerrar <span aria-hidden="true">×</span></a>
+  <div class="spread" role="img" aria-label="Librillo abierto, doble página"><div class="pg l"></div><div class="pg r"></div></div>
+  <nav class="arrows" aria-label="Páginas del librillo"><button type="button" aria-label="Páginas anteriores del librillo"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5"/></svg></button><button type="button" aria-label="Páginas siguientes del librillo"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5"/></svg></button></nav>
+  <div class="scrim js-close" aria-hidden="true"></div>
+  <div class="film" data-keep role="region" aria-label="Artistas">
+  <div class="film-tag"><span class="k js-key">Artista</span><span class="js-pos">01 / 16</span></div>
+  <div class="film-track">
+    <button type="button" class="film-step prev js-scroll" data-dir="-1" aria-label="Ver artistas anteriores" tabindex="-1"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5"/></svg></button>
+    <ul class="film-list" id="tira-a"><li><button type="button" class="js-item" data-i="0" aria-label="Todos, 160 fotos"><span class="fr" aria-hidden="true">00A · 160</span><span class="nm">Todos</span></button></li><li><button type="button" class="js-item" data-i="1" aria-label="MFC Chicken, 17 fotos"><span class="fr" aria-hidden="true">01A · 17</span><span class="nm">MFC Chicken</span></button></li><li><button type="button" class="js-item" data-i="2" aria-label="Claudio &amp; The Roosters, 17 fotos"><span class="fr" aria-hidden="true">02A · 17</span><span class="nm">Claudio &amp; The Roosters</span></button></li><li><button type="button" class="js-item" data-i="3" aria-label="Los Vólidos, 1 foto"><span class="fr" aria-hidden="true">03A · 1</span><span class="nm">Los Vólidos</span></button></li><li><button type="button" class="js-item" data-i="4" aria-label="Charlie Hightone, 1 foto"><span class="fr" aria-hidden="true">04A · 1</span><span class="nm">Charlie Hightone</span></button></li><li><button type="button" class="js-item" data-i="5" aria-label="La Perra Blanco, 17 fotos"><span class="fr" aria-hidden="true">05A · 17</span><span class="nm">La Perra Blanco</span></button></li><li><button type="button" class="js-item" data-i="6" aria-label="The Howlin Ramblers, 4 fotos"><span class="fr" aria-hidden="true">06A · 4</span><span class="nm">The Howlin Ramblers</span></button></li><li><button type="button" class="js-item" data-i="7" aria-label="MFC Chicken &amp; Barrence Whitfield, 4 fotos"><span class="fr" aria-hidden="true">07A · 4</span><span class="nm">MFC Chicken &amp; Barrence Whitfield</span></button></li><li><button type="button" class="js-item" data-i="8" aria-label="The Five Cannons, 3 fotos"><span class="fr" aria-hidden="true">08A · 3</span><span class="nm">The Five Cannons</span></button></li><li><button type="button" class="js-item" data-i="9" aria-label="Legacaster &amp; Friends, 12 fotos"><span class="fr" aria-hidden="true">09A · 12</span><span class="nm">Legacaster &amp; Friends</span></button></li><li><button type="button" class="js-item" data-i="10" aria-label="The Nite Howlers, 9 fotos"><span class="fr" aria-hidden="true">10A · 9</span><span class="nm">The Nite Howlers</span></button></li><li><button type="button" class="js-item" data-i="11" aria-label="Strike Rockabilly, 6 fotos"><span class="fr" aria-hidden="true">11A · 6</span><span class="nm">Strike Rockabilly</span></button></li><li><button type="button" class="js-item" data-i="12" aria-label="Los Torontos, 15 fotos"><span class="fr" aria-hidden="true">12A · 15</span><span class="nm">Los Torontos</span></button></li><li><button type="button" class="js-item" data-i="13" aria-label="The Radions, 14 fotos"><span class="fr" aria-hidden="true">13A · 14</span><span class="nm">The Radions</span></button></li><li><button type="button" class="js-item" data-i="14" aria-label="The Kabooms, 18 fotos"><span class="fr" aria-hidden="true">14A · 18</span><span class="nm">The Kabooms</span></button></li><li><button type="button" class="js-item" data-i="15" aria-label="The Hot Jivers, 12 fotos"><span class="fr" aria-hidden="true">15A · 12</span><span class="nm">The Hot Jivers</span></button></li><li><button type="button" class="js-item" data-i="16" aria-label="The Rhythm Aces, 10 fotos"><span class="fr" aria-hidden="true">16A · 10</span><span class="nm">The Rhythm Aces</span></button></li></ul>
+    <button type="button" class="film-step next js-scroll" data-dir="1" aria-label="Ver artistas siguientes" tabindex="-1"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5"/></svg></button>
+  </div>
+  <button type="button" class="film-toggle js-trigger" aria-expanded="false" aria-controls="tira-a"><span class="when-closed">Ampliar</span><span class="when-open">Reducir</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4"/></svg></button>
+</div>
+</div></div></div></figure>
+<figure class="state s2"><figcaption class="lbl">Abierto · eligiendo artista</figcaption><div class="frame"><div class="vp" data-cur="1" data-open="1"><div class="page">
+  <section class="info" aria-label="Ficha de la colección"><h2>Entre tupés, creepers y rockabilly</h2>
+    <dl><div class="row"><dt>Fecha</dt><dd>2024 – 2026</dd></div><div class="row"><dt class="js-key">Artista</dt><dd class="js-now">MFC Chicken</dd></div></dl></section>
+  <a class="cerrar" href="#" onclick="return false">Cerrar <span aria-hidden="true">×</span></a>
+  <div class="spread" role="img" aria-label="Librillo abierto, doble página"><div class="pg l"></div><div class="pg r"></div></div>
+  <nav class="arrows" aria-label="Páginas del librillo"><button type="button" aria-label="Páginas anteriores del librillo"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5"/></svg></button><button type="button" aria-label="Páginas siguientes del librillo"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5"/></svg></button></nav>
+  <div class="scrim js-close" aria-hidden="true"></div>
+  <div class="film" data-keep role="region" aria-label="Artistas">
+  <div class="film-tag"><span class="k js-key">Artista</span><span class="js-pos">01 / 16</span></div>
+  <div class="film-track">
+    <button type="button" class="film-step prev js-scroll" data-dir="-1" aria-label="Ver artistas anteriores" tabindex="-1"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5"/></svg></button>
+    <ul class="film-list" id="tira-b"><li><button type="button" class="js-item" data-i="0" aria-label="Todos, 160 fotos"><span class="fr" aria-hidden="true">00A · 160</span><span class="nm">Todos</span></button></li><li><button type="button" class="js-item" data-i="1" aria-label="MFC Chicken, 17 fotos"><span class="fr" aria-hidden="true">01A · 17</span><span class="nm">MFC Chicken</span></button></li><li><button type="button" class="js-item" data-i="2" aria-label="Claudio &amp; The Roosters, 17 fotos"><span class="fr" aria-hidden="true">02A · 17</span><span class="nm">Claudio &amp; The Roosters</span></button></li><li><button type="button" class="js-item" data-i="3" aria-label="Los Vólidos, 1 foto"><span class="fr" aria-hidden="true">03A · 1</span><span class="nm">Los Vólidos</span></button></li><li><button type="button" class="js-item" data-i="4" aria-label="Charlie Hightone, 1 foto"><span class="fr" aria-hidden="true">04A · 1</span><span class="nm">Charlie Hightone</span></button></li><li><button type="button" class="js-item" data-i="5" aria-label="La Perra Blanco, 17 fotos"><span class="fr" aria-hidden="true">05A · 17</span><span class="nm">La Perra Blanco</span></button></li><li><button type="button" class="js-item" data-i="6" aria-label="The Howlin Ramblers, 4 fotos"><span class="fr" aria-hidden="true">06A · 4</span><span class="nm">The Howlin Ramblers</span></button></li><li><button type="button" class="js-item" data-i="7" aria-label="MFC Chicken &amp; Barrence Whitfield, 4 fotos"><span class="fr" aria-hidden="true">07A · 4</span><span class="nm">MFC Chicken &amp; Barrence Whitfield</span></button></li><li><button type="button" class="js-item" data-i="8" aria-label="The Five Cannons, 3 fotos"><span class="fr" aria-hidden="true">08A · 3</span><span class="nm">The Five Cannons</span></button></li><li><button type="button" class="js-item" data-i="9" aria-label="Legacaster &amp; Friends, 12 fotos"><span class="fr" aria-hidden="true">09A · 12</span><span class="nm">Legacaster &amp; Friends</span></button></li><li><button type="button" class="js-item" data-i="10" aria-label="The Nite Howlers, 9 fotos"><span class="fr" aria-hidden="true">10A · 9</span><span class="nm">The Nite Howlers</span></button></li><li><button type="button" class="js-item" data-i="11" aria-label="Strike Rockabilly, 6 fotos"><span class="fr" aria-hidden="true">11A · 6</span><span class="nm">Strike Rockabilly</span></button></li><li><button type="button" class="js-item" data-i="12" aria-label="Los Torontos, 15 fotos"><span class="fr" aria-hidden="true">12A · 15</span><span class="nm">Los Torontos</span></button></li><li><button type="button" class="js-item" data-i="13" aria-label="The Radions, 14 fotos"><span class="fr" aria-hidden="true">13A · 14</span><span class="nm">The Radions</span></button></li><li><button type="button" class="js-item" data-i="14" aria-label="The Kabooms, 18 fotos"><span class="fr" aria-hidden="true">14A · 18</span><span class="nm">The Kabooms</span></button></li><li><button type="button" class="js-item" data-i="15" aria-label="The Hot Jivers, 12 fotos"><span class="fr" aria-hidden="true">15A · 12</span><span class="nm">The Hot Jivers</span></button></li><li><button type="button" class="js-item" data-i="16" aria-label="The Rhythm Aces, 10 fotos"><span class="fr" aria-hidden="true">16A · 10</span><span class="nm">The Rhythm Aces</span></button></li></ul>
+    <button type="button" class="film-step next js-scroll" data-dir="1" aria-label="Ver artistas siguientes" tabindex="-1"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5"/></svg></button>
+  </div>
+  <button type="button" class="film-toggle js-trigger" aria-expanded="false" aria-controls="tira-b"><span class="when-closed">Ampliar</span><span class="when-open">Reducir</span><svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4"/></svg></button>
+</div>
+</div></div></div></figure>
+</main>
+<section class="notes" aria-label="Notas"><div><h2>Cómo funciona</h2><ul><li>Cerrado ya es un selector: todos los nombres en una línea de mayúsculas espaciadas; uno se elige con un toque.</li><li>«Ampliar» la sube a una tira blanca con nombres grandes y número de fotograma (01A · 17 fotos).</li><li>La tira se desplaza en horizontal y centra el artista actual, subrayado.</li></ul></div><div><h2>Por qué encaja</h2><ul><li>El texto de canto de negativo es lo más analógico de las cuatro y no tapa el librillo.</li><li>Cambiar de artista no abre ninguna capa: un clic, sin menú.</li></ul></div><div><h2>Lo que cuesta</h2><ul><li>Ocupa todo el borde inferior siempre, aunque nadie la use.</li><li>Con 16 nombres la mayoría queda fuera de la vista: hay que desplazarse para descubrirlos.</li><li>Mayúsculas de 12 px: es la opción menos legible en reposo.</li></ul></div><div><h2>Accesibilidad</h2><ul><li>Nombres como botones de 44 px; actual con <code>aria-current</code> y subrayado.</li><li><kbd>←</kbd> <kbd>→</kbd> recorren artistas con el foco en la tira; <kbd>Esc</kbd> la reduce.</li><li>Las flechas de los extremos son solo para ratón.</li></ul></div></section>
+<script>
+const A=[["Todos",160],["MFC Chicken",17],["Claudio & The Roosters",17],["Los Vólidos",1],["Charlie Hightone",1],["La Perra Blanco",17],["The Howlin Ramblers",4],["MFC Chicken & Barrence Whitfield",4],["The Five Cannons",3],["Legacaster & Friends",12],["The Nite Howlers",9],["Strike Rockabilly",6],["Los Torontos",15],["The Radions",14],["The Kabooms",18],["The Hot Jivers",12],["The Rhythm Aces",10]];
+const H={pick(vp,i){const l=vp.querySelector('.film-list'),b=l.querySelector('.is-on');if(b)l.scrollLeft=b.offsetLeft-l.clientWidth/2+b.offsetWidth/2;},
+open(vp){requestAnimationFrame(()=>setTimeout(()=>{const l=vp.querySelector('.film-list'),b=l.querySelector('.is-on');if(b)l.scrollLeft=b.offsetLeft-l.clientWidth/2+b.offsetWidth/2;},420));},
+key(vp,e,cur,pick){if(e.target.closest('.film-list')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();pick(cur+(e.key==='ArrowRight'?1:-1));const b=vp.querySelector('.film-list .is-on');if(b)b.focus();}},init:0};
+document.querySelectorAll('.vp').forEach(vp=>{
+  const page=vp.querySelector('.page');const trig=vp.querySelector('.js-trigger');let cur=+vp.dataset.cur;
+  const isOpen=()=>page.classList.contains('is-open');
+  const setOpen=(o,focus)=>{page.classList.toggle('is-open',o);vp.querySelectorAll('.js-trigger').forEach(t=>t.setAttribute('aria-expanded',String(o)));if(H.open)H.open(vp,o,cur,focus);if(!o&&focus&&trig)trig.focus();};
+  const pick=i=>{cur=(i+A.length)%A.length;
+    vp.querySelectorAll('.js-now').forEach(e=>e.textContent=A[cur][0]);
+    vp.querySelectorAll('.js-key').forEach(e=>e.textContent=cur?'Artista':'Artistas');
+    vp.querySelectorAll('.js-pos').forEach(e=>e.textContent=cur?String(cur).padStart(2,'0')+' / '+String(A.length-1).padStart(2,'0'):'16 artistas');
+    vp.querySelectorAll('.js-item').forEach(b=>{const on=+b.dataset.i===cur;b.classList.toggle('is-on',on);if(on)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});
+    if(H.pick)H.pick(vp,cur);};
+  vp.addEventListener('click',e=>{
+    const it=e.target.closest('.js-item');if(it){pick(+it.dataset.i);if(!it.closest('[data-keep]'))setOpen(false,true);return;}
+    const st=e.target.closest('.js-step');if(st){pick(cur+(+st.dataset.dir));return;}
+    if(e.target.closest('.js-trigger')){setOpen(!isOpen(),false);return;}
+    if(e.target.closest('.js-close'))setOpen(false,true);});
+  vp.addEventListener('keydown',e=>{if(e.key==='Escape'&&isOpen()){e.preventDefault();setOpen(false,true);}if(H.key)H.key(vp,e,cur,pick);});
+  pick(cur);setOpen(vp.dataset.open==='1',false);
+});document.querySelectorAll('.vp').forEach(vp=>vp.addEventListener('click',e=>{const s=e.target.closest('.js-scroll');if(!s)return;const l=vp.querySelector('.film-list');l.scrollLeft+=(+s.dataset.dir)*l.clientWidth*.6;}));</script>
+</body>
+</html>

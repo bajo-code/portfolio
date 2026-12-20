@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>02 · Colofón de fotolibro — navegación de bajoelencuadre</title>
+<style>
+:root{--bg:#ebe3d4;--bg-center:#f6f0e5;--bg-edge:#e1d7c5;--ink:#252521;--muted:#57544c;--rule:rgba(37,37,33,.55);--board:#d8cfbe;--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Liberation Mono",monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{position:relative;width:1440px;height:900px;overflow:hidden;background:var(--board);color:var(--ink);font-family:var(--sans)}
+a{color:inherit}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
+ol,ul{list-style:none;margin:0;padding:0}
+p{margin:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.board-head{position:absolute;left:32px;right:32px;top:26px;display:flex;justify-content:space-between;align-items:flex-end;gap:40px}
+.board-head h1{margin:0;font:italic 400 32px/1 var(--serif);white-space:nowrap}
+.board-head h1 span{margin-right:12px;font:500 12px/1 var(--mono);font-style:normal;letter-spacing:.1em;vertical-align:middle}
+.board-head p{max-width:760px;font:14px/1.4 var(--sans);text-align:right}
+.lbl{margin:0 0 8px;font:500 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#3f3d37}
+.col-desk{position:absolute;left:32px;top:92px;width:749px}
+.col-phone{position:absolute;left:821px;top:92px;width:587px}
+.frame{position:relative;overflow:hidden;background:var(--bg);border-radius:6px;box-shadow:0 0 0 1px rgba(37,37,33,.25),0 14px 34px rgba(40,30,20,.16)}
+.frame.desk{width:749px;height:468px}
+.frame.detail{width:749px;height:262px}
+.vp{position:absolute;left:0;top:0;transform-origin:0 0}
+.vp.desk{width:1440px;height:900px;transform:scale(.52)}
+.vp.phone{width:390px;height:844px;transform:scale(.62)}
+.sec{margin-top:16px}
+.phones{display:flex;gap:34px;padding-left:6px}
+.phones figure{margin:0}
+.phones figcaption{margin-bottom:14px}
+.frame.phone{width:242px;height:524px;border-radius:28px;box-shadow:0 0 0 6px #22211e,0 16px 34px rgba(40,30,20,.22)}
+.notes{margin-top:30px;font:13px/1.45 var(--sans)}
+.notes h2{margin:0 0 10px;font:500 11px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.notes li{position:relative;padding-left:16px;margin-bottom:6px}
+.notes li::before{content:"—";position:absolute;left:0}
+.page{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 48% 38%,var(--bg-center) 0,var(--bg) 68%,var(--bg-edge) 100%);font-family:var(--serif);color:var(--ink)}
+.bk{position:absolute;width:var(--s);height:var(--s);left:calc(var(--x) - var(--s) / 2);top:calc(var(--y) - var(--s) / 2);transform:perspective(1600px) rotateX(9deg) rotateY(-24deg) rotateZ(-4deg);background:linear-gradient(140deg,#3a3731 0,#1d1c19 55%,#141311 100%);border-radius:2px;box-shadow:inset 0 0 0 1px rgba(246,240,229,.1),22px 30px 46px rgba(52,40,26,.3)}
+.bk.front::before{content:"";position:absolute;inset:9%;background:radial-gradient(ellipse at 36% 30%,rgba(246,240,229,.5),rgba(246,240,229,.12) 30%,transparent 58%),radial-gradient(ellipse at 70% 78%,rgba(214,150,80,.28),transparent 45%)}
+.bk.front::after{content:"";position:absolute;left:9%;right:9%;bottom:4.5%;height:1px;background:rgba(246,240,229,.25)}
+.wm{position:absolute;font:italic 400 34px/1 var(--serif);white-space:nowrap}
+.phone .wm{font-size:24px}
+.cap{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:900px;text-align:center}
+.cap .eb{display:block;font:italic 400 16px/1.1 var(--serif);color:var(--muted)}
+.cap .tt{display:block;margin-top:2px;font:400 34px/1.05 var(--serif)}
+.phone .cap{width:260px}
+.phone .cap .eb{font-size:14px}
+.phone .cap .tt{font-size:28px}
+.arr{position:absolute;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;font:italic 400 30px/1 var(--serif);text-decoration:none;color:var(--ink)}
+.arr:hover{background:rgba(37,37,33,.07)}
+.phone .arr{width:44px;height:44px;font-size:26px}
+.arr.mono{width:auto;height:44px;padding:0 14px;border-radius:4px;font:500 13px/1 var(--mono);letter-spacing:.14em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.scrim{position:absolute;inset:0;z-index:4;display:none;background:rgba(235,227,212,.74)}
+.is-open .scrim{display:block}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.colo{position:absolute;left:42px;top:42px;z-index:5;width:320px}
+.colo .wm{position:static;display:block}
+.colo .imp{margin:10px 0 20px;font:11px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rows{border-bottom:1px solid var(--rule)}
+.rows>li{position:relative;border-top:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:40px 1fr auto;align-items:baseline;width:100%;min-height:38px;padding:9px 6px 7px;color:var(--ink);text-align:left;text-decoration:none}
+.row .n{font:11px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
+.row .t{font:400 19px/1.1 var(--serif)}
+.row .v{font:12px/1 var(--mono);color:var(--muted)}
+.row:hover{background:rgba(37,37,33,.06)}
+.row[aria-current=page]{box-shadow:inset 3px 0 0 var(--ink)}
+.row[aria-current=page] .t{font-style:italic}
+.row[aria-expanded=false] .v::after{content:"+"}
+.row[aria-expanded=true] .v::after{content:"−"}
+.row[aria-expanded=true] .t{font-style:italic}
+.sub{padding:0 0 8px 40px}
+.sub a{display:grid;grid-template-columns:28px 1fr auto;align-items:baseline;gap:6px;padding:6px 6px 5px;color:var(--ink);text-decoration:none}
+.sub .n,.sub .y{font:11px/1 var(--mono);color:var(--muted)}
+.sub .t{font:400 16px/1.25 var(--serif)}
+.sub a:hover .t{text-decoration:underline;text-underline-offset:3px}
+.sub a[aria-current=true] .t{font-style:italic}
+.vp.phone .colo{left:20px;right:20px;top:30px;width:auto}
+.vp.phone .colo .imp{display:none}
+.vp.phone .colo .wm{margin-bottom:16px}
+.vp.phone .rows{display:grid;grid-template-columns:repeat(4,1fr)}
+.vp.phone .rows>li+li{border-left:1px solid var(--rule)}
+.vp.phone .row{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:54px;padding:9px 7px 8px}
+.vp.phone .row .t{font-size:15px}
+.vp.phone .row .v.go{display:none}
+.vp.phone .row .v{position:absolute;right:7px;top:9px}
+.vp.phone .row[aria-current=page]{box-shadow:inset 0 3px 0 var(--ink)}
+.vp.phone .sub{padding:0;background:var(--bg-center);border-bottom:1px solid var(--rule)}
+.vp.phone .sub a{grid-template-columns:34px 1fr;min-height:48px;padding:13px 7px 11px;border-top:1px solid rgba(37,37,33,.18)}
+.vp.phone .sub .t{font-size:18px}
+.vp.phone .sub .y{grid-column:2}
+.vp.phone .sub .y:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+<header class="board-head"><h1><span>02</span>Colofón de fotolibro</h1><p>Lo más propio de un fotolibro y todo siempre a la vista, sin capas; arriba a la izquierda queda lejos del pulgar y del librillo, y la tabla ocupa la esquina del arco.</p></header>
+<section class="col-desk" aria-label="Escritorio">
+<p class="lbl">Escritorio · 1440 × 900 · al 52 % · interactivo</p>
+<div class="frame desk"><div class="vp desk"><div class="page" data-scope><div class="bk front" style="--x:720px;--y:390px;--s:400px" aria-hidden="true"></div><div class="bk " style="--x:360px;--y:600px;--s:230px" aria-hidden="true"></div><div class="bk " style="--x:150px;--y:748px;--s:160px" aria-hidden="true"></div><div class="bk " style="--x:1078px;--y:208px;--s:236px" aria-hidden="true"></div><div class="bk " style="--x:1292px;--y:92px;--s:166px" aria-hidden="true"></div><p class="cap" style="top:640px"><span class="eb">2024 – 2026</span><span class="tt">Entre tupés, creepers y rockabilly</span></p><a class="arr" href="#" style="left:30px;bottom:30px" aria-label="Colección anterior: «AMO»">←</a><a class="arr" href="#" style="right:30px;bottom:30px" aria-label="Colección siguiente: Una semana en el sur">→</a><div class="colo"><p class="wm">bajoelencuadre</p><p class="imp">Fotografía analógica de conciertos · Diego Bajo</p>
+<nav aria-label="Secciones (escritorio)"><ol class="rows">
+<li><a class="row" href="#" aria-current="page"><span class="n">I</span><span class="t">Colecciones</span><span class="v go" aria-hidden="true">aquí</span></a></li>
+<li><a class="row" href="#"><span class="n">II</span><span class="t">Polaroids</span><span class="v go" aria-hidden="true">→</span></a></li>
+<li><button type="button" class="row" aria-expanded="false" aria-controls="idx-d"><span class="n">III</span><span class="t">Índice</span><span class="v" aria-hidden="true"></span></button><ol class="sub" id="idx-d" hidden><li><a href="#" aria-current="true"><span class="n">01</span><span class="t">Entre tupés, creepers y rockabilly</span><span class="y">2024 – 2026<span class="sr"> (en pantalla)</span></span></a></li><li><a href="#"><span class="n">02</span><span class="t">Una semana en el sur</span><span class="y"></span></a></li><li><a href="#"><span class="n">03</span><span class="t">Viaje a la costa norte</span><span class="y"></span></a></li><li><a href="#"><span class="n">04</span><span class="t">Mecánica geriátrica</span><span class="y"></span></a></li><li><a href="#"><span class="n">05</span><span class="t">Días en la capital</span><span class="y"></span></a></li><li><a href="#"><span class="n">06</span><span class="t">«AMO»</span><span class="y"></span></a></li></ol></li>
+<li><a class="row" href="#"><span class="n">IV</span><span class="t">Diego</span><span class="v go" aria-hidden="true">→</span></a></li>
+</ol></nav></div></div></div></div>
+<p class="lbl sec">Detalle · Índice abierto · al 56 %</p>
+<div class="frame detail" inert><div class="vp desk" style="transform:translate(0px,0px) scale(0.56)"><div class="page is-open" data-scope><div class="bk front" style="--x:720px;--y:390px;--s:400px" aria-hidden="true"></div><div class="bk " style="--x:360px;--y:600px;--s:230px" aria-hidden="true"></div><div class="bk " style="--x:150px;--y:748px;--s:160px" aria-hidden="true"></div><div class="bk " style="--x:1078px;--y:208px;--s:236px" aria-hidden="true"></div><div class="bk " style="--x:1292px;--y:92px;--s:166px" aria-hidden="true"></div><p class="cap" style="top:640px"><span class="eb">2024 – 2026</span><span class="tt">Entre tupés, creepers y rockabilly</span></p><a class="arr" href="#" style="left:30px;bottom:30px" aria-label="Colección anterior: «AMO»">←</a><a class="arr" href="#" style="right:30px;bottom:30px" aria-label="Colección siguiente: Una semana en el sur">→</a><div class="colo"><p class="wm">bajoelencuadre</p><p class="imp">Fotografía analógica de conciertos · Diego Bajo</p>
+<nav aria-label="Secciones (escritorio)"><ol class="rows">
+<li><a class="row" href="#" aria-current="page"><span class="n">I</span><span class="t">Colecciones</span><span class="v go" aria-hidden="true">aquí</span></a></li>
+<li><a class="row" href="#"><span class="n">II</span><span class="t">Polaroids</span><span class="v go" aria-hidden="true">→</span></a></li>
+<li><button type="button" class="row" aria-expanded="true" aria-controls="idx-do"><span class="n">III</span><span class="t">Índice</span><span class="v" aria-hidden="true"></span></button><ol class="sub" id="idx-do"><li><a href="#" aria-current="true"><span class="n">01</span><span class="t">Entre tupés, creepers y rockabilly</span><span class="y">2024 – 2026<span class="sr"> (en pantalla)</span></span></a></li><li><a href="#"><span class="n">02</span><span class="t">Una semana en el sur</span><span class="y"></span></a></li><li><a href="#"><span class="n">03</span><span class="t">Viaje a la costa norte</span><span class="y"></span></a></li><li><a href="#"><span class="n">04</span><span class="t">Mecánica geriátrica</span><span class="y"></span></a></li><li><a href="#"><span class="n">05</span><span class="t">Días en la capital</span><span class="y"></span></a></li><li><a href="#"><span class="n">06</span><span class="t">«AMO»</span><span class="y"></span></a></li></ol></li>
+<li><a class="row" href="#"><span class="n">IV</span><span class="t">Diego</span><span class="v go" aria-hidden="true">→</span></a></li>
+</ol></nav></div></div></div></div>
+</section>
+<section class="col-phone" aria-label="Móvil">
+<div class="phones">
+<figure><figcaption class="lbl">Móvil · 390 × 844 · interactivo</figcaption><div class="frame phone"><div class="vp phone"><div class="page" data-scope><div class="bk front" style="--x:195px;--y:350px;--s:270px" aria-hidden="true"></div><div class="bk " style="--x:38px;--y:565px;--s:118px" aria-hidden="true"></div><div class="bk " style="--x:356px;--y:168px;--s:128px" aria-hidden="true"></div><p class="cap" style="top:560px"><span class="eb">2024 – 2026</span><span class="tt">Entre tupés, creepers y rockabilly</span></p><a class="arr" href="#" style="left:10px;bottom:22px" aria-label="Colección anterior: «AMO»">←</a><a class="arr" href="#" style="right:10px;bottom:22px" aria-label="Colección siguiente: Una semana en el sur">→</a><div class="colo"><p class="wm">bajoelencuadre</p><p class="imp">Fotografía analógica de conciertos · Diego Bajo</p>
+<nav aria-label="Secciones (móvil)"><ol class="rows">
+<li><a class="row" href="#" aria-current="page"><span class="n">I</span><span class="t">Colecciones</span><span class="v go" aria-hidden="true">aquí</span></a></li>
+<li><a class="row" href="#"><span class="n">II</span><span class="t">Polaroids</span><span class="v go" aria-hidden="true">→</span></a></li>
+<li><button type="button" class="row" aria-expanded="false" aria-controls="idx-p"><span class="n">III</span><span class="t">Índice</span><span class="v" aria-hidden="true"></span></button></li>
+<li><a class="row" href="#"><span class="n">IV</span><span class="t">Diego</span><span class="v go" aria-hidden="true">→</span></a></li>
+</ol><ol class="sub" id="idx-p" hidden><li><a href="#" aria-current="true"><span class="n">01</span><span class="t">Entre tupés, creepers y rockabilly</span><span class="y">2024 – 2026<span class="sr"> (en pantalla)</span></span></a></li><li><a href="#"><span class="n">02</span><span class="t">Una semana en el sur</span><span class="y"></span></a></li><li><a href="#"><span class="n">03</span><span class="t">Viaje a la costa norte</span><span class="y"></span></a></li><li><a href="#"><span class="n">04</span><span class="t">Mecánica geriátrica</span><span class="y"></span></a></li><li><a href="#"><span class="n">05</span><span class="t">Días en la capital</span><span class="y"></span></a></li><li><a href="#"><span class="n">06</span><span class="t">«AMO»</span><span class="y"></span></a></li></ol></nav></div><div class="scrim" aria-hidden="true"></div></div></div></div></figure>
+<figure><figcaption class="lbl">Móvil · Índice abierto</figcaption><div class="frame phone" inert><div class="vp phone"><div class="page is-open" data-scope><div class="bk front" style="--x:195px;--y:350px;--s:270px" aria-hidden="true"></div><div class="bk " style="--x:38px;--y:565px;--s:118px" aria-hidden="true"></div><div class="bk " style="--x:356px;--y:168px;--s:128px" aria-hidden="true"></div><p class="cap" style="top:560px"><span class="eb">2024 – 2026</span><span class="tt">Entre tupés, creepers y rockabilly</span></p><a class="arr" href="#" style="left:10px;bottom:22px" aria-label="Colección anterior: «AMO»">←</a><a class="arr" href="#" style="right:10px;bottom:22px" aria-label="Colección siguiente: Una semana en el sur">→</a><div class="colo"><p class="wm">bajoelencuadre</p><p class="imp">Fotografía analógica de conciertos · Diego Bajo</p>
+<nav aria-label="Secciones (móvil)"><ol class="rows">
+<li><a class="row" href="#" aria-current="page"><span class="n">I</span><span class="t">Colecciones</span><span class="v go" aria-hidden="true">aquí</span></a></li>
+<li><a class="row" href="#"><span class="n">II</span><span class="t">Polaroids</span><span class="v go" aria-hidden="true">→</span></a></li>
+<li><button type="button" class="row" aria-expanded="true" aria-controls="idx-po"><span class="n">III</span><span class="t">Índice</span><span class="v" aria-hidden="true"></span></button></li>
+<li><a class="row" href="#"><span class="n">IV</span><span class="t">Diego</span><span class="v go" aria-hidden="true">→</span></a></li>
+</ol><ol class="sub" id="idx-po"><li><a href="#" aria-current="true"><span class="n">01</span><span class="t">Entre tupés, creepers y rockabilly</span><span class="y">2024 – 2026<span class="sr"> (en pantalla)</span></span></a></li><li><a href="#"><span class="n">02</span><span class="t">Una semana en el sur</span><span class="y"></span></a></li><li><a href="#"><span class="n">03</span><span class="t">Viaje a la costa norte</span><span class="y"></span></a></li><li><a href="#"><span class="n">04</span><span class="t">Mecánica geriátrica</span><span class="y"></span></a></li><li><a href="#"><span class="n">05</span><span class="t">Días en la capital</span><span class="y"></span></a></li><li><a href="#"><span class="n">06</span><span class="t">«AMO»</span><span class="y"></span></a></li></ol></nav></div><div class="scrim" aria-hidden="true"></div></div></div></div></figure>
+</div>
+<div class="notes"><h2>Cómo funciona</h2><ul><li>El menú se lee como el colofón de un fotolibro: numeración romana, filetes finos y la misma serif del pie de foto.</li><li>Con tan pocas secciones no hace falta esconder nada: las cuatro siempre a la vista; la actual en cursiva con un filete grueso.</li><li>Índice se despliega en su sitio, dentro de la tabla (+ / −); no hay capa flotante que cerrar ni que perder.</li><li>En el móvil la tabla se gira en una fila de cuatro celdas de 54 px bajo el wordmark; la lista cae debajo (filas de 48 px) y atenúa la página.</li><li>Riesgo: la esquina superior izquierda queda lejos del pulgar y del librillo, y desaparece el «Diego» de la esquina derecha que hoy equilibra el wordmark.</li></ul></div>
+</section>
+</main>
+<script>document.querySelectorAll('[aria-controls]').forEach(function(btn){var t=document.getElementById(btn.getAttribute('aria-controls'));if(!t||btn.closest('[inert]'))return;var scope=btn.closest('[data-scope]');function set(open,back){btn.setAttribute('aria-expanded',String(open));t.hidden=!open;if(scope)scope.classList.toggle('is-open',open);if(open&&t.hasAttribute('data-focus-first')){var f=t.querySelector('a,button');if(f)f.focus();}if(!open&&back)btn.focus();}
+btn.addEventListener('click',function(){set(btn.getAttribute('aria-expanded')!=='true',false);});
+[btn,t].forEach(function(el){el.addEventListener('keydown',function(e){if(e.key==='Escape'&&btn.getAttribute('aria-expanded')==='true'){e.stopPropagation();set(false,true);}});});
+t.querySelectorAll('[data-close]').forEach(function(c){c.addEventListener('click',function(){set(false,true);});});
+document.addEventListener('click',function(e){if(btn.getAttribute('aria-expanded')==='true'&&!t.contains(e.target)&&!btn.contains(e.target))set(false,false);});});
+document.querySelectorAll('a[href="#"]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();});});</script>
+</body>
+</html>

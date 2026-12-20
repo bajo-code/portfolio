@@ -1,10 +1,10 @@
 {
   "name": "bajoelencuadre",
   "theme": {
-    "background": "#ebe3d4",
-    "backgroundCenter": "#f6f0e5",
-    "backgroundEdge": "#e1d7c5",
-    "ink": "#252521"
+    "background": "#efefef",
+    "backgroundCenter": "#f3f3f3",
+    "backgroundEdge": "#e8e8e8",
+    "ink": "#111111"
   },
   "albums": [
     {
@@ -15,8 +15,6 @@
       "kind": "Colección",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
-      "disc": "cover.avif",
-      "discSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
       "color": "#1c1b1d",
       "accent": "#f3efe6",
@@ -909,15 +907,13 @@
       ]
     },
     {
-      "id": "una-semana-en-el-sur",
+      "id": "coleccion-02",
       "artist": "Colección 02",
       "title": "Una semana en el sur",
       "year": "",
       "kind": "Colección",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
-      "disc": "cover.avif",
-      "discSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
       "color": "#efece5",
       "accent": "#26231f",
@@ -925,15 +921,13 @@
       "bookletPageCount": 4
     },
     {
-      "id": "viaje-a-la-costa-norte",
+      "id": "coleccion-03",
       "artist": "Colección 03",
       "title": "Viaje a la costa norte",
       "year": "",
       "kind": "Colección",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
-      "disc": "cover.avif",
-      "discSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
       "color": "#efece5",
       "accent": "#26231f",
@@ -941,15 +935,13 @@
       "bookletPageCount": 4
     },
     {
-      "id": "mecanica-geriatrica",
+      "id": "coleccion-04",
       "artist": "Colección 04",
       "title": "Mecánica geriátrica",
       "year": "",
       "kind": "Colección",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
-      "disc": "cover.avif",
-      "discSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
       "color": "#efece5",
       "accent": "#26231f",
@@ -957,15 +949,13 @@
       "bookletPageCount": 4
     },
     {
-      "id": "dias-en-la-capital",
+      "id": "coleccion-05",
       "artist": "Colección 05",
       "title": "Días en la capital",
       "year": "",
       "kind": "Colección",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
-      "disc": "cover.avif",
-      "discSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
       "color": "#efece5",
       "accent": "#26231f",
@@ -973,15 +963,13 @@
       "bookletPageCount": 4
     },
     {
-      "id": "amo",
+      "id": "coleccion-06",
       "artist": "Colección 06",
       "title": "AMO",
       "year": "",
       "kind": "Colección",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
-      "disc": "cover.avif",
-      "discSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
       "color": "#efece5",
       "accent": "#26231f",
