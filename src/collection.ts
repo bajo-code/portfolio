@@ -13,13 +13,6 @@ export interface Theme {
 // Generated artwork when scans are missing.
 export type Motif = 'sun' | 'waves' | 'arches' | 'rings' | 'lines';
 
-// What scripts/download-covers.sh needs; not used by the page.
-export interface MusicBrainzSource {
-  releaseGroup: string;
-  coverRelease?: string;
-  bookletBack?: string;
-}
-
 export interface AlbumConfig {
   id: string;
   // A mixed collection can name the artist on each album.
@@ -52,7 +45,6 @@ export interface AlbumConfig {
   // the site lays the booklet out from them (artistPages in main.tsx). Without one picked, it holds
   // them all.
   artists?: Artist[];
-  musicbrainz?: MusicBrainzSource;
 }
 
 export interface Artist {
@@ -126,11 +118,11 @@ export const avifSupported = new Promise<boolean>((resolve) => {
 });
 
 // bajoelencuadre: the album in front and its view, as a path: /collection/<id>, plus /booklet while
-// its booklet is out (/open and /listen, old links from the CD version, open the booklet too). The page keeps
+// its booklet is out. Any other view (an unknown album or mode) goes to the gallery's start. The page keeps
 // it up to date, so a link restores the gallery as it was. /about and /polaroids are pages shown
 // over the gallery (the gallery stays as it was). The server must answer every path with the page
 // itself: Vite does in development, and the build copies index.html to 404.html for GitHub Pages.
-export const galleryModes = ['open', 'listen', 'booklet'] as const;
+export const galleryModes = ['booklet'] as const;
 export type GalleryMode = (typeof galleryModes)[number];
 export type GalleryLink = { album: string | null; mode: GalleryMode | null; about: boolean; polaroids: boolean };
 export const aboutPath = '/about';
@@ -148,23 +140,17 @@ export function galleryPath(album: string, mode: GalleryMode | null = null): str
 // The site's base path ('' at the root of the domain), for links written by hand.
 export const sitePath = (path: string) => `${siteBase.replace(/\/$/, '')}${path}`;
 
-// Older links still reach the page: the hash routes (#/<id>, #/<id>/booklet, #/about) and before
-// them the query (?album=<id>&open), and the page's own file (/index.html). Moves them to the path at
-// once, without adding a history entry.
+// Older links still reach the page: the hash routes (#/<id>, #/<id>/booklet, #/about) and the
+// page's own file (/index.html). Moves them to the path at once, without adding a history entry.
 // An unknown album is left to the router, which goes to the gallery's start.
 export function moveLegacyLinks() {
-  const { search, hash } = window.location;
+  const { hash } = window.location;
   let path: string | null = null;
   if (hash.startsWith('#/')) {
     const [first, mode] = hash.slice(2).split('/');
     if (first === 'about') path = aboutPath;
     else if (first === 'polaroids') path = polaroidsPath;
     else path = first ? galleryPath(decodeURIComponent(first), (mode as GalleryMode | undefined) ?? null) : '/';
-  } else if (new URLSearchParams(search).has('album')) {
-    const params = new URLSearchParams(search);
-    const album = params.get('album');
-    const mode = params.has('listen') ? 'listen' : params.has('open') ? 'open' : null;
-    path = album ? galleryPath(album, mode) : '/';
   } else if (window.location.pathname.endsWith('/index.html')) path = '/';
   if (path) window.history.replaceState(window.history.state, '', sitePath(path));
 }

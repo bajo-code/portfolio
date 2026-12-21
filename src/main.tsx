@@ -602,7 +602,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       if (!link.about && !link.mode && (!link.album || indexOf(link.album) === active())) return;
     }
     const index = link.about ? active() : indexOf(link.album);
-    // Cualquier vista de un álbum (también los enlaces antiguos a /open o /listen) es su librillo.
+    // Cualquier vista de un álbum es su librillo.
     const open = !link.about && link.mode !== null;
     const read = open;
     if (!revealed() || !scene) {
@@ -932,7 +932,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       fogColor: theme.background,
       startIndex,
       openOnReveal: linked.mode !== null && albums[startIndex]?.id === linked.album,
-      // Any view of an album is its booklet, the old /open and /listen links too.
+      // Any view of an album is its booklet.
       readOnReveal: linked.mode !== null,
       bookletPages: (index, single) => (albums[index].artists?.length ? Promise.resolve(artistPages(albums[index], untrack(artist), single)) : bookletPages(albums[index])),
       onPage: (first, last, count, loops) => setBookletPage({ first, last, count, loops }),

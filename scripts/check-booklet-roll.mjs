@@ -1,6 +1,6 @@
 // Samples the actual formed-and-rolled page shaders with WebGL transform feedback.
 // Run against the dev server; covers extraction, holder/tray clearance and flat reader handoff.
-// PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet-roll.mjs [url]
+// PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet-roll.mjs [url] [album id]
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,7 +12,7 @@ const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal',
 try {
 for(const [width,height] of [[1440,900],[390,844],[844,390]]){
  const page=await browser.newPage({viewport:{width,height}});
- await page.goto(`${url}#/${album}/open`);await page.waitForSelector('.preloader.is-done', {state:'attached'});await page.waitForFunction(()=>window.scene?.ready&&!window.scene.viewBusy());
+ await page.goto(`${url}#/${album}/booklet`);await page.waitForSelector('.preloader.is-done', {state:'attached'});await page.waitForFunction(()=>window.scene?.ready&&!window.scene.viewBusy());
  const result=await page.evaluate(()=>{
   const s=window.scene;s.openBooklet();s.killTween(s.readTween);s.readTween=null;
   const item=s.cases[s.reading],model=item.bookletModel,meshes=[];

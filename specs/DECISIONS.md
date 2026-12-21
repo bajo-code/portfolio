@@ -1,4 +1,4 @@
-# Discography: what is built and the decisions to keep
+# bajoelencuadre: what is built and the decisions to keep
 
 The reference between sessions: what exists, and the decisions from review that later work must
 respect, including looks that were tried and rejected, and at the end the known gaps and the ideas
@@ -28,7 +28,8 @@ update the section it belongs to rather than appending a dated entry.
   Escape play the same path back.
 - **Routes** in the path (`/collection/<id>`, `/collection/<id>/booklet`, `/about`, `/polaroids`),
   one history entry per view, jumps for distant changes and steps for adjacent ones; an about
-  page. `/open` and `/listen`, old links from the CD version, and `?listen` open the booklet.
+  page. Any other path (the CD version's `/open`, `/listen` and `?album=` links among them) goes
+  to the gallery's start.
 - **Loading**: AVIF artwork at the drawn sizes with WebP twins, small copies first on phones,
   self-hosted type, procedural textures from a worker, a reveal that waits for the front case and
   its neighbours only, the rest arriving one job per frame. Lighthouse 12.8 (1 November 2026): 76
@@ -295,9 +296,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 
 ### The page and its controls
 
-- One page, the gallery; the project description is in the README. The tab is "Discography" on
-  the row and on the about page, and "Discography · <title> · <artist>" while the route is one of
-  an album's views (open case, booklet); no view name. It follows the route, not the
+- One page, the gallery; the project description is in the README. The tab is "bajoelencuadre" on
+  the row and on the about page, and "bajoelencuadre · <title>" while the route is one of
+  an album's views (open case, booklet) and the collection isn't still to come; no view name. It follows the route, not the
   scene, so the browser's Back changes it at once. The layout follows a24.raviklaassens.com
   ("Rediseñar la navbar": four directions were drawn in `design/nav-bajoelencuadre/`, and the user
   chose A24's): the name "bajoelencuadre" inside the bottom bar, at its left as A24's logo, is the home link: a plain link to the site's base that reloads the home page (the separate wordmark top left was removed, so the info table took that corner)
@@ -353,7 +354,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   away plays as the page's own controls would; anything further jumps: the view leaves in one
   move (the booklet slides down, 0.6 s), the gallery resets unseen and fades in
   with the intro. Shrinking the cases away before the new intro was rejected (it read as a reset).
-  Old hash (`#/<id>/…`) and `?album=` links move into the path. Close steps back only over entries this page pushed
+  Old hash (`#/<id>/…`) links and `/index.html` move into the path. Close steps back only over entries this page pushed
   (the router stamps each entry's history index as `_depth`; beyond the index the page started at
   means pushed here); on the start entry, a link straight into a view or a reload there, it
   replaces instead. Before, the reveal's two writes in one tick were merged by the router into a
@@ -482,10 +483,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - `collection.json`: the collection's name and theme and its collections; paths relative to each
   album's folder. Each album's `sources` records the exact image used for the cover and the
   booklet; `bookletFit: contain` keeps each scanned panel whole when artwork crosses a spread's
-  centre. `download-covers.sh` takes the cover from the release group (or
-  `musicbrainz.coverRelease`) and the booklet back page by release and image ID with `@left`,
-  `@right` or `@n/m` panel picks. The CD version's tracklists and store links were removed with its
-  player.
+  centre. The CD version's tracklists, store links and cover download script were removed.
 
 ### Licensing
 

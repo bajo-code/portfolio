@@ -577,7 +577,6 @@ In another terminal:
 
 ```sh
 npm run build
-PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet.mjs http://127.0.0.1:5175/
 PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet-roll.mjs http://127.0.0.1:5175/
 PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet-roll.mjs http://127.0.0.1:5175/ mutter
 ```
@@ -589,7 +588,6 @@ references and interrupt a lifecycle check.
 
 | Script | Coverage |
 | --- | --- |
-| [check-booklet.mjs](../scripts/check-booklet.mjs) | Initial sheet count, lazy interior scans, shared object identity, no automatic first turn, outside clicks, page navigation, Escape/Close, reopening, restored lighting, browser/WebGL errors and reduced motion. Uses Surrender on desktop and a portrait phone, Mutter on a landscape phone and Citizen of Glass with reduced motion. |
 | [check-booklet-roll.mjs](../scripts/check-booklet-roll.mjs) | Actual formed-and-rolled shader vertices through WebGL2 transform feedback, 201 forward poses and reverse wrapper/bend/compression poses at 1440 × 900, 390 × 844 and 844 × 390. Album is an optional second argument (Surrender by default, from the old gallery: pass a current id). Also the view pan and lens: lens 0 to exactly 1 and back, the pan by `viewPanRise`, the camera only backing off, and the 2.4 s / 1.9 s durations. |
 
 The roll check explicitly tests clearance of the invisible case's lid plate, flanges, stops,
