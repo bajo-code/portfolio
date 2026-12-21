@@ -144,10 +144,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   together, the bar narrowed to fit between the phone's side arrows) or alone where a collection
   has no artists; Escape and the browser's back close it too. The about page and Polaroids leave
   through the menu bar or Escape. «Diego»/«Cerrar» in the top right were removed.
-- Titles (the collection's title in the info table, the about page's) are in PP Eiko Thin (the owner's
-  files have no Regular or Light; Medium read too black), A24's
-  title face (commercial, licence not cleared: the owner's decision), uppercase, tracking -.02em; the
-  info table's labels (AÑO, ARTISTA) too, black and tracked .2em.
+- Titles (the collection's title in the info table, the about page's) and the info table's labels
+  (AÑO, ARTISTA, black, tracked .2em) are in Cormorant Garamond 400 (OFL), the titles uppercase with
+  A24's tracking. It replaced PP Eiko (A24's commercial title face: Thin read too light, Medium too
+  black), removed with its files.
 - Menus and submenus (the menu bar's links, the Índice, the artist bar and its list) are in Inter
   Tight (OFL), as are the info table's values (500, as A24's), chosen as the closest free face to A24's PP Neue Montreal and more legible than
   Fenice at those sizes; the name in the bar, titles and the rest stay Fenice.

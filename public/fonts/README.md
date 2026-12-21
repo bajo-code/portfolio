@@ -1,7 +1,8 @@
 # Fonts
 
-PP Eiko (Pangram Pangram), converted to woff2 from the owner's copy: Thin for the titles, as on
-A24's site, and Medium for the info table's labels. It is commercial and its web licence has not been cleared (the owner's decision).
+Cormorant Garamond 400 (Christian Thalmann, SIL Open Font License; Latin subset as served by
+Google Fonts, the owner's copy) is the face of the titles and the info table's labels. It replaced
+PP Eiko (commercial), removed.
 
 Inter Tight (400 and 500, Latin subset as served by Fontsource; SIL Open Font License) is the
 menus' face: the menu bar's links, the Índice, the artist bar and its list.
