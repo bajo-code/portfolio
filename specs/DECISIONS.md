@@ -382,9 +382,11 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   phones, a full-screen setlist taped to the stage floor (painted boards, a crumpled sheet with
   gaffer tape, names in marker), removed as too much of a gimmick ("una cutrez") with its textures;
   before it a plain white sheet with tape, a jukebox window, a record's back cover and the lab
-  envelope's back had been rejected. On phones the open booklet and its arrows sit centred between
-  the info table and the bar (`bookletTopReservePhone`, `bookletBottomReservePhone`,
-  `bookletArrowsPhone`); it was raised toward the table with a wide gap above the bar.
+  envelope's back had been rejected. On phones, while reading, the arrows
+  move to the screen's sides level with the artist bar (narrowed to leave them room), and the open
+  booklet sits centred between the info table's measured bottom (the title takes one to three lines)
+  and the bar's top (`bookletBottomReservePhone`); it was raised toward the table with its arrows
+  under it and a wide gap above the bar. The bar's name is at the corner links' size (Cerrar).
 
 ### Loading and performance
 

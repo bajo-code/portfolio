@@ -257,8 +257,14 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 }
 .setlist-all { margin-bottom: 0; }
 .setlist-item { height: auto; padding: 8px 4px; font: 400 15px/1.2 'Fenice', Georgia, serif; }
+/* The bar's name at the corner links' size (Cerrar). */
+.setlist-tab-now { font-size: var(--mark-size); }
+/* Phones, reading: the arrows leave the space under the booklet and sit at the screen's sides,
+   level with the artist bar (narrowed to make room), so the booklet can centre in the free height. */
 @media (max-width: 650px) {
-  .setlist-tab-now { font-size: 20px; }
+  .bottom-bar.is-reading { top: auto; left: calc(6px + var(--safe-left)); right: calc(6px + var(--safe-right)); bottom: var(--safe-bottom); width: auto; height: calc(var(--nav-height) + 14px); translate: none; }
+  .bottom-bar.is-reading .album-arrow { top: calc(50% - 7px); }
+  .setlist-tab, .setlist { width: min(320px, calc(100vw - 112px - var(--safe-left) - var(--safe-right))); }
 }
 @media (prefers-reduced-motion: reduce) {
   .setlist { transition: visibility 0s linear .2s; }
