@@ -424,6 +424,8 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* Menus and submenus in Inter Tight (as A24's PP Neue Montreal: a legible grotesk beside the serif):
    the menu bar's links, the Índice, the artist bar and its list. The name in the bar stays Fenice. */
 .site-nav, .nav-dd a, .setlist-tab-now, .setlist-item, .setlist-label { font-family: 'Inter Tight', Arial, sans-serif; letter-spacing: -.01em; }
+/* The info table's values too (A24 sets them in its menu face), tracked as the menu. */
+.info-row dd { font-family: 'Inter Tight', Arial, sans-serif; font-weight: 500; letter-spacing: -.025em; }
 .nav-link { font-weight: 500; }
 
 /* Titles in PP Eiko, A24's title face (Pangram Pangram; commercial, its web licence not cleared,
