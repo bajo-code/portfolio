@@ -58,8 +58,9 @@ licensed ones) before tuning.
   at 15% (24% read as a matte haze over everything; removing it entirely lost an effect the user
   liked). It replaced the warm beige (`#ebe3d4`, "el color de fondo beige no me acaba de
   convencer"); the panels over the page (menu bar, Índice, the Artista bar and its list) are white, with
-  neutral shadows. The booklet's paper (pages, `C.bookletEdge*`) stays warm: it is paper, not the
-  page; so does the phone setlist (a sheet on a black stage floor, an object). A black page was
+  neutral shadows. The booklet's paper (pages, `C.bookletEdge*`) is a neutral white like the paper of
+  Fred Herzog's *Modern Color* (Hatje Cantz): the pages' cream margins (#f3f0e8) were too yellow, so
+  the setlist page images were recoloured to neutral (about #f6f6f6, spine shading kept). A black page was
   rejected: the case's edges read as white outlines on it.
 - Opening turns the case to face the camera with no sideways angle (a sideways open case was
   rejected; it should face the viewer like an open book), tipped back `openTilt`, brought forward
@@ -132,6 +133,17 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   reader's lens (`viewFOV`, `viewAmbient`), at constant depth and scale; nothing shrinks, retreats
   or shakes. The booklet is read head-on (`bookletTilt` 0, the camera level): facing a raised
   camera the square page drew 10% taller than wide.
+- Phones follow A24's phone layout: the title, table and corner links close to the corners (10 px
+  in, 12 px down), each info row with its hairline above it (the first under the title, none under
+  the last), and the menu bar always white. The menu bar's white is one shape behind it that, with
+  the Índice open, widens by 42 px (.46 s) while the list grows up out of it (.62 s), A24's easing
+  `cubic-bezier(.32,.72,0,1)` (taken from a24.raviklaassens.com), the list fading out at its foot; on
+  desktop the shape shows only while the Índice is open.
+- On desktop the open booklet is centred between the info table's bottom and the bottom bar's top
+  (`bookletTopReserve` 220 px, `bookletBottomReserve` 62 px), as large as fits with 80 px for the
+  arrows above and below (`bookletArrowRoom`), up to 90% of the screen's width for the spread
+  (`bookletFitWidth`); it was 84% wide, 64% of the height and 3% above the middle, which left a
+  wide gap over the bar. Phones are unchanged.
 - It stays on its cover until a page is turned (no automatic first turn). Spreads centre as they
   open, a closed cover only once its turn has landed. Closing, the booklet centres on its cover
   while the pages turn back, and the way back starts as the turn lands (centred only after it,
@@ -226,7 +238,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   removed: "quita la linea negra debajo de fecha"), the label
   left in Fenice 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
   right in Fenice 15 px (13 on phones), several names stacking right-aligned in their
-  row as A24's STARRING; in the top left corner, level with Diego: FECHA (`year`, or «Próximamente»; FECHAS before: "cambia fechas a fecha"),
+  row as A24's STARRING; in the top left corner, level with Diego: AÑO (`year`, or «Próximamente»; FECHA, and FECHAS before: "cambia fechas a fecha"),
   and, only while the booklet is read, ARTISTA with the artist picked, or ARTISTAS «Todos» for
   every artist (`infoRows`, collection.ts, checked by `scripts/check-info-rows.mjs`); the
   ARTISTAS row with their names or count on the row was removed ("elimina la etiqueta del numero de
@@ -361,24 +373,28 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   colour, so on touch devices the page's vignette fades to that flat colour before the edges
   (it met the darker corner otherwise).
 - The artist list of a concert collection (bajoelencuadre): while a booklet is read, a bar at the
-  bottom centre, in the menu bar's place and like it (white, square, its height and shadow), under
-  the arrows. On desktop (design 01 of `design/selector-artistas/`, "Barra A24 con lista hacia
+  bottom centre, in the menu bar's place and like it (white, square, its height and shadow, flush
+  with the bottom edge with 14 px of air inside under the text), under the arrows. On desktop (design 01 of `design/selector-artistas/`, "Barra A24 con lista hacia
   arriba"; chosen over the earlier right-edge tab and 290 px panel beside the booklet, now removed)
-  it reads «ARTISTA · <name> ⌃», up to 360 px wide, and opens and closes the list upward from
-  it: a white panel 8 px above, up to 600 px wide, «Todos» across the top, then the artists
-  alphabetically in two columns, 44 px rows, the one picked in inverted ink. Open, it covers the
-  booklet's lower half (no scrim). Opening puts focus on the artist picked; Arrow Up from the bar
+  it reads «<name> ⌃», up to 360 px wide, and opens and closes the list upward from
+  it like the Índice: docked on the bar at its width, unfolding upward (clip, .7 s), «Todos» then
+  the artists alphabetically one per row at the menu's 15 px, the one picked in inverted ink, in a
+  short list (at most 320 px or half the screen) with a thin scroll bar; no heading or ×, the bar
+  toggles it. As in A24's index the rows are narrower than the panel (220 px, centred) with the scroll
+  bar at the panel's edge, a long name cut with an ellipsis. On phones, with this list or the Índice
+  open, a grey veil covers the page (the bars and panels above it) and a press on it closes them. Opening puts focus on the artist picked; Arrow Up from the bar
   opens it; in the list the arrows move in reading order (round), Home and End to the ends, instead
-  of turning pages; Escape, a pick, × or a press outside close it, focus back on the bar if it was
-  in the list. With reduced motion only the fade is left. On phones the bar is 52 px tall, up to
-  320 px wide («Artista» and the artist picked), and opens the list over the whole
-  screen as a real object, a setlist taped to the stage floor (D1 of the mobile alternatives in the
-  design canvas): black painted boards, a crumpled sheet folded in four held at its top corners with
-  gaffer tape, the names in marker and the one picked circled, «Seleccionar artista» and
-  «Cerrar ×» at its head. The sheet comes up from the bottom; a press on the floor closes it. The
-  textures are in `public/setlist/` (made procedurally; a photo or scan of a real setlist would be
-  the next step). A plain white sheet with a strip of tape was tried and rejected as dull, as were
-  a jukebox window, a record's back cover and the lab envelope's back.
+  of turning pages; Escape, a pick or a press outside close it, focus back on the bar if it was
+  in the list. With reduced motion it shows without the unfold. Phones, tablets and desktop share
+  it (the name at 20 px on phones). It replaced a 600 px two-column panel 8 px above the bar and, on
+  phones, a full-screen setlist taped to the stage floor (painted boards, a crumpled sheet with
+  gaffer tape, names in marker), removed as too much of a gimmick ("una cutrez") with its textures;
+  before it a plain white sheet with tape, a jukebox window, a record's back cover and the lab
+  envelope's back had been rejected. On phones, while reading, the arrows
+  move to the screen's sides level with the artist bar (narrowed to leave them room), and the open
+  booklet sits centred between the info table's measured bottom (the title takes one to three lines)
+  and the bar's top (`bookletBottomReservePhone`); it was raised toward the table with its arrows
+  under it and a wide gap above the bar. The bar's name is at the corner links' size (Cerrar).
 
 ### Loading and performance
 

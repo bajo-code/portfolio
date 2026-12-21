@@ -95,6 +95,11 @@ reopens its review. Approved so far: the four cleanup slices (c46c57e, 2dbc8a2, 
 | F81 | 78d637b R2-004 / R2-005 / R2-006: weight 500 now renders as 400; comments still speak of several families (arrows, Polaroids); Fenice stack repeated in ~30 font shorthands | src/style.css | open |
 | F82 | f2bb3b4 R2-001 / R2-002 / R3-001 / R3-002 (F56 follow-up): armFocusLapse re-arms unbounded while bookletOut/reading (resting states), so a hand-off can fire much later; the 2 s window after rest is really 0–2 s; 2000 is a bare literal; no browser keyboard run recorded | src/main.tsx | open |
 | F83 | f2bb3b4 R3-003: --mark-shift has no value for short landscape screens (different title size), so Diego/Cerrar may sit off the title line there | src/style.css | open |
+| F84 | 5d96de6..4863f7e R2-001 / R3-002: bookletFitHeight 0.7 only reached phones (desktop uses the reserves) | src/scene.ts | fixed (back to 0.64) |
+| F85 | 5d96de6..4863f7e R3-001: desktop page fell to 0 under ~442 px tall | src/scene.ts | fixed (floor bookletMinFit 0.45 of the height) |
+| F86 | 5d96de6..4863f7e R2-003 / R3-003 / R2-002: bookletBottomReserve 62 px is hand-tuned (bar top may be nav-height + 14 + safe-bottom); the bar's 14 px air repeated in CSS and folded into 46px | src/scene.ts, src/style.css | open |
+| F87 | 5d96de6..4863f7e R2-004 / R3-004: C.bookletRaise now only a pre-resize placeholder on desktop, comment stale; no test of the page size / raise arithmetic | src/scene.ts | open |
+| F88 | 1f0de1e: 248 recoloured page images exceed the native review budget; not reviewed natively (owner checks visually) | public/albums/…/setlist | owner check |
 
 ## Log
 

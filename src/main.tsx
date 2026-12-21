@@ -450,6 +450,13 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   // índice despliega las colecciones.
   const [polaroidsOpen, setPolaroidsOpen] = createSignal(false);
   const [indexOpen, setIndexOpen] = createSignal(false);
+  // Open, a press outside the Índice (on phones, on the veil over the page) closes it.
+  createEffect(on(indexOpen, (open) => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => { if (!navIndex.contains(event.target as Node)) setIndexOpen(false); };
+    document.addEventListener('pointerdown', outside, true);
+    onCleanup(() => document.removeEventListener('pointerdown', outside, true));
+  }, { defer: true }));
   // A jump (see Gallery) is under way: the view is leaving, and the page's controls fade with it.
   const [leaving, setLeaving] = createSignal(false);
   // The view is changing (a jump, the intro, a case opening or closing, the booklet going out or
@@ -1052,7 +1059,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       </div>
       {/* The arrows, a pair under the front booklet (under its pages while it is out): they browse the
           row, and turn the booklet's pages while it is out. */}
-      <footer class="bottom-bar" classList={{ 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
+      <footer class="bottom-bar" classList={{ 'is-reading': bookletOpen(), 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
         <button class="album-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} title={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} disabled={bookletOpen() ? bookletPage().first <= 0 : active() === 0}
           inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5" /></svg></button>
@@ -1076,8 +1083,6 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       <aside id="setlist" ref={setlistPanel} class="setlist" classList={{ 'is-shown': setlistShown() && setlistOpen() }} aria-label="Artistas"
         inert={setlistShown() && setlistOpen() ? undefined : true} onClick={(event) => { if (event.target === event.currentTarget) closeSetlist(); }}>
         <div class="setlist-sheet">
-        <span class="setlist-tape is-left" aria-hidden="true" />
-        <span class="setlist-tape is-right" aria-hidden="true" />
         <div class="setlist-head">
           <span class="setlist-label"><span class="setlist-wide">Artistas</span><span class="setlist-narrow">Seleccionar artista</span></span>
           <button class="setlist-close" classList={{ 'has-bubble': canBubble }} type="button" aria-label="Cerrar artistas" title="Cerrar artistas" onClick={closeSetlist} {...cursor.button}>

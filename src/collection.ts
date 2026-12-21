@@ -99,7 +99,7 @@ export function datesOf(album: Pick<AlbumConfig, 'year' | 'soon'>) {
 export function infoRows(album: Pick<AlbumConfig, 'year' | 'soon' | 'artists'>, reading: boolean, artist: string | null): [string, string][] {
   const rows: [string, string][] = [];
   const dates = datesOf(album);
-  if (dates) rows.push(['Fecha', dates]);
+  if (dates) rows.push(['Año', dates]);
   const artists = album.artists ?? [];
   if (artists.length && reading) rows.push([artist ? 'Artista' : 'Artistas', artists.find((item) => item.id === artist)?.name ?? 'Todos']);
   return rows;

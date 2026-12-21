@@ -45,7 +45,7 @@ const C = {
   // of bookletEdgeLine on bookletEdgePaper, the covers' edges bookletEdgeCover, bookletEdgeRough
   // rough; the spine is the album's colour. Edge-on it read as a single sheet.
   bookletLeaf: 0.15, bookletCoverBoard: 0.3, bookletBlockMin: 1.2, bookletBlockMax: 14, bookletBlockInset: 0.4,
-  bookletEdgePaper: '#f3efe6', bookletEdgeLine: '#d6cebf', bookletEdgeCover: '#e2dbcd', bookletEdgeRough: 0.9,
+  bookletEdgePaper: '#f5f5f3', bookletEdgeLine: '#d4d4d2', bookletEdgeCover: '#e0e0de', bookletEdgeRough: 0.9,
   // The page edges as a stack of real sheets, as photobook edges look (paperEdgeMaps, drawn once
   // per album from its id): bookletEdgeTexels texels a leaf across the edge (64 to 1024), the
   // 256-texel width repeating every bookletEdgeTile mm along it. Each leaf is up to
@@ -183,10 +183,10 @@ const C = {
   bookletPanFrom: 0.4,
   bookletFlightMargin: 64, bookletFlightMarginShort: 44, bookletFlightDepth: 6, bookletClearance: 1, bookletClearanceApron: 10,
   bookletTilt: 0, bookletRaise: 0.03,
-  bookletFitWidth: 0.84, bookletFitHeight: 0.64, bookletCentreFollow: 7,
+  bookletFitWidth: 0.9, bookletFitHeight: 0.64, bookletMinFit: 0.45, bookletTopReserve: 220, bookletBottomReserve: 62, bookletTopReservePhone: 190, bookletBottomReservePhone: 66, bookletArrowRoom: 80, bookletCentreFollow: 7,
   // bajoelencuadre: on a phone the page nearly the screen's width (at 0.82 its photos read too
-  // small) and higher up (bookletRaisePhone, not bookletRaise), toward the menu, where there was room.
-  bookletFitPhone: 0.96, bookletRaisePhone: 0.14,
+  // small), centred between the info table and the artist bar (get bookletRaise).
+  bookletFitPhone: 0.96,
   // Use the same gently formed paper in the lid and reader. Its resting curve fits under
   // the lid without depth compression, so extraction never inflates it into a new shape.
   bookletWrinkles: 0.055, bookletBulge: 0.22,
@@ -1523,8 +1523,20 @@ export class GalleryScene {
   private bookletPage = 1;
   private bookletSingle = false;
   // How far above the middle the booklet is read, a share of the half-height (C.bookletRaise).
+  private bookletRaiseWide: number = C.bookletRaise;
+  private infoBottom: number = C.bookletTopReservePhone;
+  private infoMeasuredAt = -Infinity;
   private get bookletRaise(): number {
-    return this.bookletSingle ? C.bookletRaisePhone : C.bookletRaise;
+    if (!this.bookletSingle) return this.bookletRaiseWide;
+    // Phones: the page centred between the info table's bottom (measured: the title takes one to three
+    // lines) and the artist bar's top (bookletBottomReservePhone px up); the arrows sit beside the bar.
+    const now = performance.now();
+    if (now - this.infoMeasuredAt > 250) {
+      this.infoMeasuredAt = now;
+      this.infoBottom = document.querySelector('.album-info')?.getBoundingClientRect().bottom || C.bookletTopReservePhone;
+    }
+    const height = window.innerHeight; // CSS px, like the measured table
+    return 1 - (this.infoBottom + height - C.bookletBottomReservePhone) / height;
   }
   private overPage: PageSide | null = null;
   // The press on the stage began on the booklet's pages, so its click is LeafThrough's.
@@ -3018,7 +3030,20 @@ export class GalleryScene {
     this.setLens(this.lens);
     // The booklet's page, as large as its open spread fits, or on phones its single page.
     this.bookletSingle = narrow;
-    this.bookletPage = Math.min(narrow ? halfWidth * 2 * C.bookletFitPhone : halfWidth * C.bookletFitWidth, halfHeight * 2 * C.bookletFitHeight);
+    if (narrow) {
+      this.bookletPage = Math.min(halfWidth * 2 * C.bookletFitPhone, halfHeight * 2 * C.bookletFitHeight);
+    }
+    else {
+      // Desktop: the open booklet centred between the info table's bottom (bookletTopReserve px
+      // from the top) and the bar's top (bookletBottomReserve px from the bottom), as large as
+      // fits with bookletArrowRoom px above and below it (the arrows go under it).
+      // shortcut: the reserves are fixed px, not measured; retune them if the table or bar change.
+      const top = C.bookletTopReserve, bottom = height - C.bookletBottomReserve;
+      // On short windows it never drops below bookletMinFit of the height, even if it then crowds them.
+      const room = Math.max(C.bookletMinFit, (bottom - top - 2 * C.bookletArrowRoom) / height);
+      this.bookletPage = Math.min(halfWidth * C.bookletFitWidth, halfHeight * 2 * room);
+      this.bookletRaiseWide = 1 - (top + bottom) / height;
+    }
     const layout = narrow ? 'single' : 'spread';
     if (this.bookletShown && this.magazine && this.magazine.layout !== layout) {
       this.magazine.update(bookletLayout(layout));
