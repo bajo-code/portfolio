@@ -32,13 +32,13 @@ const { infoRows } = await import(`data:text/javascript,${encodeURIComponent(js)
 
 const artists = [{ id: 'a', name: 'Ana', photos: [] }, { id: 'b', name: 'Bea', photos: [] }];
 const cases = [
-  ['dates on the row', { year: '2024 – 2026' }, false, null, [['Fecha', '2024 – 2026']]],
-  ['a collection to come says Próximamente', { year: '2027', soon: true }, false, null, [['Fecha', 'Próximamente']]],
+  ['dates on the row', { year: '2024 – 2026' }, false, null, [['Año', '2024 – 2026']]],
+  ['a collection to come says Próximamente', { year: '2027', soon: true }, false, null, [['Año', 'Próximamente']]],
   ['no dates, no row', { year: '' }, false, null, []],
-  ['no artists row on the row', { year: '2024', artists }, false, 'a', [['Fecha', '2024']]],
-  ['reading, every artist', { year: '2024', artists }, true, null, [['Fecha', '2024'], ['Artistas', 'Todos']]],
-  ['reading, the artist picked', { year: '2024', artists }, true, 'b', [['Fecha', '2024'], ['Artista', 'Bea']]],
-  ['reading a collection without artists', { year: '2024', artists: [] }, true, null, [['Fecha', '2024']]],
+  ['no artists row on the row', { year: '2024', artists }, false, 'a', [['Año', '2024']]],
+  ['reading, every artist', { year: '2024', artists }, true, null, [['Año', '2024'], ['Artistas', 'Todos']]],
+  ['reading, the artist picked', { year: '2024', artists }, true, 'b', [['Año', '2024'], ['Artista', 'Bea']]],
+  ['reading a collection without artists', { year: '2024', artists: [] }, true, null, [['Año', '2024']]],
 ];
 for (const [name, album, reading, artist, rows] of cases) assert.deepEqual(infoRows(album, reading, artist), rows, name);
 console.log(`check-info-rows: ${cases.length} cases pass`);

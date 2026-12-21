@@ -241,7 +241,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* Open, the list as the Índice: docked on the bar at its width, unfolding upward, the names one
    per row at the menu's size in a short list (at most 320 px or half the screen) that scrolls,
    its rows 260 px wide at most and centred, 12 px clear of the scroll bar. */
-.setlist { bottom: calc(var(--safe-bottom) + var(--nav-height) + 14px); width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: none; padding: 14px 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .06); opacity: 1; translate: -50% 0; clip-path: inset(100% 0 0 0); transition: clip-path .7s cubic-bezier(.22,.8,.2,1), visibility 0s linear .7s; }
+.setlist { bottom: calc(var(--safe-bottom) + var(--nav-height) + 14px); width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: none; padding: 14px 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .06); opacity: 1; translate: -50% 0; clip-path: inset(100% 0 0 0); transition: clip-path .62s cubic-bezier(.32,.72,0,1), visibility 0s linear .62s; }
 .setlist.is-shown { clip-path: inset(0); transition-delay: 0s; }
 .setlist-head { display: none; }
 .setlist-list { display: block; flex: none; max-height: min(320px, 52vh); margin: 0 12px 0 0; }
@@ -390,7 +390,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .album-info { width: min(480px, calc(100vw - 84px - var(--safe-left) - var(--safe-right))); }
 .album-info .album-title { margin-bottom: 22px; }
 .info-rows { border-bottom: 0; }
-.info-row { border-top: 0; border-bottom: 1px solid var(--ink); }
+.info-row { border-top: 1px solid var(--ink); border-bottom: 0; }
 .info-row dt { font: 400 12px/18px 'Fenice', Georgia, serif; letter-spacing: .18em; }
 .info-row dd { font: 400 18px/18px 'Fenice', Georgia, serif; }
 @media (max-width: 650px) { .album-info { width: calc(100vw - 40px - var(--safe-left) - var(--safe-right)); } }
@@ -398,3 +398,22 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* The bar reaches the screen's bottom edge (its 14 px of air now inside it), so the white panel of
    an open Índice runs down to the edge with no gap under it. */
 .site-nav { bottom: var(--safe-bottom); height: calc(var(--nav-height) + 14px); padding-bottom: 18px; }
+
+/* The menu bar as A24's (a24.raviklaassens.com): one white shape behind the bar that, with the
+   Índice open, grows wider (+42 px, .46 s) and up around its list (.62 s), A24's easing
+   cubic-bezier(.32,.72,0,1); the list fades out at its foot. On desktop the shape shows only open
+   (the bar has no box); on phones it is always there. */
+.site-nav, .site-nav:has(.nav-index.is-open) { background: transparent; box-shadow: none; }
+.site-nav::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: 0; width: 100%; height: 100%; translate: -50% 0; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .08); opacity: 0; transition: width .46s cubic-bezier(.32,.72,0,1), opacity .2s ease; }
+.site-nav:has(.nav-index.is-open)::before { width: calc(100% + 42px); opacity: 1; }
+.nav-dd { left: 50%; width: 100%; translate: -50% 0; transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s linear .62s; }
+.nav-index.is-open .nav-dd { width: calc(100% + 42px); transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s; }
+.nav-dd ul { -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); padding-bottom: 16px; }
+/* Phones as A24's: the white bar always, and the title, table and corner links close to the corners. */
+@media (max-width: 650px) {
+  .site-nav::before { opacity: 1; }
+  :root { --masthead-top: 12px; }
+  .masthead { left: calc(10px + var(--safe-left)); }
+  .album-info { width: calc(100vw - 20px - var(--safe-left) - var(--safe-right)); }
+  .corner-button { right: var(--safe-right); }
+}

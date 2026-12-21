@@ -133,6 +133,12 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   reader's lens (`viewFOV`, `viewAmbient`), at constant depth and scale; nothing shrinks, retreats
   or shakes. The booklet is read head-on (`bookletTilt` 0, the camera level): facing a raised
   camera the square page drew 10% taller than wide.
+- Phones follow A24's phone layout: the title, table and corner links close to the corners (10 px
+  in, 12 px down), each info row with its hairline above it (the first under the title, none under
+  the last), and the menu bar always white. The menu bar's white is one shape behind it that, with
+  the Índice open, widens by 42 px (.46 s) while the list grows up out of it (.62 s), A24's easing
+  `cubic-bezier(.32,.72,0,1)` (taken from a24.raviklaassens.com), the list fading out at its foot; on
+  desktop the shape shows only while the Índice is open.
 - On desktop the open booklet is centred between the info table's bottom and the bottom bar's top
   (`bookletTopReserve` 220 px, `bookletBottomReserve` 62 px), as large as fits with 80 px for the
   arrows above and below (`bookletArrowRoom`), up to 90% of the screen's width for the spread
@@ -232,7 +238,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   removed: "quita la linea negra debajo de fecha"), the label
   left in Fenice 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
   right in Fenice 15 px (13 on phones), several names stacking right-aligned in their
-  row as A24's STARRING; in the top left corner, level with Diego: FECHA (`year`, or «Próximamente»; FECHAS before: "cambia fechas a fecha"),
+  row as A24's STARRING; in the top left corner, level with Diego: AÑO (`year`, or «Próximamente»; FECHA, and FECHAS before: "cambia fechas a fecha"),
   and, only while the booklet is read, ARTISTA with the artist picked, or ARTISTAS «Todos» for
   every artist (`infoRows`, collection.ts, checked by `scripts/check-info-rows.mjs`); the
   ARTISTAS row with their names or count on the row was removed ("elimina la etiqueta del numero de
