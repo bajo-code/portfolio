@@ -144,7 +144,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   together, the bar narrowed to fit between the phone's side arrows) or alone where a collection
   has no artists; Escape and the browser's back close it too. The about page and Polaroids leave
   through the menu bar or Escape. «Diego»/«Cerrar» in the top right were removed.
-- Titles (the collection's title in the info table, the about page's) are in PP Eiko Medium, A24's
+- Titles (the collection's title in the info table, the about page's) are in PP Eiko Thin (the owner's
+  files have no Regular or Light; Medium read too black), A24's
   title face (commercial, licence not cleared: the owner's decision), uppercase, tracking -.02em; the
   info table's labels (AÑO, ARTISTA) too, black and tracked .2em.
 - Menus and submenus (the menu bar's links, the Índice, the artist bar and its list) are in Inter
