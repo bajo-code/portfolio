@@ -145,7 +145,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   has no artists; Escape and the browser's back close it too. The about page and Polaroids leave
   through the menu bar or Escape. «Diego»/«Cerrar» in the top right were removed.
 - Titles (the collection's title in the info table, the about page's) are in PP Eiko Medium, A24's
-  title face (commercial, licence not cleared: the owner's decision), uppercase, tracking -.02em.
+  title face (commercial, licence not cleared: the owner's decision), uppercase, tracking -.02em; the
+  info table's labels (AÑO, ARTISTA) too, black and tracked .2em.
 - Menus and submenus (the menu bar's links, the Índice, the artist bar and its list) are in Inter
   Tight (OFL), as are the info table's values (500, as A24's), chosen as the closest free face to A24's PP Neue Montreal and more legible than
   Fenice at those sizes; the name in the bar, titles and the rest stay Fenice.
