@@ -1,5 +1,8 @@
 # Fonts
 
+PP Eiko Medium (Pangram Pangram), converted to woff2 from the owner's copy, is the titles' face,
+as on A24's site. It is commercial and its web licence has not been cleared (the owner's decision).
+
 Inter Tight (400 and 500, Latin subset as served by Fontsource; SIL Open Font License) is the
 menus' face: the menu bar's links, the Índice, the artist bar and its list.
 

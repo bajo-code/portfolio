@@ -3,6 +3,7 @@
    the type; it has no 500, so 400-500 both map to the Regular and its Oblique (no synthesis). */
 @font-face { font-family: 'Fenice'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('/fonts/FeniceStd-Regular.woff2') format('woff2'); }
 @font-face { font-family: 'Fenice'; font-style: italic; font-weight: 400 500; font-display: swap; src: url('/fonts/FeniceStd-Oblique.woff2') format('woff2'); }
+@font-face { font-family: 'PP Eiko'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/ppeiko-medium.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/inter-tight-400.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/inter-tight-500.woff2') format('woff2'); }
 
@@ -424,3 +425,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
    the menu bar's links, the Índice, the artist bar and its list. The name in the bar stays Fenice. */
 .site-nav, .nav-dd a, .setlist-tab-now, .setlist-item, .setlist-label { font-family: 'Inter Tight', Arial, sans-serif; letter-spacing: -.01em; }
 .nav-link { font-weight: 500; }
+
+/* Titles in PP Eiko, A24's title face (Pangram Pangram; commercial, its web licence not cleared,
+   the owner's decision), uppercase and set tight as A24's. */
+.album-info .album-title, .about-title { font-family: 'PP Eiko', 'Fenice', Georgia, serif; font-weight: 500; font-style: normal; letter-spacing: -.02em; }

@@ -133,6 +133,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   reader's lens (`viewFOV`, `viewAmbient`), at constant depth and scale; nothing shrinks, retreats
   or shakes. The booklet is read head-on (`bookletTilt` 0, the camera level): facing a raised
   camera the square page drew 10% taller than wide.
+- Titles (the collection's title in the info table, the about page's) are in PP Eiko Medium, A24's
+  title face (commercial, licence not cleared: the owner's decision), uppercase, tracking -.02em.
 - Menus and submenus (the menu bar's links, the Índice, the artist bar and its list) are in Inter
   Tight (OFL), chosen as the closest free face to A24's PP Neue Montreal and more legible than
   Fenice at those sizes; the name in the bar, titles and the rest stay Fenice.
