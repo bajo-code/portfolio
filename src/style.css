@@ -443,3 +443,19 @@ body:has(.setlist-tab.is-shown) .corner-button.back-button { left: calc(50% + va
 body:has(.setlist-tab.is-shown) .setlist-tab, body:has(.setlist-tab.is-shown) .setlist-tab:hover, body:has(.setlist-tab.is-shown) .setlist, body:has(.setlist-tab.is-shown) .setlist.is-shown { translate: calc(-50% - 28px) 0; }
 .nav-dd-about { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
 .about-credit { padding-bottom: calc(var(--nav-height) + 14px + 24px + var(--safe-bottom)); }
+
+/* Desktop as A24's (a24.raviklaassens.com at 992 px and wider): sizes on one fluid unit, the window's
+   width (at most its height × 16/9, kept between 992 and 3840 px) over 120; the title and table half
+   a unit from the corner, the title 2.5 units tracked -.04em, the table 20.83% of the width, labels
+   .625 units tracked .2em, the menu 1.125 units tracked -.025em. */
+@media (min-width: 992px) {
+  :root { --u: calc(clamp(992px, min(100vw, 177.78vh), 3840px) / 120); }
+  .masthead { left: calc(var(--u) * .5 + var(--safe-left)); top: calc(var(--u) * .5 + var(--safe-top)); }
+  .album-info { width: 20.8333vw; }
+  .album-info .album-title { margin-bottom: calc(var(--u) * .5); font-size: calc(var(--u) * 2.5); line-height: 1.1; letter-spacing: -.04em; }
+  .info-row { min-height: 0; padding: calc(var(--u) * .25) 0; }
+  .info-row dt { padding-top: .3em; font-size: calc(var(--u) * .625); line-height: 1.3; letter-spacing: .2em; }
+  .info-row dd { font-size: calc(var(--u) * 1.125); line-height: 1.4; letter-spacing: -.025em; }
+  .site-nav { font-size: calc(var(--u) * 1.125); letter-spacing: -.025em; }
+  .nav-link { padding: 0 var(--u); }
+}

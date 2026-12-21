@@ -133,6 +133,12 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   reader's lens (`viewFOV`, `viewAmbient`), at constant depth and scale; nothing shrinks, retreats
   or shakes. The booklet is read head-on (`bookletTilt` 0, the camera level): facing a raised
   camera the square page drew 10% taller than wide.
+- Desktop (992 px and wider) copies A24's measurements (a24.raviklaassens.com): one fluid unit, the
+  window's width (at most its height × 16/9, between 992 and 3840 px) over 120; the title and table
+  half a unit from the top left corner, the title 2.5 units with tracking -.04em and line height
+  1.1 (long titles wrap to three lines as A24's), the table 20.83% of the width with labels at .625
+  units tracked .2em and values at 1.125 units, the menu at 1.125 units tracked -.025em. The open
+  booklet centres under the measured table on desktop too.
 - No corner links: «Diego» (the about page) is the Índice's last row, under a hairline, and the
   open booklet closes with a white × square at the bottom, beside the artist bar (the two centred
   together, the bar narrowed to fit between the phone's side arrows) or alone where a collection
