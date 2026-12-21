@@ -133,6 +133,11 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   reader's lens (`viewFOV`, `viewAmbient`), at constant depth and scale; nothing shrinks, retreats
   or shakes. The booklet is read head-on (`bookletTilt` 0, the camera level): facing a raised
   camera the square page drew 10% taller than wide.
+- No corner links: «Diego» (the about page) is the Índice's last row, under a hairline, and the
+  open booklet closes with a white × square at the bottom, beside the artist bar (the two centred
+  together, the bar narrowed to fit between the phone's side arrows) or alone where a collection
+  has no artists; Escape and the browser's back close it too. The about page and Polaroids leave
+  through the menu bar or Escape. «Diego»/«Cerrar» in the top right were removed.
 - Titles (the collection's title in the info table, the about page's) are in PP Eiko Medium, A24's
   title face (commercial, licence not cleared: the owner's decision), uppercase, tracking -.02em.
 - Menus and submenus (the menu bar's links, the Índice, the artist bar and its list) are in Inter

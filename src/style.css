@@ -429,3 +429,17 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* Titles in PP Eiko, A24's title face (Pangram Pangram; commercial, its web licence not cleared,
    the owner's decision), uppercase and set tight as A24's. */
 .album-info .album-title, .about-title { font-family: 'PP Eiko', 'Fenice', Georgia, serif; font-weight: 500; font-style: normal; letter-spacing: -.02em; }
+
+/* No corner links: «Diego» is the Índice's last row, and the booklet closes with a white × square
+   at the bottom, beside the artist bar (the two centred together) or alone where there is none.
+   The about page and Polaroids leave through the menu bar or Escape.
+   shortcut: the about-link element stays hidden in the DOM because the focus hand-off still names it. */
+.corner-button.about-link { display: none; }
+:root { --setlist-w: min(360px, calc(100vw - 140px - var(--safe-left) - var(--safe-right))); }
+@media (max-width: 650px) { :root { --setlist-w: min(300px, calc(100vw - 172px - var(--safe-left) - var(--safe-right))); } }
+.setlist-tab, .setlist { width: var(--setlist-w); }
+.corner-button.back-button { top: auto; right: auto; left: 50%; bottom: var(--safe-bottom); z-index: 6; justify-content: center; width: 52px; height: calc(var(--nav-height) + 14px); padding: 0 0 14px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); font: 300 26px/1 'Inter Tight', Arial, sans-serif; translate: -50% 0; }
+body:has(.setlist-tab.is-shown) .corner-button.back-button { left: calc(50% + var(--setlist-w) / 2 - 24px); translate: 0 0; }
+body:has(.setlist-tab.is-shown) .setlist-tab, body:has(.setlist-tab.is-shown) .setlist-tab:hover, body:has(.setlist-tab.is-shown) .setlist, body:has(.setlist-tab.is-shown) .setlist.is-shown { translate: calc(-50% - 28px) 0; }
+.nav-dd-about { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
+.about-credit { padding-bottom: calc(var(--nav-height) + 14px + 24px + var(--safe-bottom)); }

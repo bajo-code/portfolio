@@ -1031,6 +1031,11 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
                   </a>
                 </li>
               )}</For>
+              <li class="nav-dd-about">
+                <a href={sitePath(aboutPath)} onClick={(event) => { event.preventDefault(); setIndexOpen(false); setPolaroidsOpen(false); if (!aboutOpen()) openAbout(); }}>
+                  <span class="nav-dd-name">Diego</span>
+                </a>
+              </li>
             </ul>
           </div>
         </div>
@@ -1039,9 +1044,9 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           fades in). */}
       <a class="corner-button about-link" classList={{ 'is-shown': aboutShown(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} ref={aboutLink}
         tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} title="Diego" onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Diego</a>
-      <button class="corner-button back-button" classList={{ 'is-shown': (pointer().opened >= 0 || aboutOpen() || polaroidsOpen()) && !leaving(), 'has-bubble': canBubble }} type="button" ref={backButton} title="Cerrar" onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
-        tabIndex={pointer().opened >= 0 || aboutOpen() || polaroidsOpen() ? 0 : -1} aria-hidden={pointer().opened < 0 && !aboutOpen() && !polaroidsOpen()} {...cursor.button}>
-        Cerrar
+      <button class="corner-button back-button" classList={{ 'is-shown': pointer().opened >= 0 && !leaving(), 'has-bubble': canBubble }} type="button" ref={backButton} title="Cerrar" aria-label="Cerrar" onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
+        tabIndex={pointer().opened >= 0 ? 0 : -1} aria-hidden={pointer().opened < 0} {...cursor.button}>
+        ×
       </button>
       {cursor.view()}
       {/* A hairline ring that fills clockwise from the top, with the count inside: no word. The count
