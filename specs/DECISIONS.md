@@ -374,7 +374,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   it like the Índice: docked on the bar at its width, unfolding upward (clip, .7 s), «Todos» then
   the artists alphabetically one per row at the menu's 15 px, the one picked in inverted ink, in a
   short list (at most 320 px or half the screen) with a thin scroll bar; no heading or ×, the bar
-  toggles it. Opening puts focus on the artist picked; Arrow Up from the bar
+  toggles it. As in A24's index the rows are narrower than the panel (220 px, centred) with the scroll
+  bar at the panel's edge, a long name cut with an ellipsis. On phones, with this list or the Índice
+  open, a grey veil covers the page (the bars and panels above it) and a press on it closes them. Opening puts focus on the artist picked; Arrow Up from the bar
   opens it; in the list the arrows move in reading order (round), Home and End to the ends, instead
   of turning pages; Escape, a pick or a press outside close it, focus back on the bar if it was
   in the list. With reduced motion it shows without the unfold. Phones, tablets and desktop share

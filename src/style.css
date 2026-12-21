@@ -244,7 +244,10 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .setlist { bottom: calc(var(--safe-bottom) + var(--nav-height) + 14px); width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: none; padding: 14px 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .06); opacity: 1; translate: -50% 0; clip-path: inset(100% 0 0 0); transition: clip-path .7s cubic-bezier(.22,.8,.2,1), visibility 0s linear .7s; }
 .setlist.is-shown { clip-path: inset(0); transition-delay: 0s; }
 .setlist-head { display: none; }
-.setlist-list { display: block; flex: none; width: min(260px, calc(100% - 80px)); max-height: min(320px, 52vh); margin: 0 auto; padding-right: 12px; box-sizing: content-box; }
+.setlist-list { display: block; flex: none; max-height: min(320px, 52vh); margin: 0 12px 0 0; }
+/* As A24's index: the rows narrower than the panel and centred in it, the scroll bar at the panel's
+   edge apart from them, a name too long for its row cut with an ellipsis. */
+.setlist-list li { width: min(220px, calc(100% - 48px)); margin: 0 auto; }
 /* A24's index scroll bar: 4 px, square, a black thumb on a light grey track, no arrows. Chrome only
    draws ::-webkit-scrollbar while the standard properties are unset, so those are for Firefox only. */
 .setlist-list { scrollbar-width: auto; scrollbar-color: auto; }
@@ -268,6 +271,13 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 }
 @media (prefers-reduced-motion: reduce) {
   .setlist { transition: visibility 0s linear .2s; }
+}
+/* Phones: with the artist list or the Índice open, a grey veil over the page, as on A24; the bars and
+   their panels stay above it, a press on it closes them (the outside press). */
+@media (max-width: 650px) {
+  body::after { content: ''; position: fixed; inset: 0; z-index: 5; background: rgba(60, 60, 60, .35); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s ease, visibility .3s; }
+  body:has(.setlist.is-shown, .nav-index.is-open)::after { opacity: 1; visibility: visible; pointer-events: auto; }
+  .setlist-tab, .setlist, .site-nav { z-index: 6; }
 }
 @media (max-width: 650px) {
   :root { --bar-inset: 24px; --wordmark-size: 24px; --eyebrow-size: 14px; --title-size: 28px; --nav-height: 52px; }

@@ -450,6 +450,13 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   // índice despliega las colecciones.
   const [polaroidsOpen, setPolaroidsOpen] = createSignal(false);
   const [indexOpen, setIndexOpen] = createSignal(false);
+  // Open, a press outside the Índice (on phones, on the veil over the page) closes it.
+  createEffect(on(indexOpen, (open) => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => { if (!navIndex.contains(event.target as Node)) setIndexOpen(false); };
+    document.addEventListener('pointerdown', outside, true);
+    onCleanup(() => document.removeEventListener('pointerdown', outside, true));
+  }, { defer: true }));
   // A jump (see Gallery) is under way: the view is leaving, and the page's controls fade with it.
   const [leaving, setLeaving] = createSignal(false);
   // The view is changing (a jump, the intro, a case opening or closing, the booklet going out or
