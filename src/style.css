@@ -3,6 +3,8 @@
    the type; it has no 500, so 400-500 both map to the Regular and its Oblique (no synthesis). */
 @font-face { font-family: 'Fenice'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('/fonts/FeniceStd-Regular.woff2') format('woff2'); }
 @font-face { font-family: 'Fenice'; font-style: italic; font-weight: 400 500; font-display: swap; src: url('/fonts/FeniceStd-Oblique.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/inter-tight-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/inter-tight-500.woff2') format('woff2'); }
 
 /* The collection's theme (collection.json) sets these; the values here only show before it loads. */
 /* The screen's safe areas (a phone's notch and home indicator): the page runs under the browser's
@@ -417,3 +419,8 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
   .album-info { width: calc(100vw - 20px - var(--safe-left) - var(--safe-right)); }
   .corner-button { right: var(--safe-right); }
 }
+
+/* Menus and submenus in Inter Tight (as A24's PP Neue Montreal: a legible grotesk beside the serif):
+   the menu bar's links, the Índice, the artist bar and its list. The name in the bar stays Fenice. */
+.site-nav, .nav-dd a, .setlist-tab-now, .setlist-item, .setlist-label { font-family: 'Inter Tight', Arial, sans-serif; letter-spacing: -.01em; }
+.nav-link { font-weight: 500; }

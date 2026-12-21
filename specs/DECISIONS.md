@@ -133,6 +133,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   reader's lens (`viewFOV`, `viewAmbient`), at constant depth and scale; nothing shrinks, retreats
   or shakes. The booklet is read head-on (`bookletTilt` 0, the camera level): facing a raised
   camera the square page drew 10% taller than wide.
+- Menus and submenus (the menu bar's links, the Índice, the artist bar and its list) are in Inter
+  Tight (OFL), chosen as the closest free face to A24's PP Neue Montreal and more legible than
+  Fenice at those sizes; the name in the bar, titles and the rest stay Fenice.
 - Phones follow A24's phone layout: the title, table and corner links close to the corners (10 px
   in, 12 px down), each info row with its hairline above it (the first under the title, none under
   the last), and the menu bar always white. The menu bar's white is one shape behind it that, with
