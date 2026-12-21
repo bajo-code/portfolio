@@ -1,5 +1,11 @@
 # Fonts
 
+PP Eiko (Pangram Pangram), converted to woff2 from the owner's copy: Thin for the titles, as on
+A24's site, and Medium for the info table's labels. It is commercial and its web licence has not been cleared (the owner's decision).
+
+Inter Tight (400 and 500, Latin subset as served by Fontsource; SIL Open Font License) is the
+menus' face: the menu bar's links, the Índice, the artist bar and its list.
+
 Self-hosted copy of the page's one typeface, ITC Fenice (Aldo Novarese), as `FeniceStd-Regular`
 and `FeniceStd-Oblique` woff2. Used for all the type: the name in the bar, «Diego»/«Cerrar»,
 titles, the info table, the menu bar, labels, the setlist, the about page and the loading count.

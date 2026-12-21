@@ -101,7 +101,7 @@ export function infoRows(album: Pick<AlbumConfig, 'year' | 'soon' | 'artists'>, 
   const dates = datesOf(album);
   if (dates) rows.push(['Año', dates]);
   const artists = album.artists ?? [];
-  if (artists.length && reading) rows.push([artist ? 'Artista' : 'Artistas', artists.find((item) => item.id === artist)?.name ?? 'Todos']);
+  if (artists.length && reading) rows.push(['Artista', artists.find((item) => item.id === artist)?.name ?? 'Todos']);
   return rows;
 }
 

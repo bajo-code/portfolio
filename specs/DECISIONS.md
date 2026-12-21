@@ -133,6 +133,24 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   reader's lens (`viewFOV`, `viewAmbient`), at constant depth and scale; nothing shrinks, retreats
   or shakes. The booklet is read head-on (`bookletTilt` 0, the camera level): facing a raised
   camera the square page drew 10% taller than wide.
+- Desktop (992 px and wider) copies A24's measurements (a24.raviklaassens.com): one fluid unit, the
+  window's width (between 992 and 3840 px) over 120; the title and table
+  half a unit from the top left corner, the title 2.5 units with tracking -.04em and line height
+  1.1 (long titles wrap to three lines as A24's), the table 20.83% of the width with labels at .625
+  units tracked .2em and values at 1.125 units, the menu at 1.125 units tracked -.025em. The open
+  booklet centres under the measured table on desktop too.
+- No corner links: «Diego» (the about page) is the Índice's last row, under a hairline, and the
+  open booklet closes with a white × square at the bottom, beside the artist bar (the two centred
+  together, the bar narrowed to fit between the phone's side arrows) or alone where a collection
+  has no artists; Escape and the browser's back close it too. The about page and Polaroids leave
+  through the menu bar or Escape. «Diego»/«Cerrar» in the top right were removed.
+- Titles (the collection's title in the info table, the about page's) are in PP Eiko Thin (the owner's
+  files have no Regular or Light; Medium read too black), A24's
+  title face (commercial, licence not cleared: the owner's decision), uppercase, tracking -.02em; the
+  info table's labels (AÑO, ARTISTA) too, black and tracked .2em.
+- Menus and submenus (the menu bar's links, the Índice, the artist bar and its list) are in Inter
+  Tight (OFL), as are the info table's values (500, as A24's), chosen as the closest free face to A24's PP Neue Montreal and more legible than
+  Fenice at those sizes; the name in the bar, titles and the rest stay Fenice.
 - Phones follow A24's phone layout: the title, table and corner links close to the corners (10 px
   in, 12 px down), each info row with its hairline above it (the first under the title, none under
   the last), and the menu bar always white. The menu bar's white is one shape behind it that, with
@@ -239,7 +257,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   left in Fenice 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
   right in Fenice 15 px (13 on phones), several names stacking right-aligned in their
   row as A24's STARRING; in the top left corner, level with Diego: AÑO (`year`, or «Próximamente»; FECHA, and FECHAS before: "cambia fechas a fecha"),
-  and, only while the booklet is read, ARTISTA with the artist picked, or ARTISTAS «Todos» for
+  and, only while the booklet is read, ARTISTA with the artist picked, or ARTISTA «Todos» for
   every artist (`infoRows`, collection.ts, checked by `scripts/check-info-rows.mjs`); the
   ARTISTAS row with their names or count on the row was removed ("elimina la etiqueta del numero de
   artistas"). The PÁGINAS row was removed ("quitar la linea de paginas"), and so was COLECCIÓN, the

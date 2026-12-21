@@ -1523,20 +1523,20 @@ export class GalleryScene {
   private bookletPage = 1;
   private bookletSingle = false;
   // How far above the middle the booklet is read, a share of the half-height (C.bookletRaise).
-  private bookletRaiseWide: number = C.bookletRaise;
   private infoBottom: number = C.bookletTopReservePhone;
   private infoMeasuredAt = -Infinity;
   private get bookletRaise(): number {
-    if (!this.bookletSingle) return this.bookletRaiseWide;
-    // Phones: the page centred between the info table's bottom (measured: the title takes one to three
-    // lines) and the artist bar's top (bookletBottomReservePhone px up); the arrows sit beside the bar.
+    // The page centred between the info table's bottom (measured: the title takes one to three lines)
+    // and the bar's top (bookletBottomReserve px up on desktop, the arrows then under the page;
+    // bookletBottomReservePhone on phones, the arrows beside the bar).
     const now = performance.now();
     if (now - this.infoMeasuredAt > 250) {
       this.infoMeasuredAt = now;
       this.infoBottom = document.querySelector('.album-info')?.getBoundingClientRect().bottom || C.bookletTopReservePhone;
     }
     const height = window.innerHeight; // CSS px, like the measured table
-    return 1 - (this.infoBottom + height - C.bookletBottomReservePhone) / height;
+    const reserve = this.bookletSingle ? C.bookletBottomReservePhone : C.bookletBottomReserve;
+    return 1 - (this.infoBottom + height - reserve) / height;
   }
   private overPage: PageSide | null = null;
   // The press on the stage began on the booklet's pages, so its click is LeafThrough's.
@@ -3034,15 +3034,15 @@ export class GalleryScene {
       this.bookletPage = Math.min(halfWidth * 2 * C.bookletFitPhone, halfHeight * 2 * C.bookletFitHeight);
     }
     else {
-      // Desktop: the open booklet centred between the info table's bottom (bookletTopReserve px
-      // from the top) and the bar's top (bookletBottomReserve px from the bottom), as large as
-      // fits with bookletArrowRoom px above and below it (the arrows go under it).
-      // shortcut: the reserves are fixed px, not measured; retune them if the table or bar change.
-      const top = C.bookletTopReserve, bottom = height - C.bookletBottomReserve;
+      // Desktop: the open booklet as large as fits between the info table's bottom (measured, at least
+      // bookletTopReserve px; the title's size follows the window) and the bar's top
+      // (bookletBottomReserve px up), with bookletArrowRoom px above and below it (the arrows go
+      // under it); get bookletRaise centres it there.
+      const css = window.innerHeight; // CSS px, like the measured table
+      const top = Math.max(C.bookletTopReserve, document.querySelector('.album-info')?.getBoundingClientRect().bottom ?? 0);
       // On short windows it never drops below bookletMinFit of the height, even if it then crowds them.
-      const room = Math.max(C.bookletMinFit, (bottom - top - 2 * C.bookletArrowRoom) / height);
+      const room = Math.max(C.bookletMinFit, (css - C.bookletBottomReserve - top - 2 * C.bookletArrowRoom) / css);
       this.bookletPage = Math.min(halfWidth * C.bookletFitWidth, halfHeight * 2 * room);
-      this.bookletRaiseWide = 1 - (top + bottom) / height;
     }
     const layout = narrow ? 'single' : 'spread';
     if (this.bookletShown && this.magazine && this.magazine.layout !== layout) {
