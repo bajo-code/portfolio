@@ -1535,7 +1535,8 @@ export class GalleryScene {
       this.infoBottom = document.querySelector('.album-info')?.getBoundingClientRect().bottom || C.bookletTopReservePhone;
     }
     const height = window.innerHeight; // CSS px, like the measured table
-    const reserve = this.bookletSingle ? C.bookletBottomReservePhone : C.bookletBottomReserve;
+    // Desktop: the arrows' room is taken off the bottom, so the page sits a little higher, clear of them.
+    const reserve = this.bookletSingle ? C.bookletBottomReservePhone : C.bookletBottomReserve + C.bookletArrowRoom;
     return 1 - (this.infoBottom + height - reserve) / height;
   }
   private overPage: PageSide | null = null;

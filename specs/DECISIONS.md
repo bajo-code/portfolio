@@ -138,7 +138,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   half a unit from the top left corner, the title 2.5 units with tracking -.04em and line height
   1.1 (long titles wrap to three lines as A24's), the table 20.83% of the width with labels at .625
   units tracked .2em and values at 1.125 units, the menu at 1.125 units tracked -.025em. The open
-  booklet centres under the measured table on desktop too.
+  booklet centres under the measured table on desktop too, in the height above the arrows' room
+  (`bookletArrowRoom`), so it sits a little higher and the arrows keep clear room under it.
 - No corner links: «Diego» (the about page) is the Índice's last row, under a hairline, and the
   open booklet closes with a white × square at the bottom, beside the artist bar (the two centred
   together, the bar narrowed to fit between the phone's side arrows) or alone where a collection
