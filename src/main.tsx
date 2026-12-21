@@ -703,7 +703,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     const opener = returnFocus;
     returnFocus = null;
     if (focused !== backButton) return;
-    if (backByKeyboard) handFocus(opener ?? aboutLink);
+    // Without a named opener, the front collection's title (the hidden corner About can't take focus).
+    if (backByKeyboard) handFocus(opener ?? titleButton);
     else backButton.blur();
   }, { defer: true }));
   // Whether a focus target can take focus now: Close once shown, the title once enabled again (the
@@ -980,7 +981,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           </h2>
           <dl class="info-rows">
             <Index each={infoRows(selected(), bookletOpen(), artist())}>{(row, i) => (
-              <div class="info-row"><dt><span class="info-text" style={{ '--line': i + 1 }}>{row()[0]}</span></dt><dd><span class="info-text" style={{ '--line': i + 1 }}>{row()[1]}</span></dd></div>
+              <div class="info-row" style={{ '--line': i + 1 }}><dt><span class="info-text" style={{ '--line': i + 1 }}>{row()[0]}</span></dt><dd><span class="info-text" style={{ '--line': i + 1 }}>{row()[1]}</span></dd></div>
             )}</Index>
           </dl>
         </section>
@@ -989,11 +990,16 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
         <p class="touch-hint" classList={{ 'is-shown': hint() && !bookletOpen() && !aboutOpen() && !polaroidsOpen() && !leaving() }} aria-hidden="true">Desliza · mantén para girar</p>
       </header>
       {/* El menú de bajoelencuadre, una barra abajo en el centro (como en A24): Colecciones (la fila
-          de librillos), Polaroids e Índice, que despliega hacia arriba las colecciones. */}
+          de librillos), Polaroids, Diego (la página sobre mí) e Índice, que despliega hacia arriba las
+          colecciones. */}
       <nav class="site-nav" classList={{ 'is-hidden': !revealed() || bookletOpen() || leaving() }} aria-label="Menú">
         {/* The site's name inside the bar, as A24's logo: the home link, a plain link that reloads
             the page (target="_self" keeps the router from taking the click). */}
-        <a class="nav-mark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" title="bajoelencuadre — inicio" {...cursor.button}>bajoelencuadre</a>
+        <a class="nav-mark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" title="bajoelencuadre — inicio" {...cursor.button}>
+          {/* The isotype: a lens seen head-on, its ring, the iris and the frame's centre. */}
+          <svg class="nav-logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" /><circle cx="12" cy="12" r="4.5" /><circle class="nav-logo-dot" cx="12" cy="12" r="1.25" /></svg>
+          <span class="nav-mark-text">bajoelencuadre</span>
+        </a>
         <a class="nav-link" classList={{ 'is-on': !aboutOpen() && !polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(galleryPath(albums[active()].id))} title="Colecciones"
           onClick={(event) => {
             event.preventDefault();
@@ -1010,6 +1016,12 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             setAboutOpen(false);
             setPolaroidsOpen(true);
           }} {...cursor.button}>Polaroids<span class="nav-soon" aria-hidden="true">Coming Soon</span></a>
+        <a class="nav-link" classList={{ 'is-on': aboutOpen(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} title="Diego"
+          onClick={(event) => {
+            event.preventDefault();
+            setIndexOpen(false);
+            if (!aboutOpen()) openAbout();
+          }} {...cursor.button}>Diego</a>
         <div class="nav-index" ref={navIndex} classList={{ 'is-open': indexOpen() }}
           onMouseEnter={() => { if (canBubble) setIndexOpen(true); }} onMouseLeave={() => { if (canBubble) setIndexOpen(false); }}>
           <button class="nav-link" ref={indexButton} classList={{ 'has-bubble': canBubble }} type="button" title="Índice" aria-expanded={indexOpen()} onClick={() => setIndexOpen(canBubble ? true : !indexOpen())} {...cursor.button}>
@@ -1031,22 +1043,17 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
                   </a>
                 </li>
               )}</For>
-              <li class="nav-dd-about">
-                <a href={sitePath(aboutPath)} onClick={(event) => { event.preventDefault(); setIndexOpen(false); setPolaroidsOpen(false); if (!aboutOpen()) openAbout(); }}>
-                  <span class="nav-dd-name">Diego</span>
-                </a>
-              </li>
             </ul>
           </div>
         </div>
       </nav>
-      {/* The right corner: About on the row, Close in the other views (one fades out as the other
-          fades in). */}
+      {/* The right corner: Close, in the open case and the booklet, on the masthead's grid. The About
+          link there stays hidden (style.css); the focus hand-off still names it. */}
       <a class="corner-button about-link" classList={{ 'is-shown': aboutShown(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} ref={aboutLink}
         tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} title="Diego" onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Diego</a>
       <button class="corner-button back-button" classList={{ 'is-shown': pointer().opened >= 0 && !leaving(), 'has-bubble': canBubble }} type="button" ref={backButton} title="Cerrar" aria-label="Cerrar" onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
         tabIndex={pointer().opened >= 0 ? 0 : -1} aria-hidden={pointer().opened < 0} {...cursor.button}>
-        ×
+        <svg class="close-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" /></svg>
       </button>
       {cursor.view()}
       {/* A hairline ring that fills clockwise from the top, with the count inside: no word. The count
@@ -1067,10 +1074,10 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       <footer class="bottom-bar" classList={{ 'is-reading': bookletOpen(), 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
         <button class="album-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} title={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} disabled={bookletOpen() ? bookletPage().first <= 0 : active() === 0}
-          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M23 6H1.5M6.5 1 1.5 6l5 5" /></svg></button>
+          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 40 10" aria-hidden="true"><path d="M40 5H.5M4.5 1 .5 5l4 4" /></svg></button>
         <button class="album-arrow is-next" ref={nextArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={bookletOpen() ? 'Páginas siguientes del librillo' : 'Colección siguiente'} title={bookletOpen() ? 'Páginas siguientes del librillo' : 'Colección siguiente'} disabled={bookletOpen() ? !pagesAhead() : active() === albums.length - 1}
-          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 24 12" aria-hidden="true"><path d="M1 6h21.5M17.5 1l5 5-5 5" /></svg></button>
+          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 40 10" aria-hidden="true"><path d="M0 5h39.5M35.5 1l4 4-4 4" /></svg></button>
       </footer>
       {/* bajoelencuadre, the setlist of a concert collection's booklet: a white bar at the bottom
           centre, in the menu bar's place and under the arrows, «Artista · <name> ⌃», opens the list

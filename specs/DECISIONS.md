@@ -141,15 +141,31 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   units tracked .2em and values at 1.125 units, the menu at 1.125 units tracked -.025em. The open
   booklet centres under the measured table on desktop too, in the height above the arrows' room
   (`bookletArrowRoom`), so it sits a little higher and the arrows keep clear room under it.
-- No corner links: «Diego» (the about page) is the Índice's last row, under a hairline, and the
-  open booklet closes with a white × square at the bottom, beside the artist bar (the two centred
-  together, the bar narrowed to fit between the phone's side arrows) or alone where a collection
-  has no artists; Escape and the browser's back close it too. The about page and Polaroids leave
-  through the menu bar or Escape. «Diego»/«Cerrar» in the top right were removed.
-- Titles (the collection's title in the info table, the about page's) and the info table's labels
-  (AÑO, ARTISTA, black, tracked .2em) are in Cormorant Garamond 400 (OFL), the titles uppercase with
-  A24's tracking. It replaced PP Eiko (A24's commercial title face: Thin read too light, Medium too
-  black), removed with its files.
+- «Diego» (the about page) is a link of the menu bar, after Polaroids, styled and behaving as the
+  others (the dot under it while the about page shows); it was the Índice's last row before, which
+  mixed a page into the collection list. The open case and booklet close with a white 44 × 44 px
+  square in the top right corner, a hairline × in ink (white under ink reads over any photo), on
+  the masthead's grid: mirrored from the info table's left inset and level with its top (half a
+  unit on desktop, 10 × 12 px on phones). It replaced a white × square at the bottom beside the
+  artist bar, which narrowed that bar. Escape and the browser's back close it too; the about page
+  and Polaroids leave through the menu bar or Escape. Closing from Cerrar by keyboard without a
+  named opener hands focus to the info table's title (the hidden corner «Diego» can't take it).
+- The menu bar's name carries an isotype before it, a lens seen head-on (ring, iris, dot; the
+  favicon's shape) in hairlines; on phones (650 px and narrower) the isotype alone stands for the
+  name, still its accessible name, so the bar with Diego fits 360 px (measured: 314 px at 360,
+  450 px at 501 and 650).
+- Titles (the collection's title in the info table, the about page's) are in Cormorant Garamond 400
+  (OFL), uppercase with A24's tracking; the info table's labels (AÑO, ARTISTA, black, tracked .2em),
+  the subtitles, in its 600 (400 read too thin at their size over the scene). The face is served in
+  400, 500 and 600, upright and italic; only 400 and 600 are preloaded (the first screen's). It
+  replaced PP Eiko (A24's commercial title face: Thin read too light, Medium too black), removed
+  with its files.
+- The info table's hairlines draw themselves left to right on each change of collection: they wipe
+  away to the right with the outgoing text (.18 s), then draw from the left (`scaleX` 0 to 1, origin
+  left, .55 s, 40 ms a row apart) as the new text slides in; instant with reduced motion.
+- The Índice lists the collections once (no other list in it); its rows at 18 px (1.5 units on
+  desktop, never under 18 px), larger than the bar's links, and its scroll bar shown, 6 px, as the
+  artist list's (both were 4 px or hidden).
 - Menus and submenus (the menu bar's links, the Índice, the artist bar and its list) are in Inter
   Tight (OFL), as are the info table's values (500, as A24's), chosen as the closest free face to A24's PP Neue Montreal and more legible than
   Fenice at those sizes; the name in the bar, titles and the rest stay Fenice.
@@ -274,7 +290,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   changes with the front album as A24's does, not with a fade ("como a24 en lugar de un fade in"):
   each line (the title, each row's label and value) is masked and its text slides up out of view
   (.18 s), then the new text slides up into place from below (.3 s, cubic-bezier(.32,.72,0,1)),
-  40 ms a line apart, about .55 s in all; the hairlines stay put (`captionPhase`, main.tsx). The
+  40 ms a line apart, about .55 s in all; the hairlines redraw left to right (see above; `captionPhase`, main.tsx). The
   title is masked as one block, not per wrapped line. Reduced motion: an instant swap. It is the
   polite live region, announced once per change. It
   replaced the caption under the booklet (dates over the title), which also opened the front
@@ -309,7 +325,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   («PRONTO» before: "Texto Coming Soon en lugar de pronto"), dropped below 500 px so the bar
   still fits 360 px, and named «Polaroids, próximamente»; its page still
   opens): white, square corners, a very soft shadow,
-  the name as its first item (see above; on phones up to 440 px it stays, the bar a little tighter so all four fit 360 px), the links in
+  the name as its first item (see above; on phones the isotype alone, the bar a little tighter so all five fit 360 px), the links in
   Fenice, the current section in ink with a dot under it, the other sections grey (`#666`, 5.7:1 on
   white), Índice in ink as A24's Index, its list opening upward in a white square panel, each
   collection's dates small and right-aligned where it has them; the same bar on phones, its links
@@ -320,7 +336,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   the wordmark). One family, ITC Fenice (Regular and Oblique), for all the type: brand, titles,
   corner links, setlist, about page, loading count, the info table, the menu bar and the bubble
   label, oblique for the controls and the artist line; Fenice has no 500, so 400-500 map to the
-  Regular (no synthesis). The arrows are thin inline SVG. Fenice replaced EB Garamond (serif) and
+  Regular (no synthesis); since then titles and labels moved to Cormorant Garamond, menus, values
+  and the bubble's label to Inter Tight (see The booklet). The arrows are inline SVG hairlines, a
+  long shaft and a small open head at a 1 px non-scaling stroke. Fenice replaced EB Garamond (serif) and
   Instrument Sans (sans) at the owner's request, licence knowingly not cleared; the sizes were
   kept from the Garamond tuning. Before that EB Garamond had replaced Apple Garamond, which had
   replaced Instrument Serif and the Atelier Fleur demo (Newsreader, Fraunces, Playfair Display,
@@ -334,7 +352,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   every frame for a second after clicks and keys. A 40 px dot with a white clone of the control
   inside over text controls; the plain dot over disabled controls and over the open case itself (a
   "Close" label there was rejected). The label stays closed while a keyboard focus ring shows. Hovered text
-  in the dot is the page colour.
+  in the dot is the page colour; the clone drops its own background and shadow, so a white control
+  (the artist bar) shows the ink dot with light text instead of white on white. The label (Anterior,
+  Siguiente, Abrir…) is in Inter Tight 500, 10.5 px capitals tracked .08em, light on the ink dot.
 - The arrows step along the row, and turn the pages while the booklet is out: a centred pair (150 px
   band, 44 px hit areas, about 124 px apart) 28 px under the front booklet, or under the open
   booklet's pages while reading, on every screen ("moveria las flechas para moverse debajo de los

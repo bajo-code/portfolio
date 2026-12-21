@@ -4,6 +4,11 @@
 @font-face { font-family: 'Fenice'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('/fonts/FeniceStd-Regular.woff2') format('woff2'); }
 @font-face { font-family: 'Fenice'; font-style: italic; font-weight: 400 500; font-display: swap; src: url('/fonts/FeniceStd-Oblique.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/cormorant-garamond-400.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/cormorant-garamond-400italic.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/cormorant-garamond-500.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 500; font-display: swap; src: url('/fonts/cormorant-garamond-500italic.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/cormorant-garamond-600.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 600; font-display: swap; src: url('/fonts/cormorant-garamond-600italic.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/inter-tight-400.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/inter-tight-500.woff2') format('woff2'); }
 
@@ -59,7 +64,9 @@ body { touch-action: manipulation; }
 /* The arrows are centred on the band: thin drawn arrows (neither family has the ← → glyphs), sized
    in em so the font sizes per breakpoint still set them. */
 .album-arrow { position: absolute; top: 50%; translate: 0 -50%; display: block; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: 400 30px/1 'Fenice', Georgia, serif; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
-.arrow-icon { display: block; width: .8em; height: .4em; fill: none; stroke: currentColor; stroke-width: 1.2px; overflow: visible; }
+/* A hairline arrow, 1 px whatever its size (non-scaling stroke), a long shaft and a small open head. */
+.arrow-icon { display: block; width: 1.2em; height: .3em; fill: none; stroke: currentColor; stroke-width: 1px; overflow: visible; }
+.arrow-icon path { vector-effect: non-scaling-stroke; }
 .album-arrow.is-prev { left: 0; }
 .album-arrow.is-next { right: 0; }
 /* The arrows fade in after a short wait (visible at once, so they can take focus; only the fade
@@ -90,8 +97,11 @@ body { touch-action: manipulation; }
 .bubble-body.is-shown.is-button { transform: scale(.526); }
 /* Holds a clone of the button under the bubble in the page's colour, clipped to the dot. */
 .bubble-copy { position: fixed; z-index: 6; pointer-events: none; clip-path: circle(0 at 0 0); }
-.bubble-copy * { color: var(--bg) !important; opacity: 1 !important; }
-.bubble-label { font: 500 11px 'Fenice', Georgia, serif; text-transform: uppercase; letter-spacing: .12em; opacity: 0; transition: opacity .2s ease; }
+/* The clone keeps only its type: a white control (the artist bar) would otherwise paint its own white
+   box inside the dot, and the light text vanished in it. */
+.bubble-copy * { color: var(--bg) !important; opacity: 1 !important; background: transparent !important; box-shadow: none !important; }
+/* The guide (Anterior, Siguiente, Abrir…) in the menus' face, Inter Tight, light on the ink dot. */
+.bubble-label { font: 500 10.5px 'Inter Tight', Arial, sans-serif; text-transform: uppercase; letter-spacing: .08em; opacity: 0; transition: opacity .2s ease; }
 .has-label .bubble-label { opacity: 1; transition-delay: .08s; }
 .masthead { position: absolute; left: calc(42px + var(--safe-left)); top: calc(var(--masthead-top) + var(--safe-top)); z-index: 3; color: var(--ink); pointer-events: none; white-space: nowrap; transition: opacity .6s ease .3s; }
 .masthead.is-hidden { opacity: 0; }
@@ -148,7 +158,10 @@ body { touch-action: manipulation; }
 /* The site's name inside the bar, as A24's logo: the home link (it reloads the page). */
 /* One size for the name in the bar and the corner links (Diego, Cerrar). */
 :root { --mark-size: 23px; --mark-shift: 7.5px; }
-.nav-mark { display: flex; align-items: center; padding-right: 12px; color: var(--ink); font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; text-decoration: none; translate: 0 -1px; position: relative; transition: scale .12s ease; }
+.nav-mark { display: flex; align-items: center; gap: .3em; padding-right: 12px; color: var(--ink); font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; text-decoration: none; translate: 0 -1px; position: relative; transition: scale .12s ease; }
+/* The isotype: a lens ring, the iris and a dot, in hairlines at the name's size. */
+.nav-logo { flex: none; width: .95em; height: .95em; fill: none; stroke: currentColor; stroke-width: 1.4; translate: 0 1px; }
+.nav-logo-dot { fill: currentColor; stroke: none; }
 .nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 16px; border: 0; border-radius: 0; background: none; color: #666; font: inherit; text-decoration: none; transition: color .2s ease, scale .12s ease; }
 /* Polaroids has no content yet: greyer than the live sections (#8a8a8a, 3.4:1 on white), with a
    small «Coming Soon» in spaced capitals (the faces have no small caps and synthesis is off). */
@@ -424,8 +437,9 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* Menus and submenus in Inter Tight (as A24's PP Neue Montreal: a legible grotesk beside the serif):
    the menu bar's links, the Índice, the artist bar and its list. The name in the bar stays Fenice. */
 .site-nav, .nav-dd a, .setlist-tab-now, .setlist-item, .setlist-label { font-family: 'Inter Tight', Arial, sans-serif; letter-spacing: -.01em; }
-/* The info table's labels (AÑO, ARTISTA) in Cormorant Garamond 400, black, tracked .2em as A24's. */
-.info-row dt { font-family: 'Cormorant Garamond', 'Fenice', Georgia, serif; font-weight: 400; letter-spacing: .2em; color: #000; }
+/* The info table's labels (AÑO, ARTISTA), the subtitles under the title, in Cormorant Garamond 600
+   (400 read too thin at their size over the scene), black, tracked .2em as A24's. */
+.info-row dt { font-family: 'Cormorant Garamond', 'Fenice', Georgia, serif; font-weight: 600; letter-spacing: .2em; color: #000; }
 /* The info table's values too (A24 sets them in its menu face), tracked as the menu. */
 .info-row dd { font-family: 'Inter Tight', Arial, sans-serif; font-weight: 500; letter-spacing: -.025em; }
 .nav-link { font-weight: 500; }
@@ -433,18 +447,32 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* Titles in Cormorant Garamond 400 (OFL), uppercase and set tight as A24's. */
 .album-info .album-title, .about-title { font-family: 'Cormorant Garamond', 'Fenice', Georgia, serif; font-weight: 400; font-style: normal; letter-spacing: -.02em; }
 
-/* No corner links: «Diego» is the Índice's last row, and the booklet closes with a white × square
-   at the bottom, beside the artist bar (the two centred together) or alone where there is none.
-   The about page and Polaroids leave through the menu bar or Escape.
+/* «Diego» is a link of the menu bar; the booklet closes with a white 44 px square in the top right
+   corner, on the masthead's grid (mirrored from its left inset and level with its top), a hairline
+   × in ink: white under ink reads over any photo. Escape and the browser's Back close it too. The
+   about page and Polaroids leave through the menu bar or Escape.
    shortcut: the about-link element stays hidden in the DOM because the focus hand-off still names it. */
 .corner-button.about-link { display: none; }
-:root { --setlist-w: min(360px, calc(100vw - 140px - var(--safe-left) - var(--safe-right))); }
-@media (max-width: 650px) { :root { --setlist-w: min(300px, calc(100vw - 172px - var(--safe-left) - var(--safe-right))); } }
-.setlist-tab, .setlist { width: var(--setlist-w); }
-.corner-button.back-button { top: auto; right: auto; left: 50%; bottom: var(--safe-bottom); z-index: 6; justify-content: center; width: 52px; height: calc(var(--nav-height) + 14px); padding: 0 0 14px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); font: 300 26px/1 'Inter Tight', Arial, sans-serif; translate: -50% 0; }
-body:has(.setlist-tab.is-shown) .corner-button.back-button { left: calc(50% + var(--setlist-w) / 2 - 24px); translate: 0 0; }
-body:has(.setlist-tab.is-shown) .setlist-tab, body:has(.setlist-tab.is-shown) .setlist-tab:hover, body:has(.setlist-tab.is-shown) .setlist, body:has(.setlist-tab.is-shown) .setlist.is-shown { translate: calc(-50% - 28px) 0; }
-.nav-dd-about { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
+.corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); right: calc(42px + var(--safe-right)); justify-content: center; width: 44px; height: 44px; padding: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 24px rgba(0, 0, 0, .08); translate: none; }
+.close-icon { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.2px; }
+@media (max-width: 650px) { .corner-button.back-button { right: calc(10px + var(--safe-right)); } }
+@media (max-height: 500px) and (orientation: landscape) { .corner-button.back-button { right: calc(26px + var(--safe-right)); } }
+@media (min-width: 992px) { .corner-button.back-button { top: calc(var(--u) * .5 + var(--safe-top)); right: calc(var(--u) * .5 + var(--safe-right)); } }
+
+/* The Índice's rows larger than the bar's links, and its scroll bar shown (6 px, square, an ink thumb
+   on a light grey track), as the artist list's. Chrome draws ::-webkit-scrollbar only while the
+   standard properties are unset, so those are for Firefox. */
+.nav-dd a { font-size: 18px; }
+@media (min-width: 992px) { .nav-dd a { font-size: max(18px, calc(var(--u) * 1.5)); } }
+.nav-dd ul, .setlist-list { scrollbar-width: auto; scrollbar-color: auto; }
+.nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: 6px; }
+.nav-dd ul::-webkit-scrollbar-track, .setlist-list::-webkit-scrollbar-track { background: #d9d6d3; }
+.nav-dd ul::-webkit-scrollbar-thumb, .setlist-list::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 0; }
+.nav-dd ul::-webkit-scrollbar-button, .setlist-list::-webkit-scrollbar-button { display: none; }
+@supports not selector(::-webkit-scrollbar) { .nav-dd ul, .setlist-list { scrollbar-width: thin; scrollbar-color: var(--ink) #d9d6d3; } }
+/* Phones: the isotype alone stands for the name (still its accessible name), so the bar with Diego
+   fits 360 px. */
+@media (max-width: 650px) { .nav-mark-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; } .nav-logo { width: 1.15em; height: 1.15em; } }
 .about-credit { padding-bottom: calc(var(--nav-height) + 14px + 24px + var(--safe-bottom)); }
 
 /* Desktop as A24's (a24.raviklaassens.com at 992 px and wider): sizes on one fluid unit, the window's
@@ -462,3 +490,11 @@ body:has(.setlist-tab.is-shown) .setlist-tab, body:has(.setlist-tab.is-shown) .s
   .site-nav { font-size: calc(var(--u) * 1.125); letter-spacing: -.025em; }
   .nav-link { padding: 0 var(--u); }
 }
+
+/* The info table's hairlines draw themselves left to right on every change of collection
+   (main.tsx, captionPhase): out, they wipe away to the right with the text; parked, they are
+   empty; then they draw from the left, 40 ms a row apart (--line). Instant with reduced motion. */
+.info-row { position: relative; border-top: 0; }
+.info-row::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--ink); transform-origin: left; transition: transform .55s cubic-bezier(.32,.72,0,1) calc(60ms + var(--line, 0) * 40ms); }
+.album-info.is-switching .info-row::before { transform: scaleX(0); transform-origin: right; transition-duration: .18s; transition-delay: calc(var(--line, 0) * 40ms); }
+.album-info.is-entering .info-row::before { transform: scaleX(0); transition: none; }
