@@ -445,11 +445,11 @@ body:has(.setlist-tab.is-shown) .setlist-tab, body:has(.setlist-tab.is-shown) .s
 .about-credit { padding-bottom: calc(var(--nav-height) + 14px + 24px + var(--safe-bottom)); }
 
 /* Desktop as A24's (a24.raviklaassens.com at 992 px and wider): sizes on one fluid unit, the window's
-   width (at most its height × 16/9, kept between 992 and 3840 px) over 120; the title and table half
+   width (kept between 992 and 3840 px) over 120; the title and table half
    a unit from the corner, the title 2.5 units tracked -.04em, the table 20.83% of the width, labels
    .625 units tracked .2em, the menu 1.125 units tracked -.025em. */
 @media (min-width: 992px) {
-  :root { --u: calc(clamp(992px, min(100vw, 177.78vh), 3840px) / 120); }
+  :root { --u: calc(clamp(992px, 100vw, 3840px) / 120); }
   .masthead { left: calc(var(--u) * .5 + var(--safe-left)); top: calc(var(--u) * .5 + var(--safe-top)); }
   .album-info { width: 20.8333vw; }
   .album-info .album-title { margin-bottom: calc(var(--u) * .5); font-size: calc(var(--u) * 2.5); line-height: 1.1; letter-spacing: -.04em; }

@@ -134,7 +134,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   or shakes. The booklet is read head-on (`bookletTilt` 0, the camera level): facing a raised
   camera the square page drew 10% taller than wide.
 - Desktop (992 px and wider) copies A24's measurements (a24.raviklaassens.com): one fluid unit, the
-  window's width (at most its height × 16/9, between 992 and 3840 px) over 120; the title and table
+  window's width (between 992 and 3840 px) over 120; the title and table
   half a unit from the top left corner, the title 2.5 units with tracking -.04em and line height
   1.1 (long titles wrap to three lines as A24's), the table 20.83% of the width with labels at .625
   units tracked .2em and values at 1.125 units, the menu at 1.125 units tracked -.025em. The open
@@ -255,7 +255,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   left in Fenice 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
   right in Fenice 15 px (13 on phones), several names stacking right-aligned in their
   row as A24's STARRING; in the top left corner, level with Diego: AÑO (`year`, or «Próximamente»; FECHA, and FECHAS before: "cambia fechas a fecha"),
-  and, only while the booklet is read, ARTISTA with the artist picked, or ARTISTAS «Todos» for
+  and, only while the booklet is read, ARTISTA with the artist picked, or ARTISTA «Todos» for
   every artist (`infoRows`, collection.ts, checked by `scripts/check-info-rows.mjs`); the
   ARTISTAS row with their names or count on the row was removed ("elimina la etiqueta del numero de
   artistas"). The PÁGINAS row was removed ("quitar la linea de paginas"), and so was COLECCIÓN, the
