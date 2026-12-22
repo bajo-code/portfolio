@@ -1,8 +1,8 @@
-// Dev server only: slow motion for the scene's animations, and a readout of where the booklet is
+// Dev server only: slow motion for the scene's animations, and a readout of where the photobook is
 // in its own (0 in the lid, 1 landed in the reader, with the matching time at normal speed), so a
 // moment in it can be named exactly. Loaded from main.tsx behind import.meta.env.DEV. Shift+D shows
 // and hides it, remembered in this browser; hidden by default, it stays out of the scripted checks'
-// way (shown, it covered the Booklet button on landscape phones).
+// way (shown, it covered the Photobook button on landscape phones).
 import type { GalleryScene } from './scene';
 
 const SPEEDS = [1, 0.5, 0.25, 0.1, 0];
@@ -53,10 +53,10 @@ export function mountDevSpeed(scene: GalleryScene) {
     const t = scene.read;
     if (t !== last) direction = t > last ? 'open' : 'close';
     last = t;
-    const { open, close } = scene.bookletDurations;
+    const { open, close } = scene.photobookDurations;
     // Coming out, 0 to 1 over `open`; going back, 1 to 0 over `close`.
     const seconds = direction === 'open' ? t * open : (1 - t) * close;
-    readout.textContent = `booklet t ${t.toFixed(3)}  ${seconds.toFixed(2)} s of ${(direction === 'open' ? open : close).toFixed(1)} s (${direction})`;
+    readout.textContent = `photobook t ${t.toFixed(3)}  ${seconds.toFixed(2)} s of ${(direction === 'open' ? open : close).toFixed(1)} s (${direction})`;
     raf = requestAnimationFrame(update);
   };
   update();
