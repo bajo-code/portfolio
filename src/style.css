@@ -416,8 +416,8 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .site-nav, .site-nav:has(.nav-index.is-open) { background: transparent; box-shadow: none; }
 .site-nav::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: 0; width: 100%; height: 100%; translate: -50% 0; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .08); opacity: 0; transition: width .46s cubic-bezier(.32,.72,0,1), opacity .2s ease; }
 .site-nav:has(.nav-index.is-open)::before { width: calc(100% + 42px); opacity: 1; }
-.nav-dd { left: 50%; width: 100%; translate: -50% 0; transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s linear .62s; }
-.nav-index.is-open .nav-dd { width: calc(100% + 64px); transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s; }
+.nav-dd { left: 50%; width: calc(100% - 48px); translate: -50% 0; transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s linear .62s; }
+.nav-index.is-open .nav-dd { width: calc(100% - 24px); transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s; }
 .nav-dd ul { -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); padding-bottom: 16px; }
 /* Phones as A24's: the white bar always, and the title, table and corner links close to the corners. */
 @media (max-width: 650px) {
@@ -459,7 +459,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* The Índice at the menu links' size; the artist list at the size of the name shown in its bar. */
 .nav-dd a { font-size: inherit; }
 .setlist-item { font-size: var(--mark-size); }
-/* Wide scroll bars (14 px, growing with the unit on desktop); the Índice opens wider to hold its own,
+/* Wide scroll bars (14 px, growing with the unit on desktop); the Índice, narrower than the bar, insets its rows,
    a gap between it and the rows. */
 .nav-dd ul { padding-right: 10px; }
 .nav-dd ul, .setlist-list { scrollbar-width: auto; scrollbar-color: auto; }
