@@ -202,15 +202,29 @@ const C = {
   bookletSun: 2, bookletTravelSun: 1.6, bookletSunIn: [0, 0.35], bookletShadeIn: [0.86, 1], bookletLightIn: [0.6, 0.86], bookletSunAt: [-3.5, 1.3, 4.1], bookletAmbient: 1.5, bookletAmbientSingle: 1.7,
   bookletAmbientSky: '#ffffff', bookletAmbientGround: '#a1aeaf', bookletSingleShadow: 0.4,
   bookletFloorShadow: 0.15, bookletShadowIn: 0.6, bookletShadowOut: 0.25, bookletFloorGap: 0.24, bookletShadowReach: [1.3, 0.9], bookletShadowMap: 2048,
+  // bajoelencuadre, the row's other kinds (collection.json `kind`). The letter: a sheet letterWidth ×
+  // letterHeight mm folded in three on two hinges, its folded panels letterFoldGap mm apart, on
+  // letterPaper glowing letterGlow in its own tone (lit alone it read grey beside the booklets). Opened, it lifts from the row to the middle of the screen on the booklet's ease
+  // over letterDuration s (letterCloseDuration back), the row panning away as for the booklet, and
+  // unfolds from letterUnfoldFrom of the way, the outer panel first; it lands as large as fits
+  // letterFit of the screen's width and height (letterFitPhone of the width on phones).
+  letterWidth: 198, letterHeight: 140, letterFoldGap: 0.4, letterPaper: '#f6f5f1', letterGlow: 0.6, letterDuration: 1.8, letterCloseDuration: 1.5, letterUnfoldFrom: 0.4,
+  letterFit: [0.8, 0.6], letterFitPhone: 0.94,
+  // The desktop picture frame (about-frame): black, frameWidth × frameHeight mm, its moulding
+  // frameBorder wide and frameDepth deep, on a strut frameStrutAngle degrees out from its back.
+  // Opening /about from it, the camera goes frameZoom of the way to it over frameZoomDuration s, and
+  // back as the page closes (no zoom with reduced motion).
+  frameWidth: 100, frameHeight: 130, frameBorder: 11, frameDepth: 12, frameColour: '#151515', frameStrutAngle: 22, frameZoom: 0.6, frameZoomDuration: 1.1,
 } as const;
 
 // overBooklet: the pointer is over the open case's booklet; busy: the view is changing (see
 // viewBusy), when nothing that would change it again works. reading: the booklet view is wanted (from openBooklet() until closeBooklet());
 // bookletOut: the booklet is out of its case (until it is back in the lid); overPage: the side of the
 // booklet's spine the pointer is over, on its pages ('prev' left, where a click turns back, 'next'
-// right), or null.
+// right), or null. The letter counts as a booklet for reading and bookletOut; letter: it has
+// landed unfolded, so the page shows its poem over it.
 export type PageSide = 'prev' | 'next';
-export interface PointerState { hovered: number; active: number; opened: number; dragging: boolean; overBooklet: boolean; busy: boolean; reading: boolean; bookletOut: boolean; overPage: PageSide | null }
+export interface PointerState { hovered: number; active: number; opened: number; dragging: boolean; overBooklet: boolean; busy: boolean; reading: boolean; bookletOut: boolean; overPage: PageSide | null; letter: boolean }
 
 export interface SceneOptions {
   onProgress?: (loaded: number, total: number) => void;
@@ -229,6 +243,8 @@ export interface SceneOptions {
   openOnReveal?: boolean;
   // Also from the URL: the open case's booklet is already out.
   readOnReveal?: boolean;
+  // The front item is the picture frame (kind about-frame) and was opened: the page shows /about.
+  onAbout?: () => void;
 }
 
 type Easing = (t: number) => number;
@@ -300,7 +316,14 @@ interface JewelCase extends Push {
   placed: boolean;
   // Where the booklet sits in the lid, to put it back after reading.
   bookletRest: THREE.Matrix4;
+  // bajoelencuadre: a letter or the picture frame in place of the booklet (kind), on the spin
+  // group; the booklet is then hidden and never opens.
+  letter: Letter | null;
+  frame: Frame | null;
 }
+
+interface Letter { sheet: THREE.Group; left: THREE.Group; right: THREE.Group }
+interface Frame { group: THREE.Group; photo: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial> }
 
 type SharedResources = ReturnType<typeof makeSharedResources>;
 
@@ -379,8 +402,10 @@ const CATCH_UP = 10;
 
 // Reused by updateBooklet every frame.
 const TUCK_SCRATCH = { point: new THREE.Vector3(), matrix: new THREE.Matrix4() };
-// Reused by publishBottom.
+// Reused by publishBottom, and by the letter and the frame's zoom.
 const BOTTOM_POINT = new THREE.Vector3();
+const FACING_CAMERA = new THREE.Quaternion();
+const ZOOM_POINT = new THREE.Vector3();
 const BOOKLET_SCRATCH = {
   restPosition: new THREE.Vector3(), restQuaternion: new THREE.Quaternion(), restScale: new THREE.Vector3(),
   readPosition: new THREE.Vector3(), readQuaternion: new THREE.Quaternion(),
@@ -1115,9 +1140,113 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
   group.add(pick);
   return {
     group, spin, body, lid, booklet, bookletModel, paperBlock, paperThickness: block, bookletDepth, trueColour, trueShade, bookletSources, bookletTextures: [], bookletTuck, sheetGap, stackLoft, bookletReady: false, bookletLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, disposed: false,
-    open: 0, openTween: null, hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, bookletRest,
+    open: 0, openTween: null, hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, bookletRest, letter: null, frame: null,
     pushX: 0, pushY: 0, pushZ: 0, pushVX: 0, pushVY: 0, pushVZ: 0, pushRotX: 0, pushRotY: 0, pushRotVX: 0, pushRotVY: 0,
   };
+}
+
+// bajoelencuadre, kind 'letter': a sheet folded in three, the two outer panels on hinges (groups at
+// the centre panel's edges) folded over its inside, the left one outermost with the title on its
+// back. Its unfolded inside faces +z. No LeafThrough: the paper stays flat.
+function makeLetter(album: Album): Letter {
+  const panel = (C.letterWidth / 3) * MM, height = C.letterHeight * MM, gap = C.letterFoldGap * MM;
+  const geometry = new THREE.PlaneGeometry(panel, height);
+  // Lit, so the folds read as they open, and glowing a little in its own tone (letterGlow) so it is
+  // as white as the booklets' paper, which shows as the files are.
+  const paper = new THREE.MeshStandardMaterial({ color: C.letterPaper, roughness: 0.92, side: THREE.DoubleSide, emissive: C.letterPaper, emissiveIntensity: C.letterGlow });
+  const hinge = (side: 1 | -1, depth: number) => {
+    const group = new THREE.Group();
+    group.position.set((side * panel) / 2, 0, depth);
+    const mesh = new THREE.Mesh(geometry, paper);
+    mesh.position.x = (side * panel) / 2;
+    group.add(mesh);
+    return group;
+  };
+  const right = hinge(1, gap), left = hinge(-1, 2 * gap);
+  // The outside of the folded letter: its title on the paper, drawn again once the page's type is in.
+  const canvas = Object.assign(document.createElement('canvas'), { width: 256, height: Math.round((256 * C.letterHeight * 3) / C.letterWidth) });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const draw = () => {
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = C.letterPaper;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#26231f';
+    ctx.textAlign = 'center';
+    ctx.font = `italic 400 ${fitText(ctx, shownTitle(album), 200, 44, 20)}px 'Cormorant Garamond', Georgia, serif`;
+    ctx.fillText(shownTitle(album), canvas.width / 2, canvas.height * 0.42);
+    ctx.fillRect(canvas.width / 2 - 24, canvas.height * 0.42 + 22, 48, 1);
+    texture.needsUpdate = true;
+  };
+  draw();
+  void document.fonts?.ready.then(draw);
+  const label = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.92, emissive: '#ffffff', emissiveMap: texture, emissiveIntensity: C.letterGlow }));
+  label.position.set(-panel / 2, 0, -0.15 * MM);
+  label.rotation.y = Math.PI;
+  left.add(label);
+  const sheet = new THREE.Group();
+  sheet.add(new THREE.Mesh(geometry, paper), right, left);
+  const letter = { sheet, left, right };
+  foldLetter(letter, 0);
+  return letter;
+}
+
+// Unfolds the letter, 0 folded to 1 flat: the outer panel (left) first, the inner one after it, and
+// the other way round folding.
+function foldLetter({ left, right }: Letter, open: number) {
+  left.rotation.y = Math.PI * (1 - ease.power3InOut(clamp(open / 0.6, 0, 1)));
+  right.rotation.y = -Math.PI * (1 - ease.power3InOut(clamp((open - 0.4) / 0.6, 0, 1)));
+}
+
+// bajoelencuadre, kind 'about-frame': a black desktop picture frame (moulding, back board, the
+// picture behind where the glass would be) standing on a strut from its back. Replaced by the
+// album's .glb when it has one (loadFrameModel).
+function makeFrame(): Frame {
+  const [width, height, border, depth] = [C.frameWidth, C.frameHeight, C.frameBorder, C.frameDepth].map((mm) => mm * MM);
+  const black = new THREE.MeshStandardMaterial({ color: C.frameColour, roughness: 0.45 });
+  const group = new THREE.Group();
+  const box = (parent: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), black);
+    mesh.position.set(x, y, z);
+    parent.add(mesh);
+  };
+  box(group, width, border, depth, 0, (height - border) / 2, 0);
+  box(group, width, border, depth, 0, -(height - border) / 2, 0);
+  box(group, border, height - 2 * border, depth, -(width - border) / 2, 0, 0);
+  box(group, border, height - 2 * border, depth, (width - border) / 2, 0, 0);
+  box(group, width - 2 * border, height - 2 * border, 2 * MM, 0, 0, -depth / 2 + MM);
+  // The picture shows as its file does, as the booklets' photos (unlit, no tone mapping).
+  const photo = new THREE.Mesh(new THREE.PlaneGeometry(width - 2 * border, height - 2 * border), new THREE.MeshBasicMaterial({ color: '#d8d5ce', toneMapped: false }));
+  photo.position.z = depth / 2 - 3 * MM;
+  group.add(photo);
+  const strut = new THREE.Group();
+  strut.position.set(0, height * 0.3, -depth / 2);
+  strut.rotation.x = THREE.MathUtils.degToRad(C.frameStrutAngle);
+  box(strut, 20 * MM, height * 0.75, 3 * MM, 0, -height * 0.375, -1.5 * MM);
+  group.add(strut);
+  return { group, photo };
+}
+
+// The picture for the frame's opening, filling it (cropped to its shape).
+function makeFrameArt(image: HTMLImageElement) {
+  const canvas = Object.assign(document.createElement('canvas'), { width: 512 });
+  canvas.height = Math.round((512 * (C.frameHeight - 2 * C.frameBorder)) / (C.frameWidth - 2 * C.frameBorder));
+  const width = image.naturalWidth || canvas.width, height = image.naturalHeight || canvas.height;
+  const scale = Math.max(canvas.width / width, canvas.height / height);
+  canvas.getContext('2d')!.drawImage(image, (canvas.width - width * scale) / 2, (canvas.height - height * scale) / 2, width * scale, height * scale);
+  return canvas;
+}
+
+// Frees an object's meshes: their geometries, materials and maps.
+function disposeObject(object: THREE.Object3D) {
+  object.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    node.geometry.dispose();
+    for (const material of [node.material].flat() as THREE.MeshStandardMaterial[]) {
+      material.map?.dispose();
+      material.dispose();
+    }
+  });
 }
 
 // Whether to play without motion: the system's reduced-motion setting, on every screen (phones
@@ -1132,6 +1261,18 @@ export class GalleryScene {
   private onPointer: SceneOptions['onPointer'];
   private bookletPages: SceneOptions['bookletPages'];
   private onPage: SceneOptions['onPage'];
+  private onAbout: SceneOptions['onAbout'];
+  // bajoelencuadre, the letter: the case whose letter is out of the row (until it is back), whether
+  // its view is wanted, and how far it is out, 0 in the row to 1 unfolded in the middle (not private:
+  // tweened). aboutZoom: how far the camera has gone toward the picture frame (zoomIndex), 0 to 1.
+  private lettering = -1;
+  private inLetter = false;
+  letterOpen = 0;
+  private letterTween: Tween | null = null;
+  aboutZoom = 0;
+  private zoomTween: Tween | null = null;
+  private zoomIndex = -1;
+  private letterPlace = '';
   private pointerState: string;
   private ready: boolean;
   // Not private: nothing reads it, which noUnusedLocals rejects for a private field.
@@ -1304,8 +1445,9 @@ export class GalleryScene {
   // onPointer({ hovered, active, opened, dragging }) reports what the pointer is over, for a custom cursor.
   // fogColor should match the page background, so distant cases fade into it. startIndex and
   // openOnReveal restore a gallery from a link: that case in front, already open as it appears.
-  constructor(element: HTMLElement, albums: Album[], onIndexChange: (index: number) => void, { onProgress, onReady, onPointer, bookletPages, onPage, fogColor = C.fogColor, startIndex = 0, openOnReveal = false, readOnReveal = false }: SceneOptions = {}) {
+  constructor(element: HTMLElement, albums: Album[], onIndexChange: (index: number) => void, { onProgress, onReady, onPointer, bookletPages, onPage, onAbout, fogColor = C.fogColor, startIndex = 0, openOnReveal = false, readOnReveal = false }: SceneOptions = {}) {
     this.element = element;
+    this.onAbout = onAbout;
     this.startIndex = startIndex;
     this.openOnReveal = openOnReveal;
     this.readOnReveal = readOnReveal;
@@ -1493,13 +1635,13 @@ export class GalleryScene {
     this.press = null;
     this.dragging = false;
     this.spinning = -1;
-    this.inBooklet = this.closingBooklet = false;
+    this.inBooklet = this.closingBooklet = this.inLetter = false;
     this.overPage = null;
     if (this.magazine) this.magazine.enabled = false;
     this.hovered = -1;
     this.overBooklet = false;
     this.tweens.clear();
-    this.indexTween = this.introTween = this.readTween = null;
+    this.indexTween = this.introTween = this.readTween = this.letterTween = this.zoomTween = null;
     this.cases.forEach((item) => { item.openTween = item.resetTween = null; });
     this.inertia = this.flow = 0;
     this.target = -1;
@@ -1515,6 +1657,7 @@ export class GalleryScene {
   // Puts everything back as it was before the first intro, at the jump's start, and plays the intro.
   private restart() {
     if (this.reading >= 0) this.returnBooklet();
+    if (this.lettering >= 0) this.returnLetter();
     this.leave = this.read = 0;
     this.gallery.position.y = 0;
     // Cases ease toward where they should be; unplaced, they go straight there, so the old view
@@ -1592,6 +1735,11 @@ export class GalleryScene {
 
   setAlbums(albums: Album[]) {
     this.cases[this.reading]?.booklet.removeFromParent();
+    this.cases[this.lettering]?.letter?.sheet.removeFromParent();
+    this.lettering = -1;
+    this.inLetter = false;
+    this.letterOpen = this.aboutZoom = 0;
+    this.letterTween = this.zoomTween = null;
     this.disposeMagazine();
     this.reading = -1;
     this.inBooklet = false;
@@ -1615,6 +1763,8 @@ export class GalleryScene {
       });
       item.bookletTextures.forEach((texture) => texture.dispose());
       item.bookletSources.forEach((page) => page instanceof THREE.Texture && page.dispose());
+      if (item.letter) disposeObject(item.letter.sheet);
+      if (item.frame) disposeObject(item.frame.group);
       this.gallery.remove(item.group);
     });
     this.albums = albums;
@@ -1640,6 +1790,36 @@ export class GalleryScene {
       });
       item.bookletModel.addEventListener('ready', () => this.bookletPagesIn(item));
       item.pick.userData.index = index;
+      // bajoelencuadre: the letter and the picture frame stand in the booklet's place. The frame's
+      // picture is the only artwork either waits for.
+      if (album.kind === 'letter' || album.kind === 'about-frame') {
+        item.booklet.visible = false;
+        item.artLoaded = true;
+        let art: Promise<unknown> = Promise.resolve();
+        if (album.kind === 'letter') {
+          item.letter = makeLetter(album);
+          item.spin.add(item.letter.sheet);
+        } else {
+          const frame = (item.frame = makeFrame());
+          item.spin.add(frame.group);
+          if (album.model) this.loadFrameModel(item, album.model);
+          art = this.loadImage(album.avatar, Math.abs(index - this.position) <= C.revealRadius ? 'high' : 'auto').then((image) => image && this.inFrame(() => {
+            if (item.disposed) return;
+            const texture = new THREE.CanvasTexture(makeFrameArt(image));
+            texture.colorSpace = THREE.SRGBColorSpace;
+            texture.anisotropy = this.shared.anisotropy;
+            frame.photo.material.map = texture;
+            frame.photo.material.color.set('#ffffff');
+            frame.photo.material.needsUpdate = true;
+            this.request();
+          }));
+        }
+        pending.push(art.then(() => {
+          if (!item.disposed) this.onProgress?.((loaded += 1), albums.length);
+        }));
+        this.gallery.add(item.group);
+        return item;
+      }
       // Until the artwork arrives, the booklet's cover from makeCase, the album's colour, stands
       // in for it. Not uploaded: the artwork follows within moments, and this is drawn only if the
       // load times out (prepare).
@@ -1711,10 +1891,35 @@ export class GalleryScene {
     }));
   }
 
+  // The frame's .glb (album.model), only when one is configured: it replaces the built frame, and
+  // its mesh named photo, picture, image or avatar takes the picture (otherwise the built picture
+  // stays, in front). Loaded on the side, so the row never waits for it.
+  private loadFrameModel(item: JewelCase, url: string) {
+    import('three/examples/jsm/loaders/GLTFLoader.js')
+      .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url))
+      .then(({ scene: model }) => {
+        const frame = item.frame;
+        if (item.disposed || !frame) return disposeObject(model);
+        const box = new THREE.Box3().setFromObject(model);
+        const scale = (C.frameHeight * MM) / Math.max(1e-6, box.getSize(ZOOM_POINT).y);
+        model.scale.setScalar(scale);
+        model.position.copy(box.getCenter(ZOOM_POINT)).multiplyScalar(-scale);
+        let target: THREE.Mesh | null = null;
+        model.traverse((node) => {
+          if (!target && node instanceof THREE.Mesh && /photo|picture|image|avatar/i.test(node.name)) target = node;
+        });
+        frame.group.children.forEach((child) => { child.visible = child === frame.photo && !target; });
+        if (target) (target as THREE.Mesh).material = frame.photo.material;
+        frame.group.add(model);
+        this.request();
+      })
+      .catch((error: unknown) => console.warn('The frame\'s model failed to load', error));
+  }
+
   // Loads the booklet's back page, seen once it is turned over or opened, and puts it in as it
   // arrives. It is generated when there is no scan.
   private loadBookletBack(item: JewelCase, album: Album) {
-    if (item.backLoaded) return;
+    if (item.backLoaded || item.letter || item.frame) return;
     item.backLoaded = true;
     void this.loadImage(album.bookletBack).then(async (bookletBack) => {
       await this.inFrame(() => {
@@ -1816,7 +2021,7 @@ export class GalleryScene {
   }
 
   goTo(index: number, source = 'snap') {
-    if (!this.ready || !this.cases.length || this.reading >= 0) return;
+    if (!this.ready || !this.cases.length || this.reading >= 0 || this.lettering >= 0) return;
     const target = clamp(Math.round(index), 0, this.lastIndex);
     const motion = motionFor(source, Math.abs(target - this.position));
     // Moving to another case closes the open one on the way, and turns the front case back to its front.
@@ -1856,7 +2061,12 @@ export class GalleryScene {
   // bajoelencuadre: pulsar el librillo de delante lo abre del todo: sale de la fila directo al
   // lector (levantamiento directo); la caja (invisible) ya no se abre antes.
   openBook(index = this.activeIndex()) {
-    if (!this.ready || this.reading >= 0 || this.albums[index]?.soon || !this.cases[index] || index !== this.activeIndex()) return;
+    if (!this.ready || this.reading >= 0 || this.lettering >= 0 || this.albums[index]?.soon || !this.cases[index] || index !== this.activeIndex()) return;
+    // bajoelencuadre: the picture frame opens the about page (whose opening zooms the camera in, zoomAbout).
+    if (this.cases[index].frame) {
+      this.onAbout?.();
+      return;
+    }
     // bajoelencuadre: its back page, loaded with the rest of the booklet (asked for only with a
     // link to an open album before, so opened from the row it stayed blank).
     this.loadBookletBack(this.cases[index], this.albums[index]);
@@ -1870,7 +2080,7 @@ export class GalleryScene {
 
   // Only the case in front opens; opening it also turns it back from any drag.
   open(index = this.activeIndex()) {
-    if (!this.ready || !this.cases[index] || index !== this.activeIndex() || this.reading >= 0) return;
+    if (!this.ready || !this.cases[index] || index !== this.activeIndex() || this.reading >= 0 || this.lettering >= 0) return;
     this.close();
     this.opened = index;
     this.resetSpin(index);
@@ -1879,15 +2089,16 @@ export class GalleryScene {
   }
 
   private openAtOnce(index = this.activeIndex()) {
-    // The booklet lifts straight from the row (openBook): the case itself doesn't open.
-    if (!this.cases[index]) return;
+    // The booklet lifts straight from the row (openBook): the case itself doesn't open. The frame
+    // has no view of its own (it opens /about).
+    if (!this.cases[index] || this.cases[index].frame) return;
     this.opened = index;
     this.updateCursor();
   }
 
   // An open case whose booklet is out stays open until it is back.
   close() {
-    if (this.opened < 0 || this.reading >= 0) return;
+    if (this.opened < 0 || this.reading >= 0 || this.lettering >= 0) return;
     this.animateOpen(this.opened, 0);
     this.opened = -1;
     this.updateCursor();
@@ -1938,6 +2149,8 @@ export class GalleryScene {
   // turns its pages; at once restores that view from a link.
   openBooklet(atOnce = false) {
     const item = this.cases[this.opened];
+    if (item?.letter) return this.openLetter(atOnce);
+    if (item?.frame) return;
     if (!this.ready || !item || this.inBooklet || (this.reading >= 0 && this.reading !== this.opened)) return;
     this.inBooklet = true;
     this.closingBooklet = false;
@@ -1962,6 +2175,7 @@ export class GalleryScene {
 
   // Turns the booklet back to its cover, then puts it back in the lid.
   closeBooklet() {
+    if (this.inLetter) return this.closeLetter();
     if (!this.inBooklet) return;
     this.inBooklet = false;
     this.swap = null;
@@ -1975,6 +2189,104 @@ export class GalleryScene {
       this.request();
     } else this.putBookletBack();
     this.updateCursor();
+  }
+
+  // bajoelencuadre, the letter: out of the row to the middle of the screen, where it unfolds
+  // (updateLetter); at once restores that view from a link.
+  private openLetter(atOnce = false) {
+    const item = this.cases[this.opened];
+    if (!this.ready || !item?.letter || this.inLetter || (this.lettering >= 0 && this.lettering !== this.opened)) return;
+    this.inLetter = true;
+    if (this.lettering < 0) {
+      this.lettering = this.opened;
+      // Out of the row it hangs off the scene, so it doesn't pan away with the row.
+      this.scene.add(item.letter.sheet);
+    }
+    this.hovered = -1;
+    this.animateLetter(1, atOnce);
+    this.updateCursor();
+  }
+
+  // Folds the letter and puts it back in its place in the row.
+  private closeLetter() {
+    if (!this.inLetter) return;
+    this.inLetter = false;
+    this.animateLetter(0);
+    this.updateCursor();
+  }
+
+  private animateLetter(to: number, atOnce = false) {
+    this.killTween(this.letterTween);
+    this.letterTween = null;
+    const done = () => {
+      this.letterTween = null;
+      if (to === 0) {
+        this.returnLetter();
+        if (this.ready) this.close();
+      }
+      this.updateCursor();
+      this.request(3);
+    };
+    if (atOnce || this.reducedMotion) {
+      this.letterOpen = to;
+      done();
+      return;
+    }
+    const duration = (to ? C.letterDuration : C.letterCloseDuration) * Math.max(0.2, Math.abs(to - this.letterOpen));
+    this.letterTween = this.tween(this, { letterOpen: to }, duration, ease.linear, done);
+  }
+
+  private returnLetter() {
+    const item = this.cases[this.lettering];
+    this.lettering = -1;
+    this.inLetter = false;
+    this.letterOpen = 0;
+    if (item?.letter) {
+      const { sheet } = item.letter;
+      item.spin.add(sheet);
+      sheet.position.set(0, 0, 0);
+      sheet.quaternion.identity();
+      sheet.scale.setScalar(1);
+      foldLetter(item.letter, 0);
+    }
+    this.updateCursor();
+  }
+
+  // As letterOpen goes from 0 to 1, the letter lifts from its place in the row to the middle of
+  // the screen, square to the camera, on the booklet's ease, and unfolds over the last part of the
+  // way. On a jump it drops out of view with the rest.
+  private updateLetter() {
+    const item = this.cases[this.lettering];
+    const letter = item?.letter;
+    if (!letter) return;
+    const { restPosition, restQuaternion, restScale } = BOOKLET_SCRATCH;
+    item.spin.updateWorldMatrix(true, false);
+    item.spin.matrixWorld.decompose(restPosition, restQuaternion, restScale);
+    restPosition.sub(this.gallery.position);
+    const halfHeight = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance;
+    const aspect = Math.max(1, this.element.clientWidth) / Math.max(1, this.element.clientHeight);
+    const fitWidth = this.narrow ? C.letterFitPhone : C.letterFit[0];
+    const size = Math.min((fitWidth * 2 * halfHeight * aspect) / (C.letterWidth * MM), (C.letterFit[1] * 2 * halfHeight) / (C.letterHeight * MM));
+    const t = bookletEase(this.letterOpen);
+    const { sheet } = letter;
+    sheet.position.copy(restPosition).multiplyScalar(1 - t);
+    sheet.position.y -= ease.power3In(this.leave) * C.leaveDrop;
+    sheet.quaternion.slerpQuaternions(restQuaternion, FACING_CAMERA, t);
+    sheet.scale.setScalar(restScale.x + (size - restScale.x) * t);
+    foldLetter(letter, clamp((this.letterOpen - C.letterUnfoldFrom) / (1 - C.letterUnfoldFrom), 0, 1));
+  }
+
+  // bajoelencuadre: the about page opening (or closing) over the picture frame in front: the camera
+  // goes toward the frame (or back). Not with reduced motion, nor when the frame isn't in front
+  // (the menu's «Diego» elsewhere in the row).
+  zoomAbout(open: boolean) {
+    const index = this.cases.findIndex((item) => item.frame);
+    const to = open && index >= 0 && index === this.activeIndex() && !this.reducedMotion ? 1 : 0;
+    if (to) this.zoomIndex = index;
+    this.killTween(this.zoomTween);
+    this.zoomTween = null;
+    if (this.aboutZoom === to) return;
+    this.zoomTween = this.tween(this, { aboutZoom: to }, C.frameZoomDuration * Math.abs(to - this.aboutZoom), ease.power3InOut, () => { this.zoomTween = null; });
   }
 
   // The side of the booklet's spine the pointer is over, on pages LeafThrough would take a press on:
@@ -2434,16 +2746,17 @@ export class GalleryScene {
   // out or goes back. Clicks and drags that would change it again wait until it has finished
   // (moving along the row doesn't count).
   private viewBusy() {
-    return Boolean(this.introTween || this.leaveTween || this.readTween || this.closingBooklet || this.cases.some((item) => item.openTween));
+    return Boolean(this.introTween || this.leaveTween || this.readTween || this.letterTween || this.closingBooklet || this.cases.some((item) => item.openTween));
   }
 
   private updateCursor() {
     if (!this.press) {
-      this.element.style.cursor = this.reading >= 0 ? (this.overPage ? 'pointer' : 'default') : this.hovered >= 0 ? 'pointer' : 'grab';
+      this.element.style.cursor = this.reading >= 0 || this.lettering >= 0 ? (this.overPage ? 'pointer' : 'default') : this.hovered >= 0 ? 'pointer' : 'grab';
     }
     const state: PointerState = {
       hovered: this.hovered, active: this.activeIndex(), opened: this.opened, dragging: this.dragging, overBooklet: this.overBooklet, busy: this.viewBusy(),
-      reading: this.inBooklet, bookletOut: this.reading >= 0, overPage: this.overPage,
+      reading: this.inBooklet || this.inLetter, bookletOut: this.reading >= 0 || this.lettering >= 0, overPage: this.overPage,
+      letter: this.inLetter && this.letterOpen >= 1 && !this.letterTween,
     };
     const key = Object.values(state).join();
     if (key === this.pointerState) return;
@@ -2483,7 +2796,7 @@ export class GalleryScene {
 
   private onPointerDown(event: PointerEvent) {
     // In the booklet view a press on the pages is LeafThrough's.
-    if (this.reading >= 0) {
+    if (this.reading >= 0 || this.lettering >= 0) {
       return;
     }
     if (!this.ready || event.button !== 0 || !event.isPrimary || !this.cases.length || this.viewBusy()) return;
@@ -2651,7 +2964,7 @@ export class GalleryScene {
   }
 
   private onClick(event: MouseEvent) {
-    if (this.reading >= 0) {
+    if (this.reading >= 0 || this.lettering >= 0) {
       return;
     }
     if (!this.ready || this.viewBusy()) return;
@@ -2883,7 +3196,7 @@ export class GalleryScene {
     if (this.pointerMoved || (this.pointerInside && !this.press)) {
       const moved = this.pointerMoved;
       this.pointerMoved = false;
-      const hit = this.reading >= 0 ? -1 : this.pick();
+      const hit = this.reading >= 0 || this.lettering >= 0 ? -1 : this.pick();
       const overBooklet = hit >= 0 && hit === this.opened && this.pickBooklet();
       const overPage = this.pageSide();
       if (hit !== this.hovered || overBooklet !== this.overBooklet || overPage !== this.overPage) {
@@ -2910,6 +3223,7 @@ export class GalleryScene {
       });
     }
     this.renderer.render(this.scene, this.camera);
+    this.publishLetter();
     if (this.forceFrames > 0) this.forceFrames -= 1;
     const busy = this.press || this.inertia !== 0 || this.settle !== 0 || this.flow !== 0 || this.tweens.size || residual > 0.001 || this.forceFrames > 0 || this.frameJobs.length > 0;
     if (busy) {
@@ -2933,6 +3247,21 @@ export class GalleryScene {
   // Where the front case ends on screen (the open booklet's pages while reading), in px from the
   // stage's top, as --scene-bottom on the page: the arrows sit under it (style.css, .bottom-bar).
   // Published once the scene is still, so the arrows don't bob with the row's motion.
+  // bajoelencuadre: the unfolded letter's place on the page (px, centred), as --letter-*, for the
+  // poem laid over it (main.tsx). Every drawn frame once it has landed, so it is there as the poem shows.
+  private publishLetter() {
+    const letter = this.cases[this.lettering]?.letter;
+    if (!letter || this.letterOpen < 1) return;
+    const [width, height] = [Math.max(1, this.element.clientWidth), Math.max(1, this.element.clientHeight)];
+    BOTTOM_POINT.set((-C.letterWidth * MM) / 2, (C.letterHeight * MM) / 2, 0).applyMatrix4(letter.sheet.matrixWorld).project(this.camera);
+    const [left, top] = [Math.round(((BOTTOM_POINT.x + 1) / 2) * width), Math.round(((1 - BOTTOM_POINT.y) / 2) * height)];
+    const place = `${left} ${top} ${width - 2 * left} ${height - 2 * top}`;
+    if (place === this.letterPlace) return;
+    this.letterPlace = place;
+    const style = document.documentElement.style;
+    place.split(' ').forEach((value, n) => style.setProperty(`--letter-${['left', 'top', 'width', 'height'][n]}`, `${value}px`));
+  }
+
   private publishBottom() {
     let bottom = -Infinity;
     const project = (object: THREE.Object3D, x: number, y: number) => {
@@ -3003,6 +3332,10 @@ export class GalleryScene {
 
     const residual = this.layout(dt);
     this.updateViewPan();
+    this.updateLetter();
+    // Toward the picture frame while the about page opens over it (zoomAbout).
+    const frame = this.cases[this.zoomIndex];
+    if (this.aboutZoom > 0 && frame) this.camera.position.lerp(frame.group.getWorldPosition(ZOOM_POINT), this.aboutZoom * C.frameZoom);
     for (const item of this.cases) {
       if (item.bookletModel.tick(now)) this.forceFrames = Math.max(this.forceFrames, 2);
     }
@@ -3027,7 +3360,7 @@ export class GalleryScene {
   // The booklet's view pan: once the booklet has lifted bookletPanFrom of the way the row slides
   // up out of view by viewPanRise and the camera goes to the reader's lens (setLens).
   private updateViewPan() {
-    const away = viewPan(this.read - C.bookletPanFrom + C.viewPanFrom);
+    const away = viewPan(Math.max(this.read, this.letterOpen) - C.bookletPanFrom + C.viewPanFrom);
     this.gallery.position.x = 0;
     this.gallery.position.y = away * C.viewPanRise;
     this.gallery.position.z = 0;

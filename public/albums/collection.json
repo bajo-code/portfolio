@@ -12,7 +12,7 @@
       "artist": "Colección 01",
       "title": "Entre tupés, creepers y rockabilly",
       "year": "2024 – 2026",
-      "kind": "Colección",
+      "kind": "booklet",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
@@ -907,11 +907,29 @@
       ]
     },
     {
+      "id": "carta",
+      "artist": "Colección especial",
+      "title": "Carta",
+      "year": "",
+      "kind": "letter",
+      "poem": "poema.txt",
+      "letterImages": [
+        "../entre-tupes-creepers-y-rockabilly/setlist/mf_chicken/03-s.webp",
+        "../entre-tupes-creepers-y-rockabilly/setlist/claudio_roosters/01-s.webp",
+        "../entre-tupes-creepers-y-rockabilly/setlist/la_perra_blanco/02-s.webp",
+        "../entre-tupes-creepers-y-rockabilly/setlist/the_radions/11-s.webp"
+      ],
+      "sources": {
+        "poem": "Pendiente: el poema del dueño (poema.txt).",
+        "letterImages": "Pendiente: de momento, fotos de la colección 01."
+      }
+    },
+    {
       "id": "coleccion-02",
       "artist": "Colección 02",
       "title": "Una semana en el sur",
       "year": "",
-      "kind": "Colección",
+      "kind": "booklet",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
@@ -925,7 +943,7 @@
       "artist": "Colección 03",
       "title": "Viaje a la costa norte",
       "year": "",
-      "kind": "Colección",
+      "kind": "booklet",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
@@ -939,7 +957,7 @@
       "artist": "Colección 04",
       "title": "Mecánica geriátrica",
       "year": "",
-      "kind": "Colección",
+      "kind": "booklet",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
@@ -953,7 +971,7 @@
       "artist": "Colección 05",
       "title": "Días en la capital",
       "year": "",
-      "kind": "Colección",
+      "kind": "booklet",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
@@ -967,7 +985,7 @@
       "artist": "Colección 06",
       "title": "AMO",
       "year": "",
-      "kind": "Colección",
+      "kind": "booklet",
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
       "bookletBack": "booklet-back.avif",
@@ -975,6 +993,18 @@
       "accent": "#26231f",
       "soon": true,
       "bookletPageCount": 4
+    },
+    {
+      "id": "diego",
+      "artist": "Sobre mí",
+      "title": "Diego",
+      "year": "",
+      "kind": "about-frame",
+      "avatar": "avatar.svg",
+      "sources": {
+        "avatar": "Pendiente: el avatar del dueño (esqueleto rockabilly con tupé y cámara); avatar.svg es un marcador.",
+        "model": "Sin modelo: el marco se construye en scene.ts (makeFrame); poner un .glb en model para usarlo."
+      }
     }
   ]
 }

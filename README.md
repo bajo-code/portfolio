@@ -28,7 +28,7 @@ bun run build      # type-check, then a production build into dist/
 bun run preview    # serve the build
 ```
 
-Views live in the path: `/collection/<id>` brings an album to the front, `/collection/<id>/booklet` opens its booklet, and `/about` and `/polaroids` are pages shown over the gallery. Any other path goes to the gallery's start, and older hash (`#/<id>/…`) links and `/index.html` move to the path. The page keeps the path up to date; the server answers every path with the page (Vite does in development, and the build copies `index.html` to `404.html` for GitHub Pages).
+Views live in the path: `/collection/<id>` brings an album to the front, `/collection/<id>/booklet` opens its booklet (`/collection/<id>/letter` the letter), and `/about` and `/polaroids` are pages shown over the gallery. Any other path goes to the gallery's start, and older hash (`#/<id>/…`) links and `/index.html` move to the path. The page keeps the path up to date; the server answers every path with the page (Vite does in development, and the build copies `index.html` to `404.html` for GitHub Pages).
 
 Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/workflows/deploy.yml`; the repository's Pages source must be "GitHub Actions"). The build uses relative URLs (`base: './'`), so it runs from a project subfolder.
 
@@ -43,13 +43,21 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 | `src/style.css`, `index.html` | The page shell and the self-hosted fonts; the HTML preloads the fonts and `collection.json`. |
 | `vite.config.ts` | The Solid plugin and `preloadArtwork`, which writes a preload link for every album's cover into the built page (on phones only the first album's small copies). |
 | `public/albums/collection.json` | The collection (see below). |
-| `public/albums/<id>/` | One album's artwork: `cover`, its small copy `cover-small` and `booklet-back` (`.avif` with a `.webp` twin), and the booklet's pages in `booklet/`. |
+| `public/albums/<id>/` | One album's artwork: `cover`, its small copy `cover-small` and `booklet-back` (`.avif` with a `.webp` twin), and the booklet's pages in `booklet/`; the letter's poem (`carta/`) and the frame's picture and model (`diego/`). |
 | `public/fonts/` | ITC Fenice (Regular and Oblique) as woff2, the only typeface; see its README. |
 | `scripts/` | The data scripts and the checks (below). |
 
 ## The collection
 
 `public/albums/collection.json` holds the collection's `name`, an optional `theme` and `albums`. Each album has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/albums/<id>/` (`cover`, its small copy for phones `coverSmall`, `bookletBack`, `bookletScans`, with `bookletPageCount` and `bookletFit`); and `sources`, where each image came from. `soon: true` marks a collection still to come: its booklet doesn't open and the page leaves its name blank («Coming Soon» in the Índice; the title band on its cover and back is painted over at runtime), but its `id` still appears in the address, so give it a neutral one.
+
+`kind` says what the item in the row is:
+
+- `booklet`: a photobook, as above (anything else not listed here is read as one).
+- `letter`: a sheet folded in three (`carta`). It opens to the middle of the screen, unfolds, and its poem and images show over it; a click on an image enlarges it. `poem` is a plain-text file in the album's folder (blank lines between stanzas) and `letterImages` the images, in order (left, right, left…).
+- `about-frame`: the black desktop picture frame at the end of the row (`diego`); opening it shows `/about` while the camera moves in. `avatar` is the picture in it; `model`, optional, a `.glb` of the frame to use instead of the one the scene builds (`makeFrame`), loaded only when set; its mesh named `photo`, `picture`, `image` or `avatar` takes the picture.
+
+Placeholders until the owner's material arrives, each replaced by dropping the file into the album's folder and editing one path in `collection.json` (no code change): `public/albums/carta/poema.txt` reads «Texto pendiente» (replace its text); `letterImages` point at four photos of collection 01 (`../entre-tupes-creepers-y-rockabilly/…`); `public/albums/diego/avatar.svg` is a drawn skeleton marked «Avatar pendiente» (any image works: `.svg`, `.webp`, `.avif`…); `model` is unset, so the frame is the scene's own.
 
 Optimising new artwork, for every album or the ones named:
 

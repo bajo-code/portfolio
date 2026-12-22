@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800" viewBox="0 0 600 800">
+  <!-- Marcador: sustituir por el avatar del dueño (esqueleto rockabilly con tupé y cámara) y cambiar "avatar" en collection.json. -->
+  <rect width="600" height="800" fill="#f1efe9"/>
+  <g fill="none" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M190 250c-10-90 60-150 150-140 60 6 110 40 120 90-40-30-90-38-130-20 40 0 70 20 80 50"/>
+    <path d="M200 260c-20 60-10 130 30 170h140c40-40 50-110 30-170"/>
+    <circle cx="255" cy="330" r="30"/>
+    <circle cx="345" cy="330" r="30"/>
+    <path d="M300 370l-14 30h28z"/>
+    <path d="M240 430v30h120v-30M260 430v30M280 430v30M300 430v30M320 430v30M340 430v30"/>
+    <path d="M300 460v40M220 520c50-20 110-20 160 0M210 560c60-20 120-20 180 0M215 600c55-18 115-18 170 0"/>
+    <rect x="210" y="500" width="180" height="110" rx="10"/>
+    <circle cx="300" cy="555" r="38"/>
+    <circle cx="300" cy="555" r="18"/>
+    <path d="M230 500v-16h40v16"/>
+  </g>
+  <text x="300" y="720" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-style="italic" fill="#1a1a1a">Avatar pendiente</text>
+</svg>

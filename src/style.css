@@ -498,3 +498,32 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .info-row::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--ink); transform-origin: left; transition: transform .55s cubic-bezier(.32,.72,0,1) calc(60ms + var(--line, 0) * 40ms); }
 .album-info.is-switching .info-row::before { transform: scaleX(0); transform-origin: right; transition-duration: .18s; transition-delay: calc(var(--line, 0) * 40ms); }
 .album-info.is-entering .info-row::before { transform: scaleX(0); transition: none; }
+
+/* bajoelencuadre, the letter (main.tsx): once it has unfolded, its poem and images over it, where the
+   scene publishes it (--letter-*, scene.ts publishBottom): the same paper with its folds at the
+   thirds, the poem in the middle panel in Cormorant Garamond italic, the images either side, each
+   enlarged on a click (keyboard: Enter or Space; Escape or a click puts it back). On phones the
+   unfolded letter is small, so the sheet takes most of the screen, the poem over two columns of
+   images. */
+.letter { position: fixed; inset: 0; z-index: 2; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility .25s; }
+.letter.is-shown { opacity: 1; visibility: visible; transition: opacity .5s ease, visibility 0s; }
+.letter-sheet { position: absolute; left: var(--letter-left, 10vw); top: var(--letter-top, 20vh); width: var(--letter-width, 80vw); height: var(--letter-height, 60vh); display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; overflow-y: auto; pointer-events: auto; background: linear-gradient(90deg, transparent calc(100% / 3 - 1px), rgba(0, 0, 0, .06) calc(100% / 3), transparent calc(100% / 3 + 1px), transparent calc(200% / 3 - 1px), rgba(0, 0, 0, .06) calc(200% / 3), transparent calc(200% / 3 + 1px)) #f4f3ef; -webkit-user-select: text; user-select: text; }
+.letter-poem { order: 1; padding: 6% 10%; font: italic 400 clamp(16px, 1.45vw, 26px)/1.45 'Cormorant Garamond', Georgia, serif; color: var(--ink); white-space: pre-line; text-wrap: pretty; }
+.letter-poem p { margin: 0 0 1em; }
+.letter-poem p:last-child { margin-bottom: 0; }
+.letter-side { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 8% 0; }
+.letter-image { width: 68%; padding: 0; border: 0; background: none; cursor: zoom-in; transition: scale .12s ease; }
+.letter-image:active { scale: .97; }
+.letter-image img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.letter-lightbox { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 72px 24px; background: color-mix(in srgb, var(--bg) 94%, transparent); opacity: 0; visibility: hidden; cursor: zoom-out; transition: opacity .3s ease, visibility .3s; }
+.letter-lightbox.is-shown { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s; }
+.letter-lightbox img { max-width: 100%; max-height: calc(100vh - 144px); object-fit: contain; box-shadow: 0 10px 40px rgba(0, 0, 0, .12); }
+.letter-lightbox-close { position: absolute; top: calc(var(--masthead-top) + var(--safe-top)); right: calc(42px + var(--safe-right)); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 24px rgba(0, 0, 0, .08); }
+@media (min-width: 992px) { .letter-lightbox-close { top: calc(var(--u) * .5 + var(--safe-top)); right: calc(var(--u) * .5 + var(--safe-right)); } }
+@media (max-width: 650px) {
+  .letter-sheet { left: calc(10px + var(--safe-left)); right: calc(10px + var(--safe-right)); top: calc(150px + var(--safe-top)); bottom: calc(20px + var(--safe-bottom)); width: auto; height: auto; grid-template-columns: 1fr 1fr; align-items: start; align-content: start; background: #f4f3ef; }
+  .letter-poem { order: -1; grid-column: 1 / -1; padding: 24px 20px 8px; font-size: 19px; }
+  .letter-side { padding: 8px 0 20px; }
+  .letter-image { width: 86%; }
+  .letter-lightbox-close { right: calc(10px + var(--safe-right)); }
+}

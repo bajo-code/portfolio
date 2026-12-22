@@ -26,7 +26,9 @@ update the section it belongs to rather than appending a dated entry.
   out of the row toward the camera (a direct lift), lands read head-on, and turns its pages as a spread (desktop) or one
   page at a time (phones, where the back cover turns and shuts it back onto the cover). Close or
   Escape play the same path back.
-- **Routes** in the path (`/collection/<id>`, `/collection/<id>/booklet`, `/about`, `/polaroids`),
+- **The row's other kinds** (`kind` in collection.json, evolución 3.2): `booklet` (the above),
+  `letter` and `about-frame`; see "The letter and the picture frame" below.
+- **Routes** in the path (`/collection/<id>`, `/collection/<id>/booklet`, `/collection/<id>/letter`, `/about`, `/polaroids`),
   one history entry per view, jumps for distant changes and steps for adjacent ones; an about
   page. Any other path (the CD version's `/open`, `/listen` and `?album=` links among them) goes
   to the gallery's start.
@@ -312,6 +314,38 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `coleccion-06`, renamed with their folders under public/albums/) so the address and the Índice
   links don't reveal them; still revealing the name: the `title` in the public collection.json
   and the image files themselves. A collection keeps its neutral id once it has content.
+
+### The letter and the picture frame
+
+- `kind` in collection.json picks the item: `booklet`, `letter` or `about-frame` (anything else is a
+  booklet). Every item keeps the case rig (`makeCase`), so the row's places, intro, hover, drag,
+  picking, Índice, info table and phones work unchanged; for a letter or the frame its booklet is
+  hidden and never opens, and their own object hangs on the spin group in its place.
+- The letter (`carta`, second in the row): a sheet 198 × 140 mm folded in three, the centre panel
+  and two `THREE.Group` hinges, no LeafThrough (flat paper). Folded in the row (the left panel
+  outermost, the title on its back); opened (a click, its title, Enter, or
+  `/collection/<id>/letter`) it lifts to the middle of the screen on the booklet's ease while the row
+  pans away as for the booklet, unfolds over the last 60% of the way (the outer panel first), and
+  folds and returns on Cerrar, Escape or Back. Its paper glows a little in its own tone
+  (`letterGlow`): lit alone it read grey beside the booklets. Once landed the page lays a Solid
+  sheet over it, where the scene publishes it (`--letter-*`, every frame while it is out): the same
+  paper with folds at the thirds, the poem (Cormorant Garamond italic, from `poem`, a text file) in
+  the middle panel and the images either side; on phones (650 px and narrower) a sheet over most of
+  the screen, the poem over two columns. An image is a button: a click, Enter or Space shows it
+  large over the page, focus on its close button; Escape or a click puts it back, focus returning.
+- The picture frame (`diego`, last in the row): a black desktop frame built in code (`makeFrame`:
+  moulding, back board, the picture unlit as the booklets' photos are, a strut from its back), or the
+  album's `.glb` when `model` is set (three's GLTFLoader, its own chunk, fetched only then). Opening
+  it (a click, its title, Enter) opens `/about`; the about page keeps every other way in (direct
+  link, the menu's «Diego»). While the frame is in front, the about page opening moves the camera
+  0.6 of the way toward it (1.1 s) as the gallery fades, and closing moves it back; nothing moves with
+  reduced motion or when the frame isn't in front. From the keyboard, focus goes to the menu's
+  «Diego», which stays on screen.
+- Placeholders, the owner's material still to come (no poem was invented): `carta/poema.txt`
+  reads «Texto pendiente», the letter's images are four photos of collection 01, the avatar is a
+  drawn skeleton marked «Avatar pendiente» (`diego/avatar.svg`) and there is no `.glb`. Each is
+  replaced by a file in the album's folder and one path in collection.json (README).
+- Not part of this: the booklet's cover and back redesign (evolución 3.2, item 1).
 
 ### The page and its controls
 

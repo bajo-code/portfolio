@@ -10,7 +10,7 @@ Especificación del dueño (L1). Orden: limpieza, UI, vuelo y `kind`, build.
 - [x] T3 · 1.2 logo, menú, submenú, filtro, Cerrar (S2) · inline
 - [x] T4 · 1.3 flechas y guía del cursor (S3) · inline
 - [x] T5 · 3.1 levantamiento directo (S5) · inline
-- [ ] T6 · 3.2 kind booklet/letter/about-frame (S5) · inline; faltan materiales del dueño
+- [x] T6 · 3.2 kind booklet/letter/about-frame (S5) · inline; con marcadores hasta los materiales del dueño (poema, imágenes de la carta, avatar, .glb); el rediseño de portada y contraportada (3.2, punto 1) queda fuera
 
 ## Log
 L1:

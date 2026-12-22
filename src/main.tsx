@@ -463,7 +463,31 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   // back): Close, Escape, Enter, Space, the wordmark and the caption do nothing until it has
   // finished, as clicks on the scene don't (see GalleryScene.viewBusy). Moving along the row works.
   const busy = () => pointer().busy || leaving();
-  const [pointer, setPointer] = createSignal<PointerState>({ hovered: -1, active: 0, opened: -1, dragging: false, overBooklet: false, busy: false, reading: false, bookletOut: false, overPage: null });
+  const [pointer, setPointer] = createSignal<PointerState>({ hovered: -1, active: 0, opened: -1, dragging: false, overBooklet: false, busy: false, reading: false, bookletOut: false, overPage: null, letter: false });
+  // bajoelencuadre, the letter (kind letter): its poem, from its text file, laid over the unfolded
+  // letter with its images; a click on one shows it large (enlarged), Escape or a click puts it back.
+  const [poem, setPoem] = createSignal('');
+  const [enlarged, setEnlarged] = createSignal<string | null>(null);
+  let enlargedFrom: HTMLElement | null = null;
+  let lightboxClose!: HTMLButtonElement;
+  let diegoLink!: HTMLAnchorElement;
+  function enlarge(src: string, from: HTMLElement) {
+    enlargedFrom = from;
+    setEnlarged(src);
+    requestAnimationFrame(() => lightboxClose.focus({ preventScroll: true }));
+  }
+  function shrink() {
+    setEnlarged(null);
+    enlargedFrom?.focus({ preventScroll: true });
+    enlargedFrom = null;
+  }
+  createEffect(on(() => pointer().letter, (shown) => {
+    if (!shown) return setEnlarged(null);
+    const url = selected().poem;
+    setPoem('');
+    // A missing file comes back as the page itself from a server with a single-page fallback.
+    if (url) void fetch(url).then((response) => (response.ok && !response.headers.get('content-type')?.includes('html') ? response.text() : ''), () => '').then((text) => setPoem(text.trim()));
+  }, { defer: true }));
   // The booklet is out in the middle of the screen (or coming out), where LeafThrough turns its
   // pages; the arrows turn them. Which pages show (first and last, of count), once it has landed.
   const bookletOpen = createMemo(() => pointer().reading);
@@ -569,7 +593,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   // on its way to the route it came from.
   createEffect(() => {
     // Sin caja que enseñar abierta: la ruta solo distingue la fila y el librillo.
-    const mode: GalleryMode | null = bookletOpen() ? 'booklet' : null;
+    const mode: GalleryMode | null = bookletOpen() ? (albums[active()].kind === 'letter' ? 'letter' : 'booklet') : null;
     const path = polaroidsOpen() ? polaroidsPath : aboutOpen() ? aboutPath : galleryPath(albums[active()].id, mode);
     if (revealed() && !leaving()) props.onPath(path);
   });
@@ -841,6 +865,10 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
 
   // The scene owns the motion and reports the case in front back through setActive.
   function onKeyDown(event: KeyboardEvent) {
+    if (enlarged()) {
+      if (event.key === 'Escape') { event.preventDefault(); shrink(); }
+      return;
+    }
     if (!event.altKey && !event.metaKey && !event.ctrlKey && navIndex.contains(event.target as Node) && onIndexKey(event)) return;
     if (bookletOpen() && onSetlistKey(event)) return;
     // The booklet: the arrow keys turn its pages, Home and End go to its covers, Escape closes it.
@@ -939,6 +967,13 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       onPage: (first, last, count, loops) => setBookletPage({ first, last, count, loops }),
       onProgress: (loaded, total) => setLoading({ loaded, total }),
       onPointer: setPointer,
+      // The picture frame at the end of the row opens the about page; from the keyboard (its title),
+      // focus goes to the menu's «Diego», which stays on screen.
+      onAbout: () => {
+        const byKeyboard = titleButton.matches(':focus-visible');
+        openAbout();
+        if (byKeyboard) requestAnimationFrame(() => diegoLink.focus({ preventScroll: true }));
+      },
       onReady: () => {
         setReady(true);
         // Without the fade there is no transitionend to wait for.
@@ -955,6 +990,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       });
     }
   }
+  // The camera goes toward the picture frame as the about page opens over it, and back (scene.ts).
+  createEffect(on(aboutOpen, (open) => scene?.zoomAbout(open), { defer: true }));
   onCleanup(() => {
     cancelAnimationFrame(sceneRaf);
     clearTimeout(sceneTimer);
@@ -1016,7 +1053,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             setAboutOpen(false);
             setPolaroidsOpen(true);
           }} {...cursor.button}>Polaroids<span class="nav-soon" aria-hidden="true">Coming Soon</span></a>
-        <a class="nav-link" classList={{ 'is-on': aboutOpen(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} title="Diego"
+        <a class="nav-link" ref={diegoLink} classList={{ 'is-on': aboutOpen(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} title="Diego"
           onClick={(event) => {
             event.preventDefault();
             setIndexOpen(false);
@@ -1117,6 +1154,33 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
         </ul>
         </div>
       </aside>
+      {/* bajoelencuadre, the letter: once it has unfolded, its poem and images laid over it, where
+          the scene publishes its place (--letter-*; on phones a sheet over most of the screen). */}
+      <section class="letter" classList={{ 'is-shown': pointer().letter && !leaving() }} aria-label={shownTitle(selected()) || 'Carta'}
+        inert={pointer().letter && !leaving() ? undefined : true} {...cursor.surface}>
+        <div class="letter-sheet">
+          {/* The images either side of the poem, alternating left and right in their order. */}
+          <Index each={[0, 1]}>{(side) => (
+            <div class="letter-side" style={{ order: side() * 2 }}>
+              <For each={(selected().letterImages ?? []).map((src, i) => [src, i] as const).filter(([, i]) => i % 2 === side())}>{([src, i]) => (
+                <button class="letter-image" type="button" aria-label={`Ampliar imagen ${i + 1}`} title="Ampliar" onClick={(event) => enlarge(src, event.currentTarget)}>
+                  <img src={src} alt="" loading="lazy" />
+                </button>
+              )}</For>
+            </div>
+          )}</Index>
+          <div class="letter-poem">
+            <For each={(poem() || 'Texto pendiente').split(/\n\s*\n/)}>{(stanza) => <p>{stanza}</p>}</For>
+          </div>
+        </div>
+      </section>
+      <div class="letter-lightbox" classList={{ 'is-shown': Boolean(enlarged()) }} role="dialog" aria-modal="true" aria-label="Imagen ampliada"
+        inert={enlarged() ? undefined : true} onClick={shrink}>
+        <img src={enlarged() ?? undefined} alt="" />
+        <button class="letter-lightbox-close" ref={lightboxClose} type="button" aria-label="Cerrar imagen" title="Cerrar imagen">
+          <svg class="close-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" /></svg>
+        </button>
+      </div>
       {/* The about page: what the project is (no album count, so it holds whatever the collection
           has), and a credit at the bottom, as on the old title screen. Over the row, which fades out meanwhile and comes back as it was. */}
       <section class="about" classList={{ 'is-shown': aboutOpen(), 'has-bubble': canBubble }} aria-label="Diego"

@@ -19,8 +19,12 @@ export interface AlbumConfig {
   artist?: string;
   title: string;
   year: string;
-  kind: string;
-  cover: string;
+  // What the item in the row is: a photobook (booklet), the folded letter (letter, its poem and
+  // images in an overlay) or the picture frame that opens /about (about-frame, last in the row).
+  // Anything else is read as a booklet.
+  kind: AlbumKind;
+  // The booklet's cover; a letter and the frame have none.
+  cover?: string;
   // A small copy of the cover (scripts/optimize-images.mjs), loaded first on phones so the row
   // shows sooner on a slow connection; the full size follows once it is up.
   coverSmall?: string;
@@ -45,7 +49,18 @@ export interface AlbumConfig {
   // the site lays the booklet out from them (artistPages in main.tsx). Without one picked, it holds
   // them all.
   artists?: Artist[];
+  // kind 'letter': its poem, a plain-text file (blank lines between stanzas), and the images shown
+  // beside it, each enlarged on a click.
+  poem?: string;
+  letterImages?: string[];
+  // kind 'about-frame': the picture in the frame, and a .glb model of the frame to use instead of
+  // the one the scene builds (loaded only when set; a mesh named photo, picture, image or avatar
+  // takes the picture).
+  avatar?: string;
+  model?: string;
 }
+
+export type AlbumKind = 'booklet' | 'letter' | 'about-frame';
 
 export interface Artist {
   id: string;
@@ -118,11 +133,11 @@ export const avifSupported = new Promise<boolean>((resolve) => {
 });
 
 // bajoelencuadre: the album in front and its view, as a path: /collection/<id>, plus /booklet while
-// its booklet is out. Any other view (an unknown album or mode) goes to the gallery's start. The page keeps
+// its booklet is out (/letter for the letter). Any other view (an unknown album or mode) goes to the gallery's start. The page keeps
 // it up to date, so a link restores the gallery as it was. /about and /polaroids are pages shown
 // over the gallery (the gallery stays as it was). The server must answer every path with the page
 // itself: Vite does in development, and the build copies index.html to 404.html for GitHub Pages.
-export const galleryModes = ['booklet'] as const;
+export const galleryModes = ['booklet', 'letter'] as const;
 export type GalleryMode = (typeof galleryModes)[number];
 export type GalleryLink = { album: string | null; mode: GalleryMode | null; about: boolean; polaroids: boolean };
 export const aboutPath = '/about';
@@ -176,6 +191,10 @@ export async function loadCollection(): Promise<Collection> {
         coverSmall: resolve(album.coverSmall),
         bookletBack: resolve(album.bookletBack),
         bookletScans: album.bookletScans?.map((path) => resolve(path)!),
+        poem: resolve(album.poem),
+        letterImages: album.letterImages?.map((path) => resolve(path)!),
+        avatar: resolve(album.avatar),
+        model: resolve(album.model),
         artists: album.artists?.map((artist) => ({
           ...artist,
           photos: artist.photos.map((photo) => ({ ...photo, left: resolve(photo.left)!, right: resolve(photo.right)!, single: resolve(photo.single) })),
