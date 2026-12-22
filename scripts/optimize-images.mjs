@@ -25,6 +25,7 @@ const config = JSON.parse(await readFile(jsonPath, 'utf8'));
 const KINDS = {
   cover: { size: 1024, avif: 62, webp: 86 },
   photobookBack: { size: 1024, avif: 60, webp: 85 },
+  spine: { size: 1024, avif: 60, webp: 85 },
   photobookScans: { size: 2048, avif: 52, webp: 78 },
 };
 const SOURCES = /\.(jpe?g|png)$/i;
@@ -63,7 +64,7 @@ async function convert(collectionDir, relative, kind) {
   add(kind, 'after', after);
   totals[kind].files += 1;
   const inside = !path.relative(collectionDir, source).startsWith('..');
-  if (inside) await unlink(source);
+  if (inside) await unlink(source).catch(() => {});
   console.log(`  ${relative} -> .avif ${(after / 1024).toFixed(0)} KB (was ${(before / 1024).toFixed(0)} KB)${inside ? '' : ', source kept'}`);
   return relativeAvif;
 }
@@ -99,7 +100,7 @@ for (let i = 0; i < config.collections.length; i++) {
   if (only.length && !only.includes(collection.id)) continue;
   console.log(collection.id);
   const collectionDir = path.join(dir, collection.id);
-  for (const kind of ['cover', 'photobookBack']) {
+  for (const kind of ['cover', 'photobookBack', 'spine']) {
     if (collection[kind]) collection[kind] = await convert(collectionDir, collection[kind], kind);
   }
   if (collection.cover) collection = placeAfter(collection, 'cover', SMALL.cover.key, await shrink(collectionDir, collection.cover, 'cover'));
