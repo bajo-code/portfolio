@@ -1,5 +1,5 @@
-#!/usr/bin/env node
-// node scripts/optimize-images.mjs [album id ...]
+#!/usr/bin/env bun
+// bun scripts/optimize-images.mjs [album id ...]
 //
 // Converts the collection's artwork to the sizes the page draws and to AVIF, with a WebP twin for
 // browsers without AVIF (collection.ts picks the format). Run it after adding JPEG artwork,
