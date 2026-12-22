@@ -19,11 +19,11 @@ update the section it belongs to rather than appending a dated entry.
   by drag, wheel, arrow keys and touch, with hover tilt, a bubble cursor and the front one's info
   table in the top left corner. Dragging the front booklet turns it over to show its back cover (`booklet-back`).
 - **The case rig**: an invisible jewel case under each booklet (lid, body, `CASE`, `lidAngle`, the
-  open tween, `bookletRest`); none of its meshes is drawn. Opening the front booklet opens it, and
-  the booklet's flight is computed from its lid. On phones it opens like a book (110°) and is
-  scaled to the screen's width.
-- **The booklet**: a LeafThrough `LeafThroughObject` in the gallery's own scene. It rolls out of
-  the lid over one cylinder, lands read head-on, and turns its pages as a spread (desktop) or one
+  open tween, `bookletRest`); none of its meshes is drawn. The booklet lies in its lid, so the
+  flight starts from the lid's pose in the row; opening the front booklet no longer opens the case
+  (the open tween and its phone V stay in code, unplayed).
+- **The booklet**: a LeafThrough `LeafThroughObject` in the gallery's own scene. It lifts straight
+  out of the row toward the camera (a direct lift), lands read head-on, and turns its pages as a spread (desktop) or one
   page at a time (phones, where the back cover turns and shuts it back onto the cover). Close or
   Escape play the same path back.
 - **Routes** in the path (`/collection/<id>`, `/collection/<id>/booklet`, `/about`, `/polaroids`),
@@ -51,9 +51,10 @@ licensed ones) before tuning.
   drawn: since the CD player, the disc and the back insert were removed, only its geometry and
   motion stay, as the frame the booklet's flight is computed from (`CASE`, the lid and body,
   `lidAngle`, the open tween, `bookletRest`). Back to front: base plate, tray with its hinge strip,
-  the booklet 120 × 120 mm, the lid plate with flanges; four half-round tabs on the lid's flanges
-  hold the booklet and two short ribs stop it. The flight keeps the paper clear of these solids
-  (see The booklet and `check-booklet-roll.mjs`).
+  the booklet 120 × 120 mm under the lid plate. The sideways extraction kept the paper clear of
+  the lid's flanges, tabs and stops and of the tray; the direct lift leaves straight out through
+  where the (invisible) lid would be, so those solids and that clearance were removed. The roll
+  check keeps only the resting stack under the lid plate.
 - The page is A24's light neutral grey (`--bg` `#efefef`, a barely lighter centre `#f3f3f3` and
   edge `#e8e8e8`, fog `C.fogColor` to match) with near-black ink (`#111111`) and a light grain over it
   at 15% (24% read as a matte haze over everything; removing it entirely lost an effect the user
@@ -63,7 +64,8 @@ licensed ones) before tuning.
   Fred Herzog's *Modern Color* (Hatje Cantz): the pages' cream margins (#f3f0e8) were too yellow, so
   the setlist page images were recoloured to neutral (about #f6f6f6, spine shading kept). A black page was
   rejected: the case's edges read as white outlines on it.
-- Opening turns the case to face the camera with no sideways angle (a sideways open case was
+- Opening (not played since the direct lift: the booklet leaves the row as it lies; kept in code)
+  turns the case to face the camera with no sideways angle (a sideways open case was
   rejected; it should face the viewer like an open book), tipped back `openTilt`, brought forward
   and scaled; the lid swings 180° from 30% on; the neighbours leave the screen (`openSpread` 5,
   `openRecede` 1.6). Hovering the open case tilts it only vertically, a little. While a case is
@@ -91,7 +93,7 @@ licensed ones) before tuning.
   with the row's turn the ones on the right come forward and up, the ones on the left go back and
   down. The open case's pose and the neighbours' way aside are worked out from the row's turn
   (`turnRow`), so opening and the booklet's flight are the same on screen as before.
-- Phones (650 px and narrower): the case opens into a V (`lidOpenAngleNarrow` 110°;
+- Phones (650 px and narrower): the case would open into a V (unplayed since the direct lift; `lidOpenAngleNarrow` 110°;
   120° was compared), the spine in the middle, scaled to the width less 32 px a side (`openFit`).
   The row keeps its −30°, −30° turn there, so the booklets lean as on desktop (the user, from
   A24 on a phone: "los articulos estan un poco inclinados, no de frente"; a row facing the camera
@@ -101,7 +103,7 @@ licensed ones) before tuning.
   screen's edges; the front one `phoneLeadScale` 1.5, the others `phoneSideScale` 0.6 (A24's
   numbers; at 390 × 844 the front takes about 66% of the width turned, 68% flat). A24's extra turn
   of the neighbours about the vertical on phones was not added. Landscape phones:
-  `openFitShortMargin` 100 px, so the case's booklet grows to the reader's size rather than
+  `openFitShortMargin` 100 px (for the unplayed open case), so the case's booklet grows to the reader's size rather than
   shrinking; the picture is raised to even the gaps (`rowRaiseShort`, `openRaiseShort`).
   A touch held still on the front booklet for `flipHoldTime` (0.45 s) turns it over, or back, since
   on touch a horizontal drag browses the row (1 November 2026); a long touch opens no selection or
@@ -121,14 +123,15 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   count, the cover and back page it already shows, and blank inside pages; the inside scans load
   on opening and go in at the landing. The same object flies and is read. A thin cover swapped for
   a thick stack after landing was rejected.
-- Out by hand, then round one cylinder: the edge lifts over the hinge strip on a steep arc, eases
-  on a gentle one, and the paper goes round a 100 mm cylinder along the spine (150 mm on phones,
-  which take it out the other way, fore-edge first over the lid's open edge). One continuous roll
-  and carry; a rigid rectangle on a circle, an extract-level-carry-flip sequence and a two-wave
-  motion were all rejected. The bend relaxes as it is carried so the paper lands flat; retiming the
-  roll to end sooner read as two pauses and a sudden stop. **Never retime the roll into pauses**:
-  the roll check prints the paper's speed profile, compare it with the committed version after any
-  change.
+- A direct lift (evolución 3.1, replacing the CD case's sideways extraction): the booklet goes
+  straight from where it lies in the row to the reader in one change of pose on one smootherstep
+  (`bookletEase`): its place, its turn from the row's diagonal to face the camera, its size and its
+  height on screen. Its cover faces the camera all the way (no lid swing, no flip) and the paper
+  stays flat. The extraction it replaced (the paper fed out from under the open lid's holders, over
+  two arcs and round a 100 mm cylinder, 150 mm on phones, with case clearance and screen fitting)
+  is in git before this change. **Never split the lift into pauses**: the roll check prints the
+  paper's speed profile and asserts one move with no pause, and that the size on screen only goes
+  toward its landing size.
 - The case leaves upward on the pan curve the CD player's Listen used, kept when the player was
   removed (`viewPanFrom`, `viewPanUntil`, `viewPanRise`), 2.4 s out and 1.9 s back, into the
   reader's lens (`viewFOV`, `viewAmbient`), at constant depth and scale; nothing shrinks, retreats
@@ -236,7 +239,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   (`bookletTuck`) while closed, inside the walls (they used to come out in the first 0.12 of the
   way out), so their edges don't show past the cover as a broken white line. Camera near plane 1
   for depth precision.
-- Shadows and light: the travel sun comes in from the start of the extraction (`bookletSunIn`
+- Shadows and light: the travel sun comes in from the start of the lift (`bookletSunIn`
   0 to 0.35); the floor shadow under the landed spread (0.15) fades in 0.6 s after the landing and
   out 0.25 s into the return (following the flight it was large and heavy; switched on at the
   landing it read as a step); none on a phone's single page, as in the library. The reader's
@@ -252,8 +255,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   shaded and lightened in one frame at the landing, as a phone's reader eased the shadow to 0.4.
   Measured in the iOS Simulator (iOS 26.5) and in a bare three.js scene there.
 - LeafThrough 0.1.8 lights the side of the paper the camera sees. 0.1.7 went by the sign of the
-  normal's view z: off the middle of the view, as the booklet lifts from a phone's lid near the
-  screen's edge, the curl's slanted part was lit as its other side, a light band with a stepped
+  normal's view z: off the middle of the view, as the booklet lifted from a phone's lid near the
+  screen's edge (the extraction, since removed), the curl's slanted part was lit as its other side, a light band with a stepped
   border along the bend.
 - Dev only: Shift+D opens a slow-motion panel (1×, 0.5×, 0.25×, 0.1×, pause). A scrub slider and a
   motion dashboard with persisted overrides were removed; tuning goes through `C`.
@@ -380,8 +383,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   replaces instead. Before, the reveal's two writes in one tick were merged by the router into a
   replace of the start entry carrying a parent, and Close stepped back out of the site.
 - No input during a view change (`viewBusy()`): Back, Escape, Enter, Space, clicks and drags do nothing while the intro, a jump, an opening, a closing or the
-  booklet's flight plays; moving along the row still works. The booklet comes out only once its
-  case is fully open.
+  booklet's flight plays; moving along the row still works. The booklet lifts out at once: the
+  case no longer opens first.
 - Keyboard: Enter or Space opens the front booklet, as does the info table's title, a button Tab
   reaches; arrows, Home and End move along the row (and turn pages while the booklet is out);
   Escape closes; focus moves only to what replaces a control that is going away (About to Close,
