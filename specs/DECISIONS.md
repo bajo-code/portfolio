@@ -21,7 +21,9 @@ update the section it belongs to rather than appending a dated entry.
 - **The case rig**: an invisible jewel case under each photobook (lid, body, `CASE`, `lidAngle`, the
   open tween, `photobookRest`); none of its meshes is drawn. The photobook lies in its lid, so the
   flight starts from the lid's pose in the row; opening the front photobook no longer opens the case
-  (the open tween and its phone V stay in code, unplayed).
+  (its entry points, the scene's `open()` and `toggle()`, are gone; the open tween and its phone V
+  stay in code, unplayed: `close()` still runs the tween back to 0, which holds the view busy
+  for its short duration, and the layout and pick plane read it).
 - **The photobook**: a LeafThrough `LeafThroughObject` in the gallery's own scene. It lifts straight
   out of the row toward the camera (a direct lift), lands read head-on, and turns its pages as a spread (desktop) or one
   page at a time (phones, where the back cover turns and shuts it back onto the cover). Close or
@@ -331,7 +333,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 ### The letter and the picture frame
 
 - `kind` in collection.json picks the item: `photobook`, `letter` or `about-frame` (anything else is a
-  photobook). Every item keeps the case rig (`makeCase`), so the row's places, intro, hover, drag,
+  photobook). Every item keeps the case rig (`makeRowItem`), so the row's places, intro, hover, drag,
   picking, Índice, info table and phones work unchanged; for a letter or the frame its photobook is
   hidden and never opens, and their own object hangs on the spin group in its place.
 - The letter (`carta`, second in the row): a sheet 198 × 140 mm folded in three, the centre panel
