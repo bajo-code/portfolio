@@ -795,6 +795,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   // The about page opens from its link in the corner, where Close then takes over, and closes with
   // Close, Escape or the wordmark. Focus follows from one to the other if it got there by keyboard.
   const aboutShown = () => revealed() && pointer().opened < 0 && !aboutOpen() && !polaroidsOpen() && !bookletOpen() && !leaving();
+  // Close, over an open case or letter and over the about and Polaroids pages.
+  const closeShown = () => (pointer().opened >= 0 || aboutOpen() || polaroidsOpen()) && !leaving();
   function openAbout() {
     if (busy()) return;
     const byKeyboard = aboutLink.matches(':focus-visible');
@@ -1081,8 +1083,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           link there stays hidden (style.css); the focus hand-off still names it. */}
       <a class="corner-button about-link" classList={{ 'is-shown': aboutShown(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} ref={aboutLink}
         tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} title="Diego" onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Diego</a>
-      <button class="corner-button back-button" classList={{ 'is-shown': pointer().opened >= 0 && !leaving(), 'has-bubble': canBubble }} type="button" ref={backButton} title="Cerrar" aria-label="Cerrar" onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
-        tabIndex={pointer().opened >= 0 ? 0 : -1} aria-hidden={pointer().opened < 0} {...cursor.button}>
+      <button class="corner-button back-button" classList={{ 'is-shown': closeShown(), 'has-bubble': canBubble }} type="button" ref={backButton} title="Cerrar" aria-label="Cerrar" onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
+        tabIndex={closeShown() ? 0 : -1} aria-hidden={!closeShown()} {...cursor.button}>
         <svg class="close-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" /></svg>
       </button>
       {cursor.view()}
