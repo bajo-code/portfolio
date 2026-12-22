@@ -2,8 +2,8 @@
 // node scripts/optimize-images.mjs [album id ...]
 //
 // Converts the collection's artwork to the sizes the page draws and to AVIF, with a WebP twin for
-// browsers without AVIF (collection.ts picks the format). Run it after download-covers.sh: that
-// script saves the archive's JPEGs, which are two to five times larger than needed. Paths in
+// browsers without AVIF (collection.ts picks the format). Run it after adding JPEG artwork,
+// which is two to five times larger than needed. Paths in
 // collection.json (relative to each album's folder, public/albums/<id>/) are rewritten to the .avif
 // files, and a JPEG inside that folder is removed once converted; a source elsewhere is left alone.
 // Already converted albums are skipped. The cover also gets a small copy (cover-small.avif, with a

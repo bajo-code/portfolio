@@ -4,6 +4,12 @@
 @font-face { font-family: 'Fenice'; font-style: normal; font-weight: 400 500; font-display: swap; src: url('/fonts/FeniceStd-Regular.woff2') format('woff2'); }
 @font-face { font-family: 'Fenice'; font-style: italic; font-weight: 400 500; font-display: swap; src: url('/fonts/FeniceStd-Oblique.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/cormorant-garamond-400.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/cormorant-garamond-400italic.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/cormorant-garamond-500.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 500; font-display: swap; src: url('/fonts/cormorant-garamond-500italic.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/cormorant-garamond-700.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/cormorant-garamond-600.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 600; font-display: swap; src: url('/fonts/cormorant-garamond-600italic.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/inter-tight-400.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/inter-tight-500.woff2') format('woff2'); }
 
@@ -59,7 +65,9 @@ body { touch-action: manipulation; }
 /* The arrows are centred on the band: thin drawn arrows (neither family has the ← → glyphs), sized
    in em so the font sizes per breakpoint still set them. */
 .album-arrow { position: absolute; top: 50%; translate: 0 -50%; display: block; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: 400 30px/1 'Fenice', Georgia, serif; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
-.arrow-icon { display: block; width: .8em; height: .4em; fill: none; stroke: currentColor; stroke-width: 1.2px; overflow: visible; }
+/* A hairline arrow, 1 px whatever its size (non-scaling stroke), a long shaft and a small open head. */
+.arrow-icon { display: block; width: 1.2em; height: .3em; fill: none; stroke: currentColor; stroke-width: 1px; overflow: visible; }
+.arrow-icon path { vector-effect: non-scaling-stroke; }
 .album-arrow.is-prev { left: 0; }
 .album-arrow.is-next { right: 0; }
 /* The arrows fade in after a short wait (visible at once, so they can take focus; only the fade
@@ -87,11 +95,16 @@ body { touch-action: manipulation; }
 .bubble-body.is-shown.is-active.is-pressed { transform: scale(.26); }
 .bubble-body.is-shown.has-label { transform: scale(1); }
 .bubble-body.is-shown.has-label.is-pressed { transform: scale(.9); }
+/* A long word («Próximamente») takes a bigger circle, with room round it. */
+.bubble-body.has-label.is-wide { width: 124px; height: 124px; margin: -62px 0 0 -62px; }
 .bubble-body.is-shown.is-button { transform: scale(.526); }
 /* Holds a clone of the button under the bubble in the page's colour, clipped to the dot. */
 .bubble-copy { position: fixed; z-index: 6; pointer-events: none; clip-path: circle(0 at 0 0); }
-.bubble-copy * { color: var(--bg) !important; opacity: 1 !important; }
-.bubble-label { font: 500 11px 'Fenice', Georgia, serif; text-transform: uppercase; letter-spacing: .12em; opacity: 0; transition: opacity .2s ease; }
+/* The clone keeps only its type: a white control (the artist bar) would otherwise paint its own white
+   box inside the dot, and the light text vanished in it. */
+.bubble-copy * { color: var(--bg) !important; opacity: 1 !important; background: transparent !important; box-shadow: none !important; }
+/* The guide (Anterior, Siguiente, Abrir…) in the menus' face, Inter Tight, light on the ink dot. */
+.bubble-label { font: 500 10.5px 'Inter Tight', Arial, sans-serif; text-transform: uppercase; letter-spacing: .08em; opacity: 0; transition: opacity .2s ease; }
 .has-label .bubble-label { opacity: 1; transition-delay: .08s; }
 .masthead { position: absolute; left: calc(42px + var(--safe-left)); top: calc(var(--masthead-top) + var(--safe-top)); z-index: 3; color: var(--ink); pointer-events: none; white-space: nowrap; transition: opacity .6s ease .3s; }
 .masthead.is-hidden { opacity: 0; }
@@ -148,12 +161,11 @@ body { touch-action: manipulation; }
 /* The site's name inside the bar, as A24's logo: the home link (it reloads the page). */
 /* One size for the name in the bar and the corner links (Diego, Cerrar). */
 :root { --mark-size: 23px; --mark-shift: 7.5px; }
-.nav-mark { display: flex; align-items: center; padding-right: 12px; color: var(--ink); font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; text-decoration: none; translate: 0 -1px; position: relative; transition: scale .12s ease; }
+.nav-mark { display: flex; align-items: center; gap: .3em; padding-right: 12px; color: var(--ink); font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; text-decoration: none; translate: 0 -1px; position: relative; transition: scale .12s ease; }
+/* The isotype: a lens ring, the iris and a dot, in hairlines at the name's size. */
+.nav-logo { flex: none; width: .95em; height: .95em; fill: none; stroke: currentColor; stroke-width: 1.4; translate: 0 1px; }
+.nav-logo-dot { fill: currentColor; stroke: none; }
 .nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 16px; border: 0; border-radius: 0; background: none; color: #666; font: inherit; text-decoration: none; transition: color .2s ease, scale .12s ease; }
-/* Polaroids has no content yet: greyer than the live sections (#8a8a8a, 3.4:1 on white), with a
-   small «Coming Soon» in spaced capitals (the faces have no small caps and synthesis is off). */
-.nav-link.is-soon:not(.is-on) { color: #8a8a8a; }
-.nav-soon, .nav-dd-soon { font-size: 9.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; translate: 0 -1px; }
 .nav-link.is-on, .nav-index > .nav-link, .site-nav .nav-link:hover { color: var(--ink); }
 .nav-link.is-on::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 .nav-link svg { width: 11px; height: 11px; transition: transform .3s cubic-bezier(.32,.72,0,1); }
@@ -171,7 +183,6 @@ body { touch-action: manipulation; }
 .nav-dd a:hover, .nav-dd .is-current a { background: var(--ink); color: var(--bg); }
 .nav-dd-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Each collection's dates, where it has them: small, right-aligned, in the item's colour at 65%. */
-.nav-dd-year { flex: none; font-size: 12px; letter-spacing: .02em; opacity: .65; font-variant-numeric: tabular-nums; }
 .about-title { margin: 0 0 .6em; font: italic 400 calc(var(--title-size) * 1.55)/1 'Fenice', Georgia, serif; color: var(--ink); }
 /* The about page: a column of text in the middle and the credit at the bottom, where the caption is,
    as on the old title screen. Over the row, which fades out meanwhile; under the top bar and the
@@ -318,7 +329,6 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 }
 /* «Coming Soon» would push the bar past a narrow phone (estimated, not measured: ~465 px wide with it at 501 px, ~35 px more than «pronto»):
    below 500 px only the grey and the accessible name say Polaroids is not ready. */
-@media (max-width: 500px) { .nav-soon { display: none; } }
 /* Short landscape screens (a phone turned sideways): the type round the graphics smaller and closer
    to the edges, so the booklets get the height (the scene sizes them for it too). */
 /* The bars don't match here: with the wordmark centred on the caption's height the top bar would
@@ -424,8 +434,9 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* Menus and submenus in Inter Tight (as A24's PP Neue Montreal: a legible grotesk beside the serif):
    the menu bar's links, the Índice, the artist bar and its list. The name in the bar stays Fenice. */
 .site-nav, .nav-dd a, .setlist-tab-now, .setlist-item, .setlist-label { font-family: 'Inter Tight', Arial, sans-serif; letter-spacing: -.01em; }
-/* The info table's labels (AÑO, ARTISTA) in Cormorant Garamond 400, black, tracked .2em as A24's. */
-.info-row dt { font-family: 'Cormorant Garamond', 'Fenice', Georgia, serif; font-weight: 400; letter-spacing: .2em; color: #000; }
+/* The info table's labels (AÑO, ARTISTA), the subtitles under the title, in Cormorant Garamond 700
+   (400 read too thin at their size over the scene), black, tracked .2em as A24's. */
+.info-row dt { font-family: 'Cormorant Garamond', 'Fenice', Georgia, serif; font-weight: 700; letter-spacing: .2em; color: #000; }
 /* The info table's values too (A24 sets them in its menu face), tracked as the menu. */
 .info-row dd { font-family: 'Inter Tight', Arial, sans-serif; font-weight: 500; letter-spacing: -.025em; }
 .nav-link { font-weight: 500; }
@@ -433,18 +444,40 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* Titles in Cormorant Garamond 400 (OFL), uppercase and set tight as A24's. */
 .album-info .album-title, .about-title { font-family: 'Cormorant Garamond', 'Fenice', Georgia, serif; font-weight: 400; font-style: normal; letter-spacing: -.02em; }
 
-/* No corner links: «Diego» is the Índice's last row, and the booklet closes with a white × square
-   at the bottom, beside the artist bar (the two centred together) or alone where there is none.
-   The about page and Polaroids leave through the menu bar or Escape.
+/* «Diego» is a link of the menu bar; the booklet closes with a white 44 px square in the top right
+   corner, on the masthead's grid (mirrored from its left inset and level with its top), a hairline
+   × in ink: white under ink reads over any photo. Escape and the browser's Back close it too. The
+   about page and Polaroids leave through the menu bar or Escape.
    shortcut: the about-link element stays hidden in the DOM because the focus hand-off still names it. */
 .corner-button.about-link { display: none; }
-:root { --setlist-w: min(360px, calc(100vw - 140px - var(--safe-left) - var(--safe-right))); }
-@media (max-width: 650px) { :root { --setlist-w: min(300px, calc(100vw - 172px - var(--safe-left) - var(--safe-right))); } }
-.setlist-tab, .setlist { width: var(--setlist-w); }
-.corner-button.back-button { top: auto; right: auto; left: 50%; bottom: var(--safe-bottom); z-index: 6; justify-content: center; width: 52px; height: calc(var(--nav-height) + 14px); padding: 0 0 14px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); font: 300 26px/1 'Inter Tight', Arial, sans-serif; translate: -50% 0; }
-body:has(.setlist-tab.is-shown) .corner-button.back-button { left: calc(50% + var(--setlist-w) / 2 - 24px); translate: 0 0; }
-body:has(.setlist-tab.is-shown) .setlist-tab, body:has(.setlist-tab.is-shown) .setlist-tab:hover, body:has(.setlist-tab.is-shown) .setlist, body:has(.setlist-tab.is-shown) .setlist.is-shown { translate: calc(-50% - 28px) 0; }
-.nav-dd-about { margin-top: 6px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
+.corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); right: calc(42px + var(--safe-right)); justify-content: center; width: 44px; height: 44px; padding: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 24px rgba(0, 0, 0, .08); translate: none; }
+.close-icon { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.2px; }
+@media (max-width: 650px) { .corner-button.back-button { right: calc(10px + var(--safe-right)); } }
+@media (max-height: 500px) and (orientation: landscape) { .corner-button.back-button { right: calc(26px + var(--safe-right)); } }
+@media (min-width: 992px) { .corner-button.back-button { top: calc(var(--u) * .5 + var(--safe-top)); right: calc(var(--u) * .5 + var(--safe-right)); } }
+
+/* The Índice's rows larger than the bar's links, and its scroll bar shown (6 px, square, an ink thumb
+   on a light grey track), as the artist list's. Chrome draws ::-webkit-scrollbar only while the
+   standard properties are unset, so those are for Firefox. */
+/* The Índice at the menu links' size; the artist list at the size of the name shown in its bar. */
+.nav-dd a { font-size: inherit; }
+.setlist-item { font-size: var(--mark-size); }
+/* Wide scroll bars (14 px, growing with the unit on desktop); the Índice, as wide as the open bar, insets its rows,
+   a gap between it and the rows. */
+.nav-dd ul, .setlist-list { scrollbar-width: auto; scrollbar-color: auto; }
+.nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: 8px; }
+@media (min-width: 992px) { .nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: max(8px, calc(var(--u) * .5)); } }
+/* As A24's: a short square bar, centred on the list, the same under the pointer. */
+.nav-dd ul::-webkit-scrollbar-track, .setlist-list::-webkit-scrollbar-track, .nav-dd ul::-webkit-scrollbar-track:hover, .setlist-list::-webkit-scrollbar-track:hover { background: #d6d3d1; margin-block: calc(min(320px, 52vh) * .28); }
+.nav-dd ul::-webkit-scrollbar-thumb, .setlist-list::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 0; }
+.nav-dd ul::-webkit-scrollbar-button, .setlist-list::-webkit-scrollbar-button { display: none; }
+@supports not selector(::-webkit-scrollbar) { .nav-dd ul, .setlist-list { scrollbar-width: auto; scrollbar-color: var(--ink) #d6d3d1; } }
+/* The isotype alone stands for the name (still its accessible name), at every width. */
+.nav-mark-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+.nav-logo { width: 1.15em; height: 1.15em; }
+/* A title too long for its row ends in an ellipsis. */
+.nav-dd-name { white-space: nowrap; }
+.nav-dd-year { flex: none; white-space: nowrap; }
 .about-credit { padding-bottom: calc(var(--nav-height) + 14px + 24px + var(--safe-bottom)); }
 
 /* Desktop as A24's (a24.raviklaassens.com at 992 px and wider): sizes on one fluid unit, the window's
@@ -457,8 +490,86 @@ body:has(.setlist-tab.is-shown) .setlist-tab, body:has(.setlist-tab.is-shown) .s
   .album-info { width: 20.8333vw; }
   .album-info .album-title { margin-bottom: calc(var(--u) * .5); font-size: calc(var(--u) * 2.5); line-height: 1.1; letter-spacing: -.04em; }
   .info-row { min-height: 0; padding: calc(var(--u) * .25) 0; }
-  .info-row dt { padding-top: .3em; font-size: calc(var(--u) * .625); line-height: 1.3; letter-spacing: .2em; }
+  .info-row dt { padding-top: .3em; font-size: calc(var(--u) * .7); line-height: 1.3; letter-spacing: .12em; }
   .info-row dd { font-size: calc(var(--u) * 1.125); line-height: 1.4; letter-spacing: -.025em; }
   .site-nav { font-size: calc(var(--u) * 1.125); letter-spacing: -.025em; }
   .nav-link { padding: 0 var(--u); }
 }
+
+/* The info table's hairlines draw themselves left to right on every change of collection
+   (main.tsx, captionPhase): out, they wipe away to the right with the text; parked, they are
+   empty; then they draw from the left, 40 ms a row apart (--line). Instant with reduced motion. */
+.info-row { position: relative; border-top: 0; }
+.info-row::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--ink); transform-origin: left; transition: transform .55s cubic-bezier(.32,.72,0,1) calc(60ms + var(--line, 0) * 40ms); }
+.album-info.is-switching .info-row::before { transform: scaleX(0); transform-origin: right; transition-duration: .18s; transition-delay: calc(var(--line, 0) * 40ms); }
+.album-info.is-entering .info-row::before { transform: scaleX(0); transition: none; }
+
+/* bajoelencuadre, the letter (main.tsx): once it has unfolded, its poem and images over it, where the
+   scene publishes it (--letter-*, scene.ts publishBottom): the same paper with its folds at the
+   thirds, the poem in the middle panel in Cormorant Garamond italic, the images either side, each
+   enlarged on a click (keyboard: Enter or Space; Escape or a click puts it back). On phones the
+   unfolded letter is small, so the sheet takes most of the screen, the poem over two columns of
+   images. */
+.letter { position: fixed; inset: 0; z-index: 2; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility .25s; }
+.letter.is-shown { opacity: 1; visibility: visible; transition: opacity .5s ease, visibility 0s; }
+.letter-sheet { position: absolute; left: var(--letter-left, 10vw); top: var(--letter-top, 20vh); width: var(--letter-width, 80vw); height: var(--letter-height, 60vh); display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; overflow-y: auto; pointer-events: auto; background: linear-gradient(90deg, transparent calc(100% / 3 - 1px), rgba(0, 0, 0, .06) calc(100% / 3), transparent calc(100% / 3 + 1px), transparent calc(200% / 3 - 1px), rgba(0, 0, 0, .06) calc(200% / 3), transparent calc(200% / 3 + 1px)) #f4f3ef; -webkit-user-select: text; user-select: text; }
+.letter-poem { order: 1; padding: 6% 10%; font: italic 400 clamp(16px, 1.45vw, 26px)/1.45 'Cormorant Garamond', Georgia, serif; color: var(--ink); white-space: pre-line; text-wrap: pretty; }
+.letter-poem p { margin: 0 0 1em; }
+.letter-poem p:last-child { margin-bottom: 0; }
+.letter-side { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 8% 0; }
+.letter-image { width: 68%; padding: 0; border: 0; background: none; cursor: zoom-in; transition: scale .12s ease; }
+.letter-image:active { scale: .97; }
+.letter-image img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.letter-lightbox { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 72px 24px; background: color-mix(in srgb, var(--bg) 94%, transparent); opacity: 0; visibility: hidden; cursor: zoom-out; transition: opacity .3s ease, visibility .3s; }
+.letter-lightbox.is-shown { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s; }
+.letter-lightbox img { max-width: 100%; max-height: calc(100vh - 144px); object-fit: contain; box-shadow: 0 10px 40px rgba(0, 0, 0, .12); }
+.letter-lightbox-close { position: absolute; top: calc(var(--masthead-top) + var(--safe-top)); right: calc(42px + var(--safe-right)); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 24px rgba(0, 0, 0, .08); }
+@media (min-width: 992px) { .letter-lightbox-close { top: calc(var(--u) * .5 + var(--safe-top)); right: calc(var(--u) * .5 + var(--safe-right)); } }
+@media (max-width: 650px) {
+  .letter-sheet { left: calc(10px + var(--safe-left)); right: calc(10px + var(--safe-right)); top: calc(150px + var(--safe-top)); bottom: calc(20px + var(--safe-bottom)); width: auto; height: auto; grid-template-columns: 1fr 1fr; align-items: start; align-content: start; background: #f4f3ef; }
+  .letter-poem { order: -1; grid-column: 1 / -1; padding: 24px 20px 8px; font-size: 19px; }
+  .letter-side { padding: 8px 0 20px; }
+  .letter-image { width: 86%; }
+  .letter-lightbox-close { right: calc(10px + var(--safe-right)); }
+}
+
+/* The menu links' hover, as A24's: the word clips away downward while a copy of it (data-text) wipes
+   in from above and settles with a bounce. Only with a mouse (and keyboard focus). */
+.hover-text { display: inline-grid; }
+.hover-text-layer, .hover-text::after { grid-area: 1 / 1; transition: clip-path .4s cubic-bezier(.32,.72,0,1), scale .3s cubic-bezier(.34,2.27,.64,1), translate .35s cubic-bezier(.32,.72,0,1); }
+.hover-text-layer { clip-path: inset(0); transform-origin: bottom; }
+.hover-text::after { content: attr(data-text); content: attr(data-text) / ''; clip-path: inset(0 0 100%); transform-origin: top; translate: 0 -.25em; scale: 1.05; }
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:is(:hover, :focus-visible) .hover-text::after { clip-path: inset(0); translate: 0; scale: 1; transition-delay: 75ms; }
+  .nav-link:is(:hover, :focus-visible) .hover-text-layer { clip-path: inset(100% 0 0); translate: 0 .25em; scale: .95; }
+}
+@media (prefers-reduced-motion: reduce) { .hover-text-layer, .hover-text::after { transition: none; } }
+
+/* The Índice's and the artist list's rows, as A24's: a black plate under the pointer, shivering in
+   steps, the text a little less and out of time; both span the list up to its scroll bar. */
+.setlist-list li { width: auto; margin: 0; }
+.setlist-item { position: relative; isolation: isolate; padding-inline: 10px; }
+.setlist-item::before { content: ''; position: absolute; inset: 0; z-index: -1; }
+.nav-dd a { position: relative; isolation: isolate; padding-inline: 10px; }
+.nav-dd a::before { content: ''; position: absolute; inset: 0; z-index: -1; }
+/* Both lists inset their rows (and so the hover's plate) as A24's Index; the scroll bar sits in the
+   right margin, its room kept even when there is nothing to scroll. */
+.nav-dd ul, .setlist .setlist-list { width: auto; margin: 0 6px 0 0; padding-inline: 40px 26px; scrollbar-gutter: stable; }
+.nav-dd li:not(.is-current) a:hover { background: none; }
+@media (hover: hover) and (pointer: fine) {
+  .nav-dd a:is(:hover, :focus-visible), .setlist-item:is(:hover, :focus-visible) { color: var(--bg); animation: row-text-jitter .45s steps(1, end) .15s infinite reverse; }
+  .nav-dd a:is(:hover, :focus-visible)::before, .setlist-item:is(:hover, :focus-visible)::before { background: var(--ink); animation: row-plate-jitter .55s steps(1, end) .15s infinite; }
+}
+@keyframes row-plate-jitter { 30% { translate: .05em -.03em; } 60% { translate: -.04em .045em; } 80% { translate: .025em .02em; } }
+@keyframes row-text-jitter { 30% { translate: .02em -.012em; } 60% { translate: -.015em .018em; } 80% { translate: .01em .008em; } }
+@media (prefers-reduced-motion: reduce) { .nav-dd a, .nav-dd a::before, .setlist-item, .setlist-item::before { animation: none !important; } }
+/* The scroll bars look the same under the pointer, and the system's pointer stays hidden on them
+   where the site draws its own. */
+.nav-dd ul::-webkit-scrollbar-thumb:hover, .setlist-list::-webkit-scrollbar-thumb:hover { background: var(--ink); }
+.has-bubble ::-webkit-scrollbar, .has-bubble::-webkit-scrollbar { cursor: none; }
+/* The labels as on desktop below it too, at their own size: the desktop unit would make them unreadable there. */
+@media (max-width: 991.98px) { .info-row dt { padding-top: .3em; line-height: 1.3; letter-spacing: .12em; } }
+
+/* The Índice has more room round its list, so the scroll bar stands further in from the edge. */
+.nav-dd { padding-block: 24px; }
+.nav-dd ul { margin-right: 20px; padding-right: 20px; }

@@ -13,26 +13,26 @@ export interface Theme {
 // Generated artwork when scans are missing.
 export type Motif = 'sun' | 'waves' | 'arches' | 'rings' | 'lines';
 
-// What scripts/download-covers.sh needs; not used by the page.
-export interface MusicBrainzSource {
-  releaseGroup: string;
-  coverRelease?: string;
-  bookletBack?: string;
-}
-
 export interface AlbumConfig {
   id: string;
   // A mixed collection can name the artist on each album.
   artist?: string;
   title: string;
   year: string;
-  kind: string;
-  cover: string;
+  // What the item in the row is: a photobook (booklet), the folded letter (letter, its poem and
+  // images in an overlay) or the picture frame that opens /about (about-frame, last in the row).
+  // Anything else is read as a booklet.
+  kind: AlbumKind;
+  // The booklet's cover; a letter and the frame have none.
+  cover?: string;
   // A small copy of the cover (scripts/optimize-images.mjs), loaded first on phones so the row
   // shows sooner on a slow connection; the full size follows once it is up.
   coverSmall?: string;
   // The booklet's back page.
   bookletBack?: string;
+  // An image for the spine, upright: as wide as the booklet is thick, as tall as the page. Without
+  // one the spine is the album's colour.
+  spine?: string;
   // Some archived booklet backs are the left or right panel of an outer spread.
   bookletBackCrop?: 'left' | 'right';
   // Archived interior booklet scans; spreads are split into pages when the booklet opens.
@@ -45,15 +45,25 @@ export interface AlbumConfig {
   accent?: string;
   motif?: Motif;
   // bajoelencuadre: a collection still to come. Its booklet sits in the row with a "Próximamente"
-  // cover and does not open; its name is not shown anywhere on the page (shownTitle).
+  // cover and does not open; it is named «Próximamente» on the page (shownTitle).
   soon?: boolean;
   // bajoelencuadre: the artists of a concert collection, in date order, with the name the list
   // shows and their photos' pages in date order (made from the photos in public/albums/<id>/<folder>/);
   // the site lays the booklet out from them (artistPages in main.tsx). Without one picked, it holds
   // them all.
   artists?: Artist[];
-  musicbrainz?: MusicBrainzSource;
+  // kind 'letter': its poem, a plain-text file (blank lines between stanzas), and the images shown
+  // beside it, each enlarged on a click.
+  poem?: string;
+  letterImages?: string[];
+  // kind 'about-frame': the picture in the frame, and a .glb model of the frame to use instead of
+  // the one the scene builds (loaded only when set; a mesh named photo, picture, image or avatar
+  // takes the picture).
+  avatar?: string;
+  model?: string;
 }
+
+export type AlbumKind = 'booklet' | 'letter' | 'about-frame';
 
 export interface Artist {
   id: string;
@@ -87,8 +97,8 @@ export interface Collection extends Omit<CollectionConfig, 'theme' | 'albums'> {
   albums: Album[];
 }
 
-// The name the page shows: a collection still to come keeps its own hidden (left blank).
-export const shownTitle = (album: Pick<AlbumConfig, 'title' | 'soon'>) => (album.soon ? '' : album.title);
+// The name the page shows: a collection still to come keeps its own hidden, as «Próximamente».
+export const shownTitle = (album: Pick<AlbumConfig, 'title' | 'soon'>) => (album.soon ? 'Próximamente' : album.title);
 // A collection's dates as the page shows them: «Próximamente» while it is still to come.
 export function datesOf(album: Pick<AlbumConfig, 'year' | 'soon'>) {
   return album.soon ? 'Próximamente' : album.year;
@@ -126,11 +136,11 @@ export const avifSupported = new Promise<boolean>((resolve) => {
 });
 
 // bajoelencuadre: the album in front and its view, as a path: /collection/<id>, plus /booklet while
-// its booklet is out (/open and /listen, old links from the CD version, open the booklet too). The page keeps
+// its booklet is out (/letter for the letter). Any other view (an unknown album or mode) goes to the gallery's start. The page keeps
 // it up to date, so a link restores the gallery as it was. /about and /polaroids are pages shown
 // over the gallery (the gallery stays as it was). The server must answer every path with the page
 // itself: Vite does in development, and the build copies index.html to 404.html for GitHub Pages.
-export const galleryModes = ['open', 'listen', 'booklet'] as const;
+export const galleryModes = ['booklet', 'letter'] as const;
 export type GalleryMode = (typeof galleryModes)[number];
 export type GalleryLink = { album: string | null; mode: GalleryMode | null; about: boolean; polaroids: boolean };
 export const aboutPath = '/about';
@@ -148,26 +158,22 @@ export function galleryPath(album: string, mode: GalleryMode | null = null): str
 // The site's base path ('' at the root of the domain), for links written by hand.
 export const sitePath = (path: string) => `${siteBase.replace(/\/$/, '')}${path}`;
 
-// Older links still reach the page: the hash routes (#/<id>, #/<id>/booklet, #/about) and before
-// them the query (?album=<id>&open), and the page's own file (/index.html). Moves them to the path at
-// once, without adding a history entry.
+// Older links still reach the page: the hash routes (#/<id>, #/<id>/booklet, #/about) and the
+// page's own file (/index.html). Moves them to the path at once, without adding a history entry.
 // An unknown album is left to the router, which goes to the gallery's start.
 export function moveLegacyLinks() {
-  const { search, hash } = window.location;
+  const { hash } = window.location;
   let path: string | null = null;
   if (hash.startsWith('#/')) {
     const [first, mode] = hash.slice(2).split('/');
     if (first === 'about') path = aboutPath;
     else if (first === 'polaroids') path = polaroidsPath;
     else path = first ? galleryPath(decodeURIComponent(first), (mode as GalleryMode | undefined) ?? null) : '/';
-  } else if (new URLSearchParams(search).has('album')) {
-    const params = new URLSearchParams(search);
-    const album = params.get('album');
-    const mode = params.has('listen') ? 'listen' : params.has('open') ? 'open' : null;
-    path = album ? galleryPath(album, mode) : '/';
   } else if (window.location.pathname.endsWith('/index.html')) path = '/';
   if (path) window.history.replaceState(window.history.state, '', sitePath(path));
 }
+
+const rank = (album: { kind?: AlbumKind }) => ({ booklet: 0, letter: 1, 'about-frame': 2 })[album.kind ?? 'booklet'];
 
 export async function loadCollection(): Promise<Collection> {
   const url = albumsUrl('collection.json');
@@ -179,7 +185,8 @@ export async function loadCollection(): Promise<Collection> {
   return {
     ...config,
     theme: { ...defaultTheme, ...config.theme },
-    albums: config.albums.map((album) => {
+    // The letter is always next to last and the frame last, wherever the file has them.
+    albums: [...config.albums].sort((a, b) => rank(a) - rank(b)).map((album) => {
       // Paths are relative to the album's folder; .webp twins stand in where AVIF isn't decoded.
       const folder = albumsUrl(`${album.id}/`);
       const resolve = (path?: string) => (path ? new URL(avif ? path : path.replace(/\.avif$/i, '.webp'), folder).href : undefined);
@@ -189,7 +196,12 @@ export async function loadCollection(): Promise<Collection> {
         cover: resolve(album.cover),
         coverSmall: resolve(album.coverSmall),
         bookletBack: resolve(album.bookletBack),
+        spine: resolve(album.spine),
         bookletScans: album.bookletScans?.map((path) => resolve(path)!),
+        poem: resolve(album.poem),
+        letterImages: album.letterImages?.map((path) => resolve(path)!),
+        avatar: resolve(album.avatar),
+        model: resolve(album.model),
         artists: album.artists?.map((artist) => ({
           ...artist,
           photos: artist.photos.map((photo) => ({ ...photo, left: resolve(photo.left)!, right: resolve(photo.right)!, single: resolve(photo.single) })),

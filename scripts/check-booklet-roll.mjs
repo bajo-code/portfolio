@@ -1,20 +1,21 @@
 // Samples the actual formed-and-rolled page shaders with WebGL transform feedback.
-// Run against the dev server; covers extraction, holder/tray clearance and flat reader handoff.
-// PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet-roll.mjs [url]
+// Run against the dev server; covers the direct lift from the row, the resting stack and the reader handoff.
+// PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet-roll.mjs [url] [album id]
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE
   ? pathToFileURL(resolve(process.env.PLAYWRIGHT_CORE)).href : 'playwright-core');
 const url = process.argv[2] ?? 'http://localhost:5173/';
-const album = process.argv[3] ?? 'surrender';
+const album = process.argv[3] ?? 'entre-tupes-creepers-y-rockabilly';
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
 try {
 for(const [width,height] of [[1440,900],[390,844],[844,390]]){
  const page=await browser.newPage({viewport:{width,height}});
- await page.goto(`${url}#/${album}/open`);await page.waitForSelector('.preloader.is-done', {state:'attached'});await page.waitForFunction(()=>window.scene?.ready&&!window.scene.viewBusy());
+ // From the row, as a click on the front booklet starts it (openBook), the flight then stepped by hand.
+ await page.goto(new URL(`collection/${album}`,url).href);await page.waitForSelector('.preloader.is-done', {state:'attached'});await page.waitForFunction(()=>window.scene?.ready&&!window.scene.viewBusy());
  const result=await page.evaluate(()=>{
-  const s=window.scene;s.openBooklet();s.killTween(s.readTween);s.readTween=null;
+  const s=window.scene;s.openBook();s.killTween(s.readTween);s.readTween=null;
   const item=s.cases[s.reading],model=item.bookletModel,meshes=[];
   model.traverse(n=>{if(n.isMesh)meshes.push(n);});
   const gl=new OffscreenCanvas(1,1).getContext('webgl2');
@@ -24,7 +25,7 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
    mesh.material.onBeforeCompile(shader,s.renderer);
    let source=shader.vertexShader.replace('#include <project_vertex>','outPosition=transformed; gl_Position=vec4(0);').replace(/^\s*#include <\w+>\s*$/gm,'').replaceAll('attribute ','in ').replaceAll('varying ','out ');
    const program=gl.createProgram();
-   for(const [type,text] of [[gl.VERTEX_SHADER,'#version 300 es\nprecision highp float;\n#define PI 3.141592653589793\nin vec2 uv;out vec3 outPosition;'+source],[gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;\n#define PI 3.141592653589793\nout vec4 color;void main(){color=vec4(0);}']]){
+   for(const [type,text] of [[gl.VERTEX_SHADER,'#version 300 es\nprecision highp float;\n#define PI 3.141592653589793\nuniform mat3 normalMatrix;in vec2 uv;out vec3 outPosition;'+source],[gl.FRAGMENT_SHADER,'#version 300 es\nprecision highp float;\n#define PI 3.141592653589793\nout vec4 color;void main(){color=vec4(0);}']]){
     const sh=gl.createShader(type);gl.shaderSource(sh,text);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh);
    }
    gl.transformFeedbackVaryings(program,['outPosition'],gl.SEPARATE_ATTRIBS);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program));
@@ -36,10 +37,10 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
    return {mesh,program,vao,count,output,buffer,uniforms:shader.uniforms,middle};
   });
   gl.enable(gl.RASTERIZER_DISCARD);
-  const p=model.position.clone(),lidInverse=item.lid.matrixWorld.clone(),bodyInverse=item.body.matrixWorld.clone();
+  const p=model.position.clone(),lidInverse=item.lid.matrixWorld.clone();
   const casePath=[],lensPath=[],bookletPath=[],heights=[],angles=[],landingY=[],spineDepths=[],paperTrack=[];
   const projected=p.clone(),normal=p.clone();
-  let lidHits=0,lidExample=null,reverseError=0,flatError=0,rollSag=0,tabs=0,tabSamples=[],worstTray={depth:0,t:0},insideRange={low:Infinity,high:-Infinity};
+  let reverseError=0,insideRange={low:Infinity,high:-Infinity};
   for(let n=0;n<=200;n++){
    const t=n/200;s.read=t;s.updateViewPan();s.updateBooklet(0);s.scene.updateMatrixWorld(true);s.camera.updateMatrixWorld(true);
    let frameLow=Infinity,frameHigh=-Infinity;
@@ -48,8 +49,8 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
    // its lens shift is the short-screen raise alone, gone as the lens comes in.
    const view=s.camera.view?.enabled?s.camera.view:{offsetX:0,offsetY:0};
    lensPath.push([s.lens,s.gallery.position.y,s.camera.position.x,s.camera.position.y,view.offsetX,view.offsetY]);
-   bookletPath.push([...item.booklet.position.toArray(),...item.booklet.quaternion.toArray(),...item.booklet.scale.toArray(),...item.bend.value.toArray()]);
-   lidInverse.copy(item.lid.matrixWorld).invert();bodyInverse.copy(item.body.matrixWorld).invert();
+   bookletPath.push([...item.booklet.position.toArray(),...item.booklet.quaternion.toArray(),...item.booklet.scale.toArray()]);
+   lidInverse.copy(item.lid.matrixWorld).invert();
    for(const sample of samplers){
     gl.useProgram(sample.program);gl.bindVertexArray(sample.vao);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,sample.buffer);gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER,sample.buffer);
     for(const [name,uniform] of Object.entries(sample.uniforms)){const loc=gl.getUniformLocation(sample.program,name);if(loc===null)continue;const v=uniform.value;if(typeof v==='number')gl.uniform1f(loc,v);else if(v?.isVector2)gl.uniform2fv(loc,v.toArray());else if(v?.isVector4)gl.uniform4fv(loc,v.toArray());else if(v?.isVector3)gl.uniform3fv(loc,v.toArray());}
@@ -57,38 +58,18 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
     if(t===0) spineDepths.push(sample.output[sample.middle[0]*3+2]);
     // The top sheet's middle row on screen, in px, for the paper's speed.
     if(sample===samplers[0]) paperTrack.push(sample.middle.map(index=>{projected.fromArray(sample.output,index*3).applyMatrix4(sample.mesh.matrixWorld).project(s.camera);return [projected.x*innerWidth/2,projected.y*innerHeight/2];}));
-    if(t===0.4){
-     const points=sample.middle.map(index=>p.clone().fromArray(sample.output,index*3));
-     rollSag=Math.max(rollSag,points[1].distanceTo(points[0].add(points[2]).multiplyScalar(0.5))*120);
-    }
-    if(t===1){
-     const rolled=sample.output.slice();
-     gl.uniform4f(gl.getUniformLocation(sample.program,'bookletBend'),0,0,0,0);
-     gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,sample.count);gl.endTransformFeedback();gl.getBufferSubData(gl.TRANSFORM_FEEDBACK_BUFFER,0,sample.output);
-     for(let i=0;i<rolled.length;i++)flatError=Math.max(flatError,Math.abs(rolled[i]-sample.output[i]));
-    }
     for(let i=0;i<sample.output.length;i+=3){
      projected.fromArray(sample.output,i).applyMatrix4(sample.mesh.matrixWorld).project(s.camera);
      frameLow=Math.min(frameLow,projected.y);frameHigh=Math.max(frameHigh,projected.y);
-     p.fromArray(sample.output,i).applyMatrix4(sample.mesh.matrixWorld).applyMatrix4(lidInverse).multiplyScalar(60);
-     const x=p.x-76,y=p.y,z=p.z;
-     if(t===0){insideRange.low=Math.min(insideRange.low,z);insideRange.high=Math.max(insideRange.high,z);}
-     const plate=p.x>-1&&p.x<141&&Math.abs(y)<62.5&&z>3.7&&z<5.2;
-     const flange=p.x>-1&&p.x<141&&Math.abs(y)>61.5&&Math.abs(y)<62.5&&z>-2.8&&z<5.2;
-     const stop=Math.abs(p.x-138.5)<0.4&&Math.abs(y)>16&&Math.abs(y)<40&&z>2.1&&z<3.7;
-     if(plate||flange||stop){lidHits++;lidExample??={t,x:p.x,y,z,plate,flange,stop};}
-     // Holders sit .05 mm behind the 1.2 mm booklet bounds (1.75..2.35 mm).
-     for(const tx of [-44,44])for(const ty of [-61.5,61.5])if((x-tx)**2+(y-ty)**2<25&&z>1.75&&z<2.35){tabs++;if(tabSamples.length<5)tabSamples.push({t,x,y,z});}
-     p.fromArray(sample.output,i).applyMatrix4(sample.mesh.matrixWorld).applyMatrix4(bodyInverse).multiplyScalar(60);
-     if(t<=1&&p.x>=-69.5&&p.x<=68&&Math.abs(p.y)<60.5){const surface=p.x<-55.5?3.5:Math.hypot(p.x-6,p.y)<60?2.3:.9;const depth=surface-p.z;if(depth>worstTray.depth)worstTray={depth,t,x:p.x,y:p.y,z:p.z};}
+     // At rest the formed stack lies inside the (invisible) lid, between its plate and the tray. The
+     // lift then goes straight out through where the lid would be: nothing of the case is drawn, so
+     // clearance against it is no longer checked (the sideways extraction kept clear of it).
+     if(t===0){p.fromArray(sample.output,i).applyMatrix4(sample.mesh.matrixWorld).applyMatrix4(lidInverse).multiplyScalar(60);insideRange.low=Math.min(insideRange.low,p.z);insideRange.high=Math.max(insideRange.high,p.z);}
     }
    }
-   // The stored stack can exceed reading size on short screens. Check the zoom once
-   // extraction is complete; resizing the paper still under the holders would break its fit.
-   // Release is geometric, independent of the paper's (now constant) depth multiplier. The fit
-   // comes in over 140 mm once the booklet starts round the cylinder (bookletTurnFrom, some 34 mm
-   // after release), so check from 175 mm released.
-   if(item.bend.value.x+item.bend.value.y-1>=175/60) heights.push(frameHigh-frameLow);
+   // Its height on screen all the way: in the row it can be larger than it lands (desktop) or
+   // smaller (phones); either way it should only go toward its landing size, never past it and back.
+   heights.push(frameHigh-frameLow);
    if(t>=0.72){
     landingY.push(projected.copy(item.booklet.position).project(s.camera).y);
     normal.set(0,0,1).applyQuaternion(item.booklet.quaternion);
@@ -96,27 +77,26 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
     angles.push(pitch*180/Math.PI);
    }
   }
-  const maxZoomRatio=Math.max(...heights)/heights.at(-1);
-  // The paper flattens in flight and is still carried as it lands: from 0.72 on it may move,
+  // The booklet is still carried as it lands: from 0.72 on it may move,
   // but only toward its landing, never back (a dip and rise, or a flatten-then-tilt).
   const reversal=values=>{const direction=Math.sign(values.at(-1)-values[0]);let worst=0;for(let i=1;i<values.length;i++)worst=Math.max(worst,-direction*(values[i]-values[i-1]));return worst;};
   const maxAngleError=reversal(angles);
+  const sizeReversal=reversal(heights)/heights.at(-1),startRatio=heights[0]/heights.at(-1);
   const handoffScaleError=Math.abs(item.booklet.scale.x-s.bookletRig.scale.x/2);
   // The whole pose, not only its pitch: a phone's case turned 35 degrees once survived to the landing.
   const handoffTurn=item.booklet.quaternion.angleTo(s.bookletRig.quaternion);
   const landingDrift=reversal(landingY);
   for(let n=200;n>=0;n--){
    s.read=n/200;s.updateViewPan();s.updateBooklet(0);
-   const pose=[...item.booklet.position.toArray(),...item.booklet.quaternion.toArray(),...item.booklet.scale.toArray(),...item.bend.value.toArray()];
+   const pose=[...item.booklet.position.toArray(),...item.booklet.quaternion.toArray(),...item.booklet.scale.toArray()];
    for(let i=0;i<pose.length;i++)reverseError=Math.max(reverseError,Math.abs(pose[i]-bookletPath[n][i]));
    for(let axis=0;axis<3;axis++)reverseError=Math.max(reverseError,Math.abs(s.gallery.position.getComponent(axis)-casePath[n][axis]));
    reverseError=Math.max(reverseError,Math.abs(s.lens-lensPath[n][0]));
   }
-  // The paper's speed on screen through the extraction, px a step, to compare against the reviewed
-  // motion after any change to its timing. That rises to about 8.7 at 0.35 (1440 × 900), dips once
-  // to about 5.6 as it lifts out and the carry takes over, peaks again near 9 and slows to land. A
-  // pause is the paper slowing between two faster moments, as a share of its top speed: about 30%
-  // for that one dip. An earlier roll than the carry read as two mini pauses and a sudden stop.
+  // The paper's speed on screen through the lift, px a step, to compare against the reviewed motion
+  // after any change to its timing. One eased move: it rises to a single peak and slows to land. A
+  // pause is the paper slowing between two faster moments, as a share of its top speed; the lift
+  // should have none (the sideways extraction had one of about 30%).
   const speeds=paperTrack.slice(1).map((points,n)=>points.reduce((sum,[x,y],m)=>sum+Math.hypot(x-paperTrack[n][m][0],y-paperTrack[n][m][1]),0)/points.length);
   const peak=Math.max(...speeds);let pause=0,pauseAt=0;
   for(let i=1;i<speeds.length-1;i++){const dip=Math.min(Math.max(...speeds.slice(0,i)),Math.max(...speeds.slice(i+1)))-speeds[i];if(dip/peak>pause){pause=dip/peak;pauseAt=(i+1)/200;}}
@@ -130,12 +110,13 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
   for(const [lens,y,x,cy,offsetX,offsetY] of lensPath){panError=Math.max(panError,Math.abs(y-lens*rise));cameraError=Math.max(cameraError,Math.abs(x),Math.abs(cy),Math.abs(offsetX),Math.abs(offsetY-raise*(1-lens)));}
   const lensSteady=lensPath.every((p,n)=>!n||p[0]>=lensPath[n-1][0]);
   const lens={start:lensPath[0][0],end:lensPath.at(-1)[0],rise,panError,cameraError,steady:lensSteady,durations:s.bookletDurations};
-  return {maxZoomRatio,maxAngleError,handoffScaleError,handoffTurn,landingDrift,lidHits,lidExample,tabs,tabSamples,worstTray,insideRange,flatError,rollSag,steadyCase,reverseError,constantCaseDepth,minSpineGap,lens,pause,pauseAt,speedProfile:speeds.filter((_,i)=>i%10===0).map(v=>+v.toFixed(1))};
+  return {startRatio,sizeReversal,maxAngleError,handoffScaleError,handoffTurn,landingDrift,insideRange,steadyCase,reverseError,constantCaseDepth,minSpineGap,lens,pause,pauseAt,speedProfile:speeds.filter((_,i)=>i%10===0).map(v=>+v.toFixed(1))};
  });
  console.log(`${width} × ${height}: pause ${(result.pause*100).toFixed(1)}% at ${result.pauseAt}, speed px/step ${result.speedProfile.join(' ')}`);
  assert.ok(result.minSpineGap>1e-5,`Sheets have distinct depths at the spine instead of overlapping: ${result.minSpineGap}`);
  assert.ok(result.landingDrift<0.001,`The landing does not dip and rise: ${result.landingDrift}`);
- assert.ok(result.maxZoomRatio<1.01,`No oversized zoom before landing: ${result.maxZoomRatio}`);
+ assert.ok(result.sizeReversal<0.01,`The size on screen goes only toward its landing size: ${result.sizeReversal}`);
+ assert.ok(result.pause<0.05,`One move, no pause on the way: ${result.pause}`);
  assert.ok(result.maxAngleError<0.5,`No flatten-then-tilt during landing: ${result.maxAngleError}`);
  assert.ok(result.handoffTurn<1e-4,`The booklet lands in the reader's pose: ${result.handoffTurn} rad off`);
  assert.ok(result.handoffScaleError<1e-6,`No size change at reader handoff: ${result.handoffScaleError}`);
@@ -146,15 +127,11 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
  assert.ok(result.lens.steady,'The lens only comes in as the booklet comes out');
  assert.ok(result.lens.rise>0&&result.lens.panError<1e-9,`The row pans away with the lens: ${result.lens.panError}`);
  assert.ok(result.lens.cameraError<1e-9,`The camera only backs off; its lens shift is the short-screen raise, gone with the lens: ${result.lens.cameraError}`);
- assert.deepEqual(result.lens.durations,{open:2.4,close:1.9},'The extraction takes 2.4 s and the return 1.9 s');
- assert.ok(result.reverseError<1e-9,'The pages, bend, case and lens retrace exactly the same path on closing');
- assert.equal(result.lidHits,0,`No page penetrates the lid plate, flanges or stops: ${JSON.stringify(result.lidExample)}`);
- assert.equal(result.tabs,0,'No page penetrates a lid holder');
- assert.equal(result.worstTray.depth,0,`No page penetrates the tray or hinge strip: ${JSON.stringify(result.worstTray)}`);
- assert.ok(result.insideRange.low>=2.39 && result.insideRange.high<3.7,'The formed resting stack fits inside the lid');
- assert.ok(result.flatError<1e-5,'Fully unrolled sheets match the reader geometry without a swap or snap');
- assert.ok(result.rollSag>5,'The paper itself curves around the roll during extraction');
- console.log(`${width} × ${height}: steady case, landing reversal ${result.landingDrift.toExponential(1)} / ${result.maxAngleError.toFixed(3)}°, no lid/holder/tray intersections; ${result.rollSag.toFixed(1)} mm bend, zoom ratio ${result.maxZoomRatio.toFixed(4)}, angle variation ${result.maxAngleError.toFixed(3)}°, flat handoff error ${result.flatError}`);
+ assert.deepEqual(result.lens.durations,{open:2.4,close:1.9},'The lift takes 2.4 s and the return 1.9 s');
+ assert.ok(result.reverseError<1e-9,'The booklet, case and lens retrace exactly the same path on closing');
+ // The cover stays under the lid plate (3.7 mm); the paper block reaches back into the tray as deep as it is thick.
+ assert.ok(result.insideRange.high<3.7,`The formed resting stack's cover lies under the lid plate: ${JSON.stringify(result.insideRange)}`);
+ console.log(`${width} × ${height}: steady case, landing reversal ${result.landingDrift.toExponential(1)} / ${result.maxAngleError.toFixed(3)}°, size reversal ${result.sizeReversal.toExponential(1)}, row/landing height ${result.startRatio.toFixed(3)}, resting stack ${result.insideRange.low.toFixed(2)}..${result.insideRange.high.toFixed(2)} mm`);
  await page.close();
 }
 } finally { await browser.close(); }
