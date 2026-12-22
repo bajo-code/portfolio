@@ -4,21 +4,21 @@ import type { LightingOptions, PageDescriptor, PageSource, PaperDeform } from 'l
 
 // A page given as a descriptor (the image with what is on it) rather than the image itself.
 const isPageDescriptor = (page: PageSource): page is PageDescriptor => typeof page === 'object' && page !== null && 'src' in page;
-// The pages a booklet is made with, and has on the row: its covers and its inside, blank until opened.
-const rowPageCount = (album: Album) => Math.max(4, album.bookletPageCount ?? ((album.bookletScans?.length ?? 1) + 1) * 2);
-// The printed sides the booklet is bound with: its pages, or one a photo of its artists (as a
+// The pages a photobook is made with, and has on the row: its covers and its inside, blank until opened.
+const rowPageCount = (collection: Collection) => Math.max(4, collection.photobookPageCount ?? ((collection.photobookScans?.length ?? 1) + 1) * 2);
+// The printed sides the photobook is bound with: its pages, or one a photo of its artists (as a
 // phone shows them) and its covers, whichever is more.
-const boundPageCount = (album: Album) => Math.max(rowPageCount(album), 2 + (album.artists ?? []).reduce((sum, artist) => sum + artist.photos.length, 0));
-// Its paper block's thickness in mm, by its leaves and covers (see C.bookletLeaf).
-const blockThickness = (album: Album) => clamp(Math.ceil(boundPageCount(album) / 2) * C.bookletLeaf + 2 * C.bookletCoverBoard, C.bookletBlockMin, C.bookletBlockMax);
+const boundPageCount = (collection: Collection) => Math.max(rowPageCount(collection), 2 + (collection.artists ?? []).reduce((sum, artist) => sum + artist.photos.length, 0));
+// Its paper block's thickness in mm, by its leaves and covers (see C.photobookLeaf).
+const blockThickness = (collection: Collection) => clamp(Math.ceil(boundPageCount(collection) / 2) * C.photobookLeaf + 2 * C.photobookCoverBoard, C.photobookBlockMin, C.photobookBlockMax);
 // How many times its LeafThrough gap the sheets stand apart (stackLoft), `pages` of them spanning a
 // `block` mm paper block at `sheetGap` mm a gap.
 const blockLoft = (block: number, sheetGap: number, pages: number) => block / (sheetGap * Math.max(1, Math.ceil(pages / 2) - 1));
 // What a page shows (its image, whatever its alt), to tell whether two pages are the same.
 const sourceKeyOf = (page: PageSource | undefined) => (page && isPageDescriptor(page) ? page.src : page);
-// Pages given as links load around the ones in view (C.bookletPreload); images and canvases, all at once.
-const bookletPreload = (pages: PageSource[]) => (pages.some((page) => typeof sourceKeyOf(page) === 'string') ? C.bookletPreload : pages.length);
-import type { Album } from './collection';
+// Pages given as links load around the ones in view (C.photobookPreload); images and canvases, all at once.
+const photobookPreload = (pages: PageSource[]) => (pages.some((page) => typeof sourceKeyOf(page) === 'string') ? C.photobookPreload : pages.length);
+import type { Collection } from './collection';
 import { shownTitle } from './collection';
 import { GRAIN_SIZE, generateProcedural } from './procedural';
 import type { ProceduralMaps, ProceduralParams } from './procedural';
@@ -32,35 +32,35 @@ const ltcTables = import('three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 
 // All visual and motion tuning. A scene unit is 60 mm (MM).
 const C = {
-  // The invisible jewel case the booklet sits in, in millimetres: nothing of it is drawn, but the
-  // booklet lies in its lid, so the booklet's flight starts from the lid's pose (makeCase). A
+  // The invisible jewel case the photobook sits in, in millimetres: nothing of it is drawn, but the
+  // photobook lies in its lid, so the photobook's flight starts from the lid's pose (makeCase). A
   // standard case is 142 × 125 × 10.4 mm, hinged on the left, its lid plate lidPlate thick.
   caseWidth: 142, caseHeight: 125, caseDepth: 10.4, lidPlate: 1.5, hingeInset: 1,
-  // bookletBulgeRoom: room in the booklet's bounds over its paper block for the cover's resting bulge.
-  bookletSize: 120, bookletBulgeRoom: 1.2, bookletInset: 5,
-  // The paper block: the booklet is as thick as its leaves, bookletLeaf mm each (photo paper; 160
-  // pages make 12 mm), and its two covers, bookletCoverBoard mm each, kept within bookletBlockMin
-  // and bookletBlockMax mm. In the row and in flight its walls, bookletBlockInset mm inside the
+  // photobookBulgeRoom: room in the photobook's bounds over its paper block for the cover's resting bulge.
+  photobookSize: 120, photobookBulgeRoom: 1.2, photobookInset: 5,
+  // The paper block: the photobook is as thick as its leaves, photobookLeaf mm each (photo paper; 160
+  // pages make 12 mm), and its two covers, photobookCoverBoard mm each, kept within photobookBlockMin
+  // and photobookBlockMax mm. In the row and in flight its walls, photobookBlockInset mm inside the
   // covers' edges (the spine half that outside its edge), show the stacked page edges: hairlines
-  // of bookletEdgeLine on bookletEdgePaper, the covers' edges bookletEdgeCover, bookletEdgeRough
-  // rough; the spine is the album's colour. Edge-on it read as a single sheet.
-  bookletLeaf: 0.15, bookletCoverBoard: 0.3, bookletBlockMin: 1.2, bookletBlockMax: 14, bookletBlockInset: 0.4,
-  bookletEdgePaper: '#f5f5f3', bookletEdgeLine: '#d4d4d2', bookletEdgeCover: '#e0e0de', bookletEdgeRough: 0.9,
+  // of photobookEdgeLine on photobookEdgePaper, the covers' edges photobookEdgeCover, photobookEdgeRough
+  // rough; the spine is the collection's colour. Edge-on it read as a single sheet.
+  photobookLeaf: 0.15, photobookCoverBoard: 0.3, photobookBlockMin: 1.2, photobookBlockMax: 14, photobookBlockInset: 0.4,
+  photobookEdgePaper: '#f5f5f3', photobookEdgeLine: '#d4d4d2', photobookEdgeCover: '#e0e0de', photobookEdgeRough: 0.9,
   // The page edges as a stack of real sheets, as photobook edges look (paperEdgeMaps, drawn once
-  // per album from its id): bookletEdgeTexels texels a leaf across the edge (64 to 1024), the
-  // 256-texel width repeating every bookletEdgeTile mm along it. Each leaf is up to
-  // bookletEdgeSpacing thicker or thinner, bookletEdgeTone lighter or darker, its hairlines wavering
-  // bookletEdgeWobble of a leaf along the edge, with fibres of bookletEdgeGrain. Relief (a normal
-  // map at bookletEdgeRelief): each leaf stands up to bookletEdgeStagger mm proud or back, and each
-  // signature of bookletEdgeSignature leaves (16 pages) bookletEdgeSignatureStagger mm; between
-  // leaves a groove bookletEdgeGroove mm deep and bookletEdgeGrooveWidth of a leaf wide, between
-  // signatures bookletEdgeSignatureGroove times that and bookletEdgeSignatureShade darker. The
-  // fore-edge bows: its ends draw in bookletEdgeBow mm (pressed at the spine), its corners rounded
-  // bookletEdgeCorner mm; both stay inside bookletBlockInset, so the block keeps its bounds.
-  bookletEdgeTexels: 8, bookletEdgeTile: 40, bookletEdgeSpacing: 0.25, bookletEdgeTone: 0.035, bookletEdgeWobble: 0.25, bookletEdgeGrain: 0.03,
-  bookletEdgeRelief: 0.6, bookletEdgeStagger: 0.02, bookletEdgeSignature: 8, bookletEdgeSignatureStagger: 0.03,
-  bookletEdgeGroove: 0.03, bookletEdgeGrooveWidth: 0.2, bookletEdgeSignatureGroove: 1.6, bookletEdgeSignatureShade: 0.08,
-  bookletEdgeBow: 0.25, bookletEdgeCorner: 1,
+  // per collection from its id): photobookEdgeTexels texels a leaf across the edge (64 to 1024), the
+  // 256-texel width repeating every photobookEdgeTile mm along it. Each leaf is up to
+  // photobookEdgeSpacing thicker or thinner, photobookEdgeTone lighter or darker, its hairlines wavering
+  // photobookEdgeWobble of a leaf along the edge, with fibres of photobookEdgeGrain. Relief (a normal
+  // map at photobookEdgeRelief): each leaf stands up to photobookEdgeStagger mm proud or back, and each
+  // signature of photobookEdgeSignature leaves (16 pages) photobookEdgeSignatureStagger mm; between
+  // leaves a groove photobookEdgeGroove mm deep and photobookEdgeGrooveWidth of a leaf wide, between
+  // signatures photobookEdgeSignatureGroove times that and photobookEdgeSignatureShade darker. The
+  // fore-edge bows: its ends draw in photobookEdgeBow mm (pressed at the spine), its corners rounded
+  // photobookEdgeCorner mm; both stay inside photobookBlockInset, so the block keeps its bounds.
+  photobookEdgeTexels: 8, photobookEdgeTile: 40, photobookEdgeSpacing: 0.25, photobookEdgeTone: 0.035, photobookEdgeWobble: 0.25, photobookEdgeGrain: 0.03,
+  photobookEdgeRelief: 0.6, photobookEdgeStagger: 0.02, photobookEdgeSignature: 8, photobookEdgeSignatureStagger: 0.03,
+  photobookEdgeGroove: 0.03, photobookEdgeGrooveWidth: 0.2, photobookEdgeSignatureGroove: 1.6, photobookEdgeSignatureShade: 0.08,
+  photobookEdgeBow: 0.25, photobookEdgeCorner: 1,
   printRough: 0.5, glare: 0.22, lockedShade: 0.42, caseScale: 0.78,
   // Opening: the case turns square to the camera and tips back by openTilt degrees, like a book
   // lying open on a table seen from the front (no sideways angle). It comes forward and settles at
@@ -77,9 +77,9 @@ const C = {
   shortHeight: 500, openFitShortMargin: 100, openTilt: 24, openScale: 0.62, openForward: 0.3, openSpread: 5, openRecede: 1.6,
   rowRaiseShort: 10, openRaiseShort: 17,
   // The row, after a24.raviklaassens.com's: its unit and
-  // camera are this scene's (60 mm makes the 120 mm booklet its 2-unit disc; camera 4.4 away at
+  // camera are this scene's (60 mm makes the 120 mm photobook its 2-unit disc; camera 4.4 away at
   // 40°), so its numbers carry over as they are. On desktop an arc, turned galleryRotX and
-  // galleryRotY degrees (the diagonal) and scaled galleryScale: the booklet d places from the front
+  // galleryRotY degrees (the diagonal) and scaled galleryScale: the photobook d places from the front
   // sits arcStep·d radians round, its sine times hGap·arcSpan across and depthGap·arcSpan·(1 − cos)
   // toward the camera in the row's space, turned back to the middle; the front one raised
   // activeDiscY, the others smaller by inactiveStep a place down to inactiveScale. On phones
@@ -88,8 +88,8 @@ const C = {
   // one phoneLeadScale and the others phoneSideScale (as on a24.raviklaassens.com: 1.5 and 0.6).
   galleryScale: 1.08, hGap: 2.3, depthGap: 1, arcStep: 0.35, arcSpan: 2.4, activeDiscY: 0.06, galleryRotX: -30, galleryRotY: -30, inactiveScale: 0.8, inactiveStep: 0.12,
   phoneStep: 2.05, phoneDrop: 0.55, phoneRecede: 0.5, phoneLeadScale: 1.5, phoneSideScale: 0.6,
-  // The row (its places and booklets, not the open case or the reader) is rowScale larger, as
-  // large as A24's discs (about half the width at 1449 × 1278), its front booklet no taller than
+  // The row (its places and photobooks, not the open case or the reader) is rowScale larger, as
+  // large as A24's discs (about half the width at 1449 × 1278), its front photobook no taller than
   // rowFitHeight of the screen so the header and caption stay clear; on phones rowScaleNarrow, the
   // neighbours still peeking; not on short landscape screens.
   rowScale: 1.56, rowScaleNarrow: 0.88, rowFitHeight: 0.62,
@@ -97,7 +97,7 @@ const C = {
   // layers reliably. A 0.1 near plane wasted most depth precision in empty space by the camera.
   cameraDistance: 4.4, cameraFOV: 40, cameraNear: 1, exposure: 0.86, environmentIntensity: 1, fogColor: '#efefef',
   ambientIntensity: 0.25, keyIntensity: 0.75, keyColor: '#fff9e8', keyX: 3.5, keyY: -8, fillIntensity: 0.3, rimIntensity: 0.75, rimColor: '#499ff5', topStripIntensity: 1.9,
-  // The booklet's shadow (its sun's, see bookletSun) has its edges softened over shadowSoft texels,
+  // The photobook's shadow (its sun's, see photobookSun) has its edges softened over shadowSoft texels,
   // with LeafThrough's demo's depth and normal biases (shadowBias) against acne. The key light was
   // tried as the caster too: from below and to the right, its shadow fell where the paper hid it
   // and only hazed the cover with self-shadowing, and every lit material sampled a second map.
@@ -113,7 +113,7 @@ const C = {
   flowLean: 0.055, flowLeanMax: 0.3, flowBank: 0.32, flowDip: 0.014, flowDipMax: 0.09,
   followTight: 15, followBase: 11, followFalloff: 1.15, followMin: 6.5, snapFreq: 9.5, snapDamping: 12,
   wipePush: 0.012, wipePushMax: 0.5, wipeSpin: 0.009, wipeSpinMax: 0.4, wipeMinSpeed: 9, pushDamping: 4.5, pushReturn: 3.4, pressDepth: 0.55, pressTilt: 1.5,
-  // The intro (a24.raviklaassens.com's entry), with the energy ease (ease.glide): the front booklet
+  // The intro (a24.raviklaassens.com's entry), with the energy ease (ease.glide): the front photobook
   // rises introRise from below and introBack from behind, turning from edge-on (introTurn degrees
   // round its upright) to face the camera as it grows (the ease has it at about 0.8 by a third of
   // the way, then 1), over introDuration s. The neighbours start introOthersDelay s in and take
@@ -129,86 +129,86 @@ const C = {
   // bajoelencuadre: phones draw at their screen's density up to pixelRatioNarrow (at 1.5, a phone of
   // 3 showed the photos soft); a slow one still steps down (QUALITY).
   renderRadius: 5, revealRadius: 1, loadTimeout: 12000, artResolution: 1024, maxPixels: 8e6, pixelRatioNarrow: 3, pixelRatioWide: 2, slowFrame: 0.022, verySlowFrame: 0.04,
-  // The booklet view: once the booklet has lifted bookletPanFrom of the way the row slides up
+  // The photobook view: once the photobook has lifted photobookPanFrom of the way the row slides up
   // out of view by viewPanRise over viewPanFrom to viewPanUntil of a pan interval (viewPan), while
   // the camera's lens lengthens to viewFOV degrees (it backs off to keep the framing, setLens).
   // viewAmbient is added to the ambient light as the lens comes in, but the ambient light fades
-  // with the gallery's lights (bookletLightIn), so it shows only briefly before the reader's lights.
+  // with the gallery's lights (photobookLightIn), so it shows only briefly before the reader's lights.
   viewFOV: 18, viewAmbient: 0.9, viewPanFrom: 0.2, viewPanUntil: 0.7, viewPanRise: 4.4,
   // A jump to another view (the wordmark, the browser's Back, a pasted link) doesn't play the steps
-  // in between: the booklet drops leaveDrop down out of view over leaveDuration seconds (the page
+  // in between: the photobook drops leaveDrop down out of view over leaveDuration seconds (the page
   // fades the gallery out meanwhile, and in again with the intro), then the intro plays into the new
   // view (show()). The cases don't shrink back first: seen, that read as the gallery resetting.
   leaveDuration: 0.6, leaveDrop: 4.4,
-  // The way out is a direct lift, as a photobook is picked up: straight from where the booklet lies
+  // The way out is a direct lift, as a photobook is picked up: straight from where the photobook lies
   // in the row (the case doesn't open first) to the reader, in one change of pose eased by a
-  // smootherstep (bookletEase: 0 linear, 1 full): its place, its turn from the row's diagonal to
+  // smootherstep (photobookEase: 0 linear, 1 full): its place, its turn from the row's diagonal to
   // face the camera (cover first all the way, no flip), its size, and its height on screen. The
   // paper stays flat; the CD case's sideways extraction (fed out under the lid's holders and
-  // rolled round a cylinder) was removed. The row pans away (viewPan) from bookletPanFrom.
-  // It lands tipped back bookletTilt degrees from the camera's image plane (any tilt draws the
+  // rolled round a cylinder) was removed. The row pans away (viewPan) from photobookPanFrom.
+  // It lands tipped back photobookTilt degrees from the camera's image plane (any tilt draws the
   // square page taller than wide under the camera's lens shift; 8 read 6% too tall, and tilted to
-  // face the camera itself, 10%) and bookletRaise of the half-height up, as large as
-  // its open spread fits: bookletFitWidth of the screen's width and bookletFitHeight of its
-  // height (one page at a time on screens narrowWidth px wide or less, bookletFitPhone of the
+  // face the camera itself, 10%) and photobookRaise of the half-height up, as large as
+  // its open spread fits: photobookFitWidth of the screen's width and photobookFitHeight of its
+  // height (one page at a time on screens narrowWidth px wide or less, photobookFitPhone of the
   // width). It stays on the cover until a page is turned; the spread then glides to stay
-  // centred as it opens and closes (bookletCentreFollow, a rate a second).
-  readDuration: 2.4, unreadDuration: 1.9, bookletEase: 1, bookletPanFrom: 0.4,
+  // centred as it opens and closes (photobookCentreFollow, a rate a second).
+  readDuration: 2.4, unreadDuration: 1.9, photobookEase: 1, photobookPanFrom: 0.4,
   // bajoelencuadre, the paper alive in flight, all peaking midway: how far it arches toward the camera
   // (page widths), how far it swings about its height (radians) and leaps forward (scene units).
-  bookletBow: 0.22, bookletSwing: 0.7, bookletLeap: 0.8,
-  bookletTilt: 0, bookletRaise: 0.03,
-  bookletFitWidth: 0.9, bookletFitHeight: 0.64, bookletMinFit: 0.45, bookletTopReserve: 220, bookletBottomReserve: 62, bookletTopReservePhone: 190, bookletBottomReservePhone: 66, bookletArrowRoom: 80, bookletCentreFollow: 7,
+  photobookBow: 0.22, photobookSwing: 0.7, photobookLeap: 0.8,
+  photobookTilt: 0, photobookRaise: 0.03,
+  photobookFitWidth: 0.9, photobookFitHeight: 0.64, photobookMinFit: 0.45, photobookTopReserve: 220, photobookBottomReserve: 62, photobookTopReservePhone: 190, photobookBottomReservePhone: 66, photobookArrowRoom: 80, photobookCentreFollow: 7,
   // bajoelencuadre: on a phone the page nearly the screen's width (at 0.82 its photos read too
-  // small), centred between the info table and the artist bar (get bookletRaise).
-  bookletFitPhone: 0.96,
+  // small), centred between the info table and the artist bar (get photobookRaise).
+  photobookFitPhone: 0.96,
   // Use the same gently formed paper in the row, in flight and in the reader, so the lift never
   // inflates it into a new shape.
-  bookletWrinkles: 0.055, bookletBulge: 0.22,
+  photobookWrinkles: 0.055, photobookBulge: 0.22,
   // LeafThrough's gap between stacked sheets, in mm a sheet, so they sort by real depth (also from
   // behind) instead of meeting at the spine. Each draw widens it (stackLoft) so the sheets span the
-  // paper block's thickness (bookletLeaf), in the row, in flight and open, whatever their number:
+  // paper block's thickness (photobookLeaf), in the row, in flight and open, whatever their number:
   // LeafThrough's piles either side of the spine then follow the reading. The bounds sit that much
   // deeper in the lid, the cover still under its plate.
-  bookletSheetGap: 0.007,
-  // bajoelencuadre: of a booklet's pages given as links (the setlist's), only those within
-  // bookletPreload of the ones in view are loaded (LeafThrough frees the rest). The sheets keep
-  // bookletSheetGap however many there are: drawn closer (to keep a hundred sheets as thin as
+  photobookSheetGap: 0.007,
+  // bajoelencuadre: of a photobook's pages given as links (the artists list's), only those within
+  // photobookPreload of the ones in view are loaded (LeafThrough frees the rest). The sheets keep
+  // photobookSheetGap however many there are: drawn closer (to keep a hundred sheets as thin as
   // twenty), the inner sheets showed through the cover.
-  bookletPreload: 6,
-  // Picking an artist in the setlist, the booklet waits on its cover for the new first spread's
-  // pages up to bookletSwapWait seconds before it opens on them.
-  bookletSwapWait: 0.8, bookletCloseTurns: 3,
+  photobookPreload: 6,
+  // Picking an artist in the artists list, the photobook waits on its cover for the new first spread's
+  // pages up to photobookSwapWait seconds before it opens on them.
+  photobookSwapWait: 0.8, photobookCloseTurns: 3,
   // Closed (in the row and in flight), the sheets under the one facing the camera (the cover, or
-  // the back page) draw in bookletTuck mm from their outer edges, inside the paper block's walls.
+  // the back page) draw in photobookTuck mm from their outer edges, inside the paper block's walls.
   // The cover bulges most, so in a tilted view the flatter sheets under it showed past its edges as
   // a broken white line. Open in the reader they are whole.
-  bookletTuck: 1.5,
-  // The booklet view's own light, as LeafThrough lights its own scene: a directional light from
-  // bookletSunAt in the magazine's frame (LeafThrough's default for a spread), bookletSun strong,
-  // coming in to bookletTravelSun over the bookletSunIn part of the way out (from the start, so
+  photobookTuck: 1.5,
+  // The photobook view's own light, as LeafThrough lights its own scene: a directional light from
+  // photobookSunAt in the magazine's frame (LeafThrough's default for a spread), photobookSun strong,
+  // coming in to photobookTravelSun over the photobookSunIn part of the way out (from the start, so
   // the lifting paper casts its shadow at once; from 0.3 it had none until it was
-  // clear of the case) and to bookletSun over bookletLightIn, when the reader's fill comes in and
+  // clear of the case) and to photobookSun over photobookLightIn, when the reader's fill comes in and
   // the gallery's lights and environment go. That part of the way ends while the paper still
   // moves: over the last 0.26 it went on after the paper had all but stopped (from 0.9 the paper
-  // moved under a pixel a step), so the settled booklet was lit differently from the landing one. It casts the pages' shadows, on each other and on a floor
-  // under them (bookletFloorShadow opacity, LeafThrough's default, for a spread as in the library),
-  // within bookletShadowReach page widths of the spine (across, up and down) on a bookletShadowMap
-  // px map. The floor's shadow fades in over bookletShadowIn s once the booklet has landed and the
-  // pages answer, and out over bookletShadowOut s as the way back starts: in flight, high over the
+  // moved under a pixel a step), so the settled photobook was lit differently from the landing one. It casts the pages' shadows, on each other and on a floor
+  // under them (photobookFloorShadow opacity, LeafThrough's default, for a spread as in the library),
+  // within photobookShadowReach page widths of the spine (across, up and down) on a photobookShadowMap
+  // px map. The floor's shadow fades in over photobookShadowIn s once the photobook has landed and the
+  // pages answer, and out over photobookShadowOut s as the way back starts: in flight, high over the
   // floor, it was large and heavy, and switched on at the landing it read as a step. The floor lies
-  // bookletFloorGap mm under the pages: with the gentle resting curve the shadow is a hairline along
-  // the cover's right and lower edges (a booklet flat on a table casts no more); a wider gap would
+  // photobookFloorGap mm under the pages: with the gentle resting curve the shadow is a hairline along
+  // the cover's right and lower edges (a photobook flat on a table casts no more); a wider gap would
   // move it out from under the paper.
   // Keep directional/hemisphere lighting for page turns. The gallery's fill lights and
   // environment fade out as the row leaves.
-  bookletSun: 2, bookletTravelSun: 1.6, bookletSunIn: [0, 0.35], bookletShadeIn: [0.86, 1], bookletLightIn: [0.6, 0.86], bookletSunAt: [-3.5, 1.3, 4.1], bookletAmbient: 1.5, bookletAmbientSingle: 1.7,
-  bookletAmbientSky: '#ffffff', bookletAmbientGround: '#a1aeaf', bookletSingleShadow: 0.4,
-  bookletFloorShadow: 0.15, bookletShadowIn: 0.6, bookletShadowOut: 0.25, bookletFloorGap: 0.24, bookletShadowReach: [1.3, 0.9], bookletShadowMap: 2048,
+  photobookSun: 2, photobookTravelSun: 1.6, photobookSunIn: [0, 0.35], photobookShadeIn: [0.86, 1], photobookLightIn: [0.6, 0.86], photobookSunAt: [-3.5, 1.3, 4.1], photobookAmbient: 1.5, photobookAmbientSingle: 1.7,
+  photobookAmbientSky: '#ffffff', photobookAmbientGround: '#a1aeaf', photobookSingleShadow: 0.4,
+  photobookFloorShadow: 0.15, photobookShadowIn: 0.6, photobookShadowOut: 0.25, photobookFloorGap: 0.24, photobookShadowReach: [1.3, 0.9], photobookShadowMap: 2048,
   // bajoelencuadre, the row's other kinds (collection.json `kind`). The letter: a sheet letterWidth ×
   // letterHeight mm folded in three on two hinges, its folded panels letterFoldGap mm apart, on
-  // letterPaper glowing letterGlow in its own tone (lit alone it read grey beside the booklets). Opened, it lifts from the row to the middle of the screen on the booklet's ease
-  // over letterDuration s (letterCloseDuration back), the row panning away as for the booklet, and
+  // letterPaper glowing letterGlow in its own tone (lit alone it read grey beside the photobooks). Opened, it lifts from the row to the middle of the screen on the photobook's ease
+  // over letterDuration s (letterCloseDuration back), the row panning away as for the photobook, and
   // unfolds from letterUnfoldFrom of the way, the outer panel first; it lands as large as fits
   // letterFit of the screen's width and height (letterFitPhone of the width on phones).
   letterWidth: 198, letterHeight: 140, letterFoldGap: 0.4, letterPaper: '#f6f5f1', letterGlow: 0.6, letterDuration: 1.8, letterCloseDuration: 1.5, letterUnfoldFrom: 0.4,
@@ -220,31 +220,31 @@ const C = {
   frameWidth: 100, frameHeight: 130, frameBorder: 11, frameDepth: 12, frameColour: '#151515', frameStrutAngle: 22, frameZoom: 0.6, frameZoomDuration: 1.1,
 } as const;
 
-// overBooklet: the pointer is over the open case's booklet; busy: the view is changing (see
-// viewBusy), when nothing that would change it again works. reading: the booklet view is wanted (from openBooklet() until closeBooklet());
-// bookletOut: the booklet is out of its case (until it is back in the lid); overPage: the side of the
-// booklet's spine the pointer is over, on its pages ('prev' left, where a click turns back, 'next'
-// right), or null. The letter counts as a booklet for reading and bookletOut; letter: it has
+// overPhotobook: the pointer is over the open case's photobook; busy: the view is changing (see
+// viewBusy), when nothing that would change it again works. reading: the photobook view is wanted (from openPhotobook() until closePhotobook());
+// photobookOut: the photobook is out of its case (until it is back in the lid); overPage: the side of the
+// photobook's spine the pointer is over, on its pages ('prev' left, where a click turns back, 'next'
+// right), or null. The letter counts as a photobook for reading and photobookOut; letter: it has
 // landed unfolded, so the page shows its poem over it.
 export type PageSide = 'prev' | 'next';
-export interface PointerState { hovered: number; active: number; opened: number; dragging: boolean; overBooklet: boolean; busy: boolean; reading: boolean; bookletOut: boolean; overPage: PageSide | null; letter: boolean }
+export interface PointerState { hovered: number; active: number; opened: number; dragging: boolean; overPhotobook: boolean; busy: boolean; reading: boolean; photobookOut: boolean; overPage: PageSide | null; letter: boolean }
 
 export interface SceneOptions {
   onProgress?: (loaded: number, total: number) => void;
   onReady?: () => void;
   onPointer?: (state: PointerState) => void;
-  // The inside pages of case `index`'s booklet (the scene adds its cover and back page), and which
+  // The inside pages of case `index`'s photobook (the scene adds its cover and back page), and which
   // of them show once it is out: the first and last visible page and how many there are.
-  // bajoelencuadre: single, for a phone's one page at a time (a booklet can be laid out for it).
-  bookletPages?: (index: number, single: boolean) => Promise<PageSource[]>;
-  // loops: whether the last page turns too, back onto the cover (see bookletLayout).
+  // bajoelencuadre: single, for a phone's one page at a time (a photobook can be laid out for it).
+  photobookPages?: (index: number, single: boolean) => Promise<PageSource[]>;
+  // loops: whether the last page turns too, back onto the cover (see photobookLayout).
   onPage?: (first: number, last: number, count: number, loops: boolean) => void;
   fogColor?: string;
   // The case in front when the gallery first appears, and whether it is already open then (both from
   // the page's URL).
   startIndex?: number;
   openOnReveal?: boolean;
-  // Also from the URL: the open case's booklet is already out.
+  // Also from the URL: the open case's photobook is already out.
   readOnReveal?: boolean;
   // The front item is the picture frame (kind about-frame) and was opened: the page shows /about.
   onAbout?: () => void;
@@ -269,45 +269,45 @@ interface Push {
   pushRotX: number; pushRotY: number; pushRotVX: number; pushRotVY: number;
 }
 
-type PrintPart = 'cover' | 'bookletBack';
+type PrintPart = 'cover' | 'photobookBack';
 
 interface JewelCase extends Push {
   group: THREE.Group;
   spin: THREE.Group;
   body: THREE.Group;
   lid: THREE.Group;
-  booklet: THREE.Mesh;
+  photobook: THREE.Mesh;
   pick: THREE.Mesh;
   prints: Record<PrintPart, THREE.MeshStandardMaterial>;
-  bookletModel: LeafThroughObject;
-  // The walls of the closed booklet's paper block (makePaperBlock), its thickness in mm, and the
+  photobookModel: LeafThroughObject;
+  // The walls of the closed photobook's paper block (makePaperBlock), its thickness in mm, and the
   // depth of the bounds that hold it and the cover's bulge, in mm.
   paperBlock: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial[]>;
   paperThickness: number;
-  bookletDepth: number;
-  // bajoelencuadre: 0 to 1, how far the booklet's pages show their photos as the files are,
+  photobookDepth: number;
+  // bajoelencuadre: 0 to 1, how far the photobook's pages show their photos as the files are,
   // without the scene's light, tone mapping, show-through or grain (withTrueColour).
   trueColour: { value: number };
   // 0 to 1, how much of the paper's shading (its bend, the turning sheets' shadows) shows over the
-  // photos: none in the row and on the way out, all of it once the booklet is open in the reader.
+  // photos: none in the row and on the way out, all of it once the photobook is open in the reader.
   trueShade: { value: number };
-  bookletSources: PageSource[];
-  // The inside pages' textures, made and uploaded by the gallery (loadBooklet), freed with the case.
-  bookletTextures: THREE.Texture[];
-  bookletReady: boolean;
-  bookletLoaded: boolean;
-  // Whether the cover is the album's artwork rather than the stand-in, and whether it is its
+  photobookSources: PageSource[];
+  // The inside pages' textures, made and uploaded by the gallery (loadPhotobook), freed with the case.
+  photobookTextures: THREE.Texture[];
+  photobookReady: boolean;
+  photobookLoaded: boolean;
+  // Whether the cover is the collection's artwork rather than the stand-in, and whether it is its
   // small first copy, with the full size still to come (sharpenArt).
   artLoaded: boolean;
   artSmall: boolean;
-  // Whether the booklet's back page has been asked for (loadBookletBack).
+  // Whether the photobook's back page has been asked for (loadPhotobookBack).
   backLoaded: boolean;
-  // How far the sheets under the outer one are tucked in, 0 to 1 (see bookletTuck).
-  bookletTuck: { value: number };
+  // How far the sheets under the outer one are tucked in, 0 to 1 (see photobookTuck).
+  photobookTuck: { value: number };
   // How far the paper arches in flight (BOW_GLSL).
-  bookletBow: { value: number };
+  photobookBow: { value: number };
   // LeafThrough's gap between the sheets, in mm, and how many times wider it draws, so the sheets
-  // span the paper block (see C.bookletSheetGap).
+  // span the paper block (see C.photobookSheetGap).
   sheetGap: number;
   stackLoft: { value: number };
   disposed: boolean;
@@ -319,10 +319,10 @@ interface JewelCase extends Push {
   spinRest: number;
   resetTween: Tween | null;
   placed: boolean;
-  // Where the booklet sits in the lid, to put it back after reading.
-  bookletRest: THREE.Matrix4;
-  // bajoelencuadre: a letter or the picture frame in place of the booklet (kind), on the spin
-  // group; the booklet is then hidden and never opens.
+  // Where the photobook sits in the lid, to put it back after reading.
+  photobookRest: THREE.Matrix4;
+  // bajoelencuadre: a letter or the picture frame in place of the photobook (kind), on the spin
+  // group; the photobook is then hidden and never opens.
   letter: Letter | null;
   frame: Frame | null;
 }
@@ -371,13 +371,13 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const MM = 1 / 60;
 
 // The lid's inside depth in the closed (invisible) case in millimetres, measured from its centre,
-// plus the hinge line and the booklet's centre across: where the booklet lies in the row.
+// plus the hinge line and the photobook's centre across: where the photobook lies in the row.
 const CASE = (() => {
   const lidInner = C.caseDepth / 2 - C.lidPlate;
   return {
     lidInner,
     hingeX: -C.caseWidth / 2 + C.hingeInset,
-    bookletX: C.caseWidth / 2 - C.bookletInset - C.bookletSize / 2,
+    photobookX: C.caseWidth / 2 - C.photobookInset - C.photobookSize / 2,
   };
 })();
 
@@ -387,10 +387,10 @@ const lensDistance = (fov: number) => (C.cameraDistance * Math.tan(THREE.MathUti
 
 // Preserve the intended projected page height under the reader's camera.
 // Solve the perspective projection of the tilted page's two vertical endpoints for its size.
-function bookletReadingSize(page: number, cameraY: number, distance: number, pitch: number, readY?: number, raise: number = C.bookletRaise) {
+function photobookReadingSize(page: number, cameraY: number, distance: number, pitch: number, readY?: number, raise: number = C.photobookRaise) {
   const baseTan = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2));
   const y = baseTan * C.cameraDistance * raise;
-  const basePitch = THREE.MathUtils.degToRad(C.bookletTilt);
+  const basePitch = THREE.MathUtils.degToRad(C.photobookTilt);
   const h = page / 2, z = h * Math.sin(basePitch);
   const height = 2 * h * (C.cameraDistance * Math.cos(basePitch) - y * Math.sin(basePitch))
     / ((C.cameraDistance ** 2 - z ** 2) * baseTan);
@@ -405,13 +405,13 @@ function bookletReadingSize(page: number, cameraY: number, distance: number, pit
 const MAX_STEP = 0.05;
 const CATCH_UP = 10;
 
-// Reused by updateBooklet every frame.
+// Reused by updatePhotobook every frame.
 const TUCK_SCRATCH = { point: new THREE.Vector3(), matrix: new THREE.Matrix4() };
 // Reused by publishBottom, and by the letter and the frame's zoom.
 const BOTTOM_POINT = new THREE.Vector3();
 const FACING_CAMERA = new THREE.Quaternion();
 const ZOOM_POINT = new THREE.Vector3();
-const BOOKLET_SCRATCH = {
+const PHOTOBOOK_SCRATCH = {
   restPosition: new THREE.Vector3(), restQuaternion: new THREE.Quaternion(), restScale: new THREE.Vector3(),
   readPosition: new THREE.Vector3(), readQuaternion: new THREE.Quaternion(),
   matrix: new THREE.Matrix4(), axis: new THREE.Vector3(), tilt: new THREE.Vector3(1, 0, 0),
@@ -488,10 +488,10 @@ function makeEnvironmentCanvas() {
 
 // three.js's soft (PCF) shadows read the depth map through the GPU's depth comparison
 // (sampler2DShadow), which iOS Safari gets wrong: every lookup came back in shadow, so the
-// booklet's paper was shaded all over in flight and lightened in one frame as a phone's reader
-// eased the shadow to bookletSingleShadow. The renderer uses three's basic shadows, which read the
-// depth themselves, and each material that takes the booklet's shadow does PCF's soft lookup in its
-// own shader with LeafThrough's withSoftBasicShadows, as the booklet's paper does. False if that
+// photobook's paper was shaded all over in flight and lightened in one frame as a phone's reader
+// eased the shadow to photobookSingleShadow. The renderer uses three's basic shadows, which read the
+// depth themselves, and each material that takes the photobook's shadow does PCF's soft lookup in its
+// own shader with LeafThrough's withSoftBasicShadows, as the photobook's paper does. False if that
 // can't soften this three.js's basic shadows, leaving PCF.
 const SHADOW_INCLUDE = '#include <shadowmap_pars_fragment>';
 const softBasicShadows = withSoftBasicShadows(SHADOW_INCLUDE) !== SHADOW_INCLUDE;
@@ -523,7 +523,7 @@ function makeGlass(geometry: THREE.BufferGeometry) {
   }));
 }
 
-// Gives a material that takes the booklet's shadow the soft lookup above. Chains onto any
+// Gives a material that takes the photobook's shadow the soft lookup above. Chains onto any
 // onBeforeCompile the material already has.
 function withSoftShadows<T extends THREE.Material>(material: T): T {
   const compile = material.onBeforeCompile;
@@ -536,14 +536,14 @@ function withSoftShadows<T extends THREE.Material>(material: T): T {
   return material;
 }
 
-// A stable 0 to 1 value per album, so each keeps its own generated art.
+// A stable 0 to 1 value per collection, so each keeps its own generated art.
 function seedFrom(text: string | number) {
   let hash = 2166136261;
   for (const char of String(text)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return (hash >>> 0) / 4294967295;
 }
 
-// The booklets' paper grain starts empty: a worker generates it (procedural.ts) and
+// The photobooks' paper grain starts empty: a worker generates it (procedural.ts) and
 // fillProcedural puts it in.
 function makeSharedResources(renderer: THREE.WebGLRenderer) {
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -553,7 +553,7 @@ function makeSharedResources(renderer: THREE.WebGLRenderer) {
   const materials = {
     pick: new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide, depthWrite: false }),
   };
-  // The paper grain every booklet shares (makeCase); LeafThrough wraps it in a texture of its own.
+  // The paper grain every photobook shares (makeCase); LeafThrough wraps it in a texture of its own.
   const grain = document.createElement('canvas');
   // The grain's one size: the worker makes it (proceduralParams) and fillProcedural draws it at this.
   grain.width = grain.height = GRAIN_SIZE;
@@ -613,17 +613,17 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number, 
   return size;
 }
 
-function makeFallbackArt(album: Album, index: number) {
+function makeFallbackArt(collection: Collection, index: number) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 1024;
   const ctx = canvas.getContext('2d')!;
   const background = ctx.createLinearGradient(0, 0, 1024, 1024);
-  background.addColorStop(0, album.accent || '#dcc5a2');
-  background.addColorStop(1, album.color || '#3b3a36');
+  background.addColorStop(0, collection.accent || '#dcc5a2');
+  background.addColorStop(1, collection.color || '#3b3a36');
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, 1024, 1024);
 
-  const motif = album.motif || 'rings';
+  const motif = collection.motif || 'rings';
   ctx.save();
   if (motif === 'sun') {
     const glow = ctx.createRadialGradient(575, 420, 0, 575, 420, 490);
@@ -634,7 +634,7 @@ function makeFallbackArt(album: Album, index: number) {
     ctx.fillRect(0, 0, 1024, 1024);
     ctx.fillStyle = 'rgba(255,242,208,.72)';
     ctx.beginPath(); ctx.arc(580, 405, 235, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = album.color || '#3b3a36';
+    ctx.fillStyle = collection.color || '#3b3a36';
     ctx.beginPath(); ctx.moveTo(0, 755); ctx.bezierCurveTo(280, 550, 550, 920, 1024, 645); ctx.lineTo(1024, 1024); ctx.lineTo(0, 1024); ctx.fill();
   } else if (motif === 'waves') {
     for (let n = 0; n < 14; n++) {
@@ -695,10 +695,10 @@ function makeFallbackArt(album: Album, index: number) {
   ctx.fillStyle = 'rgba(255,255,255,.88)';
   ctx.font = '500 22px Arial, sans-serif';
   ctx.letterSpacing = '8px';
-  ctx.fillText((album.artist || '').toUpperCase(), 105, 120);
+  ctx.fillText((collection.artist || '').toUpperCase(), 105, 120);
   ctx.letterSpacing = '0px';
-  fitText(ctx, shownTitle(album).toUpperCase(), 720, 88);
-  const words = shownTitle(album).toUpperCase().split(' ');
+  fitText(ctx, shownTitle(collection).toUpperCase(), 720, 88);
+  const words = shownTitle(collection).toUpperCase().split(' ');
   let lines = [''];
   for (const word of words) {
     const candidate = `${lines.at(-1)} ${word}`.trim();
@@ -708,7 +708,7 @@ function makeFallbackArt(album: Album, index: number) {
   lines = lines.slice(0, 3);
   lines.forEach((line, lineIndex) => ctx.fillText(line, 105, 795 + lineIndex * 93));
   ctx.font = '500 22px Arial, sans-serif';
-  ctx.fillText(`${album.year || ''}     /     ${String(index + 1).padStart(2, '0')}`, 108, 968);
+  ctx.fillText(`${collection.year || ''}     /     ${String(index + 1).padStart(2, '0')}`, 108, 968);
 
   // A little print texture keeps the generated sample artwork from feeling flat.
   for (let n = 0; n < 2300; n++) {
@@ -721,7 +721,7 @@ function makeFallbackArt(album: Album, index: number) {
   return canvas;
 }
 
-// A booklet page from an image, cropped to fill the square.
+// A photobook page from an image, cropped to fill the square.
 function makeSquareCanvas(image: HTMLImageElement, side?: 'left' | 'right') {
   const size = C.artResolution;
   const canvas = document.createElement('canvas');
@@ -735,17 +735,17 @@ function makeSquareCanvas(image: HTMLImageElement, side?: 'left' | 'right') {
 }
 
 // bajoelencuadre: a collection still to come keeps its name hidden. Its printed cover and back page
-// (public/albums/<id>/) carry the title, so it is painted over in the paper's own tone, sampled
+// (public/collections/<id>/) carry the title, so it is painted over in the paper's own tone, sampled
 // from the print, and left blank; the rest of the design stays.
 // The bands are the title's in those files (cover: bottom-aligned above «PRÓXIMAMENTE», up to two
 // lines; back: one centred line above the site's name).
-// Measured from public/albums/coleccion-02…06/cover.webp and booklet-back.webp (one layout for all
+// Measured from public/collections/coleccion-02…06/cover.webp and photobook-back.webp (one layout for all
 // five), in shares of the square: where the paper tone is sampled, the band painted over (x, y,
 // width, height). New art with another layout needs them measured again.
 const SOON_TITLE = {
   paperAt: [0.5, 0.3],
   cover: { band: [0.07, 0.52, 0.9, 0.29] },
-  bookletBack: { band: [0, 0.78, 1, 0.077] },
+  photobookBack: { band: [0, 0.78, 1, 0.077] },
 } as const;
 function hideSoonTitle(canvas: HTMLCanvasElement, part: PrintPart) {
   const size = canvas.width;
@@ -757,70 +757,70 @@ function hideSoonTitle(canvas: HTMLCanvasElement, part: PrintPart) {
   return canvas;
 }
 
-// A plain back page for booklets without a scan: the album colour, the artist name small at the foot.
-function makeBookletBackCanvas(album: Album) {
+// A plain back page for photobooks without a scan: the collection colour, the artist name small at the foot.
+function makePhotobookBackCanvas(collection: Collection) {
   const size = C.artResolution;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = album.color || '#3b3a36';
+  ctx.fillStyle = collection.color || '#3b3a36';
   ctx.fillRect(0, 0, size, size);
   const shade = ctx.createLinearGradient(0, 0, size, size);
   shade.addColorStop(0, 'rgba(255,255,255,.08)');
   shade.addColorStop(1, 'rgba(0,0,0,.3)');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = album.accent || '#dcc5a2';
+  ctx.fillStyle = collection.accent || '#dcc5a2';
   ctx.font = '500 20px Arial, sans-serif';
   ctx.letterSpacing = '8px';
   ctx.textAlign = 'center';
-  ctx.fillText((album.artist || '').toUpperCase(), size / 2, size - 90);
+  ctx.fillText((collection.artist || '').toUpperCase(), size / 2, size - 90);
   return canvas;
 }
 
-// The booklet view's case pan, lens and easing while the case is visible.
+// The photobook view's case pan, lens and easing while the case is visible.
 function viewPan(t: number) {
   return ease.power3InOut(clamp((t - C.viewPanFrom) / (C.viewPanUntil - C.viewPanFrom), 0, 1));
 }
 
-function bookletEase(t: number) {
+function photobookEase(t: number) {
   // Zero velocity and acceleration at both ends: one continuous move, easing out of the row and
   // into the landing.
   const eased = t * t * t * (t * (t * 6 - 15) + 10);
-  return t + (eased - t) * C.bookletEase;
+  return t + (eased - t) * C.photobookEase;
 }
 
 // LeafThrough's deform hook: it forms each sheet (and its pile gap), then hands us the point in
-// page units. Closed, a sheet under the outer one draws in from its outer edges (bookletTuck); the
+// page units. Closed, a sheet under the outer one draws in from its outer edges (photobookTuck); the
 // spine stays where it is. It applies to the colour and shadow passes alike.
 // The arch of the flight: across the page, with the fore-edge corners twisting opposite ways. Shared
 // by the sheets and the paper block's walls.
 const BOW_GLSL = `
-uniform float bookletBow;
-float bowAt(vec2 p) { return bookletBow * (sin(3.14159265 * clamp(p.x, 0.0, 1.0)) + 1.2 * p.x * p.x * p.y); }`;
+uniform float photobookBow;
+float bowAt(vec2 p) { return photobookBow * (sin(3.14159265 * clamp(p.x, 0.0, 1.0)) + 1.2 * p.x * p.x * p.y); }`;
 
-function bookletDeform(tuck: THREE.IUniform<number>, bow: THREE.IUniform<number>): PaperDeform {
+function photobookDeform(tuck: THREE.IUniform<number>, bow: THREE.IUniform<number>): PaperDeform {
   return {
-    uniforms: { bookletTuck: tuck, bookletBow: bow },
+    uniforms: { photobookTuck: tuck, photobookBow: bow },
     glsl: `
-uniform float bookletTuck;
+uniform float photobookTuck;
 ${BOW_GLSL}
 vec3 deformSheet(vec3 p, vec2 uv) {
-  p.xy *= 1.0 - bookletTuck * vec2(${C.bookletTuck / C.bookletSize}, ${2 * C.bookletTuck / C.bookletSize});
+  p.xy *= 1.0 - photobookTuck * vec2(${C.photobookTuck / C.photobookSize}, ${2 * C.photobookTuck / C.photobookSize});
   p.z += bowAt(p.xy);
   return p;
 }`,
   };
 }
 
-// The page object's place inside the booklet's bounds: a page (120 mm) to its unit, the cover's
+// The page object's place inside the photobook's bounds: a page (120 mm) to its unit, the cover's
 // spine edge at the bounds' left and its pages at their back face. The paper block's walls lie
 // in the same frame.
-function seatInBooklet(item: Pick<JewelCase, 'bookletModel' | 'paperBlock' | 'bookletDepth'>) {
-  for (const part of [item.bookletModel, item.paperBlock]) {
-    part.position.set(-C.bookletSize * MM / 2, 0, -item.bookletDepth * MM / 2);
+function seatInPhotobook(item: Pick<JewelCase, 'photobookModel' | 'paperBlock' | 'photobookDepth'>) {
+  for (const part of [item.photobookModel, item.paperBlock]) {
+    part.position.set(-C.photobookSize * MM / 2, 0, -item.photobookDepth * MM / 2);
     part.quaternion.identity();
-    part.scale.setScalar(C.bookletSize * MM);
+    part.scale.setScalar(C.photobookSize * MM);
   }
 }
 
@@ -849,49 +849,49 @@ function restingLift(x: number) {
   return 0.04 - 0.01 * (1 - Math.cos(((x - 0.72) / 0.28) * Math.PI / 2));
 }
 
-// The paper block's page edges for an album `thickness` mm thick: a colour canvas and a normal map
-// from the same leaves (see C.bookletEdge*), row 0 the cover's side. Drawn once per album and
+// The paper block's page edges for a collection `thickness` mm thick: a colour canvas and a normal map
+// from the same leaves (see C.photobookEdge*), row 0 the cover's side. Drawn once per collection and
 // thickness, the same every time (seeded by its id); the walls repeat them along their length.
-// shortcut: never cleared, one pair of canvases per album and thickness, fine for the fixed
-// gallery; clear it in setAlbums if collections ever swap in one page.
+// shortcut: never cleared, one pair of canvases per collection and thickness, fine for the fixed
+// gallery; clear it in setCollections if collections ever swap in one page.
 const EDGE_MAPS = new Map<string, { map: HTMLCanvasElement; normal: HTMLCanvasElement }>();
-function paperEdgeMaps(album: Album, thickness: number) {
-  const key = `${album.id}:${thickness}`;
+function paperEdgeMaps(collection: Collection, thickness: number) {
+  const key = `${collection.id}:${thickness}`;
   const cached = EDGE_MAPS.get(key);
   if (cached) return cached;
-  let seed = Math.floor(seedFrom(`${album.id}:edge`) * 4294967295);
+  let seed = Math.floor(seedFrom(`${collection.id}:edge`) * 4294967295);
   const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
   const spread = () => 2 * random() - 1;
-  const leaves = Math.ceil(boundPageCount(album) / 2);
-  // The texture's height: bookletEdgeTexels rows for each leaf's worth of the thickness, kept to 64..1024 rows.
-  const width = 256, height = clamp(Math.ceil((C.bookletEdgeTexels * thickness) / C.bookletLeaf), 64, 1024);
-  const cover = Math.max(2, Math.round((height * C.bookletCoverBoard) / thickness));
+  const leaves = Math.ceil(boundPageCount(collection) / 2);
+  // The texture's height: photobookEdgeTexels rows for each leaf's worth of the thickness, kept to 64..1024 rows.
+  const width = 256, height = clamp(Math.ceil((C.photobookEdgeTexels * thickness) / C.photobookLeaf), 64, 1024);
+  const cover = Math.max(2, Math.round((height * C.photobookCoverBoard) / thickness));
   // Each leaf: its share of the paper's rows, tone and how far it stands proud (mm); each line
   // between leaves (0 and leaves are the covers'): its place, waver, strength and whether it
   // parts two signatures. A waver runs whole cycles (1 to 3) across the 256 texels, so the tile
   // repeats seamlessly; a hairline's strength is 0.45 to 1 (none fainter than about half).
-  const share = Array.from({ length: leaves }, () => 1 + C.bookletEdgeSpacing * spread());
+  const share = Array.from({ length: leaves }, () => 1 + C.photobookEdgeSpacing * spread());
   const total = share.reduce((sum, value) => sum + value, 0);
-  const tone = share.map(() => C.bookletEdgeTone * spread());
-  const signatureOffset = Array.from({ length: Math.ceil(leaves / C.bookletEdgeSignature) }, () => C.bookletEdgeSignatureStagger * spread());
-  const offset = share.map((_, leaf) => signatureOffset[Math.floor(leaf / C.bookletEdgeSignature)] + C.bookletEdgeStagger * spread());
+  const tone = share.map(() => C.photobookEdgeTone * spread());
+  const signatureOffset = Array.from({ length: Math.ceil(leaves / C.photobookEdgeSignature) }, () => C.photobookEdgeSignatureStagger * spread());
+  const offset = share.map((_, leaf) => signatureOffset[Math.floor(leaf / C.photobookEdgeSignature)] + C.photobookEdgeStagger * spread());
   const leafRows = (height - 2 * cover) / leaves;
   const lines = Array.from({ length: leaves + 1 }, (_, line) => {
     const inner = line > 0 && line < leaves;
     return {
       at: cover + ((height - 2 * cover) * share.slice(0, line).reduce((sum, value) => sum + value, 0)) / total,
-      waver: inner ? C.bookletEdgeWobble * leafRows * random() : 0,
+      waver: inner ? C.photobookEdgeWobble * leafRows * random() : 0,
       cycles: 1 + Math.floor(random() * 3),
       phase: random(),
       strength: 0.45 + 0.55 * random(),
-      signature: inner && line % C.bookletEdgeSignature === 0,
+      signature: inner && line % C.photobookEdgeSignature === 0,
     };
   });
   const streak = Float32Array.from({ length: height }, () => spread());
   const heights = new Float32Array(width * height);
   const colour = new Uint8ClampedArray(width * height * 4);
   const rgb = (hex: string) => [16, 8, 0].map((shift) => (parseInt(hex.slice(1), 16) >> shift) & 255);
-  const [paper, hairline, board] = [rgb(C.bookletEdgePaper), rgb(C.bookletEdgeLine), rgb(C.bookletEdgeCover)];
+  const [paper, hairline, board] = [rgb(C.photobookEdgePaper), rgb(C.photobookEdgeLine), rgb(C.photobookEdgeCover)];
   const place = new Float32Array(leaves + 1);
   for (let x = 0; x < width; x++) {
     lines.forEach((line, i) => { place[i] = line.at + line.waver * Math.sin(2 * Math.PI * (line.cycles * x / width + line.phase)); });
@@ -900,14 +900,14 @@ function paperEdgeMaps(album: Album, thickness: number) {
       const at = y + 0.5;
       while (leaf < leaves - 1 && at >= place[leaf + 1]) leaf++;
       const nearest = at - place[leaf] < place[leaf + 1] - at ? leaf : leaf + 1;
-      const line = lines[nearest], deeper = line.signature ? C.bookletEdgeSignatureGroove : 1;
-      const groove = Math.exp(-(((at - place[nearest]) / (C.bookletEdgeGrooveWidth * leafRows * deeper)) ** 2));
-      // bookletEdgeStagger also scales the fibre grain's relief (below), not only the leaves' offsets.
-      const grain = C.bookletEdgeGrain * (0.5 * streak[y] + spread());
+      const line = lines[nearest], deeper = line.signature ? C.photobookEdgeSignatureGroove : 1;
+      const groove = Math.exp(-(((at - place[nearest]) / (C.photobookEdgeGrooveWidth * leafRows * deeper)) ** 2));
+      // photobookEdgeStagger also scales the fibre grain's relief (below), not only the leaves' offsets.
+      const grain = C.photobookEdgeGrain * (0.5 * streak[y] + spread());
       const onCover = at < place[0] || at >= place[leaves];
-      heights[y * width + x] = (onCover ? 0 : offset[leaf]) - C.bookletEdgeGroove * deeper * groove + grain * C.bookletEdgeStagger;
+      heights[y * width + x] = (onCover ? 0 : offset[leaf]) - C.photobookEdgeGroove * deeper * groove + grain * C.photobookEdgeStagger;
       const weight = Math.min(1, groove * line.strength * deeper);
-      const shade = 1 + (onCover ? 0 : tone[leaf]) + grain - (line.signature ? C.bookletEdgeSignatureShade * groove : 0);
+      const shade = 1 + (onCover ? 0 : tone[leaf]) + grain - (line.signature ? C.photobookEdgeSignatureShade * groove : 0);
       const base = onCover ? board : paper, pixel = (y * width + x) * 4;
       for (let channel = 0; channel < 3; channel++) colour[pixel + channel] = (base[channel] + (hairline[channel] - base[channel]) * weight) * shade;
       colour[pixel + 3] = 255;
@@ -916,7 +916,7 @@ function paperEdgeMaps(album: Album, thickness: number) {
   // The normal map: the heights' slopes in mm a mm, along the edge (wrapping, as the texture
   // repeats) and across it (row 0 is up the texture, so its slope is down the rows).
   const normal = new Uint8ClampedArray(width * height * 4);
-  const alongMm = C.bookletEdgeTile / width, acrossMm = thickness / height;
+  const alongMm = C.photobookEdgeTile / width, acrossMm = thickness / height;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const h = (column: number, row: number) => heights[clamp(row, 0, height - 1) * width + ((column + width) % width)];
@@ -938,20 +938,20 @@ function paperEdgeMaps(album: Album, thickness: number) {
   return maps;
 }
 
-// The paper block between a closed booklet's covers, `thickness` mm, in the page object's frame (a
+// The paper block between a closed photobook's covers, `thickness` mm, in the page object's frame (a
 // page 1 wide, the spine up the y axis, the back page on z = 0): its top, bottom and fore-edge
 // walls, one band round the bowed fore-edge and its rounded corners, show the stacked page edges
-// (paperEdgeMaps), and the spine wall is the album's colour.
-// Hidden with the bounds once the booklet opens in the reader.
-function makePaperBlock(album: Album, thickness: number, anisotropy: number, arch: THREE.IUniform<number>) {
-  const inset = C.bookletBlockInset / C.bookletSize, top = thickness / C.bookletSize;
+// (paperEdgeMaps), and the spine wall is the collection's colour.
+// Hidden with the bounds once the photobook opens in the reader.
+function makePaperBlock(collection: Collection, thickness: number, anisotropy: number, arch: THREE.IUniform<number>) {
+  const inset = C.photobookBlockInset / C.photobookSize, top = thickness / C.photobookSize;
   const edge = 1 - inset, half = 0.5 - inset, spine = -inset / 2;
-  const high = (x: number) => top + restingLift(x) * C.bookletBulge;
-  const low = (x: number) => restingLift(x) * C.bookletBulge * BACK_LIFT;
+  const high = (x: number) => top + restingLift(x) * C.photobookBulge;
+  const low = (x: number) => restingLift(x) * C.photobookBulge * BACK_LIFT;
   const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
   const geometry = new THREE.BufferGeometry();
   // A wall along a path of points (x, y), from the back page's height to the cover's, facing out
-  // (dy, -dx) of the path there; its texture runs along it a repeat every C.bookletEdgeTile mm.
+  // (dy, -dx) of the path there; its texture runs along it a repeat every C.photobookEdgeTile mm.
   // The spine's wall (upright) maps an image instead: across the thickness from the back page to
   // the cover, top to bottom down the page.
   const wall = (points: [number, number][], group: number, upright = false) => {
@@ -961,7 +961,7 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number, arc
       const [before, after] = [points[Math.max(0, i - 1)], points[Math.min(points.length - 1, i + 1)]];
       const [dx, dy] = [after[0] - before[0], after[1] - before[1]];
       const length = Math.hypot(dx, dy);
-      if (i > 0) along += Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) * C.bookletSize / C.bookletEdgeTile;
+      if (i > 0) along += Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) * C.photobookSize / C.photobookEdgeTile;
       position.push(x, y, low(x), x, y, high(x));
       normal.push(dy / length, -dx / length, 0, dy / length, -dx / length, 0);
       if (upright) uv.push(0, y / (2 * half) + 0.5, 1, y / (2 * half) + 0.5);
@@ -975,7 +975,7 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number, arc
   };
   // Bottom, round the fore-edge and back along the top: the fore-edge's ends drawn in by the bow,
   // its corners rounded, all inside the covers' edges.
-  const bow = C.bookletEdgeBow / C.bookletSize, round = C.bookletEdgeCorner / C.bookletSize;
+  const bow = C.photobookEdgeBow / C.photobookSize, round = C.photobookEdgeCorner / C.photobookSize;
   const fore = (y: number) => edge - bow * (y / half) ** 2;
   const corner = fore(half - round) - round;
   const steps = (count: number, at: (t: number) => [number, number]) => Array.from({ length: count }, (_, i) => at(i / count));
@@ -993,7 +993,7 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number, arc
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geometry.setIndex(index);
-  const edgeMaps = paperEdgeMaps(album, thickness);
+  const edgeMaps = paperEdgeMaps(collection, thickness);
   const texture = (canvas: HTMLCanvasElement) => {
     const result = new THREE.CanvasTexture(canvas);
     result.wrapS = THREE.RepeatWrapping;
@@ -1003,11 +1003,11 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number, arc
   const map = texture(edgeMaps.map), normalMap = texture(edgeMaps.normal);
   map.colorSpace = THREE.SRGBColorSpace;
   const materials = [
-    new THREE.MeshStandardMaterial({ map, normalMap, normalScale: new THREE.Vector2(C.bookletEdgeRelief, C.bookletEdgeRelief), roughness: C.bookletEdgeRough }),
-    new THREE.MeshStandardMaterial({ color: album.color || '#3b3a36', roughness: C.printRough }),
+    new THREE.MeshStandardMaterial({ map, normalMap, normalScale: new THREE.Vector2(C.photobookEdgeRelief, C.photobookEdgeRelief), roughness: C.photobookEdgeRough }),
+    new THREE.MeshStandardMaterial({ color: collection.color || '#3b3a36', roughness: C.printRough }),
   ];
   for (const material of materials) material.onBeforeCompile = (shader) => {
-    shader.uniforms.bookletBow = arch;
+    shader.uniforms.photobookBow = arch;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${BOW_GLSL}`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z += bowAt(position.xy);');
@@ -1016,17 +1016,17 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number, arc
 }
 
 // The page object's layout options. One page at a time (phones) it loops: LeafThrough turns the
-// last page, the back cover, only then, and turning it shuts the booklet back onto its cover. The
+// last page, the back cover, only then, and turning it shuts the photobook back onto its cover. The
 // open spread stops on its back page.
-function bookletLayout(layout: 'spread' | 'single') {
+function photobookLayout(layout: 'spread' | 'single') {
   return { layout, loop: layout === 'single' };
 }
 
-// The page object's lighting options: the sun as the booklet view's, and whether its sheets cast
-// and take shadows, which only the booklet out of its case does. Shadows switch without a rebuild
+// The page object's lighting options: the sun as the photobook view's, and whether its sheets cast
+// and take shadows, which only the photobook out of its case does. Shadows switch without a rebuild
 // as long as the rest stays the same, so every call passes the whole thing.
-function bookletLighting(shadows: boolean): LightingOptions {
-  return { sun: { position: [...C.bookletSunAt] }, shadows };
+function photobookLighting(shadows: boolean): LightingOptions {
+  return { sun: { position: [...C.photobookSunAt] }, shadows };
 }
 
 // bajoelencuadre: in the reader the photos should look like the files, but the paper should still
@@ -1082,50 +1082,50 @@ function withTrueColour(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]
   shader.fragmentShader = fragment;
 }
 
-// A bare booklet, its cover to the camera, on the rig of an invisible jewel case (nothing of the case is drawn):
-// the booklet's flight is computed from it. The layout moves `group`, a drag turns `spin`, and
+// A bare photobook, its cover to the camera, on the rig of an invisible jewel case (nothing of the case is drawn):
+// the photobook's flight is computed from it. The layout moves `group`, a drag turns `spin`, and
 // `body` slides right as the lid opens so the open case stays centred on the spin pivot. The lid,
-// which holds the booklet, rotates about the hinge line. Prints start in the album colour until
+// which holds the photobook, rotates about the hinge line. Prints start in the collection colour until
 // their artwork is set.
-function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRenderer, camera: THREE.Camera, onChange: () => void): JewelCase {
+function makeCase(shared: SharedResources, collection: Collection, renderer: THREE.WebGLRenderer, camera: THREE.Camera, onChange: () => void): JewelCase {
   const { geometries, materials } = shared;
-  const print = () => new THREE.MeshStandardMaterial({ color: album.color || '#3b3a36', roughness: C.printRough });
-  const bookletTuck = { value: 1 }, sheetTuck = { value: 0 }, bookletBow = { value: 0 };
-  const prints = { cover: print(), bookletBack: print() };
+  const print = () => new THREE.MeshStandardMaterial({ color: collection.color || '#3b3a36', roughness: C.printRough });
+  const photobookTuck = { value: 1 }, sheetTuck = { value: 0 }, photobookBow = { value: 0 };
+  const prints = { cover: print(), photobookBack: print() };
   const blank = Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
-  const pageCount = rowPageCount(album);
-  const sheetGap = C.bookletSheetGap;
-  // The sheets span the paper block (see C.bookletSheetGap); the bounds hold it and the cover's bulge.
-  const block = blockThickness(album);
-  const bookletDepth = block + C.bookletBulgeRoom;
+  const pageCount = rowPageCount(collection);
+  const sheetGap = C.photobookSheetGap;
+  // The sheets span the paper block (see C.photobookSheetGap); the bounds hold it and the cover's bulge.
+  const block = blockThickness(collection);
+  const photobookDepth = block + C.photobookBulgeRoom;
   const stackLoft = { value: blockLoft(block, sheetGap, pageCount) };
   const trueColour = { value: 1 }, trueShade = { value: 0 };
-  const bookletSources: PageSource[] = Array.from({ length: pageCount }, () => blank);
-  // Until the artwork comes, the album's colour stands in for the cover (setAlbums); the generated art (makeFallbackArt) is drawn only if none comes.
+  const photobookSources: PageSource[] = Array.from({ length: pageCount }, () => blank);
+  // Until the artwork comes, the collection's colour stands in for the cover (setCollections); the generated art (makeFallbackArt) is drawn only if none comes.
   // bajoelencuadre: the outer two as textures, kept for good and drawn over in place as the prints
   // come (setPrint). LeafThrough frees the images it made itself far from the page in view, so in
-  // the setlist's hundred pages a canvas back page, the last, went blank.
+  // the artists list's hundred pages a canvas back page, the last, went blank.
   const outerPage = (canvas: HTMLCanvasElement) => {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = shared.anisotropy;
     return texture;
   };
-  bookletSources[0] = outerPage(makeColourCanvas(album.color || '#3b3a36'));
-  bookletSources[pageCount - 1] = outerPage(makeBookletBackCanvas(album));
-  const bookletModel = new LeafThroughObject({ renderer, camera }, {
-    pages: bookletSources, preload: pageCount, layout: 'spread', pageAspect: 1, loop: false,
-    paper: { grain: shared.grain, wrinkles: C.bookletWrinkles, bulge: C.bookletBulge, sheetGap: sheetGap / C.bookletSize },
-    lighting: bookletLighting(false), deform: bookletDeform(sheetTuck, bookletBow),
+  photobookSources[0] = outerPage(makeColourCanvas(collection.color || '#3b3a36'));
+  photobookSources[pageCount - 1] = outerPage(makePhotobookBackCanvas(collection));
+  const photobookModel = new LeafThroughObject({ renderer, camera }, {
+    pages: photobookSources, preload: pageCount, layout: 'spread', pageAspect: 1, loop: false,
+    paper: { grain: shared.grain, wrinkles: C.photobookWrinkles, bulge: C.photobookBulge, sheetGap: sheetGap / C.photobookSize },
+    lighting: photobookLighting(false), deform: photobookDeform(sheetTuck, photobookBow),
     interaction: { keyboard: false },
   });
-  bookletModel.enabled = false;
+  photobookModel.enabled = false;
   // Which sheet is outer is decided per draw: the deform's uniforms are uploaded with each
   // sheet's own material, just after its onBeforeRender. At page 0, LeafThrough's renderOrder is
   // each sheet's place in the pile, the cover's 0. Sheets come new with each rebuild.
-  const tuckSheets = () => bookletModel.traverse((node) => {
-    if (!(node instanceof THREE.Mesh) || node.userData.bookletTuck) return;
-    node.userData.bookletTuck = true;
+  const tuckSheets = () => photobookModel.traverse((node) => {
+    if (!(node instanceof THREE.Mesh) || node.userData.photobookTuck) return;
+    node.userData.photobookTuck = true;
     // The sheet's stand-off from the spine (LeafThrough's uStackGap, its sheet gap times the sheets
     // under it, written as the pages move) is the same uniform object in its colour and shadow
     // programs: caught as they compile, so each draw can widen it by stackLoft. A value other
@@ -1152,47 +1152,47 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
         if (gap.value !== loft.lofted) loft.base = gap.value;
         gap.value = loft.lofted = loft.base * stackLoft.value;
       }
-      if (bookletTuck.value === 0) {
+      if (photobookTuck.value === 0) {
         sheetTuck.value = 0;
         return;
       }
       const { point, matrix } = TUCK_SCRATCH;
       const front = point.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(matrix.copy(node.matrixWorld).invert()).z > 0;
-      const outer = front ? 0 : Math.ceil(bookletModel.pageCount / 2) - 1;
-      sheetTuck.value = node.renderOrder === outer ? 0 : bookletTuck.value;
+      const outer = front ? 0 : Math.ceil(photobookModel.pageCount / 2) - 1;
+      sheetTuck.value = node.renderOrder === outer ? 0 : photobookTuck.value;
     };
   });
   tuckSheets();
-  bookletModel.addEventListener('change', () => { tuckSheets(); onChange(); });
+  photobookModel.addEventListener('change', () => { tuckSheets(); onChange(); });
   const group = new THREE.Group();
   const spin = new THREE.Group();
   const body = new THREE.Group();
   const lid = new THREE.Group();
   group.add(spin);
   spin.add(body);
-  // bajoelencuadre: de la caja solo queda el librillo. La caja no tiene piezas que dibujar; su
-  // cuerpo y su tapa siguen montados porque el vuelo del librillo se calcula con ellos.
+  // bajoelencuadre: de la caja solo queda el fotolibro. La caja no tiene piezas que dibujar; su
+  // cuerpo y su tapa siguen montados porque el vuelo del fotolibro se calcula con ellos.
   body.add(lid);
   lid.position.x = CASE.hingeX * MM;
-  // Invisible bounds for picking, as deep as the booklet (block and bulge room), so a thick one
+  // Invisible bounds for picking, as deep as the photobook (block and bulge room), so a thick one
   // edge-on still takes the click; the actual object is already a stack of formed paper sheets.
-  // Only pickBooklet reads its geometry.
-  const booklet = new THREE.Mesh(new THREE.BoxGeometry(C.bookletSize * MM, C.bookletSize * MM, bookletDepth * MM), materials.pick);
-  booklet.add(bookletModel);
-  const paperBlock = makePaperBlock(album, block, shared.anisotropy, bookletBow);
-  booklet.add(paperBlock);
-  seatInBooklet({ bookletModel, paperBlock, bookletDepth });
+  // Only pickPhotobook reads its geometry.
+  const photobook = new THREE.Mesh(new THREE.BoxGeometry(C.photobookSize * MM, C.photobookSize * MM, photobookDepth * MM), materials.pick);
+  photobook.add(photobookModel);
+  const paperBlock = makePaperBlock(collection, block, shared.anisotropy, photobookBow);
+  photobook.add(paperBlock);
+  seatInPhotobook({ photobookModel, paperBlock, photobookDepth });
   // A hair behind the lid plate so the two faces never fight over depth.
-  booklet.position.set((CASE.bookletX - CASE.hingeX) * MM, 0, (CASE.lidInner - bookletDepth / 2 - 0.1) * MM);
-  booklet.updateMatrix();
-  const bookletRest = booklet.matrix.clone();
-  lid.add(booklet);
+  photobook.position.set((CASE.photobookX - CASE.hingeX) * MM, 0, (CASE.lidInner - photobookDepth / 2 - 0.1) * MM);
+  photobook.updateMatrix();
+  const photobookRest = photobook.matrix.clone();
+  lid.add(photobook);
   // The flat, invisible pick plane stays outside the spin group so hit tests ignore spin.
   const pick = new THREE.Mesh(geometries.casePick, materials.pick);
   group.add(pick);
   return {
-    group, spin, body, lid, booklet, bookletModel, paperBlock, paperThickness: block, bookletDepth, trueColour, trueShade, bookletSources, bookletTextures: [], bookletTuck, bookletBow, sheetGap, stackLoft, bookletReady: false, bookletLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, disposed: false,
-    open: 0, openTween: null, hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, bookletRest, letter: null, frame: null,
+    group, spin, body, lid, photobook, photobookModel, paperBlock, paperThickness: block, photobookDepth, trueColour, trueShade, photobookSources, photobookTextures: [], photobookTuck, photobookBow, sheetGap, stackLoft, photobookReady: false, photobookLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, disposed: false,
+    open: 0, openTween: null, hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, photobookRest, letter: null, frame: null,
     pushX: 0, pushY: 0, pushZ: 0, pushVX: 0, pushVY: 0, pushVZ: 0, pushRotX: 0, pushRotY: 0, pushRotVX: 0, pushRotVY: 0,
   };
 }
@@ -1200,14 +1200,14 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
 // bajoelencuadre, kind 'letter': a sheet folded in three, the two outer panels on hinges (groups at
 // the centre panel's edges) folded over its inside, the left one outermost with the title on its
 // back. Its unfolded inside faces +z. No LeafThrough: the paper stays flat.
-function makeLetter(album: Album): Letter {
+function makeLetter(collection: Collection): Letter {
   const panel = (C.letterWidth / 3) * MM, height = C.letterHeight * MM, gap = C.letterFoldGap * MM;
   const geometry = new THREE.PlaneGeometry(panel, height);
   // Lit, so the folds read as they open, and glowing a little in its own tone (letterGlow) so it is
-  // as white as the booklets' paper, which shows as the files are.
+  // as white as the photobooks' paper, which shows as the files are.
   const paper = new THREE.MeshStandardMaterial({ color: C.letterPaper, roughness: 0.92, side: THREE.DoubleSide, emissive: C.letterPaper, emissiveIntensity: C.letterGlow });
   // Not out yet (soon): shaded like a locked item in a game, with a padlock on its outside.
-  const shade = album.soon ? C.lockedShade : 1;
+  const shade = collection.soon ? C.lockedShade : 1;
   paper.color.multiplyScalar(shade);
   paper.emissive.multiplyScalar(shade);
   paper.onBeforeCompile = withGlare;
@@ -1228,11 +1228,11 @@ function makeLetter(album: Album): Letter {
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = C.letterPaper;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (album.soon) return drawLock(ctx, canvas.width, canvas.height, texture);
+    if (collection.soon) return drawLock(ctx, canvas.width, canvas.height, texture);
     ctx.fillStyle = '#26231f';
     ctx.textAlign = 'center';
-    ctx.font = `italic 400 ${fitText(ctx, shownTitle(album), 200, 44, 20)}px 'Cormorant Garamond', Georgia, serif`;
-    ctx.fillText(shownTitle(album), canvas.width / 2, canvas.height * 0.42);
+    ctx.font = `italic 400 ${fitText(ctx, shownTitle(collection), 200, 44, 20)}px 'Cormorant Garamond', Georgia, serif`;
+    ctx.fillText(shownTitle(collection), canvas.width / 2, canvas.height * 0.42);
     ctx.fillRect(canvas.width / 2 - 24, canvas.height * 0.42 + 22, 48, 1);
     texture.needsUpdate = true;
   };
@@ -1281,7 +1281,7 @@ function foldLetter({ left, right }: Letter, open: number) {
 
 // bajoelencuadre, kind 'about-frame': a black desktop picture frame (moulding, back board, the
 // picture behind where the glass would be) standing on a strut from its back. Replaced by the
-// album's .glb when it has one (loadFrameModel).
+// collection's .glb when it has one (loadFrameModel).
 function makeFrame(): Frame {
   const [width, height, border, depth] = [C.frameWidth, C.frameHeight, C.frameBorder, C.frameDepth].map((mm) => mm * MM);
   const black = new THREE.MeshStandardMaterial({ color: C.frameColour, roughness: 0.45 });
@@ -1296,7 +1296,7 @@ function makeFrame(): Frame {
   box(group, border, height - 2 * border, depth, -(width - border) / 2, 0, 0);
   box(group, border, height - 2 * border, depth, (width - border) / 2, 0, 0);
   box(group, width - 2 * border, height - 2 * border, 2 * MM, 0, 0, -depth / 2 + MM);
-  // The picture shows as its file does, as the booklets' photos (unlit, no tone mapping).
+  // The picture shows as its file does, as the photobooks' photos (unlit, no tone mapping).
   const photo = new THREE.Mesh(new THREE.PlaneGeometry(width - 2 * border, height - 2 * border), new THREE.MeshBasicMaterial({ color: '#d8d5ce', toneMapped: false }));
   photo.position.z = depth / 2 - 3 * MM;
   photo.add(makeGlass(photo.geometry));
@@ -1341,7 +1341,7 @@ export class GalleryScene {
   private onProgress: SceneOptions['onProgress'];
   private onReady: SceneOptions['onReady'];
   private onPointer: SceneOptions['onPointer'];
-  private bookletPages: SceneOptions['bookletPages'];
+  private photobookPages: SceneOptions['photobookPages'];
   private onPage: SceneOptions['onPage'];
   private onAbout: SceneOptions['onAbout'];
   // bajoelencuadre, the letter: the case whose letter is out of the row (until it is back), whether
@@ -1358,7 +1358,7 @@ export class GalleryScene {
   private pointerState: string;
   private ready: boolean;
   // Not private: nothing reads it, which noUnusedLocals rejects for a private field.
-  albums: Album[];
+  collections: Collection[];
   private cases: JewelCase[];
   private tweens: Set<Tween>;
   private raf: number;
@@ -1392,7 +1392,7 @@ export class GalleryScene {
   private spinning: number;
   private suppressClickUntil: number;
   private move: { x: number; y: number; time: number; speedX: number; speedY: number };
-  // Set by resetWheel, addLights, the load timeout and setAlbums, all run from the constructor.
+  // Set by resetWheel, addLights, the load timeout and setCollections, all run from the constructor.
   private wheel!: WheelState;
   private environment!: THREE.WebGLRenderTarget;
   private loadTimer!: number;
@@ -1413,7 +1413,7 @@ export class GalleryScene {
   private startIndex: number;
   private openOnReveal: boolean;
   private readOnReveal: boolean;
-  // During a jump (show()): the booklet's drop out of view, 0 to 1, and what to call once the new
+  // During a jump (show()): the photobook's drop out of view, 0 to 1, and what to call once the new
   // view has started.
   private leaveTween: Tween | null = null;
   // The intro growing the cases in (playIntro).
@@ -1432,8 +1432,8 @@ export class GalleryScene {
   // scratch vector for layout.
   private unturn = new THREE.Quaternion();
   private place = new THREE.Vector3();
-  private overBooklet: boolean;
-  // How far the camera has gone from the gallery's to the booklet view's (see setLens).
+  private overPhotobook: boolean;
+  // How far the camera has gone from the gallery's to the photobook view's (see setLens).
   private lens: number;
   // Short landscape screens only: whether the picture is raised (see rowRaiseShort), and how far the
   // front case is open, 0 to 1 (eased as the others make room), to blend the row's raise into the
@@ -1442,7 +1442,7 @@ export class GalleryScene {
   private openRoom = 0;
   // The last --scene-bottom published (publishBottom), in px.
   private sceneBottom = NaN;
-  // The blue rim light behind the gallery; it fades in the booklet view.
+  // The blue rim light behind the gallery; it fades in the photobook view.
   private rimLight!: THREE.DirectionalLight;
   // The ambient light: (ambientIntensity + viewAmbient × lens) × the gallery's light, so it fades
   // with the gallery's lights and viewAmbient only shows briefly before the reader's lights (setLens).
@@ -1450,100 +1450,100 @@ export class GalleryScene {
   private keyLight!: THREE.DirectionalLight;
   private fillLight!: THREE.DirectionalLight;
   private stripLight!: THREE.RectAreaLight;
-  private bookletAmbient!: THREE.HemisphereLight;
-  // The booklet view. Not private: its tween animates it through tween(), which takes a plain
-  // object. 0 is the booklet in its lid, 1 out in the middle of the screen.
+  private photobookAmbient!: THREE.HemisphereLight;
+  // The photobook view. Not private: its tween animates it through tween(), which takes a plain
+  // object. 0 is the photobook in its lid, 1 out in the middle of the screen.
   read = 0;
   // How fast the scene's time runs, 1 normal: the dev server's slow motion control sets it.
   timeScale = 1;
-  // For that control's readout: how long the booklet takes to come out and to go back, at 1×.
-  readonly bookletDurations = { open: C.readDuration, close: C.unreadDuration };
+  // For that control's readout: how long the photobook takes to come out and to go back, at 1×.
+  readonly photobookDurations = { open: C.readDuration, close: C.unreadDuration };
   private readTween: Tween | null = null;
-  // The case whose booklet is out of it (from openBooklet() until it is back in the lid), and whether the
-  // booklet view is wanted (from openBooklet() until closeBooklet()).
+  // The case whose photobook is out of it (from openPhotobook() until it is back in the lid), and whether the
+  // photobook view is wanted (from openPhotobook() until closePhotobook()).
   private reading = -1;
-  private inBooklet = false;
-  // The same LeafThrough object that sits in the lid, reparented from the moving booklet bounds
-  // to the scene once it lands (bookletShown). bookletShift:
+  private inPhotobook = false;
+  // The same LeafThrough object that sits in the lid, reparented from the moving photobook bounds
+  // to the scene once it lands (photobookShown). photobookShift:
   // the point of it held in the middle, across, in page widths (0.5 the cover's middle while closed,
-  // 0 the spine while open, -0.5 the back page's middle), and where it is going. closingBooklet: turning back to the cover
-  // before the path back. bookletRequest drops pages that arrive for an earlier booklet.
+  // 0 the spine while open, -0.5 the back page's middle), and where it is going. closingPhotobook: turning back to the cover
+  // before the path back. photobookRequest drops pages that arrive for an earlier photobook.
   private magazine: LeafThroughObject | null = null;
   private magazineReady = false;
-  private bookletShown = false;
+  private photobookShown = false;
   // How much larger the row is than its numbers in C (C.rowScale; set by resize).
   private rowScale = 1;
-  // How much of the floor's shadow shows under the landed booklet, 0 to 1 (see C.bookletShadowIn).
+  // How much of the floor's shadow shows under the landed photobook, 0 to 1 (see C.photobookShadowIn).
   floorShade = 0;
   private floorShadeTween: Tween | null = null;
-  private bookletShift = 0.5;
-  private bookletTarget = 0.5;
-  private closingBooklet = false;
-  // The page the booklet was on when Close was pressed (closeBooklet): the centring on the way
+  private photobookShift = 0.5;
+  private photobookTarget = 0.5;
+  private closingPhotobook = false;
+  // The page the photobook was on when Close was pressed (closePhotobook): the centring on the way
   // back is paced by the pages left to turn.
   private closingFrom = 0;
-  private bookletRequest = 0;
-  // The setlist's swap under way (setBookletInside), and a count telling one from the next.
+  private photobookRequest = 0;
+  // The artists list's swap under way (setPhotobookInside), and a count telling one from the next.
   private swap: { item: JewelCase; pages: PageSource[]; stage: 'closing' | 'loading'; token: number } | null = null;
   private swapToken = 0;
-  // Interior pages that arrived while the booklet was still flying, to go in once it has landed
-  // (see loadBooklet).
+  // Interior pages that arrived while the photobook was still flying, to go in once it has landed
+  // (see loadPhotobook).
   private pendingPages: (() => void) | null = null;
   // Work waiting for a frame, one job per frame (inFrame): texture uploads and the cases' insides,
   // so a burst of arrivals never holds one frame long. Each runs in a task of its own right after
   // the frame (jobTimer), so neither the frame nor the job runs long on a slow phone.
   private frameJobs: { run: () => void; done: () => void }[] = [];
   private jobTimer = 0;
-  // The booklet's page size in the booklet view (scene units), and whether it shows one page at a
+  // The photobook's page size in the photobook view (scene units), and whether it shows one page at a
   // time (narrow screens), set by resize.
-  private bookletPage = 1;
-  private bookletSingle = false;
-  // How far above the middle the booklet is read, a share of the half-height (C.bookletRaise).
-  private infoBottom: number = C.bookletTopReservePhone;
+  private photobookPage = 1;
+  private photobookSingle = false;
+  // How far above the middle the photobook is read, a share of the half-height (C.photobookRaise).
+  private infoBottom: number = C.photobookTopReservePhone;
   private infoMeasuredAt = -Infinity;
-  private get bookletRaise(): number {
+  private get photobookRaise(): number {
     // The page centred between the info table's bottom (measured: the title takes one to three lines)
-    // and the bar's top (bookletBottomReserve px up on desktop, the arrows then under the page;
-    // bookletBottomReservePhone on phones, the arrows beside the bar).
+    // and the bar's top (photobookBottomReserve px up on desktop, the arrows then under the page;
+    // photobookBottomReservePhone on phones, the arrows beside the bar).
     const now = performance.now();
     if (now - this.infoMeasuredAt > 250) {
       this.infoMeasuredAt = now;
-      this.infoBottom = document.querySelector('.album-info')?.getBoundingClientRect().bottom || C.bookletTopReservePhone;
+      this.infoBottom = document.querySelector('.collection-info')?.getBoundingClientRect().bottom || C.photobookTopReservePhone;
     }
     const height = window.innerHeight; // CSS px, like the measured table
     // Desktop: the arrows' room is taken off the bottom, so the page sits a little higher, clear of them.
-    const reserve = this.bookletSingle ? C.bookletBottomReservePhone : C.bookletBottomReserve + C.bookletArrowRoom;
+    const reserve = this.photobookSingle ? C.photobookBottomReservePhone : C.photobookBottomReserve + C.photobookArrowRoom;
     return 1 - (this.infoBottom + height - reserve) / height;
   }
   private overPage: PageSide | null = null;
-  // The press on the stage began on the booklet's pages, so its click is LeafThrough's.
-  // The booklet view's light and the floor its shadows fall on, posed with the magazine.
-  private bookletRig!: THREE.Group;
-  private bookletSun!: THREE.DirectionalLight;
-  private bookletFloor!: THREE.Mesh<THREE.PlaneGeometry, THREE.ShadowMaterial>;
+  // The press on the stage began on the photobook's pages, so its click is LeafThrough's.
+  // The photobook view's light and the floor its shadows fall on, posed with the magazine.
+  private photobookRig!: THREE.Group;
+  private photobookSun!: THREE.DirectionalLight;
+  private photobookFloor!: THREE.Mesh<THREE.PlaneGeometry, THREE.ShadowMaterial>;
 
   // onProgress(loaded, total) reports artwork loading; onReady fires once everything is loaded and
   // compiled. The gallery then stays hidden until reveal(), so the page can clear its loading screen first.
   // onPointer({ hovered, active, opened, dragging }) reports what the pointer is over, for a custom cursor.
   // fogColor should match the page background, so distant cases fade into it. startIndex and
   // openOnReveal restore a gallery from a link: that case in front, already open as it appears.
-  constructor(element: HTMLElement, albums: Album[], onIndexChange: (index: number) => void, { onProgress, onReady, onPointer, bookletPages, onPage, onAbout, fogColor = C.fogColor, startIndex = 0, openOnReveal = false, readOnReveal = false }: SceneOptions = {}) {
+  constructor(element: HTMLElement, collections: Collection[], onIndexChange: (index: number) => void, { onProgress, onReady, onPointer, photobookPages, onPage, onAbout, fogColor = C.fogColor, startIndex = 0, openOnReveal = false, readOnReveal = false }: SceneOptions = {}) {
     this.element = element;
     this.onAbout = onAbout;
     this.startIndex = startIndex;
     this.openOnReveal = openOnReveal;
     this.readOnReveal = readOnReveal;
-    this.overBooklet = false;
+    this.overPhotobook = false;
     this.lens = 0;
     this.onIndexChange = onIndexChange;
     this.onProgress = onProgress;
     this.onReady = onReady;
     this.onPointer = onPointer;
-    this.bookletPages = bookletPages;
+    this.photobookPages = photobookPages;
     this.onPage = onPage;
     this.pointerState = '';
     this.ready = false;
-    this.albums = [];
+    this.collections = [];
     this.cases = [];
     this.tweens = new Set();
     this.raf = 0;
@@ -1591,7 +1591,7 @@ export class GalleryScene {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = C.exposure;
-    // Only the booklet's pages cast and take shadows (see addLights). Every lit material samples the
+    // Only the photobook's pages cast and take shadows (see addLights). Every lit material samples the
     // shadow map, so it is drawn once in the first frame: before it exists, the sampler has no depth
     // texture to read and every draw is a WebGL error.
     this.renderer.shadowMap.enabled = true;
@@ -1642,18 +1642,18 @@ export class GalleryScene {
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(element);
 
-    this.albums = albums;
+    this.collections = collections;
     this.resize();
     // The procedural maps come from a worker, so making them doesn't hold the page (the loading
-    // screen's count would stand still); the cases are built once they're in, since the booklets
+    // screen's count would stand still); the cases are built once they're in, since the photobooks
     // take the paper grain as they're made. Then the artwork loads.
     const artwork = generateInWorker(proceduralParams(this.shared)).then((maps) => {
       if (this.destroyed) return;
       fillProcedural(this.shared, maps);
-      this.setAlbums(albums);
+      this.setCollections(collections);
       return this.loaded;
     });
-    // Reveal once the cases round the front have their artwork (setAlbums, revealRadius), the page
+    // Reveal once the cases round the front have their artwork (setCollections, revealRadius), the page
     // fonts are in and the strip light has its tables. The timeout reveals anyway (with generated
     // art) so a hung request never blocks the page.
     const timeout = new Promise<boolean>((resolve) => {
@@ -1670,9 +1670,9 @@ export class GalleryScene {
     // instead of its colour; the artwork replaces it if it comes.
     if (timedOut) this.cases.forEach((item, index) => {
       if (item.artLoaded) return;
-      const art = makeFallbackArt(this.albums[index], seedFrom(this.albums[index].id ?? index));
+      const art = makeFallbackArt(this.collections[index], seedFrom(this.collections[index].id ?? index));
       this.setPrint(item, 'cover', art);
-      this.syncBooklet(item);
+      this.syncPhotobook(item);
     });
     // Compile every shader now rather than when a case first scrolls into view or opens. Compiling
     // skips hidden objects, so the gallery is shown just for the call. compileAsync compiles at
@@ -1697,11 +1697,11 @@ export class GalleryScene {
   }
 
   // Jumps to a view, as a link to it would open the page: case `index` in front, open, or with its
-  // booklet out too. The current view leaves first (the booklet drops out of view), then the
+  // photobook out too. The current view leaves first (the photobook drops out of view), then the
   // gallery starts again there with the intro, and onShown is called, so the page can fade it in
   // as on the first reveal. Before the gallery is revealed it only changes where the intro will start.
   show(index: number, open = false, read = false, onShown?: () => void) {
-    this.startIndex = clamp(Math.round(index), 0, Math.max(0, this.cases.length, this.albums.length) - 1);
+    this.startIndex = clamp(Math.round(index), 0, Math.max(0, this.cases.length, this.collections.length) - 1);
     this.openOnReveal = open || read;
     this.readOnReveal = read;
     if (this.destroyed) return;
@@ -1717,11 +1717,11 @@ export class GalleryScene {
     this.press = null;
     this.dragging = false;
     this.spinning = -1;
-    this.inBooklet = this.closingBooklet = this.inLetter = false;
+    this.inPhotobook = this.closingPhotobook = this.inLetter = false;
     this.overPage = null;
     if (this.magazine) this.magazine.enabled = false;
     this.hovered = -1;
-    this.overBooklet = false;
+    this.overPhotobook = false;
     this.tweens.clear();
     this.indexTween = this.introTween = this.readTween = this.letterTween = this.zoomTween = null;
     this.cases.forEach((item) => { item.openTween = item.resetTween = null; });
@@ -1738,7 +1738,7 @@ export class GalleryScene {
 
   // Puts everything back as it was before the first intro, at the jump's start, and plays the intro.
   private restart() {
-    if (this.reading >= 0) this.returnBooklet();
+    if (this.reading >= 0) this.returnPhotobook();
     if (this.lettering >= 0) this.returnLetter();
     this.leave = this.read = 0;
     this.gallery.position.y = 0;
@@ -1784,27 +1784,27 @@ export class GalleryScene {
     strip.lookAt(0, 0, 0);
     this.scene.add(key, fill, rim, strip);
 
-    // The booklet view's light and floor (C.bookletSun), in the magazine's units (updateBooklet
+    // The photobook view's light and floor (C.photobookSun), in the magazine's units (updatePhotobook
     // poses the rig like the magazine). The light always casts shadows, even while dark: turning
     // that on and off, or hiding it, would recompile every material. The shadow map is only drawn
-    // while a booklet is out. Out of the case, the booklet's sheets cast it on each other
+    // while a photobook is out. Out of the case, the photobook's sheets cast it on each other
     // and on the floor once landed.
     const sun = new THREE.DirectionalLight('#ffffff', 0);
-    sun.position.set(...C.bookletSunAt);
+    sun.position.set(...C.photobookSunAt);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(C.bookletShadowMap, C.bookletShadowMap);
+    sun.shadow.mapSize.set(C.photobookShadowMap, C.photobookShadowMap);
     [sun.shadow.bias, sun.shadow.normalBias] = C.shadowBias;
     sun.shadow.radius = C.shadowSoft;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), withSoftShadows(new THREE.ShadowMaterial({ opacity: 0 })));
-    floor.position.z = -C.bookletFloorGap / C.bookletSize;
+    floor.position.z = -C.photobookFloorGap / C.photobookSize;
     floor.receiveShadow = true;
     floor.visible = false;
-    this.bookletRig = new THREE.Group();
-    this.bookletAmbient = new THREE.HemisphereLight(C.bookletAmbientSky, C.bookletAmbientGround, 0);
-    this.bookletRig.add(sun, sun.target, floor, this.bookletAmbient);
-    this.bookletSun = sun;
-    this.bookletFloor = floor;
-    this.scene.add(this.bookletRig);
+    this.photobookRig = new THREE.Group();
+    this.photobookAmbient = new THREE.HemisphereLight(C.photobookAmbientSky, C.photobookAmbientGround, 0);
+    this.photobookRig.add(sun, sun.target, floor, this.photobookAmbient);
+    this.photobookSun = sun;
+    this.photobookFloor = floor;
+    this.scene.add(this.photobookRig);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     const source = new THREE.CanvasTexture(makeEnvironmentCanvas());
     source.mapping = THREE.EquirectangularReflectionMapping;
@@ -1815,8 +1815,8 @@ export class GalleryScene {
     this.scene.environmentIntensity = C.environmentIntensity;
   }
 
-  setAlbums(albums: Album[]) {
-    this.cases[this.reading]?.booklet.removeFromParent();
+  setCollections(collections: Collection[]) {
+    this.cases[this.reading]?.photobook.removeFromParent();
     this.cases[this.lettering]?.letter?.sheet.removeFromParent();
     this.lettering = -1;
     this.inLetter = false;
@@ -1824,7 +1824,7 @@ export class GalleryScene {
     this.letterTween = this.zoomTween = null;
     this.disposeMagazine();
     this.reading = -1;
-    this.inBooklet = false;
+    this.inPhotobook = false;
     this.read = 0;
     this.readTween = null;
     this.gallery.position.y = 0;
@@ -1835,58 +1835,58 @@ export class GalleryScene {
         material.map?.dispose();
         material.dispose();
       });
-      item.bookletModel.dispose();
-      item.booklet.geometry.dispose();
+      item.photobookModel.dispose();
+      item.photobook.geometry.dispose();
       item.paperBlock.geometry.dispose();
       item.paperBlock.material.forEach((material) => {
         material.map?.dispose();
         material.normalMap?.dispose();
         material.dispose();
       });
-      item.bookletTextures.forEach((texture) => texture.dispose());
-      item.bookletSources.forEach((page) => page instanceof THREE.Texture && page.dispose());
+      item.photobookTextures.forEach((texture) => texture.dispose());
+      item.photobookSources.forEach((page) => page instanceof THREE.Texture && page.dispose());
       if (item.letter) disposeObject(item.letter.sheet);
       if (item.frame) disposeObject(item.frame.group);
       this.gallery.remove(item.group);
     });
-    this.albums = albums;
+    this.collections = collections;
     this.tweens.clear();
     this.indexTween = null;
-    this.position = this.lastPosition = clamp(Math.round(this.startIndex), 0, Math.max(0, albums.length - 1));
+    this.position = this.lastPosition = clamp(Math.round(this.startIndex), 0, Math.max(0, collections.length - 1));
     this.inertia = this.settle = this.flow = 0;
     this.target = -1;
     this.active = -1;
     this.hovered = -1;
     this.opened = -1;
     let loaded = 0;
-    this.onProgress?.(0, albums.length);
+    this.onProgress?.(0, collections.length);
     const pending: Promise<void>[] = [];
     // Phones get the small copies of the covers first, so the row shows sooner on a slow
     // connection; the full size replaces them once the row is up (sharpenArt).
     const narrow = this.element.clientWidth <= C.narrowWidth;
-    this.cases = albums.map((album, index) => {
-      const seed = seedFrom(album.id ?? index);
-      const item = makeCase(this.shared, album, this.renderer, this.camera, () => this.request());
-      item.bookletModel.addEventListener('pagechange', () => {
-        if (this.magazine === item.bookletModel) this.reportPage();
+    this.cases = collections.map((collection, index) => {
+      const seed = seedFrom(collection.id ?? index);
+      const item = makeCase(this.shared, collection, this.renderer, this.camera, () => this.request());
+      item.photobookModel.addEventListener('pagechange', () => {
+        if (this.magazine === item.photobookModel) this.reportPage();
       });
-      item.bookletModel.addEventListener('ready', () => this.bookletPagesIn(item));
+      item.photobookModel.addEventListener('ready', () => this.photobookPagesIn(item));
       item.pick.userData.index = index;
-      this.loadSpine(item, album);
-      // bajoelencuadre: the letter and the picture frame stand in the booklet's place. The frame's
+      this.loadSpine(item, collection);
+      // bajoelencuadre: the letter and the picture frame stand in the photobook's place. The frame's
       // picture is the only artwork either waits for.
-      if (album.kind === 'letter' || album.kind === 'about-frame') {
-        item.booklet.visible = false;
+      if (collection.kind === 'letter' || collection.kind === 'about-frame') {
+        item.photobook.visible = false;
         item.artLoaded = true;
         let art: Promise<unknown> = Promise.resolve();
-        if (album.kind === 'letter') {
-          item.letter = makeLetter(album);
+        if (collection.kind === 'letter') {
+          item.letter = makeLetter(collection);
           item.spin.add(item.letter.sheet);
         } else {
           const frame = (item.frame = makeFrame());
           item.spin.add(frame.group);
-          if (album.model) this.loadFrameModel(item, album.model);
-          art = this.loadImage(album.avatar, Math.abs(index - this.position) <= C.revealRadius ? 'high' : 'auto').then((image) => image && this.inFrame(() => {
+          if (collection.model) this.loadFrameModel(item, collection.model);
+          art = this.loadImage(collection.avatar, Math.abs(index - this.position) <= C.revealRadius ? 'high' : 'auto').then((image) => image && this.inFrame(() => {
             if (item.disposed) return;
             const texture = new THREE.CanvasTexture(makeFrameArt(image));
             texture.colorSpace = THREE.SRGBColorSpace;
@@ -1898,32 +1898,32 @@ export class GalleryScene {
           }));
         }
         pending.push(art.then(() => {
-          if (!item.disposed) this.onProgress?.((loaded += 1), albums.length);
+          if (!item.disposed) this.onProgress?.((loaded += 1), collections.length);
         }));
         this.gallery.add(item.group);
         return item;
       }
-      // Until the artwork arrives, the booklet's cover from makeCase, the album's colour, stands
+      // Until the artwork arrives, the photobook's cover from makeCase, the collection's colour, stands
       // in for it. Not uploaded: the artwork follows within moments, and this is drawn only if the
       // load times out (prepare).
-      const placeholder = (item.bookletSources[0] as THREE.Texture).image as HTMLCanvasElement;
+      const placeholder = (item.photobookSources[0] as THREE.Texture).image as HTMLCanvasElement;
       this.setPrint(item, 'cover', placeholder);
-      // The reveal waits for the cover, which shows on the row; the booklet's back page comes when
-      // a booklet is turned over or opened (loadBookletBack): loaded alongside, it took bandwidth
+      // The reveal waits for the cover, which shows on the row; the photobook's back page comes when
+      // a photobook is turned over or opened (loadPhotobookBack): loaded alongside, it took bandwidth
       // from the row on a slow connection. It is generated when there is no scan.
-      const small = narrow && Boolean(album.coverSmall);
-      const first = small ? album.coverSmall : album.cover;
+      const small = narrow && Boolean(collection.coverSmall);
+      const first = small ? collection.coverSmall : collection.cover;
       // The front case and its neighbours, which the reveal waits for, ahead of the rest.
       const priority = Math.abs(index - this.position) <= C.revealRadius ? 'high' : 'auto';
       pending.push(this.loadImage(first, priority).then(async (cover) => {
         if (item.disposed) return;
-        const fallback = cover ? null : makeFallbackArt(album, seed);
-        if (!(await this.applyArt(item, album, cover, fallback))) return;
+        const fallback = cover ? null : makeFallbackArt(collection, seed);
+        if (!(await this.applyArt(item, collection, cover, fallback))) return;
         item.artLoaded = true;
         item.artSmall = small;
-        this.onProgress?.((loaded += 1), albums.length);
+        this.onProgress?.((loaded += 1), collections.length);
         // A link to this case open shows its inside at the reveal, so that comes with the row.
-        if (this.openOnReveal && index === this.position) this.loadBookletBack(item, album);
+        if (this.openOnReveal && index === this.position) this.loadPhotobookBack(item, collection);
       }));
       this.gallery.add(item.group);
       return item;
@@ -1950,31 +1950,31 @@ export class GalleryScene {
   }
 
   // Puts a cover on a case, or the generated art where it is missing, in a frame of its own (one a
-  // frame, as the covers arrive): the booklet takes it as its outer page. False if the case went
+  // frame, as the covers arrive): the photobook takes it as its outer page. False if the case went
   // meanwhile.
-  private async applyArt(item: JewelCase, album: Album, cover: HTMLImageElement | null, fallback: HTMLCanvasElement | null) {
+  private async applyArt(item: JewelCase, collection: Collection, cover: HTMLImageElement | null, fallback: HTMLCanvasElement | null) {
     await this.inFrame(() => {
       if (item.disposed) return;
       const art = cover ? makeSquareCanvas(cover) : fallback!;
-      this.setPrint(item, 'cover', cover && album.soon ? hideSoonTitle(art, 'cover') : art);
-      this.syncBooklet(item);
+      this.setPrint(item, 'cover', cover && collection.soon ? hideSoonTitle(art, 'cover') : art);
+      this.syncPhotobook(item);
     });
     return !item.disposed;
   }
 
-  // Phones got the row's artwork small first (setAlbums); once the row is up and the intro done
+  // Phones got the row's artwork small first (setCollections); once the row is up and the intro done
   // (afterIntro), the full-size files come in and replace it one a frame. Resolves once they are
   // all in (at once where none were small).
   private sharpenArt() {
     return Promise.all(this.cases.map(async (item, index) => {
       if (!item.artSmall) return;
-      const cover = await this.loadImage(this.albums[index].cover, 'high');
+      const cover = await this.loadImage(this.collections[index].cover, 'high');
       if (item.disposed || !item.artSmall || !cover) return;
-      if (await this.applyArt(item, this.albums[index], cover, null)) item.artSmall = false;
+      if (await this.applyArt(item, this.collections[index], cover, null)) item.artSmall = false;
     }));
   }
 
-  // The frame's .glb (album.model), only when one is configured: it replaces the built frame, and
+  // The frame's .glb (collection.model), only when one is configured: it replaces the built frame, and
   // its mesh named photo, picture, image or avatar takes the picture (otherwise the built picture
   // stays, in front). Loaded on the side, so the row never waits for it.
   private loadFrameModel(item: JewelCase, url: string) {
@@ -2003,10 +2003,10 @@ export class GalleryScene {
       .catch((error: unknown) => console.warn('The frame\'s model failed to load', error));
   }
 
-  // Puts the album's spine image, if it has one, on the paper block's spine wall.
-  private loadSpine(item: JewelCase, album: Album) {
-    if (album.kind === 'letter' || album.kind === 'about-frame') return;
-    void this.loadImage(album.spine).then((image) => image && this.inFrame(() => {
+  // Puts the collection's spine image, if it has one, on the paper block's spine wall.
+  private loadSpine(item: JewelCase, collection: Collection) {
+    if (collection.kind === 'letter' || collection.kind === 'about-frame') return;
+    void this.loadImage(collection.spine).then((image) => image && this.inFrame(() => {
       if (item.disposed) return;
       const material = item.paperBlock.material[1];
       material.map = new THREE.Texture(image);
@@ -2019,29 +2019,29 @@ export class GalleryScene {
     }));
   }
 
-  // Loads the booklet's back page, seen once it is turned over or opened, and puts it in as it
+  // Loads the photobook's back page, seen once it is turned over or opened, and puts it in as it
   // arrives. It is generated when there is no scan.
-  private loadBookletBack(item: JewelCase, album: Album) {
+  private loadPhotobookBack(item: JewelCase, collection: Collection) {
     if (item.backLoaded || item.letter || item.frame) return;
     item.backLoaded = true;
-    void this.loadImage(album.bookletBack).then(async (bookletBack) => {
+    void this.loadImage(collection.photobookBack).then(async (photobookBack) => {
       await this.inFrame(() => {
         if (item.disposed) return;
-        const back = bookletBack ? makeSquareCanvas(bookletBack, album.bookletBackCrop) : makeBookletBackCanvas(album);
-        this.setPrint(item, 'bookletBack', bookletBack && album.soon ? hideSoonTitle(back, 'bookletBack') : back);
-        this.syncBooklet(item);
+        const back = photobookBack ? makeSquareCanvas(photobookBack, collection.photobookBackCrop) : makePhotobookBackCanvas(collection);
+        this.setPrint(item, 'photobookBack', photobookBack && collection.soon ? hideSoonTitle(back, 'photobookBack') : back);
+        this.syncPhotobook(item);
       });
     });
   }
 
-  // Sets one of a booklet's printed outer pages: the cover or the back page. They are drawn as the
-  // booklet's outer pages: it gets the same textures (one copy of each in memory) once syncBooklet
+  // Sets one of a photobook's printed outer pages: the cover or the back page. They are drawn as the
+  // photobook's outer pages: it gets the same textures (one copy of each in memory) once syncPhotobook
   // is called, and uploads them itself.
   private setPrint(item: JewelCase, part: PrintPart, canvas: HTMLCanvasElement) {
     const material = item.prints[part];
-    // bajoelencuadre: the cover and the back page draw over the booklet's own outer pages, which
+    // bajoelencuadre: the cover and the back page draw over the photobook's own outer pages, which
     // stay the same textures (see makeCase), so LeafThrough keeps them loaded.
-    const page = item.bookletSources[part === 'cover' ? 0 : item.bookletSources.length - 1] as THREE.Texture;
+    const page = item.photobookSources[part === 'cover' ? 0 : item.photobookSources.length - 1] as THREE.Texture;
     if (material.map !== page) material.map?.dispose();
     // Freed first: on the GPU the texture keeps the size it was first sent at, and the print
     // is larger than the stand-in; the same object is sent again, at its new size, when next drawn.
@@ -2054,17 +2054,17 @@ export class GalleryScene {
     this.request();
   }
 
-  // Gives the booklet its current outer pages. The count stays the same, so LeafThrough swaps the
-  // two in place, in this task (they are textures), and the booklet stays ready.
-  private syncBooklet(item: JewelCase) {
-    item.bookletModel.update({ pages: item.bookletSources });
+  // Gives the photobook its current outer pages. The count stays the same, so LeafThrough swaps the
+  // two in place, in this task (they are textures), and the photobook stays ready.
+  private syncPhotobook(item: JewelCase) {
+    item.photobookModel.update({ pages: item.photobookSources });
   }
 
   private playIntro() {
-    // A link to an open album starts with that case already open, so the intro grows it in open
+    // A link to an open collection starts with that case already open, so the intro grows it in open
     // rather than opening it afterwards.
     if (this.openOnReveal) this.openAtOnce();
-    if (this.readOnReveal && this.openOnReveal) this.openBooklet(true);
+    if (this.readOnReveal && this.openOnReveal) this.openPhotobook(true);
     if (this.reducedMotion) {
       this.intro.active = this.intro.others = 1;
       this.afterIntro();
@@ -2161,24 +2161,24 @@ export class GalleryScene {
     else this.open(index);
   }
 
-  // bajoelencuadre: pulsar el librillo de delante lo abre del todo: sale de la fila directo al
+  // bajoelencuadre: pulsar el fotolibro de delante lo abre del todo: sale de la fila directo al
   // lector (levantamiento directo); la caja (invisible) ya no se abre antes.
   openBook(index = this.activeIndex()) {
-    if (!this.ready || this.reading >= 0 || this.lettering >= 0 || this.albums[index]?.soon || !this.cases[index] || index !== this.activeIndex()) return;
+    if (!this.ready || this.reading >= 0 || this.lettering >= 0 || this.collections[index]?.soon || !this.cases[index] || index !== this.activeIndex()) return;
     // bajoelencuadre: the picture frame opens the about page (whose opening zooms the camera in, zoomAbout).
     if (this.cases[index].frame) {
       this.onAbout?.();
       return;
     }
-    // bajoelencuadre: its back page, loaded with the rest of the booklet (asked for only with a
-    // link to an open album before, so opened from the row it stayed blank).
-    this.loadBookletBack(this.cases[index], this.albums[index]);
+    // bajoelencuadre: its back page, loaded with the rest of the photobook (asked for only with a
+    // link to an open collection before, so opened from the row it stayed blank).
+    this.loadPhotobookBack(this.cases[index], this.collections[index]);
     if (index !== this.opened) {
       this.close();
       this.opened = index;
       this.resetSpin(index);
     }
-    this.openBooklet();
+    this.openPhotobook();
   }
 
   // Only the case in front opens; opening it also turns it back from any drag.
@@ -2192,14 +2192,14 @@ export class GalleryScene {
   }
 
   private openAtOnce(index = this.activeIndex()) {
-    // The booklet lifts straight from the row (openBook): the case itself doesn't open. The frame
+    // The photobook lifts straight from the row (openBook): the case itself doesn't open. The frame
     // has no view of its own (it opens /about).
     if (!this.cases[index] || this.cases[index].frame) return;
     this.opened = index;
     this.updateCursor();
   }
 
-  // An open case whose booklet is out stays open until it is back.
+  // An open case whose photobook is out stays open until it is back.
   close() {
     if (this.opened < 0 || this.reading >= 0 || this.lettering >= 0) return;
     this.animateOpen(this.opened, 0);
@@ -2248,49 +2248,49 @@ export class GalleryScene {
     jobs.forEach((job) => job.done());
   }
 
-  // Lifts the opened case's booklet out of the row to the middle of the screen, where LeafThrough
+  // Lifts the opened case's photobook out of the row to the middle of the screen, where LeafThrough
   // turns its pages; at once restores that view from a link.
-  openBooklet(atOnce = false) {
+  openPhotobook(atOnce = false) {
     const item = this.cases[this.opened];
     if (item?.letter) return this.openLetter(atOnce);
     if (item?.frame) return;
-    if (!this.ready || !item || this.inBooklet || (this.reading >= 0 && this.reading !== this.opened)) return;
-    this.inBooklet = true;
-    this.closingBooklet = false;
+    if (!this.ready || !item || this.inPhotobook || (this.reading >= 0 && this.reading !== this.opened)) return;
+    this.inPhotobook = true;
+    this.closingPhotobook = false;
     if (this.reading < 0) {
       this.reading = this.opened;
-      this.magazine = item.bookletModel;
-      this.magazineReady = item.bookletLoaded && item.bookletReady;
-      item.bookletModel.update({ lighting: bookletLighting(true) });
-      // Out of the row the booklet hangs off the scene; updateBooklet moves it from the lid to the middle.
-      this.scene.add(item.booklet);
-      item.booklet.renderOrder = 1000;
-      item.booklet.castShadow = true;
-      this.loadBooklet(this.reading);
+      this.magazine = item.photobookModel;
+      this.magazineReady = item.photobookLoaded && item.photobookReady;
+      item.photobookModel.update({ lighting: photobookLighting(true) });
+      // Out of the row the photobook hangs off the scene; updatePhotobook moves it from the lid to the middle.
+      this.scene.add(item.photobook);
+      item.photobook.renderOrder = 1000;
+      item.photobook.castShadow = true;
+      this.loadPhotobook(this.reading);
     }
     this.hovered = -1;
-    this.overBooklet = false;
+    this.overPhotobook = false;
     // Still out (closed again while it turned back to the cover): it only takes input again.
-    if (this.bookletShown && this.magazine) this.magazine.enabled = true;
+    if (this.photobookShown && this.magazine) this.magazine.enabled = true;
     else this.animateRead(1, atOnce);
     this.updateCursor();
   }
 
-  // Turns the booklet back to its cover, then puts it back in the lid.
-  closeBooklet() {
+  // Turns the photobook back to its cover, then puts it back in the lid.
+  closePhotobook() {
     if (this.inLetter) return this.closeLetter();
-    if (!this.inBooklet) return;
-    this.inBooklet = false;
+    if (!this.inPhotobook) return;
+    this.inPhotobook = false;
     this.swap = null;
     this.overPage = null;
     const magazine = this.magazine;
     if (magazine) magazine.enabled = false;
-    if (this.bookletShown && magazine && magazine.page !== 0) {
-      this.closingBooklet = true;
+    if (this.photobookShown && magazine && magazine.page !== 0) {
+      this.closingPhotobook = true;
       this.turnToCover(magazine);
       this.closingFrom = magazine.page;
       this.request();
-    } else this.putBookletBack();
+    } else this.putPhotobookBack();
     this.updateCursor();
   }
 
@@ -2356,13 +2356,13 @@ export class GalleryScene {
   }
 
   // As letterOpen goes from 0 to 1, the letter lifts from its place in the row to the middle of
-  // the screen, square to the camera, on the booklet's ease, and unfolds over the last part of the
+  // the screen, square to the camera, on the photobook's ease, and unfolds over the last part of the
   // way. On a jump it drops out of view with the rest.
   private updateLetter() {
     const item = this.cases[this.lettering];
     const letter = item?.letter;
     if (!letter) return;
-    const { restPosition, restQuaternion, restScale } = BOOKLET_SCRATCH;
+    const { restPosition, restQuaternion, restScale } = PHOTOBOOK_SCRATCH;
     item.spin.updateWorldMatrix(true, false);
     item.spin.matrixWorld.decompose(restPosition, restQuaternion, restScale);
     restPosition.sub(this.gallery.position);
@@ -2370,7 +2370,7 @@ export class GalleryScene {
     const aspect = Math.max(1, this.element.clientWidth) / Math.max(1, this.element.clientHeight);
     const fitWidth = this.narrow ? C.letterFitPhone : C.letterFit[0];
     const size = Math.min((fitWidth * 2 * halfHeight * aspect) / (C.letterWidth * MM), (C.letterFit[1] * 2 * halfHeight) / (C.letterHeight * MM));
-    const t = bookletEase(this.letterOpen);
+    const t = photobookEase(this.letterOpen);
     const { sheet } = letter;
     sheet.position.copy(restPosition).multiplyScalar(1 - t);
     sheet.position.y -= ease.power3In(this.leave) * C.leaveDrop;
@@ -2392,13 +2392,13 @@ export class GalleryScene {
     this.zoomTween = this.tween(this, { aboutZoom: to }, C.frameZoomDuration * Math.abs(to - this.aboutZoom), ease.power3InOut, () => { this.zoomTween = null; });
   }
 
-  // The side of the booklet's spine the pointer is over, on pages LeafThrough would take a press on:
+  // The side of the photobook's spine the pointer is over, on pages LeafThrough would take a press on:
   // the pointer's ray met with the pages' plane (the magazine's z = 0) in the magazine's own units,
   // where the spine is x = 0.
   private pageSide(): PageSide | null {
     const magazine = this.magazine;
     if (!magazine?.covers(this.move.x, this.move.y)) return null;
-    const { ray, matrix } = BOOKLET_SCRATCH;
+    const { ray, matrix } = PHOTOBOOK_SCRATCH;
     this.raycaster.setFromCamera(this.pointer, this.camera);
     ray.copy(this.raycaster.ray).applyMatrix4(matrix.copy(magazine.matrixWorld).invert());
     const along = -ray.origin.z / ray.direction.z;
@@ -2407,13 +2407,13 @@ export class GalleryScene {
 
   // From the page's controls: a page either way, or straight to one.
   turnPage(delta: number) {
-    if (!this.inBooklet || !this.bookletShown || !this.magazine) return;
+    if (!this.inPhotobook || !this.photobookShown || !this.magazine) return;
     if (delta > 0) this.magazine.next();
     else this.magazine.prev();
   }
 
   turnTo(page: number) {
-    if (!this.inBooklet || !this.bookletShown || !this.magazine) return;
+    if (!this.inPhotobook || !this.photobookShown || !this.magazine) return;
     this.magazine.goTo(page, { animate: !this.reducedMotion });
   }
 
@@ -2423,14 +2423,14 @@ export class GalleryScene {
     const done = () => {
       this.readTween = null;
       if (to === 0) {
-        this.returnBooklet();
-        // Sin caja que mirar: de vuelta en la tapa, la caja se cierra sola y queda el librillo.
+        this.returnPhotobook();
+        // Sin caja que mirar: de vuelta en la tapa, la caja se cierra sola y queda el fotolibro.
         if (this.ready) this.close();
       } else {
         const pending = this.pendingPages;
         this.pendingPages = null;
-        // In a task of its own, after this frame (loadBooklet), which shows the pages once they
-        // are in (bookletPagesIn).
+        // In a task of its own, after this frame (loadPhotobook), which shows the pages once they
+        // are in (photobookPagesIn).
         if (pending) void this.inFrame(pending);
         this.showPages();
       }
@@ -2446,20 +2446,20 @@ export class GalleryScene {
     this.readTween = this.tween(this, { read: to }, duration, ease.linear, done);
   }
 
-  // Fill the existing booklet's blank sheets with its interior scans, with an extra blank side
+  // Fill the existing photobook's blank sheets with its interior scans, with an extra blank side
   // when needed to put the back cover on the back. No interior images are fetched before opening.
-  private loadBooklet(index: number) {
+  private loadPhotobook(index: number) {
     const item = this.cases[index];
-    if (item.bookletLoaded) return;
-    const request = ++this.bookletRequest;
-    this.loadBookletBack(item, this.albums[index]);
-    (this.bookletPages?.(index, this.bookletSingle) ?? Promise.resolve([])).catch(() => []).then(async (inside) => {
-      if (request !== this.bookletRequest || this.destroyed || this.reading !== index) return;
+    if (item.photobookLoaded) return;
+    const request = ++this.photobookRequest;
+    this.loadPhotobookBack(item, this.collections[index]);
+    (this.photobookPages?.(index, this.photobookSingle) ?? Promise.resolve([])).catch(() => []).then(async (inside) => {
+      if (request !== this.photobookRequest || this.destroyed || this.reading !== index) return;
       // The inside pages as textures, kept on the case to free with it; LeafThrough takes a
       // texture as it is. On desktop they go to the GPU one per frame during the flight (upload),
       // so nothing is left to upload at the landing; on a touch device an upload can cost a frame
       // of the flight, so there they go at the landing, within apply, while the paper is still.
-      const gone = () => request !== this.bookletRequest || this.destroyed || this.reading !== index;
+      const gone = () => request !== this.photobookRequest || this.destroyed || this.reading !== index;
       const made = inside.map((page) => {
         const source = isPageDescriptor(page) ? page.src : page;
         if (source instanceof THREE.Texture || typeof source === 'string') return { page, texture: null };
@@ -2476,26 +2476,26 @@ export class GalleryScene {
           return;
         }
       }
-      item.bookletTextures.forEach((texture) => texture.dispose());
-      item.bookletTextures = made.flatMap(({ texture }) => (texture ? [texture] : []));
+      item.photobookTextures.forEach((texture) => texture.dispose());
+      item.photobookTextures = made.flatMap(({ texture }) => (texture ? [texture] : []));
       const insidePages: PageSource[] = made.map(({ page, texture }) => (texture ? (isPageDescriptor(page) ? { ...page, src: texture } : texture) : page));
-      const pages = this.bookletWith(item, insidePages);
+      const pages = this.photobookWith(item, insidePages);
       // Keep the physical stack; only replace the blank interior artwork. The spread geometry
       // remains the same during the flight. Single-page layout is applied once it lands on phones.
       const apply = () => {
-        if (request !== this.bookletRequest || this.destroyed || this.reading !== index) return;
-        item.bookletLoaded = true;
+        if (request !== this.photobookRequest || this.destroyed || this.reading !== index) return;
+        item.photobookLoaded = true;
         // With the count it was made with, LeafThrough swaps the pages in place, in this task (they
-        // are textures), and the booklet stays ready. A scan left out changes the count: that
+        // are textures), and the photobook stays ready. A scan left out changes the count: that
         // rebuilds it, and it is ready again with its ready event.
-        if (pages.length !== item.bookletModel.pageCount) item.bookletReady = false;
-        // From now on these are the booklet's pages: a cover or back page arriving later
-        // (setPrint, syncBooklet) replaces its own page among them. Reset to the blank inside
-        // pages instead, a phone opened straight into the booklet lost its scans to the full-size
+        if (pages.length !== item.photobookModel.pageCount) item.photobookReady = false;
+        // From now on these are the photobook's pages: a cover or back page arriving later
+        // (setPrint, syncPhotobook) replaces its own page among them. Reset to the blank inside
+        // pages instead, a phone opened straight into the photobook lost its scans to the full-size
         // cover, which comes after the small one.
-        item.bookletSources = pages;
-        item.bookletModel.update({ pages, preload: bookletPreload(pages) });
-        if (item.bookletReady) this.bookletPagesIn(item);
+        item.photobookSources = pages;
+        item.photobookModel.update({ pages, preload: photobookPreload(pages) });
+        if (item.photobookReady) this.photobookPagesIn(item);
         this.request();
       };
       // Applied in a task of its own (inFrame), between frames rather than inside one. During the
@@ -2505,49 +2505,49 @@ export class GalleryScene {
     });
   }
 
-  // Whether the booklet is read a page at a time (a phone), not in spreads.
+  // Whether the photobook is read a page at a time (a phone), not in spreads.
   get singlePage() {
-    return this.bookletSingle;
+    return this.photobookSingle;
   }
 
-  // bajoelencuadre: the screen turned between spreads and one page at a time: a booklet laid out
-  // for one (the setlist's) takes the other's pages, as when its artist changes; others stay.
-  private relayBooklet(index: number) {
+  // bajoelencuadre: the screen turned between spreads and one page at a time: a photobook laid out
+  // for one (the artists list's) takes the other's pages, as when its artist changes; others stay.
+  private relayPhotobook(index: number) {
     const item = this.cases[index];
-    if (!item?.bookletLoaded || !this.bookletPages) return;
-    void this.bookletPages(index, this.bookletSingle).catch(() => [] as PageSource[]).then((inside) => {
-      const now = item.bookletSources.slice(1, 1 + inside.length);
+    if (!item?.photobookLoaded || !this.photobookPages) return;
+    void this.photobookPages(index, this.photobookSingle).catch(() => [] as PageSource[]).then((inside) => {
+      const now = item.photobookSources.slice(1, 1 + inside.length);
       if (this.reading !== index || !inside.length || inside.every((page, i) => sourceKeyOf(page) === sourceKeyOf(now[i]))) return;
-      this.setBookletInside(index, inside);
+      this.setPhotobookInside(index, inside);
     });
   }
 
-  // The whole booklet around its inside pages: the covers are the case's own print textures
+  // The whole photobook around its inside pages: the covers are the case's own print textures
   // (setPrint), or its stand-ins until they come, and an extra blank side (a transparent page is
   // unprinted paper) puts the back cover on the back.
-  private bookletWith(item: JewelCase, inside: PageSource[]) {
-    const cover = item.prints.cover.map ?? item.bookletSources[0];
-    const back = item.prints.bookletBack.map ?? item.bookletSources[item.bookletSources.length - 1];
+  private photobookWith(item: JewelCase, inside: PageSource[]) {
+    const cover = item.prints.cover.map ?? item.photobookSources[0];
+    const back = item.prints.photobookBack.map ?? item.photobookSources[item.photobookSources.length - 1];
     const pages: PageSource[] = [cover, ...inside];
     if (pages.length % 2 === 0) pages.push(Object.assign(document.createElement('canvas'), { width: 2, height: 2 }));
     pages.push(back);
     return pages;
   }
 
-  // bajoelencuadre, the setlist: another artist's pages for a booklet. Out and being read, it turns
+  // bajoelencuadre, the artists list: another artist's pages for a photobook. Out and being read, it turns
   // back to its cover, takes them there (the cover and back stay) and opens again on the artist's
   // title page (swapStep); the last pick wins. Anywhere else the next opening loads them
-  // (loadBooklet asks bookletPages again).
-  setBookletInside(index: number, inside: PageSource[]) {
+  // (loadPhotobook asks photobookPages again).
+  setPhotobookInside(index: number, inside: PageSource[]) {
     const item = this.cases[index];
     const magazine = this.magazine;
     if (!item) return;
-    if (this.reading !== index || !this.inBooklet || !this.bookletShown || !magazine || magazine !== item.bookletModel) {
+    if (this.reading !== index || !this.inPhotobook || !this.photobookShown || !magazine || magazine !== item.photobookModel) {
       this.swap = null;
-      item.bookletLoaded = false;
+      item.photobookLoaded = false;
       return;
     }
-    this.swap = { item, pages: this.bookletWith(item, inside), stage: 'closing', token: ++this.swapToken };
+    this.swap = { item, pages: this.photobookWith(item, inside), stage: 'closing', token: ++this.swapToken };
     magazine.enabled = false;
     this.overPage = null;
     if (magazine.page !== 0) this.turnToCover(magazine);
@@ -2555,26 +2555,26 @@ export class GalleryScene {
     this.request(3);
   }
 
-  // Back to the cover, turning at most C.bookletCloseTurns pages: from further in (the setlist's
-  // booklet of every artist is a hundred sheets), it first jumps that many turns from the cover.
+  // Back to the cover, turning at most C.photobookCloseTurns pages: from further in (the artists list's
+  // photobook of every artist is a hundred sheets), it first jumps that many turns from the cover.
   private turnToCover(magazine: LeafThroughObject) {
     if (this.reducedMotion) {
       magazine.goTo(0);
       return;
     }
-    const near = magazine.layout === 'single' ? C.bookletCloseTurns : C.bookletCloseTurns * 2 - 1;
+    const near = magazine.layout === 'single' ? C.photobookCloseTurns : C.photobookCloseTurns * 2 - 1;
     if (magazine.page > near) magazine.goTo(near);
     magazine.goTo(0, { animate: true });
   }
 
-  // A frame of the setlist's swap: once back on the cover the pages change under it, and once the
-  // first spread's pages are in (or after bookletSwapWait seconds) the booklet opens on them.
+  // A frame of the artists list's swap: once back on the cover the pages change under it, and once the
+  // first spread's pages are in (or after photobookSwapWait seconds) the photobook opens on them.
   private swapStep(magazine: LeafThroughObject) {
     const swap = this.swap;
     if (!swap || swap.stage !== 'closing' || magazine.page !== 0 || magazine.turning) return;
     const { item, pages, token } = swap;
     swap.stage = 'loading';
-    const previous = item.bookletSources;
+    const previous = item.photobookSources;
     const wanted = new Set([1, 2].filter((page) => page < pages.length - 1));
     const same = [...wanted].every((page) => sourceKeyOf(previous[page]) === sourceKeyOf(pages[page]));
     const open = () => {
@@ -2582,7 +2582,7 @@ export class GalleryScene {
       clearTimeout(timer);
       if (this.swap?.token !== token) return;
       this.swap = null;
-      if (this.magazine !== magazine || !this.inBooklet) return;
+      if (this.magazine !== magazine || !this.inPhotobook) return;
       magazine.enabled = true;
       magazine.goTo(1, { animate: !this.reducedMotion });
       this.reportPage();
@@ -2594,38 +2594,38 @@ export class GalleryScene {
       if (!wanted.size) void this.inFrame(open);
     };
     magazine.addEventListener('pageload', onLoad);
-    const timer = window.setTimeout(open, same ? 0 : C.bookletSwapWait * 1000);
-    item.bookletSources = pages;
-    if (pages.length !== magazine.pageCount) item.bookletReady = false;
-    magazine.update({ pages, preload: bookletPreload(pages) });
+    const timer = window.setTimeout(open, same ? 0 : C.photobookSwapWait * 1000);
+    item.photobookSources = pages;
+    if (pages.length !== magazine.pageCount) item.photobookReady = false;
+    magazine.update({ pages, preload: photobookPreload(pages) });
     this.reportPage();
     this.request(3);
   }
 
-  // A booklet's pages are in: at its ready event, or as its loaded pages went in place (loadBooklet).
+  // A photobook's pages are in: at its ready event, or as its loaded pages went in place (loadPhotobook).
   // The one being read is shown once it has landed.
-  private bookletPagesIn(item: JewelCase) {
-    item.bookletReady = true;
-    if (this.magazine !== item.bookletModel) return;
-    this.renderer.compile(item.bookletModel, this.camera, this.scene);
+  private photobookPagesIn(item: JewelCase) {
+    item.photobookReady = true;
+    if (this.magazine !== item.photobookModel) return;
+    this.renderer.compile(item.photobookModel, this.camera, this.scene);
     this.magazineReady = true;
     if (this.read >= 1) this.showPages();
   }
 
-  // The booklet has landed and its pages are in: release the same page object from its flight
+  // The photobook has landed and its pages are in: release the same page object from its flight
   // bounds and enable reading. It stays on its cover until the reader turns a page.
   private showPages() {
     const item = this.cases[this.reading];
     const magazine = this.magazine;
-    if (!item || !magazine || !this.magazineReady || !this.inBooklet || this.bookletShown) return;
-    this.bookletShown = true;
-    this.bookletShift = this.bookletTarget = 0.5;
+    if (!item || !magazine || !this.magazineReady || !this.inPhotobook || this.photobookShown) return;
+    this.photobookShown = true;
+    this.photobookShift = this.photobookTarget = 0.5;
     this.scene.add(magazine);
-    if (this.bookletSingle) magazine.update(bookletLayout('single'));
-    this.fadeFloorShadow(1, C.bookletShadowIn);
+    if (this.photobookSingle) magazine.update(photobookLayout('single'));
+    this.fadeFloorShadow(1, C.photobookShadowIn);
     // The paper block goes with its bounds; the sheets, whole, are LeafThrough's piles now.
-    item.booklet.visible = false;
-    item.bookletTuck.value = 0;
+    item.photobook.visible = false;
+    item.photobookTuck.value = 0;
     magazine.visible = true;
     magazine.enabled = true;
     this.reportPage();
@@ -2633,13 +2633,13 @@ export class GalleryScene {
     this.request(3);
   }
 
-  // The floor's shadow under the landed booklet fades in or out over `duration` seconds (at once
+  // The floor's shadow under the landed photobook fades in or out over `duration` seconds (at once
   // with reduced motion). Only a spread lies on a floor, as in LeafThrough; a phone's single page
   // has none.
   private fadeFloorShadow(to: number, duration: number) {
     this.killTween(this.floorShadeTween);
     this.floorShadeTween = null;
-    if (this.bookletSingle && to > 0) to = 0;
+    if (this.photobookSingle && to > 0) to = 0;
     if (this.reducedMotion || this.floorShade === to) {
       this.floorShade = to;
       this.request();
@@ -2649,58 +2649,58 @@ export class GalleryScene {
   }
 
   // Put the page object back under its flight bounds, on its cover, for the path back to the lid.
-  private putBookletBack() {
-    this.closingBooklet = false;
-    this.fadeFloorShadow(0, C.bookletShadowOut);
+  private putPhotobookBack() {
+    this.closingPhotobook = false;
+    this.fadeFloorShadow(0, C.photobookShadowOut);
     const item = this.cases[this.reading];
     if (item) {
-      item.booklet.visible = true;
-      item.bookletTuck.value = 1;
-      item.bookletBow.value = 0;
-      item.booklet.add(item.bookletModel);
-      // At once: this can run within updateBooklet, after it has placed the booklet for this frame,
+      item.photobook.visible = true;
+      item.photobookTuck.value = 1;
+      item.photobookBow.value = 0;
+      item.photobook.add(item.photobookModel);
+      // At once: this can run within updatePhotobook, after it has placed the photobook for this frame,
       // and the object still held its pose in the scene, so the frame drew it 2.5% large and off.
-      seatInBooklet(item);
-      item.bookletModel.update(bookletLayout('spread'));
+      seatInPhotobook(item);
+      item.photobookModel.update(photobookLayout('spread'));
     }
-    this.bookletShown = false;
+    this.photobookShown = false;
     this.animateRead(0);
   }
 
-  private returnBooklet() {
+  private returnPhotobook() {
     const item = this.cases[this.reading];
-    const album = this.albums[this.reading];
+    const collection = this.collections[this.reading];
     this.reading = -1;
     this.disposeMagazine();
     if (item) {
-      const { booklet } = item;
-      item.lid.add(booklet);
-      item.bookletRest.decompose(booklet.position, booklet.quaternion, booklet.scale);
-      booklet.renderOrder = 0;
-      booklet.castShadow = false;
-      booklet.visible = true;
-      item.bookletTuck.value = 1;
-      item.bookletBow.value = 0;
-      booklet.add(item.bookletModel);
-      item.bookletModel.goTo(0);
-      if (item.bookletModel.layout !== 'spread') item.bookletModel.update(bookletLayout('spread'));
-      // bajoelencuadre: back on the row as many sheets as it was made with (bookletPageCount), blank
-      // inside; the setlist's hundred sheets, closed and tilted, showed through the cover. The next
-      // opening loads its pages again (loadBooklet).
-      const rest = album ? rowPageCount(album) : item.bookletModel.pageCount;
-      if (item.bookletModel.pageCount > rest) {
+      const { photobook } = item;
+      item.lid.add(photobook);
+      item.photobookRest.decompose(photobook.position, photobook.quaternion, photobook.scale);
+      photobook.renderOrder = 0;
+      photobook.castShadow = false;
+      photobook.visible = true;
+      item.photobookTuck.value = 1;
+      item.photobookBow.value = 0;
+      photobook.add(item.photobookModel);
+      item.photobookModel.goTo(0);
+      if (item.photobookModel.layout !== 'spread') item.photobookModel.update(photobookLayout('spread'));
+      // bajoelencuadre: back on the row as many sheets as it was made with (photobookPageCount), blank
+      // inside; the artists list's hundred sheets, closed and tilted, showed through the cover. The next
+      // opening loads its pages again (loadPhotobook).
+      const rest = collection ? rowPageCount(collection) : item.photobookModel.pageCount;
+      if (item.photobookModel.pageCount > rest) {
         const blank = Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
-        const pages = this.bookletWith(item, Array.from({ length: rest - 2 }, () => blank));
-        item.bookletLoaded = item.bookletReady = false;
-        item.bookletSources = pages;
-        item.bookletModel.update({ pages, preload: pages.length });
+        const pages = this.photobookWith(item, Array.from({ length: rest - 2 }, () => blank));
+        item.photobookLoaded = item.photobookReady = false;
+        item.photobookSources = pages;
+        item.photobookModel.update({ pages, preload: pages.length });
       }
-      item.stackLoft.value = blockLoft(item.paperThickness, item.sheetGap, Math.min(item.bookletModel.pageCount, rest));
-      seatInBooklet(item);
-      item.bookletModel.update({ lighting: bookletLighting(false) });
+      item.stackLoft.value = blockLoft(item.paperThickness, item.sheetGap, Math.min(item.photobookModel.pageCount, rest));
+      seatInPhotobook(item);
+      item.photobookModel.update({ lighting: photobookLighting(false) });
     }
     this.fadeFloorShadow(0, 0);
-    // Nothing casts a shadow any more: draw the map once more, empty, so the booklet's last pose
+    // Nothing casts a shadow any more: draw the map once more, empty, so the photobook's last pose
     // doesn't stay in it.
     this.renderer.shadowMap.needsUpdate = true;
     this.onPage?.(0, 0, 0, false);
@@ -2708,11 +2708,11 @@ export class GalleryScene {
   }
 
   private disposeMagazine() {
-    this.bookletRequest += 1;
+    this.photobookRequest += 1;
     if (this.magazine) this.magazine.enabled = false;
     this.magazine = null;
     this.pendingPages = null;
-    this.magazineReady = this.bookletShown = this.closingBooklet = false;
+    this.magazineReady = this.photobookShown = this.closingPhotobook = false;
   }
 
   private reportPage() {
@@ -2722,15 +2722,15 @@ export class GalleryScene {
     this.onPage?.(pages[0] ?? 0, pages[pages.length - 1] ?? 0, magazine.pageCount, magazine.layout === 'single');
   }
 
-  // Whether the open case has finished opening: until then its booklet doesn't answer, so the
+  // Whether the open case has finished opening: until then its photobook doesn't answer, so the
   // second click of a double click that opened it doesn't land on it.
   private fullyOpen(item: JewelCase | undefined) {
     return Boolean(item && item.open >= 0.999);
   }
 
-  private pickBooklet() {
+  private pickPhotobook() {
     const item = this.cases[this.opened];
-    return Boolean(item && this.fullyOpen(item) && this.raycaster.intersectObject(item.booklet, false).length);
+    return Boolean(item && this.fullyOpen(item) && this.raycaster.intersectObject(item.photobook, false).length);
   }
 
   // How wide and tall the open case is on the page (client px) at openScale, with the lid at
@@ -2843,15 +2843,15 @@ export class GalleryScene {
     if (!hit) return -1;
     this.hitUV.x = hit.uv ? hit.uv.x * 2 - 1 : 0;
     this.hitUV.y = hit.uv ? hit.uv.y * 2 - 1 : 0;
-    // userData is untyped; setAlbums stores each pick mesh's case index there.
+    // userData is untyped; setCollections stores each pick mesh's case index there.
     return hit.object.userData.index as number;
   }
 
-  // The view is changing: the intro or a jump plays, a case opens or closes, or the booklet comes
+  // The view is changing: the intro or a jump plays, a case opens or closes, or the photobook comes
   // out or goes back. Clicks and drags that would change it again wait until it has finished
   // (moving along the row doesn't count).
   private viewBusy() {
-    return Boolean(this.introTween || this.leaveTween || this.readTween || this.letterTween || this.closingBooklet || this.cases.some((item) => item.openTween));
+    return Boolean(this.introTween || this.leaveTween || this.readTween || this.letterTween || this.closingPhotobook || this.cases.some((item) => item.openTween));
   }
 
   private updateCursor() {
@@ -2859,8 +2859,8 @@ export class GalleryScene {
       this.element.style.cursor = this.reading >= 0 || this.lettering >= 0 ? (this.overPage ? 'pointer' : 'default') : this.hovered >= 0 ? 'pointer' : 'grab';
     }
     const state: PointerState = {
-      hovered: this.hovered, active: this.activeIndex(), opened: this.opened, dragging: this.dragging, overBooklet: this.overBooklet, busy: this.viewBusy(),
-      reading: this.inBooklet || this.inLetter, bookletOut: this.reading >= 0 || this.lettering >= 0, overPage: this.overPage,
+      hovered: this.hovered, active: this.activeIndex(), opened: this.opened, dragging: this.dragging, overPhotobook: this.overPhotobook, busy: this.viewBusy(),
+      reading: this.inPhotobook || this.inLetter, photobookOut: this.reading >= 0 || this.lettering >= 0, overPage: this.overPage,
       letter: this.inLetter && this.letterOpen >= 1 && !this.letterTween,
     };
     const key = Object.values(state).join();
@@ -2900,7 +2900,7 @@ export class GalleryScene {
   }
 
   private onPointerDown(event: PointerEvent) {
-    // In the booklet view a press on the pages is LeafThrough's.
+    // In the photobook view a press on the pages is LeafThrough's.
     if (this.reading >= 0 || this.lettering >= 0) {
       return;
     }
@@ -2940,7 +2940,7 @@ export class GalleryScene {
     this.inertia = 0;
     this.settle = 0;
     this.spinning = this.press.grabbed;
-    if (this.cases[this.spinning]) this.loadBookletBack(this.cases[this.spinning], this.albums[this.spinning]);
+    if (this.cases[this.spinning]) this.loadPhotobookBack(this.cases[this.spinning], this.collections[this.spinning]);
     // Scrubbing the row closes an open case and turns the front case back to its front.
     if (this.spinning < 0 && !this.press.locked) {
       this.close();
@@ -3088,7 +3088,7 @@ export class GalleryScene {
     }
     // A click opens the front case; an open case closes from the page's Back button, Escape,
     // or Space.
-    // bajoelencuadre: el librillo de delante se abre de una vez.
+    // bajoelencuadre: el fotolibro de delante se abre de una vez.
     this.openBook(hit);
   }
 
@@ -3177,7 +3177,7 @@ export class GalleryScene {
     this.gallery.scale.setScalar(C.galleryScale * clamp(aspect / 1.5, 0.45, 1));
     // The row larger (not the open case, which scales to C.openScale itself, nor the reader).
     const visibleHeight = 2 * Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance;
-    const frontHeight = C.bookletSize * MM * C.caseScale * this.gallery.scale.x;
+    const frontHeight = C.photobookSize * MM * C.caseScale * this.gallery.scale.x;
     this.rowScale = short ? 1 : narrow ? C.rowScaleNarrow : Math.min(C.rowScale, (C.rowFitHeight * visibleHeight) / frontHeight);
     if (narrow || short) {
       const [caseWidth, caseHeight] = this.openCaseSize();
@@ -3187,31 +3187,31 @@ export class GalleryScene {
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance;
     const halfWidth = halfHeight * aspect;
     this.setLens(this.lens);
-    // The booklet's page, as large as its open spread fits, or on phones its single page.
-    this.bookletSingle = narrow;
+    // The photobook's page, as large as its open spread fits, or on phones its single page.
+    this.photobookSingle = narrow;
     if (narrow) {
-      this.bookletPage = Math.min(halfWidth * 2 * C.bookletFitPhone, halfHeight * 2 * C.bookletFitHeight);
+      this.photobookPage = Math.min(halfWidth * 2 * C.photobookFitPhone, halfHeight * 2 * C.photobookFitHeight);
     }
     else {
-      // Desktop: the open booklet as large as fits between the info table's bottom (measured, at least
-      // bookletTopReserve px; the title's size follows the window) and the bar's top
-      // (bookletBottomReserve px up), with bookletArrowRoom px above and below it (the arrows go
-      // under it); get bookletRaise centres it there.
+      // Desktop: the open photobook as large as fits between the info table's bottom (measured, at least
+      // photobookTopReserve px; the title's size follows the window) and the bar's top
+      // (photobookBottomReserve px up), with photobookArrowRoom px above and below it (the arrows go
+      // under it); get photobookRaise centres it there.
       const css = window.innerHeight; // CSS px, like the measured table
-      const top = Math.max(C.bookletTopReserve, document.querySelector('.album-info')?.getBoundingClientRect().bottom ?? 0);
-      // On short windows it never drops below bookletMinFit of the height, even if it then crowds them.
-      const room = Math.max(C.bookletMinFit, (css - C.bookletBottomReserve - top - 2 * C.bookletArrowRoom) / css);
-      this.bookletPage = Math.min(halfWidth * C.bookletFitWidth, halfHeight * 2 * room);
+      const top = Math.max(C.photobookTopReserve, document.querySelector('.collection-info')?.getBoundingClientRect().bottom ?? 0);
+      // On short windows it never drops below photobookMinFit of the height, even if it then crowds them.
+      const room = Math.max(C.photobookMinFit, (css - C.photobookBottomReserve - top - 2 * C.photobookArrowRoom) / css);
+      this.photobookPage = Math.min(halfWidth * C.photobookFitWidth, halfHeight * 2 * room);
     }
     const layout = narrow ? 'single' : 'spread';
-    if (this.bookletShown && this.magazine && this.magazine.layout !== layout) {
-      this.magazine.update(bookletLayout(layout));
-      this.relayBooklet(this.reading);
+    if (this.photobookShown && this.magazine && this.magazine.layout !== layout) {
+      this.magazine.update(photobookLayout(layout));
+      this.relayPhotobook(this.reading);
     }
     // The shadow camera isn't scaled with the rig, so its frustum is in scene units.
-    const [across, upDown] = C.bookletShadowReach;
-    const page = this.bookletPage;
-    const shadowCamera = this.bookletSun.shadow.camera;
+    const [across, upDown] = C.photobookShadowReach;
+    const page = this.photobookPage;
+    const shadowCamera = this.photobookSun.shadow.camera;
     Object.assign(shadowCamera, { left: -across * page, right: across * page, top: upDown * page, bottom: -upDown * page, near: 0.5 * page, far: 12 * page });
     shadowCamera.updateProjectionMatrix();
     const stats = this.frameStats;
@@ -3302,13 +3302,13 @@ export class GalleryScene {
       const moved = this.pointerMoved;
       this.pointerMoved = false;
       const hit = this.reading >= 0 || this.lettering >= 0 ? -1 : this.pick();
-      const overBooklet = hit >= 0 && hit === this.opened && this.pickBooklet();
+      const overPhotobook = hit >= 0 && hit === this.opened && this.pickPhotobook();
       const overPage = this.pageSide();
-      if (hit !== this.hovered || overBooklet !== this.overBooklet || overPage !== this.overPage) {
+      if (hit !== this.hovered || overPhotobook !== this.overPhotobook || overPage !== this.overPage) {
         // Only the mouse's own movement nudges a case, not a case gliding under a still pointer.
         if (hit >= 0 && hit !== this.hovered && !this.press && moved) this.swipe(hit);
         this.hovered = hit;
-        this.overBooklet = overBooklet;
+        this.overPhotobook = overPhotobook;
         this.overPage = overPage;
         this.updateCursor();
         this.forceFrames = Math.max(this.forceFrames, 2);
@@ -3349,7 +3349,7 @@ export class GalleryScene {
     }
   }
 
-  // Where the front case ends on screen (the open booklet's pages while reading), in px from the
+  // Where the front case ends on screen (the open photobook's pages while reading), in px from the
   // stage's top, as --scene-bottom on the page: the arrows sit under it (style.css, .bottom-bar).
   // Published once the scene is still, so the arrows don't bob with the row's motion.
   // bajoelencuadre: the unfolded letter's place on the page (px, centred), as --letter-*, for the
@@ -3372,7 +3372,7 @@ export class GalleryScene {
     const project = (object: THREE.Object3D, x: number, y: number) => {
       bottom = Math.max(bottom, -BOTTOM_POINT.set(x, y, 0).applyMatrix4(object.matrixWorld).project(this.camera).y);
     };
-    const magazine = this.reading >= 0 && this.bookletShown ? this.magazine : null;
+    const magazine = this.reading >= 0 && this.photobookShown ? this.magazine : null;
     if (magazine) {
       const { x, y, width, height } = magazine.bounds.pages;
       for (const u of [x, x + width]) for (const v of [y, y + height]) project(magazine, u, v);
@@ -3391,7 +3391,7 @@ export class GalleryScene {
     document.documentElement.style.setProperty('--scene-bottom', `${px}px`);
   }
 
-  // The motion over `dt` seconds: the row's scroll, the cases, the view's pan and the booklet. Returns
+  // The motion over `dt` seconds: the row's scroll, the cases, the view's pan and the photobook. Returns
   // how far the cases still are from where they are headed (layout).
   private advance(dt: number, now: number) {
     const frames = Math.min(3, dt * 60);
@@ -3442,16 +3442,16 @@ export class GalleryScene {
     const frame = this.cases[this.zoomIndex];
     if (this.aboutZoom > 0 && frame) this.camera.position.lerp(frame.group.getWorldPosition(ZOOM_POINT), this.aboutZoom * C.frameZoom);
     for (const item of this.cases) {
-      if (item.bookletModel.tick(now)) this.forceFrames = Math.max(this.forceFrames, 2);
+      if (item.photobookModel.tick(now)) this.forceFrames = Math.max(this.forceFrames, 2);
     }
-    this.updateBooklet(dt);
+    this.updatePhotobook(dt);
     return residual;
   }
 
   // Turns the row: the diagonal, on phones too (as on a24.raviklaassens.com; there only the places
   // are square to the screen, see layout). The open case's rotation in the row's space (square to
   // the camera, top tipped away) and the screen's right and toward-camera directions in it are
-  // worked out from the turn, so an open case, and with it the booklet's flight from its lid
+  // worked out from the turn, so an open case, and with it the photobook's flight from its lid
   // (lid.matrixWorld), sit the same on screen however the row turns.
   private turnRow() {
     this.gallery.rotation.set(THREE.MathUtils.degToRad(C.galleryRotX), THREE.MathUtils.degToRad(C.galleryRotY), 0);
@@ -3462,10 +3462,10 @@ export class GalleryScene {
     this.toCamera.set(0, 0, 1).applyQuaternion(this.unturn);
   }
 
-  // The booklet's view pan: once the booklet has lifted bookletPanFrom of the way the row slides
+  // The photobook's view pan: once the photobook has lifted photobookPanFrom of the way the row slides
   // up out of view by viewPanRise and the camera goes to the reader's lens (setLens).
   private updateViewPan() {
-    const away = viewPan(Math.max(this.read, this.letterOpen) - C.bookletPanFrom + C.viewPanFrom);
+    const away = viewPan(Math.max(this.read, this.letterOpen) - C.photobookPanFrom + C.viewPanFrom);
     this.gallery.position.x = 0;
     this.gallery.position.y = away * C.viewPanRise;
     this.gallery.position.z = 0;
@@ -3473,54 +3473,54 @@ export class GalleryScene {
     if (this.ready) this.gallery.visible = away < 0.999;
   }
 
-  // As read goes from 0 to 1, the booklet lifts straight from where it lies in the row to the
-  // reader, in one eased change of pose (see C.bookletEase).
+  // As read goes from 0 to 1, the photobook lifts straight from where it lies in the row to the
+  // reader, in one eased change of pose (see C.photobookEase).
   // The same magazine lies where it lands, closed on the cover in the same place, and keeps
   // its open spread centred. On a jump both drop out of view.
-  private updateBooklet(dt: number) {
+  private updatePhotobook(dt: number) {
     const item = this.cases[this.reading];
     this.renderer.shadowMap.autoUpdate = Boolean(item);
     if (!item) {
       for (const each of this.cases) each.trueShade.value = 0;
-      this.bookletSun.intensity = 0;
-      this.bookletAmbient.intensity = 0;
-      this.bookletFloor.visible = false;
+      this.photobookSun.intensity = 0;
+      this.photobookAmbient.intensity = 0;
+      this.photobookFloor.visible = false;
       return;
     }
     const t = this.read;
-    // However many sheets the booklet has now, they span its paper block (see C.bookletSheetGap).
-    const loft = blockLoft(item.paperThickness, item.sheetGap, item.bookletModel.pageCount);
-    const { restPosition, restQuaternion, restScale, readPosition, readQuaternion, matrix, axis, tilt, heading, swing } = BOOKLET_SCRATCH;
+    // However many sheets the photobook has now, they span its paper block (see C.photobookSheetGap).
+    const loft = blockLoft(item.paperThickness, item.sheetGap, item.photobookModel.pageCount);
+    const { restPosition, restQuaternion, restScale, readPosition, readQuaternion, matrix, axis, tilt, heading, swing } = PHOTOBOOK_SCRATCH;
     // The reader keeps the camera setLens gives it. Account for its viewpoint during the lift,
     // keeping the intended reading height and angle without a second camera move.
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.position.z;
     const drop = ease.power3In(this.leave) * C.leaveDrop;
     // Include the lens shift used to raise the case on short screens. The reading centre
-    // stays at bookletRaise on screen as that case-only framing disappears.
-    readPosition.set(0, this.camera.position.y + (this.bookletRaise + this.camera.projectionMatrix.elements[9]) * halfHeight, 0);
+    // stays at photobookRaise on screen as that case-only framing disappears.
+    readPosition.set(0, this.camera.position.y + (this.photobookRaise + this.camera.projectionMatrix.elements[9]) * halfHeight, 0);
     // The camera never turns: above the reader it frames it with a lens shift, looking straight
     // ahead. Tip the page back from that view's image plane, not toward the camera: facing a
     // camera about 26 degrees off its axis, the square page drew about 10% taller than wide.
-    const readingPitch = THREE.MathUtils.degToRad(C.bookletTilt);
+    const readingPitch = THREE.MathUtils.degToRad(C.photobookTilt);
     readQuaternion.setFromAxisAngle(tilt, -readingPitch);
-    const size = bookletReadingSize(this.bookletPage, this.camera.position.y, this.camera.position.z, readingPitch, readPosition.y);
+    const size = photobookReadingSize(this.photobookPage, this.camera.position.y, this.camera.position.z, readingPitch, readPosition.y);
 
-    const { booklet } = item;
-    if (booklet.visible) {
+    const { photobook } = item;
+    if (photobook.visible) {
       item.lid.updateWorldMatrix(true, false);
-      matrix.multiplyMatrices(item.lid.matrixWorld, item.bookletRest).decompose(restPosition, restQuaternion, restScale);
+      matrix.multiplyMatrices(item.lid.matrixWorld, item.photobookRest).decompose(restPosition, restQuaternion, restScale);
       // Lifted out of the row, it doesn't follow the row up as it pans away.
       restPosition.sub(this.gallery.position);
       // One change of pose, eased over the whole way: from its place in the row to the reader's
       // centre, from the row's diagonal to the reader's angle (its cover to the camera all the
       // way), and from its size in the row to reading size. Midway the paper arches, swings about its
       // height and leaps toward the camera, and lands flat and square.
-      const settle = bookletEase(t);
+      const settle = photobookEase(t);
       item.stackLoft.value = loft;
-      booklet.position.lerpVectors(restPosition, readPosition, settle);
+      photobook.position.lerpVectors(restPosition, readPosition, settle);
       const alive = Math.sin(Math.PI * settle);
-      item.bookletBow.value = C.bookletBow * alive;
-      booklet.position.z += C.bookletLeap * alive;
+      item.photobookBow.value = C.photobookBow * alive;
+      photobook.position.z += C.photobookLeap * alive;
       // Its height on screen goes from the row's to the reader's on the same ease, whatever the
       // lens does meanwhile: the camera backing off as the lens lengthens would otherwise bend it.
       const lens = this.lens;
@@ -3530,80 +3530,80 @@ export class GalleryScene {
       this.setLens(lens);
       this.camera.updateMatrixWorld();
       const to = heading.copy(readPosition).project(this.camera).y;
-      const now = heading.copy(booklet.position).project(this.camera).y;
-      booklet.position.y += (from + (to - from) * settle - now) * (this.camera.position.z - booklet.position.z) / this.camera.projectionMatrix.elements[5];
-      booklet.position.y -= drop;
-      booklet.quaternion.slerpQuaternions(restQuaternion, readQuaternion, settle)
-        .premultiply(swing.setFromAxisAngle(axis.set(0, 1, 0), -C.bookletSwing * alive));
-      booklet.scale.setScalar(restScale.x + (size / (C.bookletSize * MM) - restScale.x) * settle);
-      seatInBooklet(item);
+      const now = heading.copy(photobook.position).project(this.camera).y;
+      photobook.position.y += (from + (to - from) * settle - now) * (this.camera.position.z - photobook.position.z) / this.camera.projectionMatrix.elements[5];
+      photobook.position.y -= drop;
+      photobook.quaternion.slerpQuaternions(restQuaternion, readQuaternion, settle)
+        .premultiply(swing.setFromAxisAngle(axis.set(0, 1, 0), -C.photobookSwing * alive));
+      photobook.scale.setScalar(restScale.x + (size / (C.photobookSize * MM) - restScale.x) * settle);
+      seatInPhotobook(item);
     }
 
-    // The light comes in as the booklet arrives. The floor's shadow fades in once it has landed
+    // The light comes in as the photobook arrives. The floor's shadow fades in once it has landed
     // (fadeFloorShadow); with zero opacity the floor stays hidden.
-    const [lightFrom, lightUntil] = C.bookletLightIn;
+    const [lightFrom, lightUntil] = C.photobookLightIn;
     const lighting = ease.power3InOut(clamp((t - lightFrom) / (lightUntil - lightFrom), 0, 1));
-    const [sunFrom, sunUntil] = C.bookletSunIn;
-    this.bookletSun.intensity = (C.bookletTravelSun + (C.bookletSun - C.bookletTravelSun) * lighting)
+    const [sunFrom, sunUntil] = C.photobookSunIn;
+    this.photobookSun.intensity = (C.photobookTravelSun + (C.photobookSun - C.photobookTravelSun) * lighting)
       * ease.power3InOut(clamp((t - sunFrom) / (sunUntil - sunFrom), 0, 1));
-    this.bookletSun.shadow.intensity = this.bookletSingle && this.bookletShown ? C.bookletSingleShadow : 1;
-    this.bookletAmbient.intensity = (this.bookletSingle ? C.bookletAmbientSingle : C.bookletAmbient) * lighting;
-    // bajoelencuadre: the paper's shading (withTrueColour) only once the booklet has landed, so no
+    this.photobookSun.shadow.intensity = this.photobookSingle && this.photobookShown ? C.photobookSingleShadow : 1;
+    this.photobookAmbient.intensity = (this.photobookSingle ? C.photobookAmbientSingle : C.photobookAmbient) * lighting;
+    // bajoelencuadre: the paper's shading (withTrueColour) only once the photobook has landed, so no
     // fold or band of light crosses it on the way out of where the case was.
-    const [shadeFrom, shadeUntil] = C.bookletShadeIn;
+    const [shadeFrom, shadeUntil] = C.photobookShadeIn;
     item.trueShade.value = ease.power3InOut(clamp((t - shadeFrom) / (shadeUntil - shadeFrom), 0, 1));
-    this.bookletFloor.material.opacity = C.bookletFloorShadow * this.floorShade;
-    this.bookletFloor.visible = this.bookletFloor.material.opacity > 0;
+    this.photobookFloor.material.opacity = C.photobookFloorShadow * this.floorShade;
+    this.photobookFloor.visible = this.photobookFloor.material.opacity > 0;
 
     const magazine = this.magazine;
     if (magazine) this.updateShift(magazine, dt);
-    // The rig, and the magazine with it: its pages lie on its z = 0 plane, where the booklet's back
+    // The rig, and the magazine with it: its pages lie on its z = 0 plane, where the photobook's back
     // page was.
-    const rig = this.bookletRig;
+    const rig = this.photobookRig;
     rig.quaternion.copy(readQuaternion);
     rig.scale.setScalar(size);
-    axis.set(-this.bookletShift * size, 0, -(item.bookletDepth / C.bookletSize) * size / 2).applyQuaternion(readQuaternion);
+    axis.set(-this.photobookShift * size, 0, -(item.photobookDepth / C.photobookSize) * size / 2).applyQuaternion(readQuaternion);
     rig.position.copy(readPosition).add(axis);
     rig.position.y -= drop;
     if (!magazine) return;
-    if (this.bookletShown) {
+    if (this.photobookShown) {
       item.stackLoft.value = loft;
       magazine.position.copy(rig.position);
       magazine.quaternion.copy(rig.quaternion);
       magazine.scale.copy(rig.scale);
     }
-    // Back on its cover and centred on it again: the booklet takes over for the way back.
-    if (this.closingBooklet && magazine.page === 0 && !magazine.turning && Math.abs(this.bookletShift - 0.5) < 0.03) this.putBookletBack();
-    if (this.swap && this.bookletShown) this.swapStep(magazine);
+    // Back on its cover and centred on it again: the photobook takes over for the way back.
+    if (this.closingPhotobook && magazine.page === 0 && !magazine.turning && Math.abs(this.photobookShift - 0.5) < 0.03) this.putPhotobookBack();
+    if (this.swap && this.photobookShown) this.swapStep(magazine);
   }
 
-  // Eases bookletShift toward where the magazine should be held in the middle.
+  // Eases photobookShift toward where the magazine should be held in the middle.
   private updateShift(magazine: LeafThroughObject, dt: number) {
     // One page at a time, it always lies right of the spine. An open spread is centred as soon as
     // it opens; a closed one (on its cover or back page) only once the last turn has landed, so it
     // doesn't slide while a page is still turning.
     const pages = magazine.visiblePages;
-    if (!this.bookletShown || magazine.layout === 'single') this.bookletTarget = 0.5;
+    if (!this.photobookShown || magazine.layout === 'single') this.photobookTarget = 0.5;
     // bajoelencuadre: changing artist (swapStep), it stays where it is: centred on its cover for
     // the moment it is shut, it shook left and back as it opened again straight away.
-    else if (this.swap) this.bookletTarget = this.bookletShift;
-    else if (this.closingBooklet) {
-      // Closing, the booklet centres on its cover along with the pages turning back, a step a
+    else if (this.swap) this.photobookTarget = this.photobookShift;
+    else if (this.closingPhotobook) {
+      // Closing, the photobook centres on its cover along with the pages turning back, a step a
       // page, so it arrives as the last one lands and the way back can start then (centred only
       // after the turn, the flight waited most of a second; all at once, it jumped ahead of it).
       const remaining = Math.max(0, magazine.page - 2);
-      this.bookletTarget = 0.5 * (1 - (this.closingFrom > 0 ? remaining / this.closingFrom : 0));
+      this.photobookTarget = 0.5 * (1 - (this.closingFrom > 0 ? remaining / this.closingFrom : 0));
     }
-    else if (pages.length > 1) this.bookletTarget = 0;
-    else if (!magazine.turning) this.bookletTarget = pages[0] === 0 ? 0.5 : -0.5;
-    const target = this.bookletTarget;
-    this.bookletShift += (target - this.bookletShift) * (this.reducedMotion ? 1 : Math.min(1, dt * C.bookletCentreFollow));
-    if (Math.abs(target - this.bookletShift) < 0.001) this.bookletShift = target;
+    else if (pages.length > 1) this.photobookTarget = 0;
+    else if (!magazine.turning) this.photobookTarget = pages[0] === 0 ? 0.5 : -0.5;
+    const target = this.photobookTarget;
+    this.photobookShift += (target - this.photobookShift) * (this.reducedMotion ? 1 : Math.min(1, dt * C.photobookCentreFollow));
+    if (Math.abs(target - this.photobookShift) < 0.001) this.photobookShift = target;
     else this.forceFrames = Math.max(this.forceFrames, 2);
   }
 
-  // The camera, from the gallery (0) to the booklet view (1). The field of view narrows to viewFOV
-  // while the camera backs off, so the z = 0 plane stays framed the same. The booklet is read
+  // The camera, from the gallery (0) to the photobook view (1). The field of view narrows to viewFOV
+  // while the camera backs off, so the z = 0 plane stays framed the same. The photobook is read
   // head-on from where the gallery's camera looks, as LeafThrough shows a magazine (seen from above,
   // its pages turned through the bottom, and drew taller than wide). The fog moves back with it.
   private setLens(amount: number) {
@@ -3615,7 +3615,7 @@ export class GalleryScene {
     // setViewOffset also sets the aspect to fullWidth / fullHeight, so the full size is the aspect by
     // 1, and the offsets are fractions of the height.
     const aspect = Math.max(1, this.element.clientWidth) / Math.max(1, this.element.clientHeight);
-    // The raise on short screens (rowRaiseShort), as a fraction of the height; gone in the booklet view.
+    // The raise on short screens (rowRaiseShort), as a fraction of the height; gone in the photobook view.
     const raise = this.short ? ((C.rowRaiseShort + (C.openRaiseShort - C.rowRaiseShort) * this.openRoom) / Math.max(1, this.element.clientHeight)) * (1 - amount) : 0;
     if (amount > 0 || raise) this.camera.setViewOffset(aspect, 1, 0, raise, aspect, 1);
     else {
@@ -3623,8 +3623,8 @@ export class GalleryScene {
       this.camera.aspect = aspect;
     }
     this.camera.updateProjectionMatrix();
-    // Gone as the reader's lights come in (bookletLightIn).
-    const [lightFrom, lightUntil] = C.bookletLightIn;
+    // Gone as the reader's lights come in (photobookLightIn).
+    const [lightFrom, lightUntil] = C.photobookLightIn;
     const galleryLight = 1 - ease.power3InOut(clamp((this.read - lightFrom) / (lightUntil - lightFrom), 0, 1));
     this.keyLight.intensity = C.keyIntensity * galleryLight;
     this.fillLight.intensity = C.fillIntensity * galleryLight;
@@ -3666,7 +3666,7 @@ export class GalleryScene {
       const isActive = index === active;
       // The arc (desktop) or, on phones, places square to the screen (see C.phoneStep).
       const angle = narrow ? 0 : offset * C.arcStep;
-      // Spread rowScale wider for its larger booklets; the front one's lift is the open case's too.
+      // Spread rowScale wider for its larger photobooks; the front one's lift is the open case's too.
       const row = this.rowScale;
       let x = narrow ? 0 : Math.sin(angle) * C.hGap * C.arcSpan * row;
       let y = (isActive ? C.activeDiscY : 0) - dip * (isActive ? 0.7 : 1) * row;
@@ -3821,14 +3821,14 @@ export class GalleryScene {
     window.removeEventListener('pointermove', this.onPointerDrag, { passive: false } as AddEventListenerOptions);
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('pointercancel', this.onPointerCancel);
-    // Emptying the collection is no loading progress to report.
+    // Emptying the catalog is no loading progress to report.
     this.onProgress = undefined;
-    this.setAlbums([]);
+    this.setCollections([]);
     const { geometries, materials } = this.shared;
     [...Object.values(geometries), ...Object.values(materials)].forEach((resource) => resource.dispose());
-    this.bookletFloor.geometry.dispose();
-    this.bookletFloor.material.dispose();
-    this.bookletSun.shadow.dispose();
+    this.photobookFloor.geometry.dispose();
+    this.photobookFloor.material.dispose();
+    this.photobookSun.shadow.dispose();
     this.environment.dispose();
     this.renderer.dispose();
     // Switching artists makes a new scene; free the context now rather than at garbage collection,
