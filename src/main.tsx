@@ -4,8 +4,8 @@ import { Navigate, Route, Router, useLocation, useNavigate, useParams } from '@s
 import type { Accessor } from 'solid-js';
 import { GalleryScene, prefersReducedMotion } from './scene';
 import type { PointerState } from './scene';
-import { aboutPath, albumPath, amoPath, collectionsPath, galleryLink, infoRows, loadCollection, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
-import type { Album, Collection, GalleryLink, GalleryMode, Theme } from './collection';
+import { aboutPath, collectionPath, amoPath, collectionsPath, galleryLink, infoRows, loadCatalog, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
+import type { Collection, Catalog, GalleryLink, GalleryMode, Theme } from './collection';
 import type { PageSource } from 'leafthrough';
 import './style.css';
 
@@ -46,7 +46,6 @@ if (DIAG_PARAMS.has('diag')) {
   document.addEventListener('visibilitychange', () => log(`visibility ${document.visibilityState}`));
   (window as unknown as { __diag: { lines: string[] } }).__diag = { lines };
 }
-const github = 'https://github.com/bajo-code';
 
 // Bubble cursor (mouse only): a dot on the pointer (no lag). Over something interactive it grows a
 // little, and once the pointer has rested for labelDelay it opens like a tooltip and says what a
@@ -104,7 +103,7 @@ function createBubble(options: BubbleOptions) {
   const [over, setOver] = createSignal(false);
   const [shown, setShown] = createSignal(false);
   const [pressed, setPressed] = createSignal(false);
-  // Over a disabled button (the caption of an open case, the last album's Next) a click does
+  // Over a disabled button (the caption of an open case, the last collection's Next) a click does
   // nothing, so the dot stays plain, with no label.
   const [plain, setPlain] = createSignal(false);
   const [tip, setTip] = createSignal({ text: '', shown: false });
@@ -312,13 +311,13 @@ function applyTheme(theme: Theme, title: string) {
   document.title = title;
 }
 
-// The inside pages of an album's booklet, for the scene, which adds the cover and back page its case
-// already shows. The archive stores many booklet pages as two-page spreads: they are split only in
+// The inside pages of a collection's photobook, for the scene, which adds the cover and back page its case
+// already shows. The archive stores many photobook pages as two-page spreads: they are split only in
 // memory, preserving the source scans on disk. A scan that fails to load is left out. Kept per
-// album, so the booklet opens again without decoding its scans again.
-const bookletCache = new Map<string, Promise<PageSource[]>>();
-function bookletPages(album: Album) {
-  const cached = bookletCache.get(album.id);
+// collection, so the photobook opens again without decoding its scans again.
+const photobookCache = new Map<string, Promise<PageSource[]>>();
+function photobookPages(collection: Collection) {
+  const cached = photobookCache.get(collection.id);
   if (cached) return cached;
   const loadImage = async (src: string) => {
     const image = new Image();
@@ -332,7 +331,7 @@ function bookletPages(album: Album) {
     canvas.width = canvas.height = 1024;
     const panelWidth = image.naturalWidth / panels;
     const context = canvas.getContext('2d')!;
-    if (album.bookletFit === 'contain') {
+    if (collection.photobookFit === 'contain') {
       // Preserve the complete half-spread, especially its centre edge. Centre-cropping each
       // half separately drops two strips of artwork and breaks continuous shapes at the spine.
       const scale = 1024 / Math.max(panelWidth, image.naturalHeight);
@@ -354,7 +353,7 @@ function bookletPages(album: Album) {
     context.drawImage(image, panel * panelWidth + (panelWidth - crop) / 2, (image.naturalHeight - crop) / 2, crop, crop, 0, 0, 1024, 1024);
     return canvas;
   };
-  const pages = Promise.all((album.bookletScans ?? []).map((src) => loadImage(src).catch(() => null))).then((scans) => {
+  const pages = Promise.all((collection.photobookScans ?? []).map((src) => loadImage(src).catch(() => null))).then((scans) => {
     const pages: PageSource[] = [];
     for (const scan of scans) {
       if (!scan) continue;
@@ -364,18 +363,18 @@ function bookletPages(album: Album) {
     }
     return pages;
   });
-  bookletCache.set(album.id, pages);
+  photobookCache.set(collection.id, pages);
   return pages;
 }
 
-// bajoelencuadre, the setlist: an artist's inside pages (links, loaded as they come into view), or
+// bajoelencuadre, the artists list: an artist's inside pages (links, loaded as they come into view), or
 // every artist's one after the other, by date, without one picked.
-// The booklet is laid out here from each photo's pages: on a phone (single, one page at a time)
+// The photobook is laid out here from each photo's pages: on a phone (single, one page at a time)
 // each photo on its own page; in spreads, which start on a left page, a vertical on the page it
 // comes to and a landscape across a spread, or, when it would start on a right page, a vertical
 // from the next few comes first, failing that the landscape goes alone on that page.
-function artistPages(album: Album, artist: string | null, single: boolean): PageSource[] {
-  const artists = album.artists ?? [];
+function artistPages(collection: Collection, artist: string | null, single: boolean): PageSource[] {
+  const artists = collection.artists ?? [];
   const chosen = artists.find((item) => item.id === artist);
   const photos = (chosen ? [chosen] : artists).flatMap((item) => item.photos);
   if (single) return photos.map((photo) => (photo.wide ? photo.single ?? photo.right : photo.right));
@@ -398,7 +397,7 @@ function artistPages(album: Album, artist: string | null, single: boolean): Page
   }
   return pages;
 }
-// The first pages of a pick, fetched and decoded ahead, so they are ready as the booklet opens on them.
+// The first pages of a pick, fetched and decoded ahead, so they are ready as the photobook opens on them.
 function warmPages(pages: PageSource[]) {
   return Promise.all(pages.slice(0, 2).map((page) => {
     if (typeof page !== 'string') return null;
@@ -408,36 +407,36 @@ function warmPages(pages: PageSource[]) {
   }));
 }
 
-function App(props: { collection: Collection; link: GalleryLink; jump: () => GalleryLink | null; onPath: (path: string) => void }) {
-  const { albums, theme } = props.collection;
+function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLink | null; onPath: (path: string) => void }) {
+  const { collections, theme } = props.catalog;
   let stage!: HTMLDivElement;
   let scene: GalleryScene | undefined;
   // The scene is built a frame after the page, so the loading screen paints first (onMount).
   let sceneRaf = 0;
   let sceneTimer = 0;
   let removeDevSpeed: (() => void) | undefined;
-  // A link can name the album in front and its view; without one the row starts at the first.
-  const indexOf = (album: string | null) => Math.max(0, albums.findIndex((item) => item.id === album));
+  // A link can name the collection in front and its view; without one the row starts at the first.
+  const indexOf = (collection: string | null) => Math.max(0, collections.findIndex((item) => item.id === collection));
   let linked = props.link;
-  const startIndex = indexOf(linked.album);
+  const startIndex = indexOf(linked.collection);
   // A link to /amo keeps its path while the letter it brought to the front stays there (it doesn't
   // open while locked).
   let amo = linked.mode === 'letter' ? startIndex : -1;
   const [active, setActive] = createSignal(startIndex);
-  const [loading, setLoading] = createSignal({ loaded: 0, total: albums.length });
+  const [loading, setLoading] = createSignal({ loaded: 0, total: collections.length });
   const [ready, setReady] = createSignal(false);
   const [revealed, setRevealed] = createSignal(false);
-  // The caption shows its own index, so its lines can slide out on the old album before switching:
+  // The caption shows its own index, so its lines can slide out on the old collection before switching:
   // 'out' slides them up out of their masks, 'in' parks the new ones below, then back to 'idle'.
   const [shown, setShown] = createSignal(startIndex);
   const [captionPhase, setCaptionPhase] = createSignal<'idle' | 'out' | 'in'>('idle');
-  const selected = () => albums[shown()];
+  const selected = () => collections[shown()];
   const reducedMotion = prefersReducedMotion();
   let captionTimer = 0;
 
   let backButton!: HTMLButtonElement;
   let backByKeyboard = false;
-  // The info table's title, the named control that opens the front booklet (as Enter and a click do).
+  // The info table's title, the named control that opens the front photobook (as Enter and a click do).
   let titleButton!: HTMLButtonElement;
   let navIndex!: HTMLDivElement;
   let indexButton!: HTMLButtonElement;
@@ -459,11 +458,11 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   }, { defer: true }));
   // A jump (see Gallery) is under way: the view is leaving, and the page's controls fade with it.
   const [leaving, setLeaving] = createSignal(false);
-  // The view is changing (a jump, the intro, a case opening or closing, the booklet going out or
+  // The view is changing (a jump, the intro, a case opening or closing, the photobook going out or
   // back): Close, Escape, Enter, Space, the wordmark and the caption do nothing until it has
   // finished, as clicks on the scene don't (see GalleryScene.viewBusy). Moving along the row works.
   const busy = () => pointer().busy || leaving();
-  const [pointer, setPointer] = createSignal<PointerState>({ hovered: -1, active: 0, opened: -1, dragging: false, overBooklet: false, busy: false, reading: false, bookletOut: false, overPage: null, letter: false });
+  const [pointer, setPointer] = createSignal<PointerState>({ hovered: -1, active: 0, opened: -1, dragging: false, overPhotobook: false, busy: false, reading: false, photobookOut: false, overPage: null, letter: false });
   // bajoelencuadre, the letter (kind letter): its poem, from its text file, laid over the unfolded
   // letter with its images; a click on one shows it large (enlarged), Escape or a click puts it back.
   const [poem, setPoem] = createSignal('');
@@ -487,72 +486,72 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     // A missing file comes back as the page itself from a server with a single-page fallback.
     if (url) void fetch(url).then((response) => (response.ok && !response.headers.get('content-type')?.includes('html') ? response.text() : ''), () => '').then((text) => setPoem(text.trim()));
   }, { defer: true }));
-  // The booklet is out in the middle of the screen (or coming out), where LeafThrough turns its
+  // The photobook is out in the middle of the screen (or coming out), where LeafThrough turns its
   // pages; the arrows turn them. Which pages show (first and last, of count), once it has landed.
-  const bookletOpen = createMemo(() => pointer().reading);
-  const [bookletPage, setBookletPage] = createSignal({ first: 0, last: 0, count: 0, loops: false });
+  const photobookOpen = createMemo(() => pointer().reading);
+  const [photobookPage, setPhotobookPage] = createSignal({ first: 0, last: 0, count: 0, loops: false });
   // Whether a page turns on from here: on phones the back cover turns too, back onto the cover.
-  const pagesAhead = () => bookletPage().loops || bookletPage().last < bookletPage().count - 1;
-  const pageArrows = () => bookletOpen() && bookletPage().count > 0;
-  // bajoelencuadre, the setlist: the artist picked in a concert collection's booklet (null, all of
+  const pagesAhead = () => photobookPage().loops || photobookPage().last < photobookPage().count - 1;
+  const pageArrows = () => photobookOpen() && photobookPage().count > 0;
+  // bajoelencuadre, the artists list: the artist picked in a concert collection's photobook (null, all of
   // them), and its list, which opens upward from the Artista bar at the bottom centre (on phones,
-  // a sheet from the bottom over the whole screen). Only once the booklet's pages show.
+  // a sheet from the bottom over the whole screen). Only once the photobook's pages show.
   const [artist, setArtist] = createSignal<string | null>(null);
-  const [setlistOpen, setSetlistOpen] = createSignal(false);
-  const setlistShown = () => pageArrows() && Boolean(selected().artists?.length);
+  const [artistsOpen, setArtistsOpen] = createSignal(false);
+  const artistsShown = () => pageArrows() && Boolean(selected().artists?.length);
   const artistName = () => selected().artists?.find((item) => item.id === artist())?.name ?? 'Todos';
-  let setlistPick = 0;
+  let artistsPick = 0;
   // Open, focus goes to the artist picked; closed, back to the bar if it was in the list.
-  let setlistTab: HTMLButtonElement | undefined;
-  function openSetlist() {
-    setSetlistOpen(true);
-    requestAnimationFrame(() => setlistPanel?.querySelector<HTMLElement>('.setlist-item.is-on')?.focus({ preventScroll: true }));
+  let artistsTab: HTMLButtonElement | undefined;
+  function openArtists() {
+    setArtistsOpen(true);
+    requestAnimationFrame(() => artistsPanel?.querySelector<HTMLElement>('.artists-item.is-on')?.focus({ preventScroll: true }));
   }
-  function closeSetlist() {
-    const inside = setlistPanel?.contains(document.activeElement) ?? false;
-    setSetlistOpen(false);
-    if (inside) setlistTab?.focus({ preventScroll: true });
+  function closeArtists() {
+    const inside = artistsPanel?.contains(document.activeElement) ?? false;
+    setArtistsOpen(false);
+    if (inside) artistsTab?.focus({ preventScroll: true });
   }
-  // The list closes with the pick: open, it covers the booklet's lower half.
+  // The list closes with the pick: open, it covers the photobook's lower half.
   function pickArtist(id: string | null) {
-    closeSetlist();
+    closeArtists();
     if (id === artist()) return;
     setArtist(id);
     const index = shown();
-    const pages = artistPages(albums[index], id, scene?.singlePage ?? false);
-    const pick = ++setlistPick;
+    const pages = artistPages(collections[index], id, scene?.singlePage ?? false);
+    const pick = ++artistsPick;
     void warmPages(pages).then(() => {
-      if (pick === setlistPick) scene?.setBookletInside(index, pages);
+      if (pick === artistsPick) scene?.setPhotobookInside(index, pages);
     });
   }
   // The pages shown, "2–3" for a spread, "1" for a cover or a phone's single page, for the live region.
-  const pageRange = () => `${bookletPage().first + 1}${bookletPage().last > bookletPage().first ? `–${bookletPage().last + 1}` : ''}`;
+  const pageRange = () => `${photobookPage().first + 1}${photobookPage().last > photobookPage().first ? `–${photobookPage().last + 1}` : ''}`;
   const browsing = () => pointer().opened < 0;
   // What a click does, for the bubble cursor.
   const bubbleLabel = () => {
     if (aboutOpen() || polaroidsOpen()) return '';
-    const { hovered, active: front, opened, dragging, bookletOut, overPage } = pointer();
-    // On the booklet's pages a click turns them, on (right of the spine) or back (left), while there
+    const { hovered, active: front, opened, dragging, photobookOut, overPage } = pointer();
+    // On the photobook's pages a click turns them, on (right of the spine) or back (left), while there
     // are pages that way. Only Close or Escape puts it away.
-    if (bookletOut) {
-      if (!bookletOpen()) return '';
-      const { first } = bookletPage();
+    if (photobookOut) {
+      if (!photobookOpen()) return '';
+      const { first } = photobookPage();
       if (overPage === 'next') return pagesAhead() ? 'Siguiente' : '';
       if (overPage === 'prev') return first > 0 ? 'Anterior' : '';
       return '';
     }
-    // Mientras la caja (invisible) se abre, nada: el librillo sale solo.
+    // Mientras la caja (invisible) se abre, nada: el fotolibro sale solo.
     if (opened >= 0) return '';
     if (dragging) return 'Girar';
     if (hovered < 0) return '';
-    if (hovered === front) return albums[front]?.soon ? 'Próximamente' : 'Abrir';
+    if (hovered === front) return collections[front]?.soon ? 'Próximamente' : 'Abrir';
     return hovered < front ? 'Anterior' : 'Siguiente';
   };
   const cursor = createBubble({ label: bubbleLabel, revealed });
 
   // A24's change: the caption's lines slide up out of their masks (staggered 40 ms a line), the
-  // new album swaps in parked below, and its lines slide up into place. Moves through several
-  // albums in a row keep it out until they settle. Reduced motion: an instant swap.
+  // new collection swaps in parked below, and its lines slide up into place. Moves through several
+  // collections in a row keep it out until they settle. Reduced motion: an instant swap.
   createEffect(on(active, (index) => {
     clearTimeout(captionTimer);
     if (reducedMotion || !revealed()) {
@@ -560,7 +559,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       return;
     }
     setCaptionPhase('out');
-    const lines = 1 + infoRows(selected(), bookletOpen(), artist()).length;
+    const lines = 1 + infoRows(selected(), photobookOpen(), artist()).length;
     captionTimer = window.setTimeout(() => {
       batch(() => {
         setShown(index);
@@ -571,7 +570,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     }, 180 + 40 * (lines - 1));
   }, { defer: true }));
 
-  // The loading counter, 0 to 100. Loading finishes album by album, so it counts up smoothly towards
+  // The loading counter, 0 to 100. Loading finishes collection by collection, so it counts up smoothly towards
   // the real progress rather than jumping. Once the gallery is ready it hurries to 100, and the
   // loading screen only fades once it shows 100.
   const [percent, setPercent] = createSignal(0);
@@ -588,19 +587,19 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   }));
   const loaded = () => ready() && percent() === 100;
 
-  // Keeps the route on the album in front and its view (see Gallery), except while a jump is still
+  // Keeps the route on the collection in front and its view (see Gallery), except while a jump is still
   // on its way to the route it came from.
   createEffect(() => {
-    // Sin caja que enseñar abierta: la ruta solo distingue la fila y el librillo.
-    const mode: GalleryMode | null = bookletOpen() ? (albums[active()].kind === 'letter' ? 'letter' : 'booklet') : null;
+    // Sin caja que enseñar abierta: la ruta solo distingue la fila y el fotolibro.
+    const mode: GalleryMode | null = photobookOpen() ? (collections[active()].kind === 'letter' ? 'letter' : 'photobook') : null;
     if (active() !== amo) amo = -1;
-    const path = polaroidsOpen() ? polaroidsPath : aboutOpen() ? aboutPath : mode ? albumPath(albums[active()]) : amo >= 0 ? amoPath : collectionsPath;
+    const path = polaroidsOpen() ? polaroidsPath : aboutOpen() ? aboutPath : mode ? collectionPath(collections[active()]) : amo >= 0 ? amoPath : collectionsPath;
     if (revealed() && !leaving()) props.onPath(path);
   });
 
   // A jump: the view leaves and the gallery starts again on the link's view with the intro, fading
   // in as on the first reveal, as if the page had opened there. The steps in between don't play.
-  // The gallery fades out as the view leaves; the booklet drops out of view first, so
+  // The gallery fades out as the view leaves; the photobook drops out of view first, so
   // then it stays until it has gone.
   let stageFade: Animation | undefined;
   function fadeStage(to: 0 | 1, duration: number) {
@@ -611,12 +610,12 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     if (to) stageFade.onfinish = () => stageFade?.cancel();
   }
   onCleanup(() => stageFade?.cancel());
-  // /about is the row as it is, the album in front, under the page about the project, which shows
+  // /about is the row as it is, the collection in front, under the page about the project, which shows
   // as the jump starts (the gallery, hidden by then, starts again behind it).
   createEffect(on(props.jump, (link) => {
     if (!link) return;
     linked = link;
-    if (link.mode === 'letter') amo = indexOf(link.album);
+    if (link.mode === 'letter') amo = indexOf(link.collection);
     // Polaroids, over the row as it is: only the page comes and goes.
     if (link.polaroids) {
       batch(() => { setAboutOpen(false); setIndexOpen(false); setPolaroidsOpen(true); });
@@ -624,36 +623,35 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     }
     if (polaroidsOpen()) {
       setPolaroidsOpen(false);
-      if (!link.about && !link.mode && (!link.album || indexOf(link.album) === active())) return;
+      if (!link.about && !link.mode && (!link.collection || indexOf(link.collection) === active())) return;
     }
-    const index = link.about || !link.album ? active() : indexOf(link.album);
-    // Cualquier vista de un álbum es su librillo.
+    const index = link.about || !link.collection ? active() : indexOf(link.collection);
+    // Cualquier vista de una colección es su fotolibro.
     const open = !link.about && link.mode !== null;
     const read = open;
     if (!revealed() || !scene) {
       scene?.show(index, open, read);
       return;
     }
-    // The view under the about page (the browser's Back from it): only it goes. The booklet comes
+    // The view under the about page (the browser's Back from it): only it goes. The photobook comes
     // out of the open case or goes back as its own controls would do it.
-    // Atrás desde el librillo, o Adelante hasta él, sobre el álbum de delante: como sus propios controles.
+    // Atrás desde el fotolibro, o Adelante hasta él, sobre la colección de delante: como sus propios controles.
     if (!leaving() && !busy() && !aboutOpen() && !link.about && index === active()) {
-      if (!read && bookletOpen()) { scene.closeBooklet(); return; }
-      if (read && !bookletOpen() && pointer().opened < 0) { scene.openBook(); return; }
+      if (!read && photobookOpen()) { scene.closePhotobook(); return; }
+      if (read && !photobookOpen() && pointer().opened < 0) { scene.openBook(); return; }
     }
     if (!leaving() && index === active() && open === pointer().opened >= 0) {
-      if (read && !bookletOpen()) scene.openBooklet();
-      else if (!read && bookletOpen()) scene.closeBooklet();
+      if (read && !photobookOpen()) scene.openPhotobook();
+      else if (!read && photobookOpen()) scene.closePhotobook();
       setAboutOpen(link.about);
       return;
     }
     // One step from the view shown, with nothing over it (mostly the browser's Back or Forward):
     // it plays as the page's own controls would, the case opening or closing, the row moving to
-    // another album. Further away, or while the view is still changing, it jumps.
-    if (!busy() && !pointer().bookletOut && !aboutOpen() && !read && !link.about) {
+    // another collection. Further away, or while the view is still changing, it jumps.
+    if (!busy() && !pointer().photobookOut && !aboutOpen() && !read && !link.about) {
       const shownOpen = pointer().opened >= 0;
       if (index === active()) {
-        if (!shownOpen && open) { if (!albums[active()]?.soon) scene.open(); return; }
         if (shownOpen && !open) { scene.close(); return; }
       } else if (!shownOpen && !open) {
         scene.goTo(index, 'click');
@@ -662,7 +660,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     }
     (document.activeElement as HTMLElement | null)?.blur();
     if (aboutOpen()) fadeStage(0, 0);
-    else if (!pointer().bookletOut) fadeStage(0, 600);
+    else if (!pointer().photobookOut) fadeStage(0, 600);
     setLeaving(true);
     setAboutOpen(link.about);
     scene.show(index, open, read, () => {
@@ -696,18 +694,18 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     window.clearTimeout(focusTimer);
     setFocusTo(to ? { to, from: document.activeElement } : null);
     // Not taken within 2 s of the scene coming to rest, it lapses rather than move focus much later;
-    // while the booklet or the case is still moving (closing takes longer than 2 s) it keeps waiting.
+    // while the photobook or the case is still moving (closing takes longer than 2 s) it keeps waiting.
     if (to) armFocusLapse(to);
   }
   function armFocusLapse(to: HTMLElement) {
     focusTimer = window.setTimeout(() => {
       const p = pointer();
-      if (!canFocus(to) && (busy() || p.bookletOut || p.reading)) armFocusLapse(to);
+      if (!canFocus(to) && (busy() || p.photobookOut || p.reading)) armFocusLapse(to);
       else setFocusTo(null);
     }, 2000);
   }
   function openFrom(opener: HTMLElement | null) {
-    if (!scene || busy() || albums[active()]?.soon) return;
+    if (!scene || busy() || collections[active()]?.soon) return;
     opening = opener ? { opener, index: active() } : null;
     scene.openBook();
     opening = null;
@@ -733,7 +731,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     else backButton.blur();
   }, { defer: true }));
   // Whether a focus target can take focus now: Close once shown, the title once enabled again (the
-  // row browsing, the album not «soon»), About once shown. Nothing else is a target.
+  // row browsing, the collection not «soon»), About once shown. Nothing else is a target.
   function canFocus(to: HTMLElement) {
     switch (to) {
       case backButton: return isOpen();
@@ -755,17 +753,17 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     pending.to.focus({ preventScroll: true });
   });
 
-  // Put away, the booklet goes back to every artist for its next opening, and the setlist closes.
+  // Put away, the photobook goes back to every artist for its next opening, and the artists list closes.
   // Open, the list closes at a press anywhere outside it, which does nothing else (it doesn't turn
-  // a page or drag the booklet), as well as with its close button, the bar itself and Escape.
-  let setlistPanel: HTMLElement | undefined;
+  // a page or drag the photobook), as well as with its close button, the bar itself and Escape.
+  let artistsPanel: HTMLElement | undefined;
   createEffect(() => {
-    if (!setlistOpen()) return;
+    if (!artistsOpen()) return;
     const outside = (event: PointerEvent) => {
-      if (!setlistPanel || setlistPanel.contains(event.target as Node) || setlistTab?.contains(event.target as Node)) return;
+      if (!artistsPanel || artistsPanel.contains(event.target as Node) || artistsTab?.contains(event.target as Node)) return;
       event.preventDefault();
       event.stopPropagation();
-      closeSetlist();
+      closeArtists();
     };
     // From the next task, so the press that opened it doesn't close it again.
     const timer = window.setTimeout(() => document.addEventListener('pointerdown', outside, true));
@@ -774,29 +772,29 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       document.removeEventListener('pointerdown', outside, true);
     });
   });
-  createEffect(on(bookletOpen, (open) => {
+  createEffect(on(photobookOpen, (open) => {
     if (open) return;
-    setSetlistOpen(false);
+    setArtistsOpen(false);
     if (artist() === null) return;
     setArtist(null);
-    setlistPick++;
+    artistsPick++;
     const index = shown();
-    scene?.setBookletInside(index, artistPages(albums[index], null, scene.singlePage));
+    scene?.setPhotobookInside(index, artistPages(collections[index], null, scene.singlePage));
   }, { defer: true }));
 
-  // The corner button (Close): from the booklet to the row, from the open case or the about page to
+  // The corner button (Close): from the photobook to the row, from the open case or the about page to
   // the row.
   function back() {
     if (busy()) return;
     if (polaroidsOpen()) setPolaroidsOpen(false);
     else if (aboutOpen()) closeAbout();
-    else if (bookletOpen()) scene?.closeBooklet();
+    else if (photobookOpen()) scene?.closePhotobook();
     else scene?.close();
   }
 
   // The about page opens from its link in the corner, where Close then takes over, and closes with
   // Close, Escape or the wordmark. Focus follows from one to the other if it got there by keyboard.
-  const aboutShown = () => revealed() && pointer().opened < 0 && !aboutOpen() && !polaroidsOpen() && !bookletOpen() && !leaving();
+  const aboutShown = () => revealed() && pointer().opened < 0 && !aboutOpen() && !polaroidsOpen() && !photobookOpen() && !leaving();
   // Close, over an open case or letter and over the about and Polaroids pages.
   const closeShown = () => (pointer().opened >= 0 || aboutOpen() || polaroidsOpen()) && !leaving();
   function openAbout() {
@@ -839,18 +837,18 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     return true;
   }
 
-  // The setlist by keyboard: Arrow Up from the bar opens it (it opens upward); in the list the
+  // The artists list by keyboard: Arrow Up from the bar opens it (it opens upward); in the list the
   // arrows move between the names in reading order (round), Home and End to the first and last,
-  // instead of turning the booklet's pages. Returns whether the key was taken.
-  function onSetlistKey(event: KeyboardEvent) {
-    if (event.altKey || event.metaKey || event.ctrlKey || !setlistPanel) return false;
-    if (event.target === setlistTab) {
-      if (event.key !== 'ArrowUp' || setlistOpen()) return false;
+  // instead of turning the photobook's pages. Returns whether the key was taken.
+  function onArtistsKey(event: KeyboardEvent) {
+    if (event.altKey || event.metaKey || event.ctrlKey || !artistsPanel) return false;
+    if (event.target === artistsTab) {
+      if (event.key !== 'ArrowUp' || artistsOpen()) return false;
       event.preventDefault();
-      openSetlist();
+      openArtists();
       return true;
     }
-    const items = [...setlistPanel.querySelectorAll<HTMLElement>('.setlist-item')];
+    const items = [...artistsPanel.querySelectorAll<HTMLElement>('.artists-item')];
     const at = items.indexOf(event.target as HTMLElement);
     if (at < 0) return false;
     const last = items.length - 1;
@@ -862,7 +860,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     return true;
   }
 
-  // The front booklet, opened from the keyboard (Enter or Space on the page): focus comes back to
+  // The front photobook, opened from the keyboard (Enter or Space on the page): focus comes back to
   // the title, its named control.
   const openByKeyboard = () => openFrom(titleButton);
 
@@ -873,23 +871,23 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       return;
     }
     if (!event.altKey && !event.metaKey && !event.ctrlKey && navIndex.contains(event.target as Node) && onIndexKey(event)) return;
-    if (bookletOpen() && onSetlistKey(event)) return;
-    // The booklet: the arrow keys turn its pages, Home and End go to its covers, Escape closes it.
-    if (bookletOpen()) {
+    if (photobookOpen() && onArtistsKey(event)) return;
+    // The photobook: the arrow keys turn its pages, Home and End go to its covers, Escape closes it.
+    if (photobookOpen()) {
       if (event.altKey || event.metaKey || event.ctrlKey || !scene) return;
       const turn = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
       if (turn) { event.preventDefault(); scene.turnPage(turn); }
       if (event.key === 'Home') { event.preventDefault(); scene.turnTo(0); }
-      if (event.key === 'End') { event.preventDefault(); scene.turnTo(bookletPage().count - 1); }
+      if (event.key === 'End') { event.preventDefault(); scene.turnTo(photobookPage().count - 1); }
       if (event.key === 'Escape') {
         event.preventDefault();
-        if (setlistOpen()) closeSetlist();
+        if (artistsOpen()) closeArtists();
         else back();
       }
       return;
     }
     // On its way back nothing else works yet.
-    if (pointer().bookletOut) return;
+    if (pointer().photobookOut) return;
     if (indexOpen() && event.key === 'Escape') { event.preventDefault(); setIndexOpen(false); return; }
     if (polaroidsOpen()) {
       if (event.key === 'Escape') { event.preventDefault(); setPolaroidsOpen(false); }
@@ -906,7 +904,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     if (event.key === 'ArrowRight') { event.preventDefault(); scene.step(1); }
     if (event.key === 'ArrowLeft') { event.preventDefault(); scene.step(-1); }
     if (event.key === 'Home') { event.preventDefault(); scene.goTo(0, 'key'); }
-    if (event.key === 'End') { event.preventDefault(); scene.goTo(albums.length - 1, 'key'); }
+    if (event.key === 'End') { event.preventDefault(); scene.goTo(collections.length - 1, 'key'); }
     // Space toggles the front case and Enter opens it, unless a control has focus: then the key is
     // that control's (Enter on an arrow steps, on the title opens).
     const onControl = Boolean((event.target as Element | null)?.closest?.('button, a, input, textarea, select'));
@@ -934,7 +932,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
 
   onMount(() => {
     // Built after the loading screen's first paint: a frame's callbacks run before that paint, so
-    // the timer after one. Building the scene (the cases, their booklets, the procedural textures)
+    // the timer after one. Building the scene (the cases, their photobooks, the procedural textures)
     // holds the main thread for a moment that would otherwise come before anything shows.
     sceneRaf = requestAnimationFrame(() => {
       sceneRaf = 0;
@@ -960,14 +958,14 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   }, { defer: true }));
   function buildScene() {
     sceneTimer = 0;
-    scene = new GalleryScene(stage, albums, (index) => setActive(index), {
+    scene = new GalleryScene(stage, collections, (index) => setActive(index), {
       fogColor: theme.background,
       startIndex,
-      openOnReveal: linked.mode !== null && albums[startIndex]?.id === linked.album && !albums[startIndex].soon,
-      // Any view of an album is its booklet.
-      readOnReveal: linked.mode !== null && !albums[startIndex]?.soon,
-      bookletPages: (index, single) => (albums[index].artists?.length ? Promise.resolve(artistPages(albums[index], untrack(artist), single)) : bookletPages(albums[index])),
-      onPage: (first, last, count, loops) => setBookletPage({ first, last, count, loops }),
+      openOnReveal: linked.mode !== null && collections[startIndex]?.id === linked.collection && !collections[startIndex].soon,
+      // Any view of a collection is its photobook.
+      readOnReveal: linked.mode !== null && !collections[startIndex]?.soon,
+      photobookPages: (index, single) => (collections[index].artists?.length ? Promise.resolve(artistPages(collections[index], untrack(artist), single)) : photobookPages(collections[index])),
+      onPage: (first, last, count, loops) => setPhotobookPage({ first, last, count, loops }),
       onProgress: (loaded, total) => setLoading({ loaded, total }),
       onPointer: setPointer,
       // The picture frame at the end of the row opens the about page; from the keyboard (its title),
@@ -1009,30 +1007,30 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     <main class="app-shell">
       <div class="stage" classList={{ 'is-hidden': !revealed() || aboutOpen() || polaroidsOpen(), 'has-bubble': canBubble }} ref={stage} role="region" aria-label="Galería interactiva de colecciones" {...cursor.surface} />
       <header class="masthead" classList={{ 'is-hidden': !revealed() }}>
-        {/* The front booklet's info in the top left corner, as A24's film table: its title, then
+        {/* The front photobook's info in the top left corner, as A24's film table: its title, then
             ruled rows (the site's name is in the bar below). Each line slides up out of its mask
-            on the old album and up into it on the new one (--line staggers them), and is announced
+            on the old collection and up into it on the new one (--line staggers them), and is announced
             as it changes. */}
-        <section class="album-info" classList={{ 'is-switching': captionPhase() === 'out', 'is-entering': captionPhase() === 'in', 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} aria-live="polite">
-          <h2 class="album-title">
-            <button class="album-title-button" classList={{ 'has-bubble': canBubble }} type="button" ref={titleButton}
+        <section class="collection-info" classList={{ 'is-switching': captionPhase() === 'out', 'is-entering': captionPhase() === 'in', 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} aria-live="polite">
+          <h2 class="collection-title">
+            <button class="collection-title-button" classList={{ 'has-bubble': canBubble }} type="button" ref={titleButton}
               aria-label={selected().soon ? 'Colección próximamente' : `Abrir «${selected().title}»`} title={selected().soon ? 'Colección próximamente' : `Abrir «${selected().title}»`} disabled={Boolean(selected().soon) || !browsing()}
               onClick={() => openFrom(titleButton.matches(':focus-visible') ? titleButton : null)} {...cursor.button}><span class="info-mask"><span class="info-text" style={{ '--line': 0 }}>{shownTitle(selected()) || '\u00a0'}</span></span></button>
           </h2>
           <dl class="info-rows">
-            <Index each={infoRows(selected(), bookletOpen(), artist())}>{(row, i) => (
+            <Index each={infoRows(selected(), photobookOpen(), artist())}>{(row, i) => (
               <div class="info-row" style={{ '--line': i + 1 }}><dt><span class="info-text" style={{ '--line': i + 1 }}>{row()[0]}</span></dt><dd><span class="info-text" style={{ '--line': i + 1 }}>{row()[1]}</span></dd></div>
             )}</Index>
           </dl>
         </section>
         {/* Touch screens only, once (remembered locally): how the row works. Not for screen readers,
             whose gestures differ. */}
-        <p class="touch-hint" classList={{ 'is-shown': hint() && !bookletOpen() && !aboutOpen() && !polaroidsOpen() && !leaving() }} aria-hidden="true">Desliza · mantén para girar</p>
+        <p class="touch-hint" classList={{ 'is-shown': hint() && !photobookOpen() && !aboutOpen() && !polaroidsOpen() && !leaving() }} aria-hidden="true">Desliza · mantén para girar</p>
       </header>
       {/* El menú de bajoelencuadre, una barra abajo en el centro (como en A24): Colecciones (la fila
-          de librillos), Polaroids e Índice (con Diego como una colección más), que despliega hacia arriba las
+          de fotolibros), Polaroids e Índice (con Diego como una colección más), que despliega hacia arriba las
           colecciones. */}
-      <nav class="site-nav" classList={{ 'is-hidden': !revealed() || bookletOpen() || leaving() }} aria-label="Menú">
+      <nav class="site-nav" classList={{ 'is-hidden': !revealed() || photobookOpen() || leaving() }} aria-label="Menú">
         {/* The site's name inside the bar, as A24's logo: the home link, a plain link that reloads
             the page (target="_self" keeps the router from taking the click). */}
         <a class="nav-mark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" title="bajoelencuadre — inicio" {...cursor.button}>
@@ -1064,16 +1062,16 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           </button>
           <div class="nav-dd">
             <ul>
-              <For each={albums}>{(album, i) => (
+              <For each={collections}>{(collection, i) => (
                 <li classList={{ 'is-current': i() === active() }}>
-                  <a href={sitePath(albumPath(album))} title={shownTitle(album)} aria-label={album.soon ? 'Colección próximamente' : undefined} onClick={(event) => {
+                  <a href={sitePath(collectionPath(collection))} title={shownTitle(collection)} aria-label={collection.soon ? 'Colección próximamente' : undefined} onClick={(event) => {
                     event.preventDefault();
                     setIndexOpen(false);
                     setPolaroidsOpen(false);
                     if (aboutOpen()) closeAbout();
                     if (!busy() && pointer().opened < 0) scene?.goTo(i(), 'click');
                   }}>
-                    <span class="nav-dd-name">{shownTitle(album)}</span>{!album.soon && album.year ? <span class="nav-dd-year">{album.year}</span> : null}
+                    <span class="nav-dd-name">{shownTitle(collection)}</span>{!collection.soon && collection.year ? <span class="nav-dd-year">{collection.year}</span> : null}
                   </a>
                 </li>
               )}</For>
@@ -1081,7 +1079,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           </div>
         </div>
       </nav>
-      {/* The right corner: Close, in the open case and the booklet, on the masthead's grid. The About
+      {/* The right corner: Close, in the open case and the photobook, on the masthead's grid. The About
           link there stays hidden (style.css); the focus hand-off still names it. */}
       <a class="corner-button about-link" classList={{ 'is-shown': aboutShown(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} ref={aboutLink}
         tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} title="Diego" onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Diego</a>
@@ -1103,47 +1101,47 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           <span class="preloader-count" aria-hidden="true">{Math.round(percent())}</span>
         </div>
       </div>
-      {/* The arrows, a pair under the front booklet (under its pages while it is out): they browse the
-          row, and turn the booklet's pages while it is out. */}
-      <footer class="bottom-bar" classList={{ 'is-reading': bookletOpen(), 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
-        <button class="album-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
-          aria-label={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} title={bookletOpen() ? 'Páginas anteriores del librillo' : 'Colección anterior'} disabled={bookletOpen() ? bookletPage().first <= 0 : active() === 0}
-          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 40 10" aria-hidden="true"><path d="M40 5H.5M4.5 1 .5 5l4 4" /></svg></button>
-        <button class="album-arrow is-next" ref={nextArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
-          aria-label={bookletOpen() ? 'Páginas siguientes del librillo' : 'Colección siguiente'} title={bookletOpen() ? 'Páginas siguientes del librillo' : 'Colección siguiente'} disabled={bookletOpen() ? !pagesAhead() : active() === albums.length - 1}
-          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (bookletOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 40 10" aria-hidden="true"><path d="M0 5h39.5M35.5 1l4 4-4 4" /></svg></button>
+      {/* The arrows, a pair under the front photobook (under its pages while it is out): they browse the
+          row, and turn the photobook's pages while it is out. */}
+      <footer class="bottom-bar" classList={{ 'is-reading': photobookOpen(), 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
+        <button class="collection-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
+          aria-label={photobookOpen() ? 'Páginas anteriores del fotolibro' : 'Colección anterior'} title={photobookOpen() ? 'Páginas anteriores del fotolibro' : 'Colección anterior'} disabled={photobookOpen() ? photobookPage().first <= 0 : active() === 0}
+          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (photobookOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 40 10" aria-hidden="true"><path d="M40 5H.5M4.5 1 .5 5l4 4" /></svg></button>
+        <button class="collection-arrow is-next" ref={nextArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
+          aria-label={photobookOpen() ? 'Páginas siguientes del fotolibro' : 'Colección siguiente'} title={photobookOpen() ? 'Páginas siguientes del fotolibro' : 'Colección siguiente'} disabled={photobookOpen() ? !pagesAhead() : active() === collections.length - 1}
+          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (photobookOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 40 10" aria-hidden="true"><path d="M0 5h39.5M35.5 1l4 4-4 4" /></svg></button>
       </footer>
-      {/* bajoelencuadre, the setlist of a concert collection's booklet: a white bar at the bottom
+      {/* bajoelencuadre, the artists list of a concert collection's photobook: a white bar at the bottom
           centre, in the menu bar's place and under the arrows, «Artista · <name> ⌃», opens the list
-          of its artists upward from it (and closes it again). Picking one turns the booklet back to its
+          of its artists upward from it (and closes it again). Picking one turns the photobook back to its
           cover and opens it again on that artist's pages; Todos, on all of them. */}
-      <button class="setlist-tab" ref={setlistTab} classList={{ 'is-shown': setlistShown(), 'has-bubble': canBubble }} type="button"
-        aria-label={`Elegir artista (${artistName()})`} title={`Elegir artista (${artistName()})`} aria-expanded={setlistOpen()} aria-controls="setlist"
-        inert={setlistShown() ? undefined : true} onClick={() => (setlistOpen() ? closeSetlist() : openSetlist())} {...cursor.button}>
-        <span class="setlist-tab-label">Artista</span>
-        <span class="setlist-tab-now">{artistName()}</span>
-        <svg class="setlist-tab-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4" /></svg>
+      <button class="artists-tab" ref={artistsTab} classList={{ 'is-shown': artistsShown(), 'has-bubble': canBubble }} type="button"
+        aria-label={`Elegir artista (${artistName()})`} title={`Elegir artista (${artistName()})`} aria-expanded={artistsOpen()} aria-controls="artists"
+        inert={artistsShown() ? undefined : true} onClick={() => (artistsOpen() ? closeArtists() : openArtists())} {...cursor.button}>
+        <span class="artists-tab-label">Artista</span>
+        <span class="artists-tab-now">{artistName()}</span>
+        <svg class="artists-tab-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4" /></svg>
       </button>
       {/* On phones the list is a setlist taped to the stage floor, over the whole screen: the sheet
           comes up from the bottom, and a press on the floor around it closes it. */}
-      <aside id="setlist" ref={setlistPanel} class="setlist" classList={{ 'is-shown': setlistShown() && setlistOpen() }} aria-label="Artistas"
-        inert={setlistShown() && setlistOpen() ? undefined : true} onClick={(event) => { if (event.target === event.currentTarget) closeSetlist(); }}>
-        <div class="setlist-sheet">
-        <div class="setlist-head">
-          <span class="setlist-label"><span class="setlist-wide">Artistas</span><span class="setlist-narrow">Seleccionar artista</span></span>
-          <button class="setlist-close" classList={{ 'has-bubble': canBubble }} type="button" aria-label="Cerrar artistas" title="Cerrar artistas" onClick={closeSetlist} {...cursor.button}>
-            <span class="setlist-wide" aria-hidden="true">×</span><span class="setlist-narrow" aria-hidden="true">Cerrar ×</span>
+      <aside id="artists" ref={artistsPanel} class="artists" classList={{ 'is-shown': artistsShown() && artistsOpen() }} aria-label="Artistas"
+        inert={artistsShown() && artistsOpen() ? undefined : true} onClick={(event) => { if (event.target === event.currentTarget) closeArtists(); }}>
+        <div class="artists-sheet">
+        <div class="artists-head">
+          <span class="artists-label"><span class="artists-wide">Artistas</span><span class="artists-narrow">Seleccionar artista</span></span>
+          <button class="artists-close" classList={{ 'has-bubble': canBubble }} type="button" aria-label="Cerrar artistas" title="Cerrar artistas" onClick={closeArtists} {...cursor.button}>
+            <span class="artists-wide" aria-hidden="true">×</span><span class="artists-narrow" aria-hidden="true">Cerrar ×</span>
           </button>
         </div>
-        <ul class="setlist-list">
-          <li class="setlist-all">
-            <button class="setlist-item" classList={{ 'is-on': artist() === null, 'has-bubble': canBubble }} type="button" aria-pressed={artist() === null}
+        <ul class="artists-list">
+          <li class="artists-all">
+            <button class="artists-item" classList={{ 'is-on': artist() === null, 'has-bubble': canBubble }} type="button" aria-pressed={artist() === null}
               onClick={() => pickArtist(null)} {...cursor.button}>Todos</button>
           </li>
           <For each={[...(selected().artists ?? [])].sort((a, b) => a.name.localeCompare(b.name, 'es'))}>
             {(item) => (
               <li>
-                <button class="setlist-item" classList={{ 'is-on': artist() === item.id, 'has-bubble': canBubble }} type="button" aria-pressed={artist() === item.id}
+                <button class="artists-item" classList={{ 'is-on': artist() === item.id, 'has-bubble': canBubble }} type="button" aria-pressed={artist() === item.id}
                   onClick={() => pickArtist(item.id)} {...cursor.button}>{item.name}</button>
               </li>
             )}
@@ -1178,7 +1176,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           <svg class="close-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" /></svg>
         </button>
       </div>
-      {/* The about page: what the project is (no album count, so it holds whatever the collection
+      {/* The about page: what the project is (no collection count, so it holds whatever the catalog
           has), and a credit at the bottom, as on the old title screen. Over the row, which fades out meanwhile and comes back as it was. */}
       <section class="about" classList={{ 'is-shown': aboutOpen(), 'has-bubble': canBubble }} aria-label="Diego"
         inert={aboutOpen() ? undefined : true} {...cursor.surface}>
@@ -1190,12 +1188,12 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             en colecciones.
           </p>
           <p>
-            Cada colección es un librillo: pasa por la fila, ábrelo y hojéalo. Las fotos verticales
+            Cada colección es un fotolibro: pasa por la fila, ábrelo y hojéalo. Las fotos verticales
             ocupan una página y las horizontales, las dos.
           </p>
         </div>
         <p class="about-credit">
-          Diego Bajo · <a href={github} target="_blank" rel="noopener" classList={{ 'has-bubble': canBubble }} {...cursor.button}>GitHub</a>
+          Diego Bajo
         </p>
       </section>
       <section class="about polaroids-page" classList={{ 'is-shown': polaroidsOpen(), 'has-bubble': canBubble }} aria-label="Polaroids"
@@ -1206,26 +1204,26 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
         </div>
       </section>
       {/* LeafThrough has no DOM of its own in the scene, so the pages shown are announced here. */}
-      <p class="sr-only" aria-live="polite">{pageArrows() ? `Páginas ${pageRange()} de ${bookletPage().count} del librillo` : ''}</p>
+      <p class="sr-only" aria-live="polite">{pageArrows() ? `Páginas ${pageRange()} de ${photobookPage().count} del fotolibro` : ''}</p>
     </main>
   );
 }
 
-// The gallery's route: /, /collection/<album>, or /collection/<album>/booklet, and /about and
+// The gallery's route: /, /collections/<collection> (its photobook) or /amo (the letter), and /about and
 // /polaroids (the same route, so the gallery stays as it is under those pages). The gallery writes it
 // as it changes. Browsing the row replaces the history entry, so it doesn't fill the browser's
-// history; each view (the open case, then the booklet) adds one, and leaving a view
+// history; each view (the open case, then the photobook) adds one, and leaving a view
 // in the page (Back, Escape, Close) goes back to the entry it came from. Every other change of the
 // path (the wordmark, the browser's Back and Forward, a link pasted into the tab) is a jump, which
 // App plays as one move rather than as the steps in between.
-function Gallery(props: { collection: Collection }) {
+function Gallery(props: { catalog: Catalog }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const params = useParams<{ album?: string }>();
+  const params = useParams<{ collection?: string }>();
   // The route as the app names it: on a site under a folder (GitHub Pages' /<repo>/) the location
   // carries that folder, and compared with it /polaroids closed as soon as it opened.
   const route = () => location.pathname.slice(siteBase.replace(/\/$/, '').length) || '/';
-  const link = untrack(() => galleryLink(params, route(), props.collection.albums));
+  const link = untrack(() => galleryLink(params, route(), props.catalog.collections));
   // The route the gallery shows. While `returning`, it is going back to it through the history, and
   // a change written meanwhile waits in `queued`.
   let known = untrack(route);
@@ -1238,19 +1236,19 @@ function Gallery(props: { collection: Collection }) {
   // start entry carrying a parent, and stepping back from it left the site.
   const entryDepth = () => (window.history.state?._depth as number | undefined) ?? window.history.length - 1;
   const startDepth = entryDepth();
-  // How deep a view is: 0 for the row, 1 for the about and Polaroids pages, 2 for a booklet or the letter.
+  // How deep a view is: 0 for the row, 1 for the about and Polaroids pages, 2 for a photobook or the letter.
   const depth = (path: string) => {
     if (path === aboutPath || path === polaroidsPath) return 1;
     return path === amoPath || path.startsWith(`${collectionsPath}/`) ? 2 : 0;
   };
   const [jump, setJump] = createSignal<GalleryLink | null>(null, { equals: false });
 
-  // The tab names the album while the route is its booklet or letter; elsewhere it is the page's own
+  // The tab names the collection while the route is its photobook or letter; elsewhere it is the page's own
   // name. From the route, which the browser's Back changes before the scene follows, so the tab never
   // lags a view it has left.
   createEffect(() => {
-    const album = depth(route()) === 2 ? props.collection.albums.find((item) => albumPath(item) === route()) : undefined;
-    document.title = album && !album.soon ? `bajoelencuadre · ${album.title}` : 'bajoelencuadre';
+    const collection = depth(route()) === 2 ? props.catalog.collections.find((item) => collectionPath(item) === route()) : undefined;
+    document.title = collection && !collection.soon ? `bajoelencuadre · ${collection.title}` : 'bajoelencuadre';
   });
 
   function write(path: string) {
@@ -1276,7 +1274,7 @@ function Gallery(props: { collection: Collection }) {
       known = path;
       returning = false;
       queued = null;
-      setJump(galleryLink(params, path, props.collection.albums));
+      setJump(galleryLink(params, path, props.catalog.collections));
     } else if (returning) {
       returning = false;
       const next = queued;
@@ -1285,26 +1283,26 @@ function Gallery(props: { collection: Collection }) {
     }
   }, { defer: true }));
 
-  return <App collection={props.collection} link={link} jump={jump} onPath={write} />;
+  return <App catalog={props.catalog} link={link} jump={jump} onPath={write} />;
 }
 
-// The page is the collection's gallery, or why it couldn't load. An unknown album, or any other
+// The page is the catalog's gallery, or why it couldn't load. An unknown collection, or any other
 // hash, goes to the gallery's start.
 function Root() {
-  const [view, setView] = createSignal<{ collection?: Collection; error?: string } | null>(null);
+  const [view, setView] = createSignal<{ catalog?: Catalog; error?: string } | null>(null);
   moveLegacyLinks();
-  loadCollection().then(
-    (collection) => {
-      applyTheme(collection.theme, 'bajoelencuadre');
-      setView({ collection });
+  loadCatalog().then(
+    (catalog) => {
+      applyTheme(catalog.theme, 'bajoelencuadre');
+      setView({ catalog });
     },
     (error: Error) => setView({ error: error.message }),
   );
   return (
     <Switch>
-      <Match when={view()?.collection} keyed>{(collection) => (
+      <Match when={view()?.catalog} keyed>{(catalog) => (
         <Router base={siteBase.replace(/\/$/, '') || undefined}>
-          <Route path={['/', aboutPath, polaroidsPath, amoPath, `${collectionsPath}/:album?`]} matchFilters={{ album: collection.albums.map((album) => album.id) }} component={() => <Gallery collection={collection} />} />
+          <Route path={['/', aboutPath, polaroidsPath, amoPath, `${collectionsPath}/:collection?`]} matchFilters={{ collection: catalog.collections.map((collection) => collection.id) }} component={() => <Gallery catalog={catalog} />} />
           <Route path="*" component={() => <Navigate href="/" />} />
         </Router>
       )}</Match>

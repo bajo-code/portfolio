@@ -1,6 +1,6 @@
 # bajoelencuadre
 
-Portfolio de fotografía analógica de Diego Bajo. Cada colección es un librillo en 3D: se pasa por la
+Portfolio de fotografía analógica de Diego Bajo. Cada colección es un fotolibro en 3D: se pasa por la
 fila, se abre al pulsarlo y se hojea. Las fotos verticales ocupan una página y las horizontales, las dos.
 
 Hecho con three.js, Solid y Vite.
@@ -23,7 +23,7 @@ bun run preview    # serve the build
 ```
 
 Views live in the path: `/collections` is the row (it stays while browsing), `/collections/<id>` opens that
-collection's booklet, `/amo` is the letter, `/about` the page about Diego and `/polaroids` its page. Any other
+collection's photobook, `/amo` is the letter, `/about` the page about Diego and `/polaroids` its page. Any other
 path goes to the gallery's start, and older `/collection/…`, `#/` and `/index.html` links move to these. The
 page keeps the path up to date and drops a trailing slash; the server answers every path with the page (Vite does in development; the
 build copies `index.html` into a folder for each view, `collections/<id>/`, `amo/`, `about/`…, so GitHub Pages answers them with 200,
@@ -35,36 +35,36 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 
 | Path | Role |
 | --- | --- |
-| `src/scene.ts` | Everything 3D: the `GalleryScene` class, the closed booklets on the row, the booklet's flight and reader, materials and shaders, input, motion and loading. All visual and motion tuning lives in the `C` object at the top. |
-| `src/main.tsx` | The Solid app (layout after a24.raviklaassens.com): loading screen, masthead (the front booklet's info table in the top left corner, whose title is the button that opens the booklet, and a one-time touch hint), Cerrar top right while reading, the menu bar at the bottom centre (the name, itself the home link that reloads the page, then Colecciones, Polaroids marked «Coming Soon», Índice opening upward, arrow keys in its list) and the arrows beside it, the artist list, the bubble cursor, keyboard handling, routing and history. Talks to the scene through its public methods. |
+| `src/scene.ts` | Everything 3D: the `GalleryScene` class, the closed photobooks on the row, the photobook's flight and reader, materials and shaders, input, motion and loading. All visual and motion tuning lives in the `C` object at the top. |
+| `src/main.tsx` | The Solid app (layout after a24.raviklaassens.com): loading screen, masthead (the front photobook's info table in the top left corner, whose title is the button that opens the photobook, and a one-time touch hint), Cerrar top right while reading, the menu bar at the bottom centre (the name, itself the home link that reloads the page, then Colecciones, Polaroids marked «Coming Soon», Índice opening upward, arrow keys in its list) and the arrows beside it, the artist list, the bubble cursor, keyboard handling, routing and history. Talks to the scene through its public methods. |
 | `src/collection.ts` | The types for `collection.json` and what the page gets from it, the loader (which picks AVIF or WebP), and the path route helpers (`galleryLink`, `galleryPath`, `moveLegacyLinks`, which moves old hash links and `/index.html` into the path). |
 | `src/procedural.ts`, `src/procedural.worker.ts` | LeafThrough's paper grain, generated once in a worker. |
 | `src/style.css`, `index.html` | The page shell and the self-hosted fonts; the HTML preloads the fonts and `collection.json`. |
-| `vite.config.ts` | The Solid plugin and `preloadArtwork`, which writes a preload link for every album's cover into the built page (on phones only the first album's small copies). |
-| `public/albums/collection.json` | The collection (see below). |
-| `public/albums/<id>/` | One album's artwork: `cover`, its small copy `cover-small` and `booklet-back` (`.avif` with a `.webp` twin), and the booklet's pages in `booklet/`; the letter's poem (`carta/`) and the frame's picture and model (`diego/`). |
+| `vite.config.ts` | The Solid plugin and `preloadArtwork`, which writes a preload link for every collection's cover into the built page (on phones only the first collection's small copies). |
+| `public/collections/collection.json` | The catalog (see below). |
+| `public/collections/<id>/` | One collection's artwork: `cover`, its small copy `cover-small` and `photobook-back` (`.avif` with a `.webp` twin), and the photobook's pages in `artists/<artist>/`; the letter's poem (`carta/`) and the frame's picture and model (`diego/`). |
 | `public/fonts/` | ITC Fenice (Regular and Oblique) as woff2, the only typeface; see its README. |
 | `scripts/` | The data scripts and the checks (below). |
 
-## The collection
+## The catalog
 
-`public/albums/collection.json` holds the collection's `name`, an optional `theme` and `albums`. Each album has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/albums/<id>/` (`cover`, its small copy for phones `coverSmall`, `bookletBack`, `spine` (optional image for the spine, upright, as wide as the booklet is thick and as tall as its 1024 px page), `bookletScans`, with `bookletPageCount` and `bookletFit`); and `sources`, where each image came from. `soon: true` marks a collection still to come: its booklet doesn't open and the page leaves its name blank («Coming Soon» in the Índice; the title band on its cover and back is painted over at runtime), but its `id` still appears in the address, so give it a neutral one.
+`public/collections/collection.json` holds the catalog's `name`, an optional `theme` and `collections`. Each collection has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/collections/<id>/` (`cover`, its small copy for phones `coverSmall`, `photobookBack`, `spine` (optional image for the spine, upright, as wide as the photobook is thick and as tall as its 1024 px page), `photobookScans`, with `photobookPageCount` and `photobookFit`); and `sources`, where each image came from. `soon: true` marks a collection still to come: its photobook doesn't open and the page leaves its name blank («Coming Soon» in the Índice; the title band on its cover and back is painted over at runtime), but its `id` still appears in the address, so give it a neutral one.
 
 `kind` says what the item in the row is:
 
-- `booklet`: a photobook, as above (anything else not listed here is read as one).
-- `letter`: a sheet folded in three (`carta`). It opens to the middle of the screen, unfolds, and its poem and images show over it; a click on an image enlarges it. `poem` is a plain-text file in the album's folder (blank lines between stanzas) and `letterImages` the images, in order (left, right, left…).
+- `photobook`: a photobook, as above (anything else not listed here is read as one).
+- `letter`: a sheet folded in three (`carta`). It opens to the middle of the screen, unfolds, and its poem and images show over it; a click on an image enlarges it. `poem` is a plain-text file in the collection's folder (blank lines between stanzas) and `letterImages` the images, in order (left, right, left…).
 - `about-frame`: the black desktop picture frame at the end of the row (`diego`); opening it shows `/about` while the camera moves in. `avatar` is the picture in it; `model`, optional, a `.glb` of the frame to use instead of the one the scene builds (`makeFrame`), loaded only when set; its mesh named `photo`, `picture`, `image` or `avatar` takes the picture.
 
-Placeholders until the owner's material arrives, each replaced by dropping the file into the album's folder and editing one path in `collection.json` (no code change): `public/albums/carta/poema.txt` reads «Texto pendiente» (replace its text); `letterImages` point at four photos of collection 01 (`../entre-tupes-creepers-y-rockabilly/…`); `public/albums/diego/avatar.svg` is a drawn skeleton marked «Avatar pendiente» (any image works: `.svg`, `.webp`, `.avif`…); `model` is unset, so the frame is the scene's own.
+Placeholders until the owner's material arrives, each replaced by dropping the file into the collection's folder and editing one path in `collection.json` (no code change): `public/collections/carta/poema.txt` reads «Texto pendiente» (replace its text); `letterImages` point at four photos of collection 01 (`../entre-tupes-creepers-y-rockabilly/…`); `public/collections/diego/avatar.svg` is a drawn skeleton marked «Avatar pendiente» (any image works: `.svg`, `.webp`, `.avif`…); `model` is unset, so the frame is the scene's own.
 
-Optimising new artwork, for every album or the ones named:
+Optimising new artwork, for every collection or the ones named:
 
 ```bash
-bun scripts/optimize-images.mjs [album id ...]  # AVIF and WebP at the sizes the page draws, plus the covers' small copies for phones, paths rewritten (sharp)
+bun scripts/optimize-images.mjs [collection id ...]  # AVIF and WebP at the sizes the page draws, plus the covers' small copies for phones, paths rewritten (sharp)
 ```
 
-The booklet pages were picked and verified by hand; `specs/DECISIONS.md` (The data) records how.
+The photobook pages were picked and verified by hand; `specs/DECISIONS.md` (The data) records how.
 
 ## Checks
 
@@ -72,18 +72,18 @@ Playwright-driven checks run against the dev server in headless Chrome. They nee
 
 ```bash
 bun run dev
-PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs bun scripts/check-booklet-roll.mjs http://127.0.0.1:5173/ <album id>
+PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs bun scripts/check-photobook-roll.mjs http://127.0.0.1:5173/ <collection id>
 bun scripts/check-info-rows.mjs
 bun scripts/check-legacy-links.mjs
 ```
 
 | Script | What it checks |
 | --- | --- |
-| `check-booklet-roll.mjs [url] [album id]` | The booklet's direct lift from the row to the reader and back, on three screen sizes: no pause, a size that never moves back, a flat landing and an exact return (the first collection without an id). |
+| `check-photobook-roll.mjs [url] [collection id]` | The photobook's direct lift from the row to the reader and back, on three screen sizes: no pause, a size that never moves back, a flat landing and an exact return (the first collection without an id). |
 | `check-info-rows.mjs` | Node only, no browser or server: the info table's rows (`infoRows`, collection.ts) for dates, «Próximamente», and the artist row only while reading. |
 | `check-legacy-links.mjs` | Node only: where older links and paths with a trailing slash move to (`moveLegacyLinks`, collection.ts), at the root and under `/portfolio/`. |
 
-Run them after a change to the booklet or the data; `bun run build` type-checks.
+Run them after a change to the photobook or the data; `bun run build` type-checks.
 
 Beyond the checks, review has used ad-hoc scripts kept outside the repo, with `playwright-core` and headless Chrome on the GPU (`--use-angle=metal --enable-gpu --ignore-gpu-blocklist`; SwiftShader runs at about 9 fps):
 
@@ -94,4 +94,4 @@ Beyond the checks, review has used ad-hoc scripts kept outside the repo, with `p
 
 ## More
 
-The `specs/` folder holds the documents for development: [DECISIONS.md](specs/DECISIONS.md) has what is built and the design decisions from review, including what was tried and rejected, the known gaps and the ideas not planned; [BOOKLET_ANIMATION.md](specs/BOOKLET_ANIMATION.md) is the implementation reference for the booklet's animation.
+The `specs/` folder holds the documents for development: [DECISIONS.md](specs/DECISIONS.md) has what is built and the design decisions from review, including what was tried and rejected, the known gaps and the ideas not planned; [PHOTOBOOK_ANIMATION.md](specs/PHOTOBOOK_ANIMATION.md) is the implementation reference for the photobook's animation.
