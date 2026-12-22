@@ -2,7 +2,7 @@
 
 Cormorant Garamond (Christian Thalmann, SIL Open Font License; Latin subset as served by Google
 Fonts, the owner's copy) in 400, 500 and 600, upright and italic
-(`cormorant-garamond-<weight>[italic].woff2`): 400 for the titles, 600 for the info table's labels;
+(`cormorant-garamond-<weight>[italic].woff2`): 400 for the titles, 700 for the info table's labels;
 index.html preloads only those two. It replaced PP Eiko (commercial), removed.
 
 Inter Tight (400 and 500, Latin subset as served by Fontsource; SIL Open Font License) is the
