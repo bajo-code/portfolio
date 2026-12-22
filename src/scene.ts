@@ -76,7 +76,7 @@ const C = {
   openDuration: 1.3, lidOpenAngle: 180, lidOpenAngleNarrow: 110, narrowWidth: 650, openFitPadding: 32,
   shortHeight: 500, openFitShortMargin: 100, openTilt: 24, openScale: 0.62, openForward: 0.3, openSpread: 5, openRecede: 1.6,
   rowRaiseShort: 10, openRaiseShort: 17,
-  // The row, after a24.raviklaassens.com's (by the author of the Discography base): its unit and
+  // The row, after a24.raviklaassens.com's: its unit and
   // camera are this scene's (60 mm makes the 120 mm booklet its 2-unit disc; camera 4.4 away at
   // 40°), so its numbers carry over as they are. On desktop an arc, turned galleryRotX and
   // galleryRotY degrees (the diagonal) and scaled galleryScale: the booklet d places from the front

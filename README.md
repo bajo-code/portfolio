@@ -3,16 +3,11 @@
 Portfolio de fotografía analógica de Diego Bajo. Cada colección es un librillo en 3D: se pasa por la
 fila, se abre al pulsarlo y se hojea. Las fotos verticales ocupan una página y las horizontales, las dos.
 
-Hecho con three.js, Solid y Vite; los librillos pasan sus páginas con
-[LeafThrough](https://github.com/dmtrbrl/leafthrough).
+Hecho con three.js, Solid y Vite.
 
-## Origen y licencia
+## Licencia
 
-Este proyecto parte de [Discography](https://github.com/dmtrbrl/discography), de Dmytro Barylo, y se
-publica bajo la misma licencia, [PolyForm Noncommercial 1.0.0](LICENSE.md): uso no comercial, con su
-aviso obligatorio:
-
-Required Notice: Copyright (c) 2026 Dmytro Barylo (https://github.com/dmtrbrl/discography)
+[LICENSE.md](LICENSE.md): uso no comercial. Los avisos de terceros van en `public/licenses.txt`.
 
 Las fotografías son de Diego Bajo. Las fuentes de `public/fonts/` tienen su propia licencia (ver
 `public/fonts/README.md`). De la caja de la versión original solo queda la geometría invisible de la

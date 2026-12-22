@@ -9,8 +9,6 @@ import type { Album, Collection, GalleryLink, GalleryMode, Theme } from './colle
 import type { PageSource } from 'leafthrough';
 import './style.css';
 
-// El proyecto del que parte este portfolio (licencia PolyForm Noncommercial: LICENSE.md).
-const repository = 'https://github.com/dmtrbrl/discography';
 
 // Diagnostics on the screen, with `?diag=1` before the hash: stalls of the frame loop, for looking
 // at a phone. Nothing is made without the flag. With &log=<url> every line is also posted to that
@@ -49,7 +47,6 @@ if (DIAG_PARAMS.has('diag')) {
   (window as unknown as { __diag: { lines: string[] } }).__diag = { lines };
 }
 const github = 'https://github.com/bajo-code';
-const leafthrough = 'https://github.com/dmtrbrl/leafthrough';
 
 // Bubble cursor (mouse only): a dot on the pointer (no lag). Over something interactive it grows a
 // little, and once the pointer has rested for labelDelay it opens like a tooltip and says what a
@@ -1191,13 +1188,9 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             Cada colección es un librillo: pasa por la fila, ábrelo y hojéalo. Las fotos verticales
             ocupan una página y las horizontales, las dos.
           </p>
-          <p>
-            Hecho en el navegador con three.js; los librillos pasan sus páginas con <a href={leafthrough} target="_blank" rel="noopener" classList={{ 'has-bubble': canBubble }} {...cursor.button}>LeafThrough</a>.
-          </p>
         </div>
         <p class="about-credit">
           Diego Bajo · <a href={github} target="_blank" rel="noopener" classList={{ 'has-bubble': canBubble }} {...cursor.button}>GitHub</a>
-          {' · '}Basado en <a href={repository} target="_blank" rel="noopener" classList={{ 'has-bubble': canBubble }} {...cursor.button}>Discography</a>, de Dmytro Barylo
         </p>
       </section>
       <section class="about polaroids-page" classList={{ 'is-shown': polaroidsOpen(), 'has-bubble': canBubble }} aria-label="Polaroids"
