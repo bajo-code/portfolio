@@ -559,6 +559,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 
 ## Known gaps and ideas not planned
 
+- Opening a booklet leafs through it (the owner found the plain lift dull): once landed it fans
+  `C.bookletRiffle` pages forward and back to the first spread. Any press or key stops it; none with
+  reduced motion or from a link.
 - The letter is not out at launch (`soon`): no title anywhere, shaded as a locked item in a game with a
   padlock on its outside (`C.lockedShade`), and it can't be opened. The frame stays empty until the
   owner's animated avatar (a GIF) comes (`odd/tasks/evolucion.md`, T7).

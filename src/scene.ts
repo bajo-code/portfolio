@@ -61,7 +61,7 @@ const C = {
   bookletEdgeRelief: 0.6, bookletEdgeStagger: 0.02, bookletEdgeSignature: 8, bookletEdgeSignatureStagger: 0.03,
   bookletEdgeGroove: 0.03, bookletEdgeGrooveWidth: 0.2, bookletEdgeSignatureGroove: 1.6, bookletEdgeSignatureShade: 0.08,
   bookletEdgeBow: 0.25, bookletEdgeCorner: 1,
-  printRough: 0.5, glare: 0.22, lockedShade: 0.42, caseScale: 0.78,
+  printRough: 0.5, glare: 0.22, bookletRiffle: 13, lockedShade: 0.42, caseScale: 0.78,
   // Opening: the case turns square to the camera and tips back by openTilt degrees, like a book
   // lying open on a table seen from the front (no sideways angle). It comes forward and settles at
   // openScale, the neighbours move aside and back (on screen), then the lid swings open: flat, to
@@ -1440,6 +1440,8 @@ export class GalleryScene {
   // For that control's readout: how long the booklet takes to come out and to go back, at 1×.
   readonly bookletDurations = { open: C.readDuration, close: C.unreadDuration };
   private readTween: Tween | null = null;
+  // The page the opening leaf-through is heading for, 0 when there is none.
+  private riffle = 0;
   // The case whose booklet is out of it (from openBooklet() until it is back in the lid), and whether the
   // booklet view is wanted (from openBooklet() until closeBooklet()).
   private reading = -1;
@@ -1849,7 +1851,9 @@ export class GalleryScene {
       const seed = seedFrom(album.id ?? index);
       const item = makeCase(this.shared, album, this.renderer, this.camera, () => this.request());
       item.bookletModel.addEventListener('pagechange', () => {
-        if (this.magazine === item.bookletModel) this.reportPage();
+        if (this.magazine !== item.bookletModel) return;
+        this.reportPage();
+        this.riffleBack();
       });
       item.bookletModel.addEventListener('ready', () => this.bookletPagesIn(item));
       item.pick.userData.index = index;
@@ -2236,6 +2240,8 @@ export class GalleryScene {
     if (item?.letter) return this.openLetter(atOnce);
     if (item?.frame) return;
     if (!this.ready || !item || this.inBooklet || (this.reading >= 0 && this.reading !== this.opened)) return;
+    // Opened by hand, it leafs through once it lands (showPages); from a link it just shows.
+    this.riffle = atOnce || this.reducedMotion ? 0 : C.bookletRiffle;
     this.inBooklet = true;
     this.closingBooklet = false;
     if (this.reading < 0) {
@@ -2262,6 +2268,7 @@ export class GalleryScene {
     if (this.inLetter) return this.closeLetter();
     if (!this.inBooklet) return;
     this.inBooklet = false;
+    this.riffle = 0;
     this.swap = null;
     this.overPage = null;
     const magazine = this.magazine;
@@ -2612,6 +2619,26 @@ export class GalleryScene {
     this.reportPage();
     this.updateCursor();
     this.request(3);
+    this.startRiffle(magazine);
+  }
+
+  // bajoelencuadre: the leaf-through on opening, a fan of pages forward and back to the first spread
+  // (riffleBack, from the pagechange listener). Any press or key hands the booklet to the reader.
+  private startRiffle(magazine: LeafThroughObject) {
+    // The page it turns to: a spread's left page, short of the back cover.
+    const far = Math.min(this.riffle, magazine.pageCount - 3);
+    this.riffle = far > 2 ? far - (far % 2 ? 0 : 1) : 0;
+    if (!this.riffle) return;
+    const stop = () => { this.riffle = 0; };
+    window.addEventListener('pointerdown', stop, { once: true, capture: true });
+    window.addEventListener('keydown', stop, { once: true, capture: true });
+    magazine.goTo(this.riffle, { animate: true });
+  }
+
+  private riffleBack() {
+    if (!this.riffle || !this.bookletShown || !this.magazine || this.magazine.page < this.riffle - 1) return;
+    this.riffle = 0;
+    this.magazine.goTo(1, { animate: true });
   }
 
   // The floor's shadow under the landed booklet fades in or out over `duration` seconds (at once
