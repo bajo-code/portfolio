@@ -1,14 +1,14 @@
 #!/usr/bin/env bun
-// bun scripts/optimize-images.mjs [album id ...]
+// bun scripts/optimize-images.mjs [collection id ...]
 //
-// Converts the collection's artwork to the sizes the page draws and to AVIF, with a WebP twin for
+// Converts the collections' artwork to the sizes the page draws and to AVIF, with a WebP twin for
 // browsers without AVIF (collection.ts picks the format). Run it after adding JPEG artwork,
 // which is two to five times larger than needed. Paths in
-// collection.json (relative to each album's folder, public/albums/<id>/) are rewritten to the .avif
+// collection.json (relative to each collection's folder, public/collections/<id>/) are rewritten to the .avif
 // files, and a JPEG inside that folder is removed once converted; a source elsewhere is left alone.
-// Already converted albums are skipped. The cover also gets a small copy (cover-small.avif, with a
+// Already converted collections are skipped. The cover also gets a small copy (cover-small.avif, with a
 // .webp twin), recorded as coverSmall: phones load it first, so the row shows sooner on a slow
-// connection, and the full size once it is up (scene.ts, setAlbums). Needs Node 18+ and the sharp dev dependency (bun install).
+// connection, and the full size once it is up (scene.ts, setCollections). Needs Node 18+ and the sharp dev dependency (bun install).
 import sharp from 'sharp';
 import { readFile, writeFile, unlink, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -16,19 +16,19 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const only = process.argv.slice(2);
-const dir = path.join(root, 'public', 'albums');
+const dir = path.join(root, 'public', 'collections');
 const jsonPath = path.join(dir, 'collection.json');
 const config = JSON.parse(await readFile(jsonPath, 'utf8'));
 
 // Largest size the page uses for each kind (scene.ts draws square art into 1024 px canvases;
-// main.tsx splits a booklet spread into two 1024 px pages), and the encoder quality.
+// main.tsx splits a photobook spread into two 1024 px pages), and the encoder quality.
 const KINDS = {
   cover: { size: 1024, avif: 62, webp: 86 },
-  bookletBack: { size: 1024, avif: 60, webp: 85 },
-  bookletScans: { size: 2048, avif: 52, webp: 78 },
+  photobookBack: { size: 1024, avif: 60, webp: 85 },
+  photobookScans: { size: 2048, avif: 52, webp: 78 },
 };
 const SOURCES = /\.(jpe?g|png)$/i;
-// The small copy: the cover at 640 px, which a phone's front booklet draws at about 700 device
+// The small copy: the cover at 640 px, which a phone's front photobook draws at about 700 device
 // pixels.
 const SMALL = {
   cover: { size: 640, avif: 62, webp: 86, key: 'coverSmall' },
@@ -38,10 +38,10 @@ const size = async (file) => (await stat(file).catch(() => null))?.size ?? 0;
 const totals = {};
 const add = (kind, key, bytes) => { (totals[kind] ??= { before: 0, after: 0, files: 0 })[key] += bytes; };
 
-// Converts one of an album's images; returns the collection.json path to use for it.
-async function convert(albumDir, relative, kind) {
+// Converts one of a collection's images; returns the collection.json path to use for it.
+async function convert(collectionDir, relative, kind) {
   const settings = KINDS[kind];
-  const source = path.resolve(albumDir, relative);
+  const source = path.resolve(collectionDir, relative);
   const base = source.replace(/\.[^.]+$/, '');
   const avif = `${base}.avif`;
   const webp = `${base}.webp`;
@@ -62,16 +62,16 @@ async function convert(albumDir, relative, kind) {
   add(kind, 'before', before);
   add(kind, 'after', after);
   totals[kind].files += 1;
-  const inside = !path.relative(albumDir, source).startsWith('..');
+  const inside = !path.relative(collectionDir, source).startsWith('..');
   if (inside) await unlink(source);
   console.log(`  ${relative} -> .avif ${(after / 1024).toFixed(0)} KB (was ${(before / 1024).toFixed(0)} KB)${inside ? '' : ', source kept'}`);
   return relativeAvif;
 }
 
 // Makes the small copy of a converted image, unless both files are there; returns its path.
-async function shrink(albumDir, relative, kind) {
+async function shrink(collectionDir, relative, kind) {
   const settings = SMALL[kind];
-  const source = path.resolve(albumDir, relative);
+  const source = path.resolve(collectionDir, relative);
   const base = source.replace(/\.[^.]+$/, '-small');
   const relativeSmall = relative.replace(/\.[^.]+$/, '-small.avif');
   if ((await size(`${base}.avif`)) && (await size(`${base}.webp`))) return relativeSmall;
@@ -86,25 +86,25 @@ async function shrink(albumDir, relative, kind) {
   return relativeSmall;
 }
 
-// Puts `key` right after `after` in the album's entry, so collection.json reads in order.
-function placeAfter(album, after, key, value) {
-  const entries = Object.entries(album).filter(([name]) => name !== key);
+// Puts `key` right after `after` in the collection's entry, so collection.json reads in order.
+function placeAfter(collection, after, key, value) {
+  const entries = Object.entries(collection).filter(([name]) => name !== key);
   const at = entries.findIndex(([name]) => name === after);
   if (value !== undefined) entries.splice(at + 1, 0, [key, value]);
   return Object.fromEntries(entries);
 }
 
-for (let i = 0; i < config.albums.length; i++) {
-  let album = config.albums[i];
-  if (only.length && !only.includes(album.id)) continue;
-  console.log(album.id);
-  const albumDir = path.join(dir, album.id);
-  for (const kind of ['cover', 'bookletBack']) {
-    if (album[kind]) album[kind] = await convert(albumDir, album[kind], kind);
+for (let i = 0; i < config.collections.length; i++) {
+  let collection = config.collections[i];
+  if (only.length && !only.includes(collection.id)) continue;
+  console.log(collection.id);
+  const collectionDir = path.join(dir, collection.id);
+  for (const kind of ['cover', 'photobookBack']) {
+    if (collection[kind]) collection[kind] = await convert(collectionDir, collection[kind], kind);
   }
-  if (album.cover) album = placeAfter(album, 'cover', SMALL.cover.key, await shrink(albumDir, album.cover, 'cover'));
-  config.albums[i] = album;
-  if (album.bookletScans) album.bookletScans = await Promise.all(album.bookletScans.map((scan) => convert(albumDir, scan, 'bookletScans')));
+  if (collection.cover) collection = placeAfter(collection, 'cover', SMALL.cover.key, await shrink(collectionDir, collection.cover, 'cover'));
+  config.collections[i] = collection;
+  if (collection.photobookScans) collection.photobookScans = await Promise.all(collection.photobookScans.map((scan) => convert(collectionDir, scan, 'photobookScans')));
 }
 await writeFile(jsonPath, `${JSON.stringify(config, null, 2)}\n`);
 

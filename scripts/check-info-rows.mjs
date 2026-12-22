@@ -40,5 +40,5 @@ const cases = [
   ['reading, the artist picked', { year: '2024', artists }, true, 'b', [['Año', '2024'], ['Artista', 'Bea']]],
   ['reading a collection without artists', { year: '2024', artists: [] }, true, null, [['Año', '2024']]],
 ];
-for (const [name, album, reading, artist, rows] of cases) assert.deepEqual(infoRows(album, reading, artist), rows, name);
+for (const [name, collection, reading, artist, rows] of cases) assert.deepEqual(infoRows(collection, reading, artist), rows, name);
 console.log(`check-info-rows: ${cases.length} cases pass`);
