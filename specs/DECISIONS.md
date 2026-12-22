@@ -155,10 +155,11 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   artist bar, which narrowed that bar. Escape and the browser's back close it too; the about page
   and Polaroids leave through the menu bar or Escape. Closing from Cerrar by keyboard without a
   named opener hands focus to the info table's title (the hidden corner «Diego» can't take it).
-- The menu bar's name carries an isotype before it, a lens seen head-on (ring, iris, dot; the
-  favicon's shape) in hairlines; on phones (650 px and narrower) the isotype alone stands for the
-  name, still its accessible name, so the bar fits 360 px (measured: 314 px at 360,
-  450 px at 501 and 650).
+- The menu bar shows the isotype alone, a lens seen head-on (ring, iris, dot; the favicon's shape)
+  in hairlines, standing for the name (still its accessible name) at every width; the bar, and the
+  Índice with it, are narrower. «Polaroids» is a plain link: «Próximamente» is said on its page
+  (/polaroids), not in the menu. A title too long for its Índice row ends in an ellipsis, as A24's.
+  Any older note below about the name, or «Coming Soon» after Polaroids, in the bar is history.
 - Titles (the collection's title in the info table, the about page's) are in Cormorant Garamond 400
   (OFL), uppercase with A24's tracking; the info table's labels (AÑO, ARTISTA, black, tracked .2em),
   the subtitles, in its 600 (400 read too thin at their size over the scene). The face is served in

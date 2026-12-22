@@ -1044,14 +1044,14 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             if (aboutOpen()) closeAbout();
             else if (!busy() && pointer().opened < 0) scene?.goTo(0, 'click');
           }} {...cursor.button}><span class="hover-text" data-text="Colecciones"><span class="hover-text-layer">Colecciones</span></span></a>
-        <a class="nav-link is-soon" classList={{ 'is-on': polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(polaroidsPath)} aria-label="Polaroids, próximamente" title="Polaroids"
+        <a class="nav-link" classList={{ 'is-on': polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(polaroidsPath)} aria-label="Polaroids, próximamente" title="Polaroids"
           onClick={(event) => {
             event.preventDefault();
             if (busy()) return;
             setIndexOpen(false);
             setAboutOpen(false);
             setPolaroidsOpen(true);
-          }} {...cursor.button}><span class="hover-text" data-text="Polaroids"><span class="hover-text-layer">Polaroids</span></span><span class="nav-soon" aria-hidden="true">Coming Soon</span></a>
+          }} {...cursor.button}><span class="hover-text" data-text="Polaroids"><span class="hover-text-layer">Polaroids</span></span></a>
         <div class="nav-index" ref={navIndex} classList={{ 'is-open': indexOpen() }}
           onMouseEnter={() => { if (canBubble) setIndexOpen(true); }} onMouseLeave={() => { if (canBubble) setIndexOpen(false); }}>
           <button class="nav-link" ref={indexButton} classList={{ 'has-bubble': canBubble }} type="button" title="Índice" aria-expanded={indexOpen()} onClick={() => setIndexOpen(canBubble ? true : !indexOpen())} {...cursor.button}>
