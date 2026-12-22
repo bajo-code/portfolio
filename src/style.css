@@ -163,7 +163,6 @@ body { touch-action: manipulation; }
 .nav-logo { flex: none; width: .95em; height: .95em; fill: none; stroke: currentColor; stroke-width: 1.4; translate: 0 1px; }
 .nav-logo-dot { fill: currentColor; stroke: none; }
 .nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 16px; border: 0; border-radius: 0; background: none; color: #666; font: inherit; text-decoration: none; transition: color .2s ease, scale .12s ease; }
-.nav-dd-soon { font-size: 9.5px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; translate: 0 -1px; }
 .nav-link.is-on, .nav-index > .nav-link, .site-nav .nav-link:hover { color: var(--ink); }
 .nav-link.is-on::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 .nav-link svg { width: 11px; height: 11px; transition: transform .3s cubic-bezier(.32,.72,0,1); }
@@ -418,7 +417,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .site-nav::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: 0; width: 100%; height: 100%; translate: -50% 0; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .08); opacity: 0; transition: width .46s cubic-bezier(.32,.72,0,1), opacity .2s ease; }
 .site-nav:has(.nav-index.is-open)::before { width: calc(100% + 42px); opacity: 1; }
 .nav-dd { left: 50%; width: 100%; translate: -50% 0; transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s linear .62s; }
-.nav-index.is-open .nav-dd { width: calc(100% + 42px); transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s; }
+.nav-index.is-open .nav-dd { width: calc(100% + 64px); transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s; }
 .nav-dd ul { -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); padding-bottom: 16px; }
 /* Phones as A24's: the white bar always, and the title, table and corner links close to the corners. */
 @media (max-width: 650px) {
@@ -460,10 +459,12 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* The Índice at the menu links' size; the artist list at the size of the name shown in its bar. */
 .nav-dd a { font-size: inherit; }
 .setlist-item { font-size: var(--mark-size); }
-/* Scroll bars as A24's: 8 px, growing with its unit on desktop. */
+/* Wide scroll bars (14 px, growing with the unit on desktop); the Índice opens wider to hold its own,
+   a gap between it and the rows. */
+.nav-dd ul { padding-right: 10px; }
 .nav-dd ul, .setlist-list { scrollbar-width: auto; scrollbar-color: auto; }
-.nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: 8px; }
-@media (min-width: 992px) { .nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: max(8px, calc(var(--u) * .5)); } }
+.nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: 14px; }
+@media (min-width: 992px) { .nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: max(14px, calc(var(--u) * .875)); } }
 .nav-dd ul::-webkit-scrollbar-track, .setlist-list::-webkit-scrollbar-track { background: #d9d6d3; }
 .nav-dd ul::-webkit-scrollbar-thumb, .setlist-list::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 0; }
 .nav-dd ul::-webkit-scrollbar-button, .setlist-list::-webkit-scrollbar-button { display: none; }

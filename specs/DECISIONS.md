@@ -169,6 +169,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - The info table's hairlines draw themselves left to right on each change of collection: they wipe
   away to the right with the outgoing text (.18 s), then draw from the left (`scaleX` 0 to 1, origin
   left, .55 s, 40 ms a row apart) as the new text slides in; instant with reduced motion.
+- Índice rows: no date; a collection not out shows «Coming Soon» as its title. Its scroll bar and the
+  artist list's are 14 px (0.875 units on wide desktops), and the Índice opens 64 px wider than the
+  bar to hold it. Rows are at the menu links' size. This replaces the sizes in the note below.
 - The Índice lists the collections once (no other list in it); its rows at 18 px (1.5 units on
   desktop, never under 18 px), larger than the bar's links, and its scroll bar shown, 6 px, as the
   artist list's (both were 4 px or hidden).
