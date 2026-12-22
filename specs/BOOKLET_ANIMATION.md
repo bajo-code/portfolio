@@ -424,15 +424,15 @@ can point to an existing module entry. The sibling LeafThrough checkout used dur
 provides the example path below.
 
 ```sh
-npm run dev -- --port 5175
+bun run dev --port 5175
 ```
 
 In another terminal:
 
 ```sh
-npm run build
-PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet-roll.mjs http://127.0.0.1:5175/
-PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet-roll.mjs http://127.0.0.1:5175/ <album id>
+bun run build
+PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs bun scripts/check-booklet-roll.mjs http://127.0.0.1:5175/
+PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs bun scripts/check-booklet-roll.mjs http://127.0.0.1:5175/ <album id>
 ```
 
 Keep source files unchanged during a browser run: a Vite reload can invalidate the scene

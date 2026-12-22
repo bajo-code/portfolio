@@ -1,5 +1,5 @@
-// The info table's rows (infoRows in src/collection.ts), checked in node without a browser:
-// node scripts/check-info-rows.mjs
+// The info table's rows (infoRows in src/collection.ts), checked in Bun without a browser:
+// bun scripts/check-info-rows.mjs
 // The module reads window and import.meta.env as it loads, so only datesOf and infoRows, which are
 // pure, are taken out of it with the TypeScript compiler and run.
 import assert from 'node:assert/strict';
@@ -28,7 +28,7 @@ const visit = (node) => {
 parts.forEach(visit);
 assert.equal(unknown.size, 0, `${wanted.join(' and ')} read ${[...unknown].join(', ')} from collection.ts; extract them too (check-info-rows.mjs)`);
 const js = ts.transpileModule(parts.map((node) => node.getText(source)).join('\n'), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
-const { infoRows } = await import(`data:text/javascript,${encodeURIComponent(js)}`);
+const infoRows = new Function(`${js.replace(/^export /gm, '')}\nreturn infoRows;`)();
 
 const artists = [{ id: 'a', name: 'Ana', photos: [] }, { id: 'b', name: 'Bea', photos: [] }];
 const cases = [

@@ -60,7 +60,7 @@ Placeholders until the owner's material arrives, each replaced by dropping the f
 Optimising new artwork, for every album or the ones named:
 
 ```bash
-node scripts/optimize-images.mjs [album id ...]  # AVIF and WebP at the sizes the page draws, plus the covers' small copies for phones, paths rewritten (sharp)
+bun scripts/optimize-images.mjs [album id ...]  # AVIF and WebP at the sizes the page draws, plus the covers' small copies for phones, paths rewritten (sharp)
 ```
 
 The booklet pages were picked and verified by hand; `specs/DECISIONS.md` (The data) records how.
@@ -71,8 +71,8 @@ Playwright-driven checks run against the dev server in headless Chrome. They nee
 
 ```bash
 bun run dev
-PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet-roll.mjs http://127.0.0.1:5173/ <album id>
-node scripts/check-info-rows.mjs
+PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs bun scripts/check-booklet-roll.mjs http://127.0.0.1:5173/ <album id>
+bun scripts/check-info-rows.mjs
 ```
 
 | Script | What it checks |
@@ -80,7 +80,7 @@ node scripts/check-info-rows.mjs
 | `check-booklet-roll.mjs [url] [album id]` | The booklet's direct lift from the row to the reader and back, on three screen sizes: no pause, a size that never moves back, a flat landing and an exact return (the first collection without an id). |
 | `check-info-rows.mjs` | Node only, no browser or server: the info table's rows (`infoRows`, collection.ts) for dates, «Próximamente», and the artist row only while reading. |
 
-Run them after a change to the booklet or the data; `npm run build` type-checks.
+Run them after a change to the booklet or the data; `bun run build` type-checks.
 
 Beyond the checks, review has used ad-hoc scripts kept outside the repo, with `playwright-core` and headless Chrome on the GPU (`--use-angle=metal --enable-gpu --ignore-gpu-blocklist`; SwiftShader runs at about 9 fps):
 

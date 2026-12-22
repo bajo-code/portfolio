@@ -6,11 +6,12 @@
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
+  "packageManager": "bun@1.2.2",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "typecheck": "tsc",
-    "build": "tsc && vite build",
-    "preview": "vite preview --host 127.0.0.1"
+    "dev": "bun --bun vite --host 127.0.0.1",
+    "typecheck": "bun --bun tsc",
+    "build": "bun --bun tsc && bun --bun vite build",
+    "preview": "bun --bun vite preview --host 127.0.0.1"
   },
   "dependencies": {
     "@solidjs/router": "^1.0.0",
@@ -19,7 +20,7 @@
     "three": "0.186.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/bun": "1.2.2",
     "@types/three": "0.186.0",
     "sharp": "^0.35.5",
     "typescript": "5.9.3",

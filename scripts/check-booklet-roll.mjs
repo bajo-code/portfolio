@@ -1,6 +1,6 @@
 // Samples the actual formed-and-rolled page shaders with WebGL transform feedback.
 // Run against the dev server; covers the direct lift from the row, the resting stack and the reader handoff.
-// PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs node scripts/check-booklet-roll.mjs [url] [album id]
+// PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs bun scripts/check-booklet-roll.mjs [url] [album id]
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
