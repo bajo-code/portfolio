@@ -462,17 +462,19 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* Wide scroll bars (14 px, growing with the unit on desktop); the Índice, as wide as the open bar, insets its rows,
    a gap between it and the rows. */
 .nav-dd ul, .setlist-list { scrollbar-width: auto; scrollbar-color: auto; }
-.nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: 20px; }
-@media (min-width: 992px) { .nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: max(20px, calc(var(--u) * 1.25)); } }
-.nav-dd ul::-webkit-scrollbar-track, .setlist-list::-webkit-scrollbar-track, .nav-dd ul::-webkit-scrollbar-track:hover, .setlist-list::-webkit-scrollbar-track:hover { background: transparent; }
+.nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: 8px; }
+@media (min-width: 992px) { .nav-dd ul::-webkit-scrollbar, .setlist-list::-webkit-scrollbar { width: max(8px, calc(var(--u) * .5)); } }
+/* As A24's: a short square bar, centred on the list, the same under the pointer. */
+.nav-dd ul::-webkit-scrollbar-track, .setlist-list::-webkit-scrollbar-track, .nav-dd ul::-webkit-scrollbar-track:hover, .setlist-list::-webkit-scrollbar-track:hover { background: #d6d3d1; margin-block: calc(min(320px, 52vh) * .28); }
 .nav-dd ul::-webkit-scrollbar-thumb, .setlist-list::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 0; }
 .nav-dd ul::-webkit-scrollbar-button, .setlist-list::-webkit-scrollbar-button { display: none; }
-@supports not selector(::-webkit-scrollbar) { .nav-dd ul, .setlist-list { scrollbar-width: auto; scrollbar-color: var(--ink) transparent; } }
+@supports not selector(::-webkit-scrollbar) { .nav-dd ul, .setlist-list { scrollbar-width: auto; scrollbar-color: var(--ink) #d6d3d1; } }
 /* The isotype alone stands for the name (still its accessible name), at every width. */
 .nav-mark-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 .nav-logo { width: 1.15em; height: 1.15em; }
 /* A title too long for its row ends in an ellipsis. */
 .nav-dd-name { white-space: nowrap; }
+.nav-dd-year { flex: none; white-space: nowrap; }
 .about-credit { padding-bottom: calc(var(--nav-height) + 14px + 24px + var(--safe-bottom)); }
 
 /* Desktop as A24's (a24.raviklaassens.com at 992 px and wider): sizes on one fluid unit, the window's
@@ -549,7 +551,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .nav-dd a::before { content: ''; position: absolute; inset: 0; z-index: -1; }
 /* Both lists inset their rows (and so the hover's plate) as A24's Index; the scroll bar sits in the
    right margin, its room kept even when there is nothing to scroll. */
-.nav-dd ul, .setlist .setlist-list { width: auto; margin: 0 4px 0 0; padding-inline: 40px 16px; scrollbar-gutter: stable; }
+.nav-dd ul, .setlist .setlist-list { width: auto; margin: 0 6px 0 0; padding-inline: 40px 26px; scrollbar-gutter: stable; }
 .nav-dd li:not(.is-current) a:hover { background: none; }
 @media (hover: hover) and (pointer: fine) {
   .nav-dd a:is(:hover, :focus-visible), .setlist-item:is(:hover, :focus-visible) { color: var(--bg); animation: row-text-jitter .45s steps(1, end) .15s infinite reverse; }

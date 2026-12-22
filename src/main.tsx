@@ -1069,7 +1069,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
                     if (aboutOpen()) closeAbout();
                     if (!busy() && pointer().opened < 0) scene?.goTo(i(), 'click');
                   }}>
-                    <span class="nav-dd-name">{album.soon ? 'Coming Soon' : shownTitle(album)}</span>
+                    <span class="nav-dd-name">{album.soon ? 'Coming Soon' : shownTitle(album)}</span>{!album.soon && album.year ? <span class="nav-dd-year">{album.year}</span> : null}
                   </a>
                 </li>
               )}</For>
