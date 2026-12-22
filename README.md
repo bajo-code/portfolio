@@ -25,10 +25,11 @@ bun run preview    # serve the build
 Views live in the path: `/collections` is the row (it stays while browsing), `/collections/<id>` opens that
 collection's booklet, `/amo` is the letter, `/about` the page about Diego and `/polaroids` its page. Any other
 path goes to the gallery's start, and older `/collection/…`, `#/` and `/index.html` links move to these. The
-page keeps the path up to date; the server answers every path with the page (Vite does in development, and the
-build copies `index.html` to `404.html` for GitHub Pages).
+page keeps the path up to date and drops a trailing slash; the server answers every path with the page (Vite does in development; the
+build copies `index.html` into a folder for each view, `collections/<id>/`, `amo/`, `about/`…, so GitHub Pages answers them with 200,
+and to `404.html` for any other path, the older links among them).
 
-Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/workflows/deploy.yml`; the repository's Pages source must be "GitHub Actions"). The build uses relative URLs (`base: './'`), so it runs from a project subfolder.
+Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/workflows/deploy.yml`; the repository's Pages source must be "GitHub Actions"). The build's base is `BASE_PATH` (default `/`); the workflow sets it to `/<repo>/` for a project site (in Git Bash, `MSYS_NO_PATHCONV=1 BASE_PATH=/portfolio/ bun run build`).
 
 ## Layout
 
@@ -73,12 +74,14 @@ Playwright-driven checks run against the dev server in headless Chrome. They nee
 bun run dev
 PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs bun scripts/check-booklet-roll.mjs http://127.0.0.1:5173/ <album id>
 bun scripts/check-info-rows.mjs
+bun scripts/check-legacy-links.mjs
 ```
 
 | Script | What it checks |
 | --- | --- |
 | `check-booklet-roll.mjs [url] [album id]` | The booklet's direct lift from the row to the reader and back, on three screen sizes: no pause, a size that never moves back, a flat landing and an exact return (the first collection without an id). |
 | `check-info-rows.mjs` | Node only, no browser or server: the info table's rows (`infoRows`, collection.ts) for dates, «Próximamente», and the artist row only while reading. |
+| `check-legacy-links.mjs` | Node only: where older links and paths with a trailing slash move to (`moveLegacyLinks`, collection.ts), at the root and under `/portfolio/`. |
 
 Run them after a change to the booklet or the data; `bun run build` type-checks.
 

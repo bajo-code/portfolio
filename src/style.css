@@ -498,11 +498,14 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 
 /* The info table's hairlines draw themselves left to right on every change of collection
    (main.tsx, captionPhase): out, they wipe away to the right with the text; parked, they are
-   empty; then they draw from the left, 40 ms a row apart (--line). Instant with reduced motion. */
+   empty; then they draw from the left, 40 ms a row apart (--line). With reduced motion they are
+   always shown whole (the global rule above already stops transform transitions): the caption swaps
+   at once (main.tsx), and the rule below covers a setting changed after the page loaded. */
 .info-row { position: relative; border-top: 0; }
 .info-row::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--ink); transform-origin: left; transition: transform .55s cubic-bezier(.32,.72,0,1) calc(60ms + var(--line, 0) * 40ms); }
 .album-info.is-switching .info-row::before { transform: scaleX(0); transform-origin: right; transition-duration: .18s; transition-delay: calc(var(--line, 0) * 40ms); }
 .album-info.is-entering .info-row::before { transform: scaleX(0); transition: none; }
+@media (prefers-reduced-motion: reduce) { .album-info:is(.is-switching, .is-entering) .info-row::before { transform: none; } }
 
 /* bajoelencuadre, the letter (main.tsx): once it has unfolded, its poem and images over it, where the
    scene publishes it (--letter-*, scene.ts publishBottom): the same paper with its folds at the
