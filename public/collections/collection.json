@@ -16,6 +16,7 @@
       "cover": "cover.avif",
       "coverSmall": "cover-small.avif",
       "photobookBack": "photobook-back.avif",
+      "spine": "spine.avif",
       "color": "#1c1b1d",
       "accent": "#f3efe6",
       "photobookPageCount": 34,
