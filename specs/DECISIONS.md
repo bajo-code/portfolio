@@ -559,6 +559,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 
 ## Known gaps and ideas not planned
 
+- The lift from the row to the reader keeps the paper alive (the owner found the flat lift dull
+  next to the old case opening): midway it arches, swings and leaps toward the camera
+  (`C.bookletBow`, `bookletSwing`, `bookletLeap`). A page riffle on opening was not what was asked.
 - The letter is not out at launch (`soon`): no title anywhere, shaded as a locked item in a game with a
   padlock on its outside (`C.lockedShade`), and it can't be opened. The frame stays empty until the
   owner's animated avatar (a GIF) comes (`odd/tasks/evolucion.md`, T7).

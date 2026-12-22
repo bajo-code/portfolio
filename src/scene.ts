@@ -154,6 +154,9 @@ const C = {
   // width). It stays on the cover until a page is turned; the spread then glides to stay
   // centred as it opens and closes (bookletCentreFollow, a rate a second).
   readDuration: 2.4, unreadDuration: 1.9, bookletEase: 1, bookletPanFrom: 0.4,
+  // bajoelencuadre, the paper alive in flight, all peaking midway: how far it arches toward the camera
+  // (page widths), how far it swings about its height (radians) and leaps forward (scene units).
+  bookletBow: 0.22, bookletSwing: 0.7, bookletLeap: 0.8,
   bookletTilt: 0, bookletRaise: 0.03,
   bookletFitWidth: 0.9, bookletFitHeight: 0.64, bookletMinFit: 0.45, bookletTopReserve: 220, bookletBottomReserve: 62, bookletTopReservePhone: 190, bookletBottomReservePhone: 66, bookletArrowRoom: 80, bookletCentreFollow: 7,
   // bajoelencuadre: on a phone the page nearly the screen's width (at 0.82 its photos read too
@@ -301,6 +304,8 @@ interface JewelCase extends Push {
   backLoaded: boolean;
   // How far the sheets under the outer one are tucked in, 0 to 1 (see bookletTuck).
   bookletTuck: { value: number };
+  // How far the paper arches in flight (BOW_GLSL).
+  bookletBow: { value: number };
   // LeafThrough's gap between the sheets, in mm, and how many times wider it draws, so the sheets
   // span the paper block (see C.bookletSheetGap).
   sheetGap: number;
@@ -410,7 +415,7 @@ const BOOKLET_SCRATCH = {
   restPosition: new THREE.Vector3(), restQuaternion: new THREE.Quaternion(), restScale: new THREE.Vector3(),
   readPosition: new THREE.Vector3(), readQuaternion: new THREE.Quaternion(),
   matrix: new THREE.Matrix4(), axis: new THREE.Vector3(), tilt: new THREE.Vector3(1, 0, 0),
-  heading: new THREE.Vector3(), ray: new THREE.Ray(),
+  heading: new THREE.Vector3(), swing: new THREE.Quaternion(), ray: new THREE.Ray(),
 };
 
 // Pixel ratio multipliers, stepped down while frames keep running long.
@@ -788,13 +793,21 @@ function bookletEase(t: number) {
 // LeafThrough's deform hook: it forms each sheet (and its pile gap), then hands us the point in
 // page units. Closed, a sheet under the outer one draws in from its outer edges (bookletTuck); the
 // spine stays where it is. It applies to the colour and shadow passes alike.
-function bookletDeform(tuck: THREE.IUniform<number>): PaperDeform {
+// The arch of the flight: across the page, with the fore-edge corners twisting opposite ways. Shared
+// by the sheets and the paper block's walls.
+const BOW_GLSL = `
+uniform float bookletBow;
+float bowAt(vec2 p) { return bookletBow * (sin(3.14159265 * clamp(p.x, 0.0, 1.0)) + 1.2 * p.x * p.x * p.y); }`;
+
+function bookletDeform(tuck: THREE.IUniform<number>, bow: THREE.IUniform<number>): PaperDeform {
   return {
-    uniforms: { bookletTuck: tuck },
+    uniforms: { bookletTuck: tuck, bookletBow: bow },
     glsl: `
 uniform float bookletTuck;
+${BOW_GLSL}
 vec3 deformSheet(vec3 p, vec2 uv) {
   p.xy *= 1.0 - bookletTuck * vec2(${C.bookletTuck / C.bookletSize}, ${2 * C.bookletTuck / C.bookletSize});
+  p.z += bowAt(p.xy);
   return p;
 }`,
   };
@@ -930,7 +943,7 @@ function paperEdgeMaps(album: Album, thickness: number) {
 // walls, one band round the bowed fore-edge and its rounded corners, show the stacked page edges
 // (paperEdgeMaps), and the spine wall is the album's colour.
 // Hidden with the bounds once the booklet opens in the reader.
-function makePaperBlock(album: Album, thickness: number, anisotropy: number) {
+function makePaperBlock(album: Album, thickness: number, anisotropy: number, arch: THREE.IUniform<number>) {
   const inset = C.bookletBlockInset / C.bookletSize, top = thickness / C.bookletSize;
   const edge = 1 - inset, half = 0.5 - inset, spine = -inset / 2;
   const high = (x: number) => top + restingLift(x) * C.bookletBulge;
@@ -993,6 +1006,12 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number) {
     new THREE.MeshStandardMaterial({ map, normalMap, normalScale: new THREE.Vector2(C.bookletEdgeRelief, C.bookletEdgeRelief), roughness: C.bookletEdgeRough }),
     new THREE.MeshStandardMaterial({ color: album.color || '#3b3a36', roughness: C.printRough }),
   ];
+  for (const material of materials) material.onBeforeCompile = (shader) => {
+    shader.uniforms.bookletBow = arch;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>\n${BOW_GLSL}`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z += bowAt(position.xy);');
+  };
   return new THREE.Mesh(geometry, materials);
 }
 
@@ -1071,7 +1090,7 @@ function withTrueColour(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]
 function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRenderer, camera: THREE.Camera, onChange: () => void): JewelCase {
   const { geometries, materials } = shared;
   const print = () => new THREE.MeshStandardMaterial({ color: album.color || '#3b3a36', roughness: C.printRough });
-  const bookletTuck = { value: 1 }, sheetTuck = { value: 0 };
+  const bookletTuck = { value: 1 }, sheetTuck = { value: 0 }, bookletBow = { value: 0 };
   const prints = { cover: print(), bookletBack: print() };
   const blank = Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
   const pageCount = rowPageCount(album);
@@ -1097,7 +1116,7 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
   const bookletModel = new LeafThroughObject({ renderer, camera }, {
     pages: bookletSources, preload: pageCount, layout: 'spread', pageAspect: 1, loop: false,
     paper: { grain: shared.grain, wrinkles: C.bookletWrinkles, bulge: C.bookletBulge, sheetGap: sheetGap / C.bookletSize },
-    lighting: bookletLighting(false), deform: bookletDeform(sheetTuck),
+    lighting: bookletLighting(false), deform: bookletDeform(sheetTuck, bookletBow),
     interaction: { keyboard: false },
   });
   bookletModel.enabled = false;
@@ -1160,7 +1179,7 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
   // Only pickBooklet reads its geometry.
   const booklet = new THREE.Mesh(new THREE.BoxGeometry(C.bookletSize * MM, C.bookletSize * MM, bookletDepth * MM), materials.pick);
   booklet.add(bookletModel);
-  const paperBlock = makePaperBlock(album, block, shared.anisotropy);
+  const paperBlock = makePaperBlock(album, block, shared.anisotropy, bookletBow);
   booklet.add(paperBlock);
   seatInBooklet({ bookletModel, paperBlock, bookletDepth });
   // A hair behind the lid plate so the two faces never fight over depth.
@@ -1172,7 +1191,7 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
   const pick = new THREE.Mesh(geometries.casePick, materials.pick);
   group.add(pick);
   return {
-    group, spin, body, lid, booklet, bookletModel, paperBlock, paperThickness: block, bookletDepth, trueColour, trueShade, bookletSources, bookletTextures: [], bookletTuck, sheetGap, stackLoft, bookletReady: false, bookletLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, disposed: false,
+    group, spin, body, lid, booklet, bookletModel, paperBlock, paperThickness: block, bookletDepth, trueColour, trueShade, bookletSources, bookletTextures: [], bookletTuck, bookletBow, sheetGap, stackLoft, bookletReady: false, bookletLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, disposed: false,
     open: 0, openTween: null, hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, bookletRest, letter: null, frame: null,
     pushX: 0, pushY: 0, pushZ: 0, pushVX: 0, pushVY: 0, pushVZ: 0, pushRotX: 0, pushRotY: 0, pushRotVX: 0, pushRotVY: 0,
   };
@@ -2637,6 +2656,7 @@ export class GalleryScene {
     if (item) {
       item.booklet.visible = true;
       item.bookletTuck.value = 1;
+      item.bookletBow.value = 0;
       item.booklet.add(item.bookletModel);
       // At once: this can run within updateBooklet, after it has placed the booklet for this frame,
       // and the object still held its pose in the scene, so the frame drew it 2.5% large and off.
@@ -2660,6 +2680,7 @@ export class GalleryScene {
       booklet.castShadow = false;
       booklet.visible = true;
       item.bookletTuck.value = 1;
+      item.bookletBow.value = 0;
       booklet.add(item.bookletModel);
       item.bookletModel.goTo(0);
       if (item.bookletModel.layout !== 'spread') item.bookletModel.update(bookletLayout('spread'));
@@ -3469,7 +3490,7 @@ export class GalleryScene {
     const t = this.read;
     // However many sheets the booklet has now, they span its paper block (see C.bookletSheetGap).
     const loft = blockLoft(item.paperThickness, item.sheetGap, item.bookletModel.pageCount);
-    const { restPosition, restQuaternion, restScale, readPosition, readQuaternion, matrix, axis, tilt, heading } = BOOKLET_SCRATCH;
+    const { restPosition, restQuaternion, restScale, readPosition, readQuaternion, matrix, axis, tilt, heading, swing } = BOOKLET_SCRATCH;
     // The reader keeps the camera setLens gives it. Account for its viewpoint during the lift,
     // keeping the intended reading height and angle without a second camera move.
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.position.z;
@@ -3492,10 +3513,14 @@ export class GalleryScene {
       restPosition.sub(this.gallery.position);
       // One change of pose, eased over the whole way: from its place in the row to the reader's
       // centre, from the row's diagonal to the reader's angle (its cover to the camera all the
-      // way), and from its size in the row to reading size. The paper stays as it is.
+      // way), and from its size in the row to reading size. Midway the paper arches, swings about its
+      // height and leaps toward the camera, and lands flat and square.
       const settle = bookletEase(t);
       item.stackLoft.value = loft;
       booklet.position.lerpVectors(restPosition, readPosition, settle);
+      const alive = Math.sin(Math.PI * settle);
+      item.bookletBow.value = C.bookletBow * alive;
+      booklet.position.z += C.bookletLeap * alive;
       // Its height on screen goes from the row's to the reader's on the same ease, whatever the
       // lens does meanwhile: the camera backing off as the lens lengthens would otherwise bend it.
       const lens = this.lens;
@@ -3508,7 +3533,8 @@ export class GalleryScene {
       const now = heading.copy(booklet.position).project(this.camera).y;
       booklet.position.y += (from + (to - from) * settle - now) * (this.camera.position.z - booklet.position.z) / this.camera.projectionMatrix.elements[5];
       booklet.position.y -= drop;
-      booklet.quaternion.slerpQuaternions(restQuaternion, readQuaternion, settle);
+      booklet.quaternion.slerpQuaternions(restQuaternion, readQuaternion, settle)
+        .premultiply(swing.setFromAxisAngle(axis.set(0, 1, 0), -C.bookletSwing * alive));
       booklet.scale.setScalar(restScale.x + (size / (C.bookletSize * MM) - restScale.x) * settle);
       seatInBooklet(item);
     }
