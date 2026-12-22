@@ -4,12 +4,12 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import solid from 'vite-plugin-solid';
 
-// The gallery shows nothing until every booklet has its cover, and the browser would learn of those
+// The gallery shows nothing until every photobook has its cover, and the browser would learn of those
 // files only once the script has run and fetched collection.json. A preload for each lets them
 // download alongside the script. They go after the script and stylesheet tags, at the priority of
 // images, so the script isn't starved by the requests queued ahead of it (on a slow connection it
-// arrived after most of the artwork). The booklet backs, seen only once a booklet is turned over or
-// opened, are not preloaded: the scene loads them then (scene.ts, loadBookletBack), so they take no
+// arrived after most of the artwork). The photobook backs, seen only once a photobook is turned over or
+// opened, are not preloaded: the scene loads them then (scene.ts, loadPhotobookBack), so they take no
 // bandwidth from the row on a slow connection. type=
 // names the format, so a browser without AVIF skips them and loads the .webp twins collection.ts
 // points it at instead. The strip light's lookup tables, a chunk the script imports once it runs, are
@@ -24,27 +24,27 @@ function preloadArtwork(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler(_html, { bundle }) {
-        const config = JSON.parse(readFileSync('public/albums/collection.json', 'utf8')) as { albums: Record<string, string | undefined>[] };
+        const config = JSON.parse(readFileSync('public/collections/collection.json', 'utf8')) as { collections: Record<string, string | undefined>[] };
         // Phones (650 px and narrower; scene.ts, narrowWidth) load the small copies of the covers
         // first and the full size once the row is up, so each is preloaded for its screens;
-        // on phones only the first album's, though: sharing a slow connection with twenty images,
-        // the script itself arrived late. The scene asks for the other albums' as soon as it runs,
-        // the front's neighbours first (scene.ts, setAlbums).
-        const media = (album: Record<string, string | undefined>, kind: string) =>
-          kind.endsWith('Small') ? '(max-width: 650px)' : album[`${kind}Small`] ? '(min-width: 651px)' : undefined;
-        const links = (kinds: string[], albums = config.albums) => albums.flatMap((album) => kinds.flatMap((kind) => {
-          const path = album[kind];
+        // on phones only the first collection's, though: sharing a slow connection with twenty images,
+        // the script itself arrived late. The scene asks for the other collections' as soon as it runs,
+        // the front's neighbours first (scene.ts, setCollections).
+        const media = (collection: Record<string, string | undefined>, kind: string) =>
+          kind.endsWith('Small') ? '(max-width: 650px)' : collection[`${kind}Small`] ? '(min-width: 651px)' : undefined;
+        const links = (kinds: string[], collections = config.collections) => collections.flatMap((collection) => kinds.flatMap((kind) => {
+          const path = collection[kind];
           if (!path) return [];
-          const screens = media(album, kind);
-          // Paths are relative to the album's folder; the href from the site's base, since the page
+          const screens = media(collection, kind);
+          // Paths are relative to the collection's folder; the href from the site's base, since the page
           // is served at every path (/collection/<id>, /about…).
-          const href = `${base.replace(/\/$/, '')}${new URL(path, `file:///albums/${album.id}/`).pathname}`;
+          const href = `${base.replace(/\/$/, '')}${new URL(path, `file:///collections/${collection.id}/`).pathname}`;
           return [{ tag: 'link', attrs: { rel: 'preload', as: 'image', href, type: `image/${href.split('.').pop()}`, ...(screens ? { media: screens } : {}) }, injectTo: 'head' as const }];
         }));
         const tables = Object.keys(bundle ?? {}).find((file) => /RectAreaLightUniformsLib/.test(file));
         return [
           ...(tables ? [{ tag: 'link', attrs: { rel: 'modulepreload', href: `${base}${tables}`, crossorigin: true }, injectTo: 'head' as const }] : []),
-          ...links(['coverSmall'], config.albums.slice(0, 1)),
+          ...links(['coverSmall'], config.collections.slice(0, 1)),
           ...links(['cover']),
         ];
       },
@@ -71,11 +71,11 @@ function spaFallback(): Plugin {
       const index = join(outDir, 'index.html');
       if (!existsSync(index)) return;
       copyFileSync(index, join(outDir, '404.html'));
-      // The views' paths (collection.ts, albumPath): a booklet's under /collections, the letter's /amo
+      // The views' paths (collection.ts, collectionPath): a photobook's under /collections, the letter's /amo
       // and the frame's /about.
-      const { albums } = JSON.parse(readFileSync('public/albums/collection.json', 'utf8')) as { albums: { id: string; kind?: string }[] };
-      const booklets = albums.filter((album) => album.kind !== 'letter' && album.kind !== 'about-frame');
-      for (const route of ['collections', 'about', 'amo', 'polaroids', ...booklets.map((album) => `collections/${album.id}`)]) {
+      const { collections } = JSON.parse(readFileSync('public/collections/collection.json', 'utf8')) as { collections: { id: string; kind?: string }[] };
+      const photobooks = collections.filter((collection) => collection.kind !== 'letter' && collection.kind !== 'about-frame');
+      for (const route of ['collections', 'about', 'amo', 'polaroids', ...photobooks.map((collection) => `collections/${collection.id}`)]) {
         mkdirSync(join(outDir, route), { recursive: true });
         copyFileSync(index, join(outDir, route, 'index.html'));
       }

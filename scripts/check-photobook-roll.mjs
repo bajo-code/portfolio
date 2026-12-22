@@ -1,22 +1,22 @@
 // Samples the actual formed-and-rolled page shaders with WebGL transform feedback.
 // Run against the dev server; covers the direct lift from the row, the resting stack and the reader handoff.
-// PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs bun scripts/check-booklet-roll.mjs [url] [album id]
+// PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs bun scripts/check-photobook-roll.mjs [url] [collection id]
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const { chromium } = await import(process.env.PLAYWRIGHT_CORE
   ? pathToFileURL(resolve(process.env.PLAYWRIGHT_CORE)).href : 'playwright-core');
 const url = process.argv[2] ?? 'http://localhost:5173/';
-const album = process.argv[3] ?? 'entre-tupes-creepers-y-rockabilly';
+const collection = process.argv[3] ?? 'entre-tupes-creepers-y-rockabilly';
 const browser=await chromium.launch({channel:'chrome',args:['--use-angle=metal','--enable-gpu','--ignore-gpu-blocklist']});
 try {
 for(const [width,height] of [[1440,900],[390,844],[844,390]]){
  const page=await browser.newPage({viewport:{width,height}});
- // From the row, as a click on the front booklet starts it (openBook), the flight then stepped by hand.
- await page.goto(new URL(`collection/${album}`,url).href);await page.waitForSelector('.preloader.is-done', {state:'attached'});await page.waitForFunction(()=>window.scene?.ready&&!window.scene.viewBusy());
+ // From the row, as a click on the front photobook starts it (openBook), the flight then stepped by hand.
+ await page.goto(new URL(`collection/${collection}`,url).href);await page.waitForSelector('.preloader.is-done', {state:'attached'});await page.waitForFunction(()=>window.scene?.ready&&!window.scene.viewBusy());
  const result=await page.evaluate(()=>{
   const s=window.scene;s.openBook();s.killTween(s.readTween);s.readTween=null;
-  const item=s.cases[s.reading],model=item.bookletModel,meshes=[];
+  const item=s.cases[s.reading],model=item.photobookModel,meshes=[];
   model.traverse(n=>{if(n.isMesh)meshes.push(n);});
   const gl=new OffscreenCanvas(1,1).getContext('webgl2');
   const samplers=meshes.map(mesh=>{
@@ -38,18 +38,18 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
   });
   gl.enable(gl.RASTERIZER_DISCARD);
   const p=model.position.clone(),lidInverse=item.lid.matrixWorld.clone();
-  const casePath=[],lensPath=[],bookletPath=[],heights=[],angles=[],landingY=[],spineDepths=[],paperTrack=[];
+  const casePath=[],lensPath=[],photobookPath=[],heights=[],angles=[],landingY=[],spineDepths=[],paperTrack=[];
   const projected=p.clone(),normal=p.clone();
   let reverseError=0,insideRange={low:Infinity,high:-Infinity};
   for(let n=0;n<=200;n++){
-   const t=n/200;s.read=t;s.updateViewPan();s.updateBooklet(0);s.scene.updateMatrixWorld(true);s.camera.updateMatrixWorld(true);
+   const t=n/200;s.read=t;s.updateViewPan();s.updatePhotobook(0);s.scene.updateMatrixWorld(true);s.camera.updateMatrixWorld(true);
    let frameLow=Infinity,frameHigh=-Infinity;
    casePath.push(s.gallery.position.toArray());
    // The view pan and the lens move as one (updateViewPan, setLens): the camera only backs off, and
    // its lens shift is the short-screen raise alone, gone as the lens comes in.
    const view=s.camera.view?.enabled?s.camera.view:{offsetX:0,offsetY:0};
    lensPath.push([s.lens,s.gallery.position.y,s.camera.position.x,s.camera.position.y,view.offsetX,view.offsetY]);
-   bookletPath.push([...item.booklet.position.toArray(),...item.booklet.quaternion.toArray(),...item.booklet.scale.toArray()]);
+   photobookPath.push([...item.photobook.position.toArray(),...item.photobook.quaternion.toArray(),...item.photobook.scale.toArray()]);
    lidInverse.copy(item.lid.matrixWorld).invert();
    for(const sample of samplers){
     gl.useProgram(sample.program);gl.bindVertexArray(sample.vao);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,sample.buffer);gl.bindBuffer(gl.TRANSFORM_FEEDBACK_BUFFER,sample.buffer);
@@ -71,25 +71,25 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
    // smaller (phones); either way it should only go toward its landing size, never past it and back.
    heights.push(frameHigh-frameLow);
    if(t>=0.72){
-    landingY.push(projected.copy(item.booklet.position).project(s.camera).y);
-    normal.set(0,0,1).applyQuaternion(item.booklet.quaternion);
-    const pitch=Math.atan2(normal.y,normal.z)-Math.atan2(s.camera.position.y-item.booklet.position.y,s.camera.position.z-item.booklet.position.z);
+    landingY.push(projected.copy(item.photobook.position).project(s.camera).y);
+    normal.set(0,0,1).applyQuaternion(item.photobook.quaternion);
+    const pitch=Math.atan2(normal.y,normal.z)-Math.atan2(s.camera.position.y-item.photobook.position.y,s.camera.position.z-item.photobook.position.z);
     angles.push(pitch*180/Math.PI);
    }
   }
-  // The booklet is still carried as it lands: from 0.72 on it may move,
+  // The photobook is still carried as it lands: from 0.72 on it may move,
   // but only toward its landing, never back (a dip and rise, or a flatten-then-tilt).
   const reversal=values=>{const direction=Math.sign(values.at(-1)-values[0]);let worst=0;for(let i=1;i<values.length;i++)worst=Math.max(worst,-direction*(values[i]-values[i-1]));return worst;};
   const maxAngleError=reversal(angles);
   const sizeReversal=reversal(heights)/heights.at(-1),startRatio=heights[0]/heights.at(-1);
-  const handoffScaleError=Math.abs(item.booklet.scale.x-s.bookletRig.scale.x/2);
+  const handoffScaleError=Math.abs(item.photobook.scale.x-s.photobookRig.scale.x/2);
   // The whole pose, not only its pitch: a phone's case turned 35 degrees once survived to the landing.
-  const handoffTurn=item.booklet.quaternion.angleTo(s.bookletRig.quaternion);
+  const handoffTurn=item.photobook.quaternion.angleTo(s.photobookRig.quaternion);
   const landingDrift=reversal(landingY);
   for(let n=200;n>=0;n--){
-   s.read=n/200;s.updateViewPan();s.updateBooklet(0);
-   const pose=[...item.booklet.position.toArray(),...item.booklet.quaternion.toArray(),...item.booklet.scale.toArray()];
-   for(let i=0;i<pose.length;i++)reverseError=Math.max(reverseError,Math.abs(pose[i]-bookletPath[n][i]));
+   s.read=n/200;s.updateViewPan();s.updatePhotobook(0);
+   const pose=[...item.photobook.position.toArray(),...item.photobook.quaternion.toArray(),...item.photobook.scale.toArray()];
+   for(let i=0;i<pose.length;i++)reverseError=Math.max(reverseError,Math.abs(pose[i]-photobookPath[n][i]));
    for(let axis=0;axis<3;axis++)reverseError=Math.max(reverseError,Math.abs(s.gallery.position.getComponent(axis)-casePath[n][axis]));
    reverseError=Math.max(reverseError,Math.abs(s.lens-lensPath[n][0]));
   }
@@ -109,7 +109,7 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
   let panError=0,cameraError=0;
   for(const [lens,y,x,cy,offsetX,offsetY] of lensPath){panError=Math.max(panError,Math.abs(y-lens*rise));cameraError=Math.max(cameraError,Math.abs(x),Math.abs(cy),Math.abs(offsetX),Math.abs(offsetY-raise*(1-lens)));}
   const lensSteady=lensPath.every((p,n)=>!n||p[0]>=lensPath[n-1][0]);
-  const lens={start:lensPath[0][0],end:lensPath.at(-1)[0],rise,panError,cameraError,steady:lensSteady,durations:s.bookletDurations};
+  const lens={start:lensPath[0][0],end:lensPath.at(-1)[0],rise,panError,cameraError,steady:lensSteady,durations:s.photobookDurations};
   return {startRatio,sizeReversal,maxAngleError,handoffScaleError,handoffTurn,landingDrift,insideRange,steadyCase,reverseError,constantCaseDepth,minSpineGap,lens,pause,pauseAt,speedProfile:speeds.filter((_,i)=>i%10===0).map(v=>+v.toFixed(1))};
  });
  console.log(`${width} × ${height}: pause ${(result.pause*100).toFixed(1)}% at ${result.pauseAt}, speed px/step ${result.speedProfile.join(' ')}`);
@@ -118,17 +118,17 @@ for(const [width,height] of [[1440,900],[390,844],[844,390]]){
  assert.ok(result.sizeReversal<0.01,`The size on screen goes only toward its landing size: ${result.sizeReversal}`);
  assert.ok(result.pause<0.05,`One move, no pause on the way: ${result.pause}`);
  assert.ok(result.maxAngleError<0.5,`No flatten-then-tilt during landing: ${result.maxAngleError}`);
- assert.ok(result.handoffTurn<1e-4,`The booklet lands in the reader's pose: ${result.handoffTurn} rad off`);
+ assert.ok(result.handoffTurn<1e-4,`The photobook lands in the reader's pose: ${result.handoffTurn} rad off`);
  assert.ok(result.handoffScaleError<1e-6,`No size change at reader handoff: ${result.handoffScaleError}`);
  assert.ok(result.constantCaseDepth,'The box stays at constant depth without zooming');
  assert.ok(result.steadyCase,'The case pans upward without direction reversals');
  assert.equal(result.lens.start,0,'The lens starts at the gallery\'s');
  assert.equal(result.lens.end,1,'The lens reaches the reader\'s exactly');
- assert.ok(result.lens.steady,'The lens only comes in as the booklet comes out');
+ assert.ok(result.lens.steady,'The lens only comes in as the photobook comes out');
  assert.ok(result.lens.rise>0&&result.lens.panError<1e-9,`The row pans away with the lens: ${result.lens.panError}`);
  assert.ok(result.lens.cameraError<1e-9,`The camera only backs off; its lens shift is the short-screen raise, gone with the lens: ${result.lens.cameraError}`);
  assert.deepEqual(result.lens.durations,{open:2.4,close:1.9},'The lift takes 2.4 s and the return 1.9 s');
- assert.ok(result.reverseError<1e-9,'The booklet, case and lens retrace exactly the same path on closing');
+ assert.ok(result.reverseError<1e-9,'The photobook, case and lens retrace exactly the same path on closing');
  // The cover stays under the lid plate (3.7 mm); the paper block reaches back into the tray as deep as it is thick.
  assert.ok(result.insideRange.high<3.7,`The formed resting stack's cover lies under the lid plate: ${JSON.stringify(result.insideRange)}`);
  console.log(`${width} × ${height}: steady case, landing reversal ${result.landingDrift.toExponential(1)} / ${result.maxAngleError.toFixed(3)}°, size reversal ${result.sizeReversal.toExponential(1)}, row/landing height ${result.startRatio.toFixed(3)}, resting stack ${result.insideRange.low.toFixed(2)}..${result.insideRange.high.toFixed(2)} mm`);
