@@ -1043,7 +1043,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             setPolaroidsOpen(false);
             if (aboutOpen()) closeAbout();
             else if (!busy() && pointer().opened < 0) scene?.goTo(0, 'click');
-          }} {...cursor.button}>Colecciones</a>
+          }} {...cursor.button}><span class="hover-text" data-text="Colecciones"><span class="hover-text-layer">Colecciones</span></span></a>
         <a class="nav-link is-soon" classList={{ 'is-on': polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(polaroidsPath)} aria-label="Polaroids, próximamente" title="Polaroids"
           onClick={(event) => {
             event.preventDefault();
@@ -1051,11 +1051,11 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             setIndexOpen(false);
             setAboutOpen(false);
             setPolaroidsOpen(true);
-          }} {...cursor.button}>Polaroids<span class="nav-soon" aria-hidden="true">Coming Soon</span></a>
+          }} {...cursor.button}><span class="hover-text" data-text="Polaroids"><span class="hover-text-layer">Polaroids</span></span><span class="nav-soon" aria-hidden="true">Coming Soon</span></a>
         <div class="nav-index" ref={navIndex} classList={{ 'is-open': indexOpen() }}
           onMouseEnter={() => { if (canBubble) setIndexOpen(true); }} onMouseLeave={() => { if (canBubble) setIndexOpen(false); }}>
           <button class="nav-link" ref={indexButton} classList={{ 'has-bubble': canBubble }} type="button" title="Índice" aria-expanded={indexOpen()} onClick={() => setIndexOpen(canBubble ? true : !indexOpen())} {...cursor.button}>
-            Índice
+            <span class="hover-text" data-text="Índice"><span class="hover-text-layer">Índice</span></span>
             <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
           </button>
           <div class="nav-dd">

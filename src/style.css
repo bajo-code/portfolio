@@ -529,3 +529,15 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
   .letter-image { width: 86%; }
   .letter-lightbox-close { right: calc(10px + var(--safe-right)); }
 }
+
+/* The menu links' hover, as A24's: the word clips away downward while a copy of it (data-text) wipes
+   in from above and settles with a bounce. Only with a mouse (and keyboard focus). */
+.hover-text { display: inline-grid; }
+.hover-text-layer, .hover-text::after { grid-area: 1 / 1; transition: clip-path .4s cubic-bezier(.32,.72,0,1), scale .3s cubic-bezier(.34,2.27,.64,1), translate .35s cubic-bezier(.32,.72,0,1); }
+.hover-text-layer { clip-path: inset(0); transform-origin: bottom; }
+.hover-text::after { content: attr(data-text); content: attr(data-text) / ''; clip-path: inset(0 0 100%); transform-origin: top; translate: 0 -.25em; scale: 1.05; }
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:is(:hover, :focus-visible) .hover-text::after { clip-path: inset(0); translate: 0; scale: 1; transition-delay: 75ms; }
+  .nav-link:is(:hover, :focus-visible) .hover-text-layer { clip-path: inset(100% 0 0); translate: 0 .25em; scale: .95; }
+}
+@media (prefers-reduced-motion: reduce) { .hover-text-layer, .hover-text::after { transition: none; } }
