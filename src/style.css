@@ -540,3 +540,24 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
   .nav-link:is(:hover, :focus-visible) .hover-text-layer { clip-path: inset(100% 0 0); translate: 0 .25em; scale: .95; }
 }
 @media (prefers-reduced-motion: reduce) { .hover-text-layer, .hover-text::after { transition: none; } }
+
+/* The Índice's and the artist list's rows, as A24's: a black plate under the pointer, shivering in
+   steps, the text a little less and out of time; both span the list up to its scroll bar. */
+.setlist-list li { width: auto; margin: 0 10px 0 0; }
+.setlist-item { position: relative; isolation: isolate; padding-inline: 10px; }
+.setlist-item::before { content: ''; position: absolute; inset: 0; z-index: -1; }
+.nav-dd a { position: relative; isolation: isolate; padding-inline: 10px; }
+.nav-dd a::before { content: ''; position: absolute; inset: 0; z-index: -1; }
+.nav-dd ul { margin-inline: 12px 6px; }
+.nav-dd li:not(.is-current) a:hover { background: none; }
+@media (hover: hover) and (pointer: fine) {
+  .nav-dd a:is(:hover, :focus-visible), .setlist-item:is(:hover, :focus-visible) { color: var(--bg); animation: row-text-jitter .45s steps(1, end) .15s infinite reverse; }
+  .nav-dd a:is(:hover, :focus-visible)::before, .setlist-item:is(:hover, :focus-visible)::before { background: var(--ink); animation: row-plate-jitter .55s steps(1, end) .15s infinite; }
+}
+@keyframes row-plate-jitter { 30% { translate: .05em -.03em; } 60% { translate: -.04em .045em; } 80% { translate: .025em .02em; } }
+@keyframes row-text-jitter { 30% { translate: .02em -.012em; } 60% { translate: -.015em .018em; } 80% { translate: .01em .008em; } }
+@media (prefers-reduced-motion: reduce) { .nav-dd a, .nav-dd a::before, .setlist-item, .setlist-item::before { animation: none !important; } }
+/* The scroll bars look the same under the pointer, and the system's pointer stays hidden on them
+   where the site draws its own. */
+.nav-dd ul::-webkit-scrollbar-thumb:hover, .setlist-list::-webkit-scrollbar-thumb:hover { background: var(--ink); }
+.has-bubble ::-webkit-scrollbar, .has-bubble::-webkit-scrollbar { cursor: none; }

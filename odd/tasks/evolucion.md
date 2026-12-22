@@ -11,6 +11,7 @@ Especificación del dueño (L1). Orden: limpieza, UI, vuelo y `kind`, build.
 - [x] T4 · 1.3 flechas y guía del cursor (S3) · inline
 - [x] T5 · 3.1 levantamiento directo (S5) · inline
 - [x] T6 · 3.2 kind booklet/letter/about-frame (S5) · inline; con marcadores hasta los materiales del dueño (poema, imágenes de la carta, avatar, .glb); el rediseño de portada y contraportada (3.2, punto 1) queda fuera
+- [ ] T7 · Avatar animado dentro del marco (un GIF del dueño); pendiente del archivo. Ojo: una textura de canvas solo toma el primer fotograma del GIF; hay que decodificar los fotogramas o convertirlo a vídeo/hoja de sprites.
 
 ## Log
 L1:

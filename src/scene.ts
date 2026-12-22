@@ -61,7 +61,7 @@ const C = {
   bookletEdgeRelief: 0.6, bookletEdgeStagger: 0.02, bookletEdgeSignature: 8, bookletEdgeSignatureStagger: 0.03,
   bookletEdgeGroove: 0.03, bookletEdgeGrooveWidth: 0.2, bookletEdgeSignatureGroove: 1.6, bookletEdgeSignatureShade: 0.08,
   bookletEdgeBow: 0.25, bookletEdgeCorner: 1,
-  printRough: 0.5, glare: 0.22, caseScale: 0.78,
+  printRough: 0.5, glare: 0.22, lockedShade: 0.42, caseScale: 0.78,
   // Opening: the case turns square to the camera and tips back by openTilt degrees, like a book
   // lying open on a table seen from the front (no sideways angle). It comes forward and settles at
   // openScale, the neighbours move aside and back (on screen), then the lid swings open: flat, to
@@ -1184,6 +1184,10 @@ function makeLetter(album: Album): Letter {
   // Lit, so the folds read as they open, and glowing a little in its own tone (letterGlow) so it is
   // as white as the booklets' paper, which shows as the files are.
   const paper = new THREE.MeshStandardMaterial({ color: C.letterPaper, roughness: 0.92, side: THREE.DoubleSide, emissive: C.letterPaper, emissiveIntensity: C.letterGlow });
+  // Not out yet (soon): shaded like a locked item in a game, with a padlock on its outside.
+  const shade = album.soon ? C.lockedShade : 1;
+  paper.color.multiplyScalar(shade);
+  paper.emissive.multiplyScalar(shade);
   paper.onBeforeCompile = withGlare;
   const hinge = (side: 1 | -1, depth: number) => {
     const group = new THREE.Group();
@@ -1202,6 +1206,7 @@ function makeLetter(album: Album): Letter {
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = C.letterPaper;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (album.soon) return drawLock(ctx, canvas.width, canvas.height, texture);
     ctx.fillStyle = '#26231f';
     ctx.textAlign = 'center';
     ctx.font = `italic 400 ${fitText(ctx, shownTitle(album), 200, 44, 20)}px 'Cormorant Garamond', Georgia, serif`;
@@ -1221,6 +1226,28 @@ function makeLetter(album: Album): Letter {
   const letter = { sheet, left, right };
   foldLetter(letter, 0);
   return letter;
+}
+
+// The locked letter's outside: a shade over the paper and a padlock.
+function drawLock(ctx: CanvasRenderingContext2D, width: number, height: number, texture: THREE.CanvasTexture) {
+  ctx.fillStyle = `rgba(0, 0, 0, ${1 - C.lockedShade})`;
+  ctx.fillRect(0, 0, width, height);
+  const x = width / 2, y = height / 2;
+  ctx.fillStyle = ctx.strokeStyle = '#f2f0ec';
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(x - 24, y);
+  ctx.lineTo(x - 24, y - 20);
+  ctx.arc(x, y - 20, 24, Math.PI, 0);
+  ctx.lineTo(x + 24, y);
+  ctx.stroke();
+  ctx.fillRect(x - 38, y - 4, 76, 58);
+  ctx.fillStyle = '#26231f';
+  ctx.beginPath();
+  ctx.arc(x, y + 19, 8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(x - 3, y + 22, 6, 17);
+  texture.needsUpdate = true;
 }
 
 // Unfolds the letter, 0 folded to 1 flat: the outer panel (left) first, the inner one after it, and

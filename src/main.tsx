@@ -651,7 +651,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     if (!busy() && !pointer().bookletOut && !aboutOpen() && !read && !link.about) {
       const shownOpen = pointer().opened >= 0;
       if (index === active()) {
-        if (!shownOpen && open) { scene.open(); return; }
+        if (!shownOpen && open) { if (!albums[active()]?.soon) scene.open(); return; }
         if (shownOpen && !open) { scene.close(); return; }
       } else if (!shownOpen && !open) {
         scene.goTo(index, 'click');
@@ -959,9 +959,9 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
     scene = new GalleryScene(stage, albums, (index) => setActive(index), {
       fogColor: theme.background,
       startIndex,
-      openOnReveal: linked.mode !== null && albums[startIndex]?.id === linked.album,
+      openOnReveal: linked.mode !== null && albums[startIndex]?.id === linked.album && !albums[startIndex].soon,
       // Any view of an album is its booklet.
-      readOnReveal: linked.mode !== null,
+      readOnReveal: linked.mode !== null && !albums[startIndex]?.soon,
       bookletPages: (index, single) => (albums[index].artists?.length ? Promise.resolve(artistPages(albums[index], untrack(artist), single)) : bookletPages(albums[index])),
       onPage: (first, last, count, loops) => setBookletPage({ first, last, count, loops }),
       onProgress: (loaded, total) => setLoading({ loaded, total }),

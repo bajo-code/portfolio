@@ -555,6 +555,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 
 ## Known gaps and ideas not planned
 
+- The letter is not out at launch (`soon`): no title anywhere, shaded as a locked item in a game with a
+  padlock on its outside (`C.lockedShade`), and it can't be opened. The frame stays empty until the
+  owner's animated avatar (a GIF) comes (`odd/tasks/evolucion.md`, T7).
+- Índice and artist list rows: A24's hover, a shivering black plate spanning up to the scroll bar.
 - A light reflection as on A24's lacquered discs (the user's call): a soft strip and a fainter one on
   the reflected ray (`withGlare`, strength `C.glare`), on the booklets' pages, the letter and the
   frame's glass, sweeping as they tilt. It is added in the shader; the paper's roughness is unchanged.
