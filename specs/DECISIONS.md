@@ -31,7 +31,11 @@ update the section it belongs to rather than appending a dated entry.
 - **Routes** in the path (`/collections` for the row, `/collections/<id>` for a booklet, `/amo` for the letter, `/about`, `/polaroids`),
   one history entry per view, jumps for distant changes and steps for adjacent ones; an about
   page. Any other path (the CD version's `/open`, `/listen` and `?album=` links among them) goes
-  to the gallery's start.
+  to the gallery's start. The build writes the page into a folder for each view
+  (`collections/<id>/index.html`, `amo/index.html`…), so on GitHub Pages a link straight to one
+  answers 200 rather than through `404.html` (kept for the older `/collection/…` links); Pages
+  redirects `/amo` to `/amo/`, and the page drops a trailing slash (`moveLegacyLinks`, checked by
+  `scripts/check-legacy-links.mjs`); before, `/amo/` landed on the row with the letter shut.
 - **Loading**: AVIF artwork at the drawn sizes with WebP twins, small copies first on phones,
   self-hosted type, procedural textures from a worker, a reveal that waits for the front case and
   its neighbours only, the rest arriving one job per frame. Lighthouse 12.8 (1 November 2026): 76
@@ -168,7 +172,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   with its files.
 - The info table's hairlines draw themselves left to right on each change of collection: they wipe
   away to the right with the outgoing text (.18 s), then draw from the left (`scaleX` 0 to 1, origin
-  left, .55 s, 40 ms a row apart) as the new text slides in; instant with reduced motion.
+  left, .55 s, 40 ms a row apart) as the new text slides in; with reduced motion they are always
+  shown whole, never wiped or drawn.
 - A collection that is out shows its dates at the right of its Índice row, the title ending in an ellipsis
   before them, as A24's. Both lists' scroll bar is A24's: 8 px, short and centred, #d6d3d1 track, black
   square thumb. These replace «no date» and the 20 px bar below.

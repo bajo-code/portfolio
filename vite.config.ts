@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
@@ -54,8 +54,11 @@ function preloadArtwork(): Plugin {
 
 // bajoelencuadre: every view has its own path (/collection/<id>, /about, /polaroids), so asset URLs
 // start from the site's base: '/' at the root of a domain, or BASE_PATH (e.g. BASE_PATH=/repo/ for a
-// GitHub Pages project site). GitHub Pages has no single-page fallback, so the build also copies
-// index.html to 404.html: a link straight to a view gets the page, which reads the path.
+// GitHub Pages project site). GitHub Pages has no single-page fallback, so the build copies
+// index.html into a folder for every view (collections/<id>/index.html, amo/index.html…), so a link
+// straight to one answers 200 (Pages redirects /amo to /amo/, and the page drops the slash,
+// moveLegacyLinks), and to 404.html for any other path (the older /collection/<id> links), which
+// gets the page too, with a 404.
 function spaFallback(): Plugin {
   let outDir = 'dist';
   return {
@@ -66,7 +69,16 @@ function spaFallback(): Plugin {
     },
     closeBundle() {
       const index = join(outDir, 'index.html');
-      if (existsSync(index)) copyFileSync(index, join(outDir, '404.html'));
+      if (!existsSync(index)) return;
+      copyFileSync(index, join(outDir, '404.html'));
+      // The views' paths (collection.ts, albumPath): a booklet's under /collections, the letter's /amo
+      // and the frame's /about.
+      const { albums } = JSON.parse(readFileSync('public/albums/collection.json', 'utf8')) as { albums: { id: string; kind?: string }[] };
+      const booklets = albums.filter((album) => album.kind !== 'letter' && album.kind !== 'about-frame');
+      for (const route of ['collections', 'about', 'amo', 'polaroids', ...booklets.map((album) => `collections/${album.id}`)]) {
+        mkdirSync(join(outDir, route), { recursive: true });
+        copyFileSync(index, join(outDir, route, 'index.html'));
+      }
     },
   };
 }

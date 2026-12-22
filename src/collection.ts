@@ -164,11 +164,14 @@ export function albumPath(album: { id: string; kind?: AlbumKind }): string {
 export const sitePath = (path: string) => `${siteBase.replace(/\/$/, '')}${path}`;
 
 // Older links still reach the page: the hash routes (#/<id>, #/<id>/booklet, #/about), the former
-// /collection/<id> paths and the page's own file (/index.html). Moves them to today's path at once,
-// without adding a history entry. An unknown album is left to the router, which goes to the start.
+// /collection/<id> paths and the page's own file (/index.html), and a path with a trailing slash
+// (GitHub Pages redirects /amo to the folder /amo/ the build writes for it; the routes have none).
+// Moves them to today's path at once, without adding a history entry. An unknown album is left to
+// the router, which goes to the start.
 export function moveLegacyLinks() {
   const { hash, pathname } = window.location;
-  const old = pathname.slice(siteBase.replace(/\/$/, '').length).match(/^\/collection\/([^/]+)(\/booklet|\/letter)?\/?$/);
+  const rest = pathname.slice(siteBase.replace(/\/$/, '').length);
+  const old = rest.match(/^\/collection\/([^/]+)(\/booklet|\/letter)?\/?$/);
   const view = (id: string, mode?: string) => mode === 'letter' ? amoPath : mode ? `${collectionsPath}/${id}` : collectionsPath;
   let path: string | null = null;
   if (hash.startsWith('#/')) {
@@ -176,6 +179,7 @@ export function moveLegacyLinks() {
     path = first === 'about' ? aboutPath : first === 'polaroids' ? polaroidsPath : view(first, mode);
   } else if (old) path = view(old[1], old[2]?.slice(1));
   else if (pathname.endsWith('/index.html')) path = '/';
+  else if (rest.length > 1 && rest.endsWith('/')) path = rest.replace(/\/+$/, '') || '/';
   if (path) window.history.replaceState(window.history.state, '', sitePath(path));
 }
 
