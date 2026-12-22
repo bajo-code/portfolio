@@ -4,7 +4,7 @@ import { Navigate, Route, Router, useLocation, useNavigate, useParams } from '@s
 import type { Accessor } from 'solid-js';
 import { GalleryScene, prefersReducedMotion } from './scene';
 import type { PointerState } from './scene';
-import { aboutPath, collectionPrefix, datesOf, galleryLink, galleryModes, galleryPath, infoRows, loadCollection, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
+import { aboutPath, collectionPrefix, galleryLink, galleryModes, galleryPath, infoRows, loadCollection, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
 import type { Album, Collection, GalleryLink, GalleryMode, Theme } from './collection';
 import type { PageSource } from 'leafthrough';
 import './style.css';
@@ -1069,7 +1069,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
                     if (aboutOpen()) closeAbout();
                     if (!busy() && pointer().opened < 0) scene?.goTo(i(), 'click');
                   }}>
-                    <span class="nav-dd-name">{shownTitle(album) || '\u00a0'}</span>{album.soon ? <span class="nav-dd-soon">Coming Soon</span> : datesOf(album) && <span class="nav-dd-year">{datesOf(album)}</span>}
+                    <span class="nav-dd-name">{shownTitle(album) || '\u00a0'}</span>{album.soon ? <span class="nav-dd-soon">Coming Soon</span> : null}
                   </a>
                 </li>
               )}</For>
