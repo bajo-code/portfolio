@@ -28,7 +28,7 @@ update the section it belongs to rather than appending a dated entry.
   Escape play the same path back.
 - **The row's other kinds** (`kind` in collection.json, evolución 3.2): `booklet` (the above),
   `letter` and `about-frame`; see "The letter and the picture frame" below.
-- **Routes** in the path (`/collection/<id>`, `/collection/<id>/booklet`, `/collection/<id>/letter`, `/about`, `/polaroids`),
+- **Routes** in the path (`/collections` for the row, `/collections/<id>` for a booklet, `/amo` for the letter, `/about`, `/polaroids`),
   one history entry per view, jumps for distant changes and steps for adjacent ones; an about
   page. Any other path (the CD version's `/open`, `/listen` and `?album=` links among them) goes
   to the gallery's start.

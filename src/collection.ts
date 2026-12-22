@@ -135,41 +135,47 @@ export const avifSupported = new Promise<boolean>((resolve) => {
   image.src = avifProbe;
 });
 
-// bajoelencuadre: the album in front and its view, as a path: /collection/<id>, plus /booklet while
-// its booklet is out (/letter for the letter). Any other view (an unknown album or mode) goes to the gallery's start. The page keeps
-// it up to date, so a link restores the gallery as it was. /about and /polaroids are pages shown
-// over the gallery (the gallery stays as it was). The server must answer every path with the page
-// itself: Vite does in development, and the build copies index.html to 404.html for GitHub Pages.
-export const galleryModes = ['booklet', 'letter'] as const;
-export type GalleryMode = (typeof galleryModes)[number];
+// bajoelencuadre: the view as a path. The row is /collections and stays so while browsing it; a
+// collection's booklet is /collections/<id>, the letter /amo, and the picture frame opens /about. Any
+// other path goes to the gallery's start. The page keeps it up to date, so a link restores the gallery
+// as it was. /about and /polaroids are pages shown over the gallery (the gallery stays as it was).
+// The server must answer every path with the page itself: Vite does in development, and the build
+// copies index.html to 404.html for GitHub Pages.
+export type GalleryMode = 'booklet' | 'letter';
 export type GalleryLink = { album: string | null; mode: GalleryMode | null; about: boolean; polaroids: boolean };
 export const aboutPath = '/about';
 export const polaroidsPath = '/polaroids';
-export const collectionPrefix = '/collection';
+export const amoPath = '/amo';
+export const collectionsPath = '/collections';
 
-export function galleryLink(params: { album?: string; mode?: string }, path: string): GalleryLink {
-  return { album: params.album ?? null, mode: (params.mode as GalleryMode | undefined) ?? null, about: path === aboutPath, polaroids: path === polaroidsPath };
+export function galleryLink(params: { album?: string }, path: string, albums: { id: string; kind?: AlbumKind }[]): GalleryLink {
+  const amo = path === amoPath;
+  const album = (amo ? albums.find((item) => item.kind === 'letter')?.id : params.album) ?? null;
+  return { album, mode: amo ? 'letter' : album ? 'booklet' : null, about: path === aboutPath, polaroids: path === polaroidsPath };
 }
 
-export function galleryPath(album: string, mode: GalleryMode | null = null): string {
-  return `${collectionPrefix}/${encodeURIComponent(album)}${mode ? `/${mode}` : ''}`;
+export function albumPath(album: { id: string; kind?: AlbumKind }): string {
+  if (album.kind === 'letter') return amoPath;
+  if (album.kind === 'about-frame') return aboutPath;
+  return `${collectionsPath}/${encodeURIComponent(album.id)}`;
 }
 
 // The site's base path ('' at the root of the domain), for links written by hand.
 export const sitePath = (path: string) => `${siteBase.replace(/\/$/, '')}${path}`;
 
-// Older links still reach the page: the hash routes (#/<id>, #/<id>/booklet, #/about) and the
-// page's own file (/index.html). Moves them to the path at once, without adding a history entry.
-// An unknown album is left to the router, which goes to the gallery's start.
+// Older links still reach the page: the hash routes (#/<id>, #/<id>/booklet, #/about), the former
+// /collection/<id> paths and the page's own file (/index.html). Moves them to today's path at once,
+// without adding a history entry. An unknown album is left to the router, which goes to the start.
 export function moveLegacyLinks() {
-  const { hash } = window.location;
+  const { hash, pathname } = window.location;
+  const old = pathname.slice(siteBase.replace(/\/$/, '').length).match(/^\/collection\/([^/]+)(\/booklet|\/letter)?\/?$/);
+  const view = (id: string, mode?: string) => mode === 'letter' ? amoPath : mode ? `${collectionsPath}/${id}` : collectionsPath;
   let path: string | null = null;
   if (hash.startsWith('#/')) {
     const [first, mode] = hash.slice(2).split('/');
-    if (first === 'about') path = aboutPath;
-    else if (first === 'polaroids') path = polaroidsPath;
-    else path = first ? galleryPath(decodeURIComponent(first), (mode as GalleryMode | undefined) ?? null) : '/';
-  } else if (window.location.pathname.endsWith('/index.html')) path = '/';
+    path = first === 'about' ? aboutPath : first === 'polaroids' ? polaroidsPath : view(first, mode);
+  } else if (old) path = view(old[1], old[2]?.slice(1));
+  else if (pathname.endsWith('/index.html')) path = '/';
   if (path) window.history.replaceState(window.history.state, '', sitePath(path));
 }
 

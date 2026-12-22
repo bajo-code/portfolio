@@ -22,7 +22,11 @@ bun run build      # type-check, then a production build into dist/
 bun run preview    # serve the build
 ```
 
-Views live in the path: `/collection/<id>` brings an album to the front, `/collection/<id>/booklet` opens its booklet (`/collection/<id>/letter` the letter), and `/about` and `/polaroids` are pages shown over the gallery. Any other path goes to the gallery's start, and older hash (`#/<id>/…`) links and `/index.html` move to the path. The page keeps the path up to date; the server answers every path with the page (Vite does in development, and the build copies `index.html` to `404.html` for GitHub Pages).
+Views live in the path: `/collections` is the row (it stays while browsing), `/collections/<id>` opens that
+collection's booklet, `/amo` is the letter, `/about` the page about Diego and `/polaroids` its page. Any other
+path goes to the gallery's start, and older `/collection/…`, `#/` and `/index.html` links move to these. The
+page keeps the path up to date; the server answers every path with the page (Vite does in development, and the
+build copies `index.html` to `404.html` for GitHub Pages).
 
 Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/workflows/deploy.yml`; the repository's Pages source must be "GitHub Actions"). The build uses relative URLs (`base: './'`), so it runs from a project subfolder.
 

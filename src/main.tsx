@@ -4,7 +4,7 @@ import { Navigate, Route, Router, useLocation, useNavigate, useParams } from '@s
 import type { Accessor } from 'solid-js';
 import { GalleryScene, prefersReducedMotion } from './scene';
 import type { PointerState } from './scene';
-import { aboutPath, collectionPrefix, galleryLink, galleryModes, galleryPath, infoRows, loadCollection, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
+import { aboutPath, albumPath, amoPath, collectionsPath, galleryLink, infoRows, loadCollection, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
 import type { Album, Collection, GalleryLink, GalleryMode, Theme } from './collection';
 import type { PageSource } from 'leafthrough';
 import './style.css';
@@ -420,6 +420,9 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   const indexOf = (album: string | null) => Math.max(0, albums.findIndex((item) => item.id === album));
   let linked = props.link;
   const startIndex = indexOf(linked.album);
+  // A link to /amo keeps its path while the letter it brought to the front stays there (it doesn't
+  // open while locked).
+  let amo = linked.mode === 'letter' ? startIndex : -1;
   const [active, setActive] = createSignal(startIndex);
   const [loading, setLoading] = createSignal({ loaded: 0, total: albums.length });
   const [ready, setReady] = createSignal(false);
@@ -590,7 +593,8 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   createEffect(() => {
     // Sin caja que enseñar abierta: la ruta solo distingue la fila y el librillo.
     const mode: GalleryMode | null = bookletOpen() ? (albums[active()].kind === 'letter' ? 'letter' : 'booklet') : null;
-    const path = polaroidsOpen() ? polaroidsPath : aboutOpen() ? aboutPath : galleryPath(albums[active()].id, mode);
+    if (active() !== amo) amo = -1;
+    const path = polaroidsOpen() ? polaroidsPath : aboutOpen() ? aboutPath : mode ? albumPath(albums[active()]) : amo >= 0 ? amoPath : collectionsPath;
     if (revealed() && !leaving()) props.onPath(path);
   });
 
@@ -612,6 +616,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   createEffect(on(props.jump, (link) => {
     if (!link) return;
     linked = link;
+    if (link.mode === 'letter') amo = indexOf(link.album);
     // Polaroids, over the row as it is: only the page comes and goes.
     if (link.polaroids) {
       batch(() => { setAboutOpen(false); setIndexOpen(false); setPolaroidsOpen(true); });
@@ -621,7 +626,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       setPolaroidsOpen(false);
       if (!link.about && !link.mode && (!link.album || indexOf(link.album) === active())) return;
     }
-    const index = link.about ? active() : indexOf(link.album);
+    const index = link.about || !link.album ? active() : indexOf(link.album);
     // Cualquier vista de un álbum es su librillo.
     const open = !link.about && link.mode !== null;
     const read = open;
@@ -1035,7 +1040,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
           <svg class="nav-logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" /><circle cx="12" cy="12" r="4.5" /><circle class="nav-logo-dot" cx="12" cy="12" r="1.25" /></svg>
           <span class="nav-mark-text">bajoelencuadre</span>
         </a>
-        <a class="nav-link" classList={{ 'is-on': !aboutOpen() && !polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(galleryPath(albums[active()].id))} title="Colecciones"
+        <a class="nav-link" classList={{ 'is-on': !aboutOpen() && !polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(collectionsPath)} title="Colecciones"
           onClick={(event) => {
             event.preventDefault();
             setIndexOpen(false);
@@ -1061,7 +1066,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             <ul>
               <For each={albums}>{(album, i) => (
                 <li classList={{ 'is-current': i() === active() }}>
-                  <a href={sitePath(galleryPath(album.id))} title={shownTitle(album)} aria-label={album.soon ? 'Colección próximamente' : undefined} onClick={(event) => {
+                  <a href={sitePath(albumPath(album))} title={shownTitle(album)} aria-label={album.soon ? 'Colección próximamente' : undefined} onClick={(event) => {
                     event.preventDefault();
                     setIndexOpen(false);
                     setPolaroidsOpen(false);
@@ -1216,11 +1221,11 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
 function Gallery(props: { collection: Collection }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const params = useParams<{ album?: string; mode?: string }>();
+  const params = useParams<{ album?: string }>();
   // The route as the app names it: on a site under a folder (GitHub Pages' /<repo>/) the location
   // carries that folder, and compared with it /polaroids closed as soon as it opened.
   const route = () => location.pathname.slice(siteBase.replace(/\/$/, '').length) || '/';
-  const link = untrack(() => galleryLink(params, route()));
+  const link = untrack(() => galleryLink(params, route(), props.collection.albums));
   // The route the gallery shows. While `returning`, it is going back to it through the history, and
   // a change written meanwhile waits in `queued`.
   let known = untrack(route);
@@ -1233,21 +1238,18 @@ function Gallery(props: { collection: Collection }) {
   // start entry carrying a parent, and stepping back from it left the site.
   const entryDepth = () => (window.history.state?._depth as number | undefined) ?? window.history.length - 1;
   const startDepth = entryDepth();
-  // How deep a view is: 0 for the row, 1 for the open case or the about page, 2 for the booklet
-  // (the old /listen too).
+  // How deep a view is: 0 for the row, 1 for the about and Polaroids pages, 2 for a booklet or the letter.
   const depth = (path: string) => {
     if (path === aboutPath || path === polaroidsPath) return 1;
-    const mode = path.split('/')[3];
-    return !mode ? 0 : mode === 'open' ? 1 : 2;
+    return path === amoPath || path.startsWith(`${collectionsPath}/`) ? 2 : 0;
   };
   const [jump, setJump] = createSignal<GalleryLink | null>(null, { equals: false });
 
-  // The tab names the album while the route is one of its views (open case, booklet); on
-  // the row and the about page it is the page's own name. From the route, which the browser's Back
-  // changes before the scene follows, so the tab never lags a view it has left.
+  // The tab names the album while the route is its booklet or letter; elsewhere it is the page's own
+  // name. From the route, which the browser's Back changes before the scene follows, so the tab never
+  // lags a view it has left.
   createEffect(() => {
-    const [, , id, mode] = route().split('/');
-    const album = mode ? props.collection.albums.find((item) => item.id === id) : undefined;
+    const album = depth(route()) === 2 ? props.collection.albums.find((item) => albumPath(item) === route()) : undefined;
     document.title = album && !album.soon ? `bajoelencuadre · ${album.title}` : 'bajoelencuadre';
   });
 
@@ -1274,7 +1276,7 @@ function Gallery(props: { collection: Collection }) {
       known = path;
       returning = false;
       queued = null;
-      setJump(galleryLink(params, path));
+      setJump(galleryLink(params, path, props.collection.albums));
     } else if (returning) {
       returning = false;
       const next = queued;
@@ -1302,7 +1304,7 @@ function Root() {
     <Switch>
       <Match when={view()?.collection} keyed>{(collection) => (
         <Router base={siteBase.replace(/\/$/, '') || undefined}>
-          <Route path={['/', aboutPath, polaroidsPath, `${collectionPrefix}/:album/:mode?`]} matchFilters={{ album: collection.albums.map((album) => album.id), mode: galleryModes }} component={() => <Gallery collection={collection} />} />
+          <Route path={['/', aboutPath, polaroidsPath, amoPath, `${collectionsPath}/:album?`]} matchFilters={{ album: collection.albums.map((album) => album.id) }} component={() => <Gallery collection={collection} />} />
           <Route path="*" component={() => <Navigate href="/" />} />
         </Router>
       )}</Match>
