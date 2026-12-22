@@ -1217,10 +1217,13 @@ function Gallery(props: { collection: Collection }) {
   const location = useLocation();
   const navigate = useNavigate();
   const params = useParams<{ album?: string; mode?: string }>();
-  const link = untrack(() => galleryLink(params, location.pathname));
+  // The route as the app names it: on a site under a folder (GitHub Pages' /<repo>/) the location
+  // carries that folder, and compared with it /polaroids closed as soon as it opened.
+  const route = () => location.pathname.slice(siteBase.replace(/\/$/, '').length) || '/';
+  const link = untrack(() => galleryLink(params, route()));
   // The route the gallery shows. While `returning`, it is going back to it through the history, and
   // a change written meanwhile waits in `queued`.
-  let known = location.pathname;
+  let known = untrack(route);
   let returning = false;
   let queued: string | null = null;
   // The tab's history index this page started at (the router stamps each entry's index on its
@@ -1243,7 +1246,7 @@ function Gallery(props: { collection: Collection }) {
   // the row and the about page it is the page's own name. From the route, which the browser's Back
   // changes before the scene follows, so the tab never lags a view it has left.
   createEffect(() => {
-    const [, , id, mode] = location.pathname.split('/');
+    const [, , id, mode] = route().split('/');
     const album = mode ? props.collection.albums.find((item) => item.id === id) : undefined;
     document.title = album && !album.soon ? `bajoelencuadre · ${album.title}` : 'bajoelencuadre';
   });
@@ -1266,7 +1269,7 @@ function Gallery(props: { collection: Collection }) {
     }
   }
 
-  createEffect(on(() => location.pathname, (path) => {
+  createEffect(on(route, (path) => {
     if (path !== known) {
       known = path;
       returning = false;
