@@ -294,7 +294,7 @@ function createBubble(options: BubbleOptions) {
     view: () => (
       <>
         <div class="bubble" ref={bubble} aria-hidden="true">
-          <span class="bubble-body" ref={body} classList={{ 'is-shown': shown() && options.revealed(), 'is-active': Boolean(label()) && !over() && !plain(), 'has-label': tip().shown && !over() && !plain(), 'is-button': over(), 'is-pressed': pressed() }}>
+          <span class="bubble-body" ref={body} classList={{ 'is-shown': shown() && options.revealed(), 'is-active': Boolean(label()) && !over() && !plain(), 'is-wide': tip().text.length > 8, 'has-label': tip().shown && !over() && !plain(), 'is-button': over(), 'is-pressed': pressed() }}>
             <span class="bubble-label">{tip().text}</span>
           </span>
         </div>

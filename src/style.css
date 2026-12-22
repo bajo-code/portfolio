@@ -95,6 +95,8 @@ body { touch-action: manipulation; }
 .bubble-body.is-shown.is-active.is-pressed { transform: scale(.26); }
 .bubble-body.is-shown.has-label { transform: scale(1); }
 .bubble-body.is-shown.has-label.is-pressed { transform: scale(.9); }
+/* A long word («Próximamente») takes a bigger circle, with room round it. */
+.bubble-body.has-label.is-wide { width: 124px; height: 124px; margin: -62px 0 0 -62px; }
 .bubble-body.is-shown.is-button { transform: scale(.526); }
 /* Holds a clone of the button under the bubble in the page's colour, clipped to the dot. */
 .bubble-copy { position: fixed; z-index: 6; pointer-events: none; clip-path: circle(0 at 0 0); }
