@@ -10,8 +10,7 @@ Hecho con three.js, Solid y Vite.
 [LICENSE.md](LICENSE.md): uso no comercial. Los avisos de terceros van en `public/licenses.txt`.
 
 Las fotografías son de Diego Bajo. Las fuentes de `public/fonts/` tienen su propia licencia (ver
-`public/fonts/README.md`). De la caja de la versión original solo queda la geometría invisible de la
-que sale el vuelo del librillo.
+`public/fonts/README.md`).
 
 ## Running it
 
