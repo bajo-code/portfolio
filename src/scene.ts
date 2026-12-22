@@ -939,7 +939,9 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number) {
   const geometry = new THREE.BufferGeometry();
   // A wall along a path of points (x, y), from the back page's height to the cover's, facing out
   // (dy, -dx) of the path there; its texture runs along it a repeat every C.bookletEdgeTile mm.
-  const wall = (points: [number, number][], group: number) => {
+  // The spine's wall (upright) maps an image instead: across the thickness from the back page to
+  // the cover, top to bottom down the page.
+  const wall = (points: [number, number][], group: number, upright = false) => {
     const start = index.length, first = position.length / 3;
     let along = 0;
     points.forEach(([x, y], i) => {
@@ -949,7 +951,8 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number) {
       if (i > 0) along += Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) * C.bookletSize / C.bookletEdgeTile;
       position.push(x, y, low(x), x, y, high(x));
       normal.push(dy / length, -dx / length, 0, dy / length, -dx / length, 0);
-      uv.push(along, 0, along, 1);
+      if (upright) uv.push(0, y / (2 * half) + 0.5, 1, y / (2 * half) + 0.5);
+      else uv.push(along, 0, along, 1);
       if (i > 0) {
         const a = first + (i - 1) * 2;
         index.push(a, a + 2, a + 3, a, a + 3, a + 1);
@@ -972,7 +975,7 @@ function makePaperBlock(album: Album, thickness: number, anisotropy: number) {
     [spine, half] as [number, number],
   ];
   wall(band, 0);
-  wall([[spine, half], [spine, -half]], 1);
+  wall([[spine, half], [spine, -half]], 1, true);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -1850,6 +1853,7 @@ export class GalleryScene {
       });
       item.bookletModel.addEventListener('ready', () => this.bookletPagesIn(item));
       item.pick.userData.index = index;
+      this.loadSpine(item, album);
       // bajoelencuadre: the letter and the picture frame stand in the booklet's place. The frame's
       // picture is the only artwork either waits for.
       if (album.kind === 'letter' || album.kind === 'about-frame') {
@@ -1978,6 +1982,22 @@ export class GalleryScene {
         this.request();
       })
       .catch((error: unknown) => console.warn('The frame\'s model failed to load', error));
+  }
+
+  // Puts the album's spine image, if it has one, on the paper block's spine wall.
+  private loadSpine(item: JewelCase, album: Album) {
+    if (album.kind === 'letter' || album.kind === 'about-frame') return;
+    void this.loadImage(album.spine).then((image) => image && this.inFrame(() => {
+      if (item.disposed) return;
+      const material = item.paperBlock.material[1];
+      material.map = new THREE.Texture(image);
+      material.map.colorSpace = THREE.SRGBColorSpace;
+      material.map.anisotropy = this.shared.anisotropy;
+      material.map.needsUpdate = true;
+      material.color.set('#ffffff');
+      material.needsUpdate = true;
+      this.request();
+    }));
   }
 
   // Loads the booklet's back page, seen once it is turned over or opened, and puts it in as it

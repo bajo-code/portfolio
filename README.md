@@ -49,7 +49,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 
 ## The collection
 
-`public/albums/collection.json` holds the collection's `name`, an optional `theme` and `albums`. Each album has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/albums/<id>/` (`cover`, its small copy for phones `coverSmall`, `bookletBack`, `bookletScans`, with `bookletPageCount` and `bookletFit`); and `sources`, where each image came from. `soon: true` marks a collection still to come: its booklet doesn't open and the page leaves its name blank («Coming Soon» in the Índice; the title band on its cover and back is painted over at runtime), but its `id` still appears in the address, so give it a neutral one.
+`public/albums/collection.json` holds the collection's `name`, an optional `theme` and `albums`. Each album has `id`, `artist`, `title`, `year` and `kind`; its artwork as paths relative to `public/albums/<id>/` (`cover`, its small copy for phones `coverSmall`, `bookletBack`, `spine` (optional image for the spine, upright, as wide as the booklet is thick and as tall as its 1024 px page), `bookletScans`, with `bookletPageCount` and `bookletFit`); and `sources`, where each image came from. `soon: true` marks a collection still to come: its booklet doesn't open and the page leaves its name blank («Coming Soon» in the Índice; the title band on its cover and back is painted over at runtime), but its `id` still appears in the address, so give it a neutral one.
 
 `kind` says what the item in the row is:
 

@@ -30,6 +30,9 @@ export interface AlbumConfig {
   coverSmall?: string;
   // The booklet's back page.
   bookletBack?: string;
+  // An image for the spine, upright: as wide as the booklet is thick, as tall as the page. Without
+  // one the spine is the album's colour.
+  spine?: string;
   // Some archived booklet backs are the left or right panel of an outer spread.
   bookletBackCrop?: 'left' | 'right';
   // Archived interior booklet scans; spreads are split into pages when the booklet opens.
@@ -193,6 +196,7 @@ export async function loadCollection(): Promise<Collection> {
         cover: resolve(album.cover),
         coverSmall: resolve(album.coverSmall),
         bookletBack: resolve(album.bookletBack),
+        spine: resolve(album.spine),
         bookletScans: album.bookletScans?.map((path) => resolve(path)!),
         poem: resolve(album.poem),
         letterImages: album.letterImages?.map((path) => resolve(path)!),
