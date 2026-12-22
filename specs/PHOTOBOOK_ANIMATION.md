@@ -35,7 +35,7 @@ All visual and motion defaults belong in the top-level `C` object in `scene.ts`.
 
 | Code | Responsibility |
 | --- | --- |
-| `makeCase`, `seatInPhotobook` | Create the formed page stack and place it inside the lid/picking bounds. |
+| `makeRowItem`, `seatInPhotobook` | Create the formed page stack and place it inside the lid/picking bounds. |
 | `openBook`, `openPhotobook`, `animateRead` | Start the lift from the row (the case doesn't open), request artwork and animate normalized progress. |
 | `photobookEase` | Continuous easing for the lift. |
 | `photobookDeform` | LeafThrough's `deform` hook: only the tuck of the sheets under the outer one while closed. |

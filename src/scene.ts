@@ -33,7 +33,7 @@ const ltcTables = import('three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 // All visual and motion tuning. A scene unit is 60 mm (MM).
 const C = {
   // The invisible jewel case the photobook sits in, in millimetres: nothing of it is drawn, but the
-  // photobook lies in its lid, so the photobook's flight starts from the lid's pose (makeCase). A
+  // photobook lies in its lid, so the photobook's flight starts from the lid's pose (makeRowItem). A
   // standard case is 142 × 125 × 10.4 mm, hinged on the left, its lid plate lidPlate thick.
   caseWidth: 142, caseHeight: 125, caseDepth: 10.4, lidPlate: 1.5, hingeInset: 1,
   // photobookBulgeRoom: room in the photobook's bounds over its paper block for the cover's resting bulge.
@@ -263,7 +263,7 @@ interface Tween<K extends string = string> {
   time: number;
 }
 
-// Spring offsets and velocities from a swipe or a press (see swipe, pressCase and layout).
+// Spring offsets and velocities from a swipe or a press (see swipe, pressItem and layout).
 interface Push {
   pushX: number; pushY: number; pushZ: number; pushVX: number; pushVY: number; pushVZ: number;
   pushRotX: number; pushRotY: number; pushRotVX: number; pushRotVY: number;
@@ -271,7 +271,7 @@ interface Push {
 
 type PrintPart = 'cover' | 'photobookBack';
 
-interface JewelCase extends Push {
+interface RowItem extends Push {
   group: THREE.Group;
   spin: THREE.Group;
   body: THREE.Group;
@@ -553,7 +553,7 @@ function makeSharedResources(renderer: THREE.WebGLRenderer) {
   const materials = {
     pick: new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide, depthWrite: false }),
   };
-  // The paper grain every photobook shares (makeCase); LeafThrough wraps it in a texture of its own.
+  // The paper grain every photobook shares (makeRowItem); LeafThrough wraps it in a texture of its own.
   const grain = document.createElement('canvas');
   // The grain's one size: the worker makes it (proceduralParams) and fillProcedural draws it at this.
   grain.width = grain.height = GRAIN_SIZE;
@@ -816,7 +816,7 @@ vec3 deformSheet(vec3 p, vec2 uv) {
 // The page object's place inside the photobook's bounds: a page (120 mm) to its unit, the cover's
 // spine edge at the bounds' left and its pages at their back face. The paper block's walls lie
 // in the same frame.
-function seatInPhotobook(item: Pick<JewelCase, 'photobookModel' | 'paperBlock' | 'photobookDepth'>) {
+function seatInPhotobook(item: Pick<RowItem, 'photobookModel' | 'paperBlock' | 'photobookDepth'>) {
   for (const part of [item.photobookModel, item.paperBlock]) {
     part.position.set(-C.photobookSize * MM / 2, 0, -item.photobookDepth * MM / 2);
     part.quaternion.identity();
@@ -1087,7 +1087,7 @@ function withTrueColour(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]
 // `body` slides right as the lid opens so the open case stays centred on the spin pivot. The lid,
 // which holds the photobook, rotates about the hinge line. Prints start in the collection colour until
 // their artwork is set.
-function makeCase(shared: SharedResources, collection: Collection, renderer: THREE.WebGLRenderer, camera: THREE.Camera, onChange: () => void): JewelCase {
+function makeRowItem(shared: SharedResources, collection: Collection, renderer: THREE.WebGLRenderer, camera: THREE.Camera, onChange: () => void): RowItem {
   const { geometries, materials } = shared;
   const print = () => new THREE.MeshStandardMaterial({ color: collection.color || '#3b3a36', roughness: C.printRough });
   const photobookTuck = { value: 1 }, sheetTuck = { value: 0 }, photobookBow = { value: 0 };
@@ -1359,7 +1359,7 @@ export class GalleryScene {
   private ready: boolean;
   // Not private: nothing reads it, which noUnusedLocals rejects for a private field.
   collections: Collection[];
-  private cases: JewelCase[];
+  private cases: RowItem[];
   private tweens: Set<Tween>;
   private raf: number;
   private renderingFrame = false;
@@ -1484,7 +1484,7 @@ export class GalleryScene {
   private closingFrom = 0;
   private photobookRequest = 0;
   // The artists list's swap under way (setPhotobookInside), and a count telling one from the next.
-  private swap: { item: JewelCase; pages: PageSource[]; stage: 'closing' | 'loading'; token: number } | null = null;
+  private swap: { item: RowItem; pages: PageSource[]; stage: 'closing' | 'loading'; token: number } | null = null;
   private swapToken = 0;
   // Interior pages that arrived while the photobook was still flying, to go in once it has landed
   // (see loadPhotobook).
@@ -1866,7 +1866,7 @@ export class GalleryScene {
     const narrow = this.element.clientWidth <= C.narrowWidth;
     this.cases = collections.map((collection, index) => {
       const seed = seedFrom(collection.id ?? index);
-      const item = makeCase(this.shared, collection, this.renderer, this.camera, () => this.request());
+      const item = makeRowItem(this.shared, collection, this.renderer, this.camera, () => this.request());
       item.photobookModel.addEventListener('pagechange', () => {
         if (this.magazine === item.photobookModel) this.reportPage();
       });
@@ -1903,7 +1903,7 @@ export class GalleryScene {
         this.gallery.add(item.group);
         return item;
       }
-      // Until the artwork arrives, the photobook's cover from makeCase, the collection's colour, stands
+      // Until the artwork arrives, the photobook's cover from makeRowItem, the collection's colour, stands
       // in for it. Not uploaded: the artwork follows within moments, and this is drawn only if the
       // load times out (prepare).
       const placeholder = (item.photobookSources[0] as THREE.Texture).image as HTMLCanvasElement;
@@ -1952,7 +1952,7 @@ export class GalleryScene {
   // Puts a cover on a case, or the generated art where it is missing, in a frame of its own (one a
   // frame, as the covers arrive): the photobook takes it as its outer page. False if the case went
   // meanwhile.
-  private async applyArt(item: JewelCase, collection: Collection, cover: HTMLImageElement | null, fallback: HTMLCanvasElement | null) {
+  private async applyArt(item: RowItem, collection: Collection, cover: HTMLImageElement | null, fallback: HTMLCanvasElement | null) {
     await this.inFrame(() => {
       if (item.disposed) return;
       const art = cover ? makeSquareCanvas(cover) : fallback!;
@@ -1977,7 +1977,7 @@ export class GalleryScene {
   // The frame's .glb (collection.model), only when one is configured: it replaces the built frame, and
   // its mesh named photo, picture, image or avatar takes the picture (otherwise the built picture
   // stays, in front). Loaded on the side, so the row never waits for it.
-  private loadFrameModel(item: JewelCase, url: string) {
+  private loadFrameModel(item: RowItem, url: string) {
     import('three/examples/jsm/loaders/GLTFLoader.js')
       .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url))
       .then(({ scene: model }) => {
@@ -2004,7 +2004,7 @@ export class GalleryScene {
   }
 
   // Puts the collection's spine image, if it has one, on the paper block's spine wall.
-  private loadSpine(item: JewelCase, collection: Collection) {
+  private loadSpine(item: RowItem, collection: Collection) {
     if (collection.kind === 'letter' || collection.kind === 'about-frame') return;
     void this.loadImage(collection.spine).then((image) => image && this.inFrame(() => {
       if (item.disposed) return;
@@ -2021,7 +2021,7 @@ export class GalleryScene {
 
   // Loads the photobook's back page, seen once it is turned over or opened, and puts it in as it
   // arrives. It is generated when there is no scan.
-  private loadPhotobookBack(item: JewelCase, collection: Collection) {
+  private loadPhotobookBack(item: RowItem, collection: Collection) {
     if (item.backLoaded || item.letter || item.frame) return;
     item.backLoaded = true;
     void this.loadImage(collection.photobookBack).then(async (photobookBack) => {
@@ -2037,10 +2037,10 @@ export class GalleryScene {
   // Sets one of a photobook's printed outer pages: the cover or the back page. They are drawn as the
   // photobook's outer pages: it gets the same textures (one copy of each in memory) once syncPhotobook
   // is called, and uploads them itself.
-  private setPrint(item: JewelCase, part: PrintPart, canvas: HTMLCanvasElement) {
+  private setPrint(item: RowItem, part: PrintPart, canvas: HTMLCanvasElement) {
     const material = item.prints[part];
     // bajoelencuadre: the cover and the back page draw over the photobook's own outer pages, which
-    // stay the same textures (see makeCase), so LeafThrough keeps them loaded.
+    // stay the same textures (see makeRowItem), so LeafThrough keeps them loaded.
     const page = item.photobookSources[part === 'cover' ? 0 : item.photobookSources.length - 1] as THREE.Texture;
     if (material.map !== page) material.map?.dispose();
     // Freed first: on the GPU the texture keeps the size it was first sent at, and the print
@@ -2056,7 +2056,7 @@ export class GalleryScene {
 
   // Gives the photobook its current outer pages. The count stays the same, so LeafThrough swaps the
   // two in place, in this task (they are textures), and the photobook stays ready.
-  private syncPhotobook(item: JewelCase) {
+  private syncPhotobook(item: RowItem) {
     item.photobookModel.update({ pages: item.photobookSources });
   }
 
@@ -2155,12 +2155,6 @@ export class GalleryScene {
     this.goTo(this.targetIndex() + delta, 'key');
   }
 
-  // Opens the front case, or closes it if it is open.
-  toggle(index = this.activeIndex()) {
-    if (index === this.opened) this.close();
-    else this.open(index);
-  }
-
   // bajoelencuadre: pulsar el fotolibro de delante lo abre del todo: sale de la fila directo al
   // lector (levantamiento directo); la caja (invisible) ya no se abre antes.
   openBook(index = this.activeIndex()) {
@@ -2179,16 +2173,6 @@ export class GalleryScene {
       this.resetSpin(index);
     }
     this.openPhotobook();
-  }
-
-  // Only the case in front opens; opening it also turns it back from any drag.
-  open(index = this.activeIndex()) {
-    if (!this.ready || !this.cases[index] || index !== this.activeIndex() || this.reading >= 0 || this.lettering >= 0) return;
-    this.close();
-    this.opened = index;
-    this.resetSpin(index);
-    this.animateOpen(index, 1);
-    this.updateCursor();
   }
 
   private openAtOnce(index = this.activeIndex()) {
@@ -2525,7 +2509,7 @@ export class GalleryScene {
   // The whole photobook around its inside pages: the covers are the case's own print textures
   // (setPrint), or its stand-ins until they come, and an extra blank side (a transparent page is
   // unprinted paper) puts the back cover on the back.
-  private photobookWith(item: JewelCase, inside: PageSource[]) {
+  private photobookWith(item: RowItem, inside: PageSource[]) {
     const cover = item.prints.cover.map ?? item.photobookSources[0];
     const back = item.prints.photobookBack.map ?? item.photobookSources[item.photobookSources.length - 1];
     const pages: PageSource[] = [cover, ...inside];
@@ -2604,7 +2588,7 @@ export class GalleryScene {
 
   // A photobook's pages are in: at its ready event, or as its loaded pages went in place (loadPhotobook).
   // The one being read is shown once it has landed.
-  private photobookPagesIn(item: JewelCase) {
+  private photobookPagesIn(item: RowItem) {
     item.photobookReady = true;
     if (this.magazine !== item.photobookModel) return;
     this.renderer.compile(item.photobookModel, this.camera, this.scene);
@@ -2724,7 +2708,7 @@ export class GalleryScene {
 
   // Whether the open case has finished opening: until then its photobook doesn't answer, so the
   // second click of a double click that opened it doesn't land on it.
-  private fullyOpen(item: JewelCase | undefined) {
+  private fullyOpen(item: RowItem | undefined) {
     return Boolean(item && item.open >= 0.999);
   }
 
@@ -2817,7 +2801,7 @@ export class GalleryScene {
   }
 
   // A click presses the case in, tilting around the point that was hit.
-  private pressCase(index: number) {
+  private pressItem(index: number) {
     const item = this.cases[index];
     if (!item || this.reducedMotion) return;
     item.pushVZ -= C.pressDepth;
@@ -3036,7 +3020,7 @@ export class GalleryScene {
       return;
     }
     // The grabbed case, if one was (spinning is -1 otherwise) and it is still in the row.
-    const item: JewelCase | undefined = this.cases[spinning];
+    const item: RowItem | undefined = this.cases[spinning];
     if (item) {
       // Turned past halfway, or flicked, the case turns over; otherwise it eases back to where it
       // rested. A pause before letting go counts as no flick.
@@ -3082,7 +3066,7 @@ export class GalleryScene {
     if (hit < 0 || (this.opened >= 0 && hit !== this.opened)) return;
     this.resetWheel();
     if (hit !== this.activeIndex()) {
-      this.pressCase(hit);
+      this.pressItem(hit);
       this.goTo(hit, 'click');
       return;
     }

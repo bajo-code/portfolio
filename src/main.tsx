@@ -652,7 +652,6 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     if (!busy() && !pointer().photobookOut && !aboutOpen() && !read && !link.about) {
       const shownOpen = pointer().opened >= 0;
       if (index === active()) {
-        if (!shownOpen && open) { if (!collections[active()]?.soon) scene.open(); return; }
         if (shownOpen && !open) { scene.close(); return; }
       } else if (!shownOpen && !open) {
         scene.goTo(index, 'click');
