@@ -7,6 +7,7 @@
 @font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 400; font-display: swap; src: url('/fonts/cormorant-garamond-400italic.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/cormorant-garamond-500.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 500; font-display: swap; src: url('/fonts/cormorant-garamond-500italic.woff2') format('woff2'); }
+@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/cormorant-garamond-700.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/cormorant-garamond-600.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 600; font-display: swap; src: url('/fonts/cormorant-garamond-600italic.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/inter-tight-400.woff2') format('woff2'); }
@@ -431,9 +432,9 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 /* Menus and submenus in Inter Tight (as A24's PP Neue Montreal: a legible grotesk beside the serif):
    the menu bar's links, the Índice, the artist bar and its list. The name in the bar stays Fenice. */
 .site-nav, .nav-dd a, .setlist-tab-now, .setlist-item, .setlist-label { font-family: 'Inter Tight', Arial, sans-serif; letter-spacing: -.01em; }
-/* The info table's labels (AÑO, ARTISTA), the subtitles under the title, in Cormorant Garamond 600
+/* The info table's labels (AÑO, ARTISTA), the subtitles under the title, in Cormorant Garamond 700
    (400 read too thin at their size over the scene), black, tracked .2em as A24's. */
-.info-row dt { font-family: 'Cormorant Garamond', 'Fenice', Georgia, serif; font-weight: 600; letter-spacing: .2em; color: #000; }
+.info-row dt { font-family: 'Cormorant Garamond', 'Fenice', Georgia, serif; font-weight: 700; letter-spacing: .2em; color: #000; }
 /* The info table's values too (A24 sets them in its menu face), tracked as the menu. */
 .info-row dd { font-family: 'Inter Tight', Arial, sans-serif; font-weight: 500; letter-spacing: -.025em; }
 .nav-link { font-weight: 500; }
