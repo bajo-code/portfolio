@@ -1064,14 +1064,14 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             <ul>
               <For each={albums}>{(album, i) => (
                 <li classList={{ 'is-current': i() === active() }}>
-                  <a href={sitePath(galleryPath(album.id))} title={album.soon ? 'Coming Soon' : album.title} aria-label={album.soon ? 'Colección próximamente' : undefined} onClick={(event) => {
+                  <a href={sitePath(galleryPath(album.id))} title={shownTitle(album)} aria-label={album.soon ? 'Colección próximamente' : undefined} onClick={(event) => {
                     event.preventDefault();
                     setIndexOpen(false);
                     setPolaroidsOpen(false);
                     if (aboutOpen()) closeAbout();
                     if (!busy() && pointer().opened < 0) scene?.goTo(i(), 'click');
                   }}>
-                    <span class="nav-dd-name">{album.soon ? 'Coming Soon' : shownTitle(album)}</span>{!album.soon && album.year ? <span class="nav-dd-year">{album.year}</span> : null}
+                    <span class="nav-dd-name">{shownTitle(album)}</span>{!album.soon && album.year ? <span class="nav-dd-year">{album.year}</span> : null}
                   </a>
                 </li>
               )}</For>

@@ -45,7 +45,7 @@ export interface AlbumConfig {
   accent?: string;
   motif?: Motif;
   // bajoelencuadre: a collection still to come. Its booklet sits in the row with a "Próximamente"
-  // cover and does not open; its name is not shown anywhere on the page (shownTitle).
+  // cover and does not open; it is named «Próximamente» on the page (shownTitle).
   soon?: boolean;
   // bajoelencuadre: the artists of a concert collection, in date order, with the name the list
   // shows and their photos' pages in date order (made from the photos in public/albums/<id>/<folder>/);
@@ -97,8 +97,8 @@ export interface Collection extends Omit<CollectionConfig, 'theme' | 'albums'> {
   albums: Album[];
 }
 
-// The name the page shows: a collection still to come keeps its own hidden (left blank).
-export const shownTitle = (album: Pick<AlbumConfig, 'title' | 'soon'>) => (album.soon ? '' : album.title);
+// The name the page shows: a collection still to come keeps its own hidden, as «Próximamente».
+export const shownTitle = (album: Pick<AlbumConfig, 'title' | 'soon'>) => (album.soon ? 'Próximamente' : album.title);
 // A collection's dates as the page shows them: «Próximamente» while it is still to come.
 export function datesOf(album: Pick<AlbumConfig, 'year' | 'soon'>) {
   return album.soon ? 'Próximamente' : album.year;

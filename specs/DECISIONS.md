@@ -172,7 +172,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - A collection that is out shows its dates at the right of its Índice row, the title ending in an ellipsis
   before them, as A24's. Both lists' scroll bar is A24's: 8 px, short and centred, #d6d3d1 track, black
   square thumb. These replace «no date» and the 20 px bar below.
-- Índice rows: no date; a collection not out shows «Coming Soon» as its title, rows at the menu links'
+- Índice rows: no date; a collection not out is named «Próximamente» everywhere (title; its year too in the info table), rows at the menu links'
   size. The open Índice is as wide as the open bar, whose white grows 42 px. It and the artist list inset their rows, and so
   the hover plate, about 40 px from each side, as A24's; their scroll bar (20 px, 1.25 units on wide
   desktops) has no track, also under the pointer. This replaces the sizes in the note below.
