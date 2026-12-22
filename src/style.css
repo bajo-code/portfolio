@@ -567,3 +567,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .has-bubble ::-webkit-scrollbar, .has-bubble::-webkit-scrollbar { cursor: none; }
 /* The labels as on desktop below it too, at their own size: the desktop unit would make them unreadable there. */
 @media (max-width: 991.98px) { .info-row dt { padding-top: .3em; line-height: 1.3; letter-spacing: .12em; } }
+
+/* The Índice has more room round its list, so the scroll bar stands further in from the edge. */
+.nav-dd { padding-block: 24px; }
+.nav-dd ul { margin-right: 20px; padding-right: 20px; }
