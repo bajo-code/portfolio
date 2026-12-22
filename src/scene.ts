@@ -61,7 +61,7 @@ const C = {
   bookletEdgeRelief: 0.6, bookletEdgeStagger: 0.02, bookletEdgeSignature: 8, bookletEdgeSignatureStagger: 0.03,
   bookletEdgeGroove: 0.03, bookletEdgeGrooveWidth: 0.2, bookletEdgeSignatureGroove: 1.6, bookletEdgeSignatureShade: 0.08,
   bookletEdgeBow: 0.25, bookletEdgeCorner: 1,
-  printRough: 0.5, caseScale: 0.78,
+  printRough: 0.5, glare: 0.22, caseScale: 0.78,
   // Opening: the case turns square to the camera and tips back by openTilt degrees, like a book
   // lying open on a table seen from the front (no sideways angle). It comes forward and settles at
   // openScale, the neighbours move aside and back (on screen), then the lid swings open: flat, to
@@ -490,6 +490,33 @@ function makeEnvironmentCanvas() {
 // can't soften this three.js's basic shadows, leaving PCF.
 const SHADOW_INCLUDE = '#include <shadowmap_pars_fragment>';
 const softBasicShadows = withSoftBasicShadows(SHADOW_INCLUDE) !== SHADOW_INCLUDE;
+
+// bajoelencuadre: the light's reflection, as on A24's lacquered discs: a soft strip and a fainter
+// one, placed on the reflected ray, so they sweep the surface as it tilts and rest just off it.
+const GLARE = `
+float glareAt(vec3 normal, vec3 toCamera) {
+  vec3 r = reflect(-normalize(toCamera), normalize(normal));
+  float d = dot(r.xy, vec2(0.6, 0.8));
+  return ${C.glare.toFixed(3)} * (exp(-pow((d - 0.3) / 0.13, 2.0)) + 0.45 * exp(-pow((d + 0.36) / 0.07, 2.0)));
+}
+`;
+
+// Adds it to a lit material's shader (MeshStandardMaterial's), screened over the surface's colour.
+function withGlare(shader: Parameters<THREE.Material['onBeforeCompile']>[0]) {
+  shader.fragmentShader = GLARE + shader.fragmentShader.replace('#include <dithering_fragment>',
+    '#include <dithering_fragment>\n  gl_FragColor.rgb += (1.0 - gl_FragColor.rgb) * glareAt(normal, vViewPosition);');
+}
+
+// The frame's glass: only the reflection, added over the picture, which keeps its own colours.
+function makeGlass(geometry: THREE.BufferGeometry) {
+  return new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2,
+    vertexShader: `varying vec3 vN; varying vec3 vV;
+      void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }`,
+    fragmentShader: `varying vec3 vN; varying vec3 vV; ${GLARE}
+      void main() { gl_FragColor = vec4(vec3(1.0), glareAt(vN, vV)); }`,
+  }));
+}
 
 // Gives a material that takes the booklet's shadow the soft lookup above. Chains onto any
 // onBeforeCompile the material already has.
@@ -1087,7 +1114,10 @@ function makeCase(shared: SharedResources, album: Album, renderer: THREE.WebGLRe
     material.onBeforeCompile = (shader, renderer) => {
       compile.call(material, shader, renderer);
       node.userData.stackGap = shader.uniforms.uStackGap;
-      if (page) withTrueColour(shader, trueColour, trueShade);
+      if (page) {
+        withTrueColour(shader, trueColour, trueShade);
+        withGlare(shader);
+      }
     };
     if (page) {
       const key = material.customProgramCacheKey.bind(material);
@@ -1154,6 +1184,7 @@ function makeLetter(album: Album): Letter {
   // Lit, so the folds read as they open, and glowing a little in its own tone (letterGlow) so it is
   // as white as the booklets' paper, which shows as the files are.
   const paper = new THREE.MeshStandardMaterial({ color: C.letterPaper, roughness: 0.92, side: THREE.DoubleSide, emissive: C.letterPaper, emissiveIntensity: C.letterGlow });
+  paper.onBeforeCompile = withGlare;
   const hinge = (side: 1 | -1, depth: number) => {
     const group = new THREE.Group();
     group.position.set((side * panel) / 2, 0, depth);
@@ -1181,6 +1212,7 @@ function makeLetter(album: Album): Letter {
   draw();
   void document.fonts?.ready.then(draw);
   const label = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.92, emissive: '#ffffff', emissiveMap: texture, emissiveIntensity: C.letterGlow }));
+  (label.material as THREE.Material).onBeforeCompile = withGlare;
   label.position.set(-panel / 2, 0, -0.15 * MM);
   label.rotation.y = Math.PI;
   left.add(label);
@@ -1218,6 +1250,7 @@ function makeFrame(): Frame {
   // The picture shows as its file does, as the booklets' photos (unlit, no tone mapping).
   const photo = new THREE.Mesh(new THREE.PlaneGeometry(width - 2 * border, height - 2 * border), new THREE.MeshBasicMaterial({ color: '#d8d5ce', toneMapped: false }));
   photo.position.z = depth / 2 - 3 * MM;
+  photo.add(makeGlass(photo.geometry));
   group.add(photo);
   const strut = new THREE.Group();
   strut.position.set(0, height * 0.3, -depth / 2);
@@ -1909,7 +1942,11 @@ export class GalleryScene {
           if (!target && node instanceof THREE.Mesh && /photo|picture|image|avatar/i.test(node.name)) target = node;
         });
         frame.group.children.forEach((child) => { child.visible = child === frame.photo && !target; });
-        if (target) (target as THREE.Mesh).material = frame.photo.material;
+        if (target) {
+          const picture = target as THREE.Mesh;
+          picture.material = frame.photo.material;
+          picture.add(makeGlass(picture.geometry));
+        }
         frame.group.add(model);
         this.request();
       })

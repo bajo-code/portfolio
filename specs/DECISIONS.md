@@ -551,5 +551,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 
 ## Known gaps and ideas not planned
 
+- A light reflection as on A24's lacquered discs (the user's call): a soft strip and a fainter one on
+  the reflected ray (`withGlare`, strength `C.glare`), on the booklets' pages, the letter and the
+  frame's glass, sweeping as they tilt. It is added in the shader; the paper's roughness is unchanged.
+- The row ends with the letter next to last and the frame last, wherever `collection.json` has them
+  (`loadCollection` sorts them).
 - Not planned: glossier paper (LeafThrough `paper.roughness` 0.3 gave the curl a faint highlight
   and changed nothing else; a one-line option).

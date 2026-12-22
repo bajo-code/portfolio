@@ -170,6 +170,8 @@ export function moveLegacyLinks() {
   if (path) window.history.replaceState(window.history.state, '', sitePath(path));
 }
 
+const rank = (album: { kind?: AlbumKind }) => ({ booklet: 0, letter: 1, 'about-frame': 2 })[album.kind ?? 'booklet'];
+
 export async function loadCollection(): Promise<Collection> {
   const url = albumsUrl('collection.json');
   const [response, avif] = await Promise.all([fetch(url), avifSupported]);
@@ -180,7 +182,8 @@ export async function loadCollection(): Promise<Collection> {
   return {
     ...config,
     theme: { ...defaultTheme, ...config.theme },
-    albums: config.albums.map((album) => {
+    // The letter is always next to last and the frame last, wherever the file has them.
+    albums: [...config.albums].sort((a, b) => rank(a) - rank(b)).map((album) => {
       // Paths are relative to the album's folder; .webp twins stand in where AVIF isn't decoded.
       const folder = albumsUrl(`${album.id}/`);
       const resolve = (path?: string) => (path ? new URL(avif ? path : path.replace(/\.avif$/i, '.webp'), folder).href : undefined);
