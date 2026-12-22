@@ -170,7 +170,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   away to the right with the outgoing text (.18 s), then draw from the left (`scaleX` 0 to 1, origin
   left, .55 s, 40 ms a row apart) as the new text slides in; instant with reduced motion.
 - Índice rows: no date; a collection not out shows «Coming Soon» as its title, rows at the menu links'
-  size. The open Índice is exactly as wide as the bar. It and the artist list inset their rows, and so
+  size. The open Índice is as wide as the open bar, whose white grows 42 px. It and the artist list inset their rows, and so
   the hover plate, about 40 px from each side, as A24's; their scroll bar (20 px, 1.25 units on wide
   desktops) has no track, also under the pointer. This replaces the sizes in the note below.
 - The Índice lists the collections once (no other list in it); its rows at 18 px (1.5 units on
