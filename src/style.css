@@ -470,7 +470,7 @@ h1, .album-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-
 .nav-dd ul::-webkit-scrollbar-thumb, .setlist-list::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 0; }
 .nav-dd ul::-webkit-scrollbar-button, .setlist-list::-webkit-scrollbar-button { display: none; }
 @supports not selector(::-webkit-scrollbar) { .nav-dd ul, .setlist-list { scrollbar-width: thin; scrollbar-color: var(--ink) #d9d6d3; } }
-/* Phones: the isotype alone stands for the name (still its accessible name), so the bar with Diego
+/* Phones: the isotype alone stands for the name (still its accessible name), so the bar
    fits 360 px. */
 @media (max-width: 650px) { .nav-mark-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; } .nav-logo { width: 1.15em; height: 1.15em; } }
 .about-credit { padding-bottom: calc(var(--nav-height) + 14px + 24px + var(--safe-bottom)); }

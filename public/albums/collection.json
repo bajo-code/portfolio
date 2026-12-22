@@ -1001,9 +1001,10 @@
       "year": "",
       "kind": "about-frame",
       "avatar": "avatar.svg",
+      "model": "frame.glb",
       "sources": {
         "avatar": "Pendiente: el avatar del dueño (esqueleto rockabilly con tupé y cámara); avatar.svg es un marcador.",
-        "model": "Sin modelo: el marco se construye en scene.ts (makeFrame); poner un .glb en model para usarlo."
+        "model": "Standing Picture Frame 01 (Poly Haven, CC0), convertido a .glb con Blender, sin el vidrio."
       }
     }
   ]

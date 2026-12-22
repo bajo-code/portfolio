@@ -146,9 +146,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   units tracked .2em and values at 1.125 units, the menu at 1.125 units tracked -.025em. The open
   booklet centres under the measured table on desktop too, in the height above the arrows' room
   (`bookletArrowRoom`), so it sits a little higher and the arrows keep clear room under it.
-- «Diego» (the about page) is a link of the menu bar, after Polaroids, styled and behaving as the
-  others (the dot under it while the about page shows); it was the Índice's last row before, which
-  mixed a page into the collection list. The open case and booklet close with a white 44 × 44 px
+- «Diego» is the Índice's last row, one more collection (the picture frame at the end of the row,
+  whose click opens the about page); it has no link of its own in the menu bar (the user's call).
+  The open case and booklet close with a white 44 × 44 px
   square in the top right corner, a hairline × in ink (white under ink reads over any photo), on
   the masthead's grid: mirrored from the info table's left inset and level with its top (half a
   unit on desktop, 10 × 12 px on phones). It replaced a white × square at the bottom beside the
@@ -157,7 +157,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   named opener hands focus to the info table's title (the hidden corner «Diego» can't take it).
 - The menu bar's name carries an isotype before it, a lens seen head-on (ring, iris, dot; the
   favicon's shape) in hairlines; on phones (650 px and narrower) the isotype alone stands for the
-  name, still its accessible name, so the bar with Diego fits 360 px (measured: 314 px at 360,
+  name, still its accessible name, so the bar fits 360 px (measured: 314 px at 360,
   450 px at 501 and 650).
 - Titles (the collection's title in the info table, the about page's) are in Cormorant Garamond 400
   (OFL), uppercase with A24's tracking; the info table's labels (AÑO, ARTISTA, black, tracked .2em),
@@ -337,10 +337,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   moulding, back board, the picture unlit as the booklets' photos are, a strut from its back), or the
   album's `.glb` when `model` is set (three's GLTFLoader, its own chunk, fetched only then). Opening
   it (a click, its title, Enter) opens `/about`; the about page keeps every other way in (direct
-  link, the menu's «Diego»). While the frame is in front, the about page opening moves the camera
+  link, the menu's Índice). While the frame is in front, the about page opening moves the camera
   0.6 of the way toward it (1.1 s) as the gallery fades, and closing moves it back; nothing moves with
   reduced motion or when the frame isn't in front. From the keyboard, focus goes to the menu's
-  «Diego», which stays on screen.
+  Índice, which stays on screen.
 - Placeholders, the owner's material still to come (no poem was invented): `carta/poema.txt`
   reads «Texto pendiente», the letter's images are four photos of collection 01, the avatar is a
   drawn skeleton marked «Avatar pendiente» (`diego/avatar.svg`) and there is no `.glb`. Each is

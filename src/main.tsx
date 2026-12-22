@@ -470,7 +470,6 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
   const [enlarged, setEnlarged] = createSignal<string | null>(null);
   let enlargedFrom: HTMLElement | null = null;
   let lightboxClose!: HTMLButtonElement;
-  let diegoLink!: HTMLAnchorElement;
   function enlarge(src: string, from: HTMLElement) {
     enlargedFrom = from;
     setEnlarged(src);
@@ -968,11 +967,11 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
       onProgress: (loaded, total) => setLoading({ loaded, total }),
       onPointer: setPointer,
       // The picture frame at the end of the row opens the about page; from the keyboard (its title),
-      // focus goes to the menu's «Diego», which stays on screen.
+      // focus goes to the menu's Índice, which stays on screen.
       onAbout: () => {
         const byKeyboard = titleButton.matches(':focus-visible');
         openAbout();
-        if (byKeyboard) requestAnimationFrame(() => diegoLink.focus({ preventScroll: true }));
+        if (byKeyboard) requestAnimationFrame(() => indexButton.focus({ preventScroll: true }));
       },
       onReady: () => {
         setReady(true);
@@ -1027,7 +1026,7 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
         <p class="touch-hint" classList={{ 'is-shown': hint() && !bookletOpen() && !aboutOpen() && !polaroidsOpen() && !leaving() }} aria-hidden="true">Desliza · mantén para girar</p>
       </header>
       {/* El menú de bajoelencuadre, una barra abajo en el centro (como en A24): Colecciones (la fila
-          de librillos), Polaroids, Diego (la página sobre mí) e Índice, que despliega hacia arriba las
+          de librillos), Polaroids e Índice (con Diego como una colección más), que despliega hacia arriba las
           colecciones. */}
       <nav class="site-nav" classList={{ 'is-hidden': !revealed() || bookletOpen() || leaving() }} aria-label="Menú">
         {/* The site's name inside the bar, as A24's logo: the home link, a plain link that reloads
@@ -1053,12 +1052,6 @@ function App(props: { collection: Collection; link: GalleryLink; jump: () => Gal
             setAboutOpen(false);
             setPolaroidsOpen(true);
           }} {...cursor.button}>Polaroids<span class="nav-soon" aria-hidden="true">Coming Soon</span></a>
-        <a class="nav-link" ref={diegoLink} classList={{ 'is-on': aboutOpen(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} title="Diego"
-          onClick={(event) => {
-            event.preventDefault();
-            setIndexOpen(false);
-            if (!aboutOpen()) openAbout();
-          }} {...cursor.button}>Diego</a>
         <div class="nav-index" ref={navIndex} classList={{ 'is-open': indexOpen() }}
           onMouseEnter={() => { if (canBubble) setIndexOpen(true); }} onMouseLeave={() => { if (canBubble) setIndexOpen(false); }}>
           <button class="nav-link" ref={indexButton} classList={{ 'has-bubble': canBubble }} type="button" title="Índice" aria-expanded={indexOpen()} onClick={() => setIndexOpen(canBubble ? true : !indexOpen())} {...cursor.button}>
