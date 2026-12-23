@@ -440,6 +440,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   let titleButton!: HTMLButtonElement;
   let navIndex!: HTMLDivElement;
   let indexButton!: HTMLButtonElement;
+  let navDdUl!: HTMLUListElement;
+  let navScrollbar!: HTMLDivElement;
+  let navScrollbarThumb!: HTMLDivElement;
   let prevArrow!: HTMLButtonElement;
   let nextArrow!: HTMLButtonElement;
   // The page about the project (/about), over the row: the gallery fades out and stays as it was.
@@ -454,7 +457,14 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     if (!open) return;
     const outside = (event: PointerEvent) => { if (!navIndex.contains(event.target as Node)) setIndexOpen(false); };
     document.addEventListener('pointerdown', outside, true);
-    onCleanup(() => document.removeEventListener('pointerdown', outside, true));
+    let cleanupNavScrollbar: (() => void) | undefined;
+    if (navDdUl && navScrollbar && navScrollbarThumb) {
+      cleanupNavScrollbar = attachCustomScrollbar(navDdUl, navScrollbarThumb, navScrollbar);
+    }
+    onCleanup(() => {
+      document.removeEventListener('pointerdown', outside, true);
+      cleanupNavScrollbar?.();
+    });
   }, { defer: true }));
   // A jump (see Gallery) is under way: the view is leaving, and the page's controls fade with it.
   const [leaving, setLeaving] = createSignal(false);
@@ -503,11 +513,15 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   let artistsPick = 0;
   // Open, focus goes to the artist picked; closed, back to the bar if it was in the list.
   let artistsTab: HTMLButtonElement | undefined;
-  function openArtists() {
+  let artistHover = false;
+  function openArtists(fromHover = false) {
+    artistHover = fromHover;
     setArtistsOpen(true);
+    if (fromHover) return;
     requestAnimationFrame(() => artistsPanel?.querySelector<HTMLElement>('.artists-item.is-on')?.focus({ preventScroll: true }));
   }
   function closeArtists() {
+    artistHover = false;
     const inside = artistsPanel?.contains(document.activeElement) ?? false;
     setArtistsOpen(false);
     if (inside) artistsTab?.focus({ preventScroll: true });
@@ -757,6 +771,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   // Open, the list closes at a press anywhere outside it, which does nothing else (it doesn't turn
   // a page or drag the photobook), as well as with its close button, the bar itself and Escape.
   let artistsPanel: HTMLElement | undefined;
+  let artistsList!: HTMLUListElement;
+  let artistsScrollbar!: HTMLDivElement;
+  let artistsScrollbarThumb!: HTMLDivElement;
   createEffect(() => {
     if (!artistsOpen()) return;
     const outside = (event: PointerEvent) => {
@@ -767,9 +784,15 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     };
     // From the next task, so the press that opened it doesn't close it again.
     const timer = window.setTimeout(() => document.addEventListener('pointerdown', outside, true));
+    // Attach custom scrollbar for artists list
+    let cleanupArtistsScrollbar: (() => void) | undefined;
+    if (artistsList && artistsScrollbar && artistsScrollbarThumb) {
+      cleanupArtistsScrollbar = attachCustomScrollbar(artistsList, artistsScrollbarThumb, artistsScrollbar);
+    }
     onCleanup(() => {
       window.clearTimeout(timer);
       document.removeEventListener('pointerdown', outside, true);
+      cleanupArtistsScrollbar?.();
     });
   });
   createEffect(on(photobookOpen, (open) => {
@@ -863,6 +886,59 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   // The front photobook, opened from the keyboard (Enter or Space on the page): focus comes back to
   // the title, its named control.
   const openByKeyboard = () => openFrom(titleButton);
+
+  // Custom scrollbar sync (A24 style): hide native, show custom thumb synced to scroll.
+  function syncScrollbar(scrollEl: HTMLElement, thumbEl: HTMLElement, barEl: HTMLElement) {
+    if (!scrollEl || !thumbEl || !barEl) return;
+    const scrollHeight = scrollEl.scrollHeight;
+    const clientHeight = scrollEl.clientHeight;
+    if (scrollHeight <= clientHeight) {
+      barEl.style.display = 'none';
+      return;
+    }
+    barEl.style.display = 'block';
+    const ratio = clientHeight / scrollHeight;
+    const thumbHeight = Math.min(barEl.clientHeight, Math.max(16, barEl.clientHeight * ratio));
+    thumbEl.style.height = `${thumbHeight}px`;
+    const maxScroll = scrollHeight - clientHeight;
+    const maxThumbTravel = barEl.clientHeight - thumbHeight;
+    const thumbTop = (scrollEl.scrollTop / maxScroll) * maxThumbTravel;
+    thumbEl.style.transform = `translateY(${thumbTop}px)`;
+  }
+
+  function attachCustomScrollbar(scrollEl: HTMLElement, thumbEl: HTMLElement, barEl: HTMLElement) {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    const sync = () => syncScrollbar(scrollEl, thumbEl, barEl);
+    scrollEl.addEventListener('scroll', sync, { ...options, passive: true });
+    const observer = new ResizeObserver(sync);
+    observer.observe(scrollEl);
+    observer.observe(barEl);
+    sync();
+    let pointer: number | null = null;
+    let offset = 0;
+    const move = (event: PointerEvent) => {
+      if (event.pointerId !== pointer) return;
+      const travel = barEl.clientHeight - thumbEl.offsetHeight;
+      if (travel > 0) scrollEl.scrollTop = (event.clientY - barEl.getBoundingClientRect().top - offset) / travel * (scrollEl.scrollHeight - scrollEl.clientHeight);
+    };
+    barEl.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || pointer !== null) return;
+      event.preventDefault();
+      pointer = event.pointerId;
+      offset = event.target === thumbEl ? event.clientY - thumbEl.getBoundingClientRect().top : thumbEl.offsetHeight / 2;
+      barEl.setPointerCapture(pointer);
+      move(event);
+    }, options);
+    barEl.addEventListener('pointermove', move, options);
+    const stop = (event: PointerEvent) => { if (pointer === event.pointerId) pointer = null; };
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) barEl.addEventListener(type, stop, options);
+    return () => {
+      if (pointer !== null && barEl.hasPointerCapture(pointer)) barEl.releasePointerCapture(pointer);
+      controller.abort();
+      observer.disconnect();
+    };
+  }
 
   // The scene owns the motion and reports the case in front back through setActive.
   function onKeyDown(event: KeyboardEvent) {
@@ -1030,7 +1106,8 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       {/* El menú de bajoelencuadre, una barra abajo en el centro (como en A24): Colecciones (la fila
           de fotolibros), Polaroids e Índice (con Diego como una colección más), que despliega hacia arriba las
           colecciones. */}
-      <nav class="site-nav" classList={{ 'is-hidden': !revealed() || photobookOpen() || leaving() }} aria-label="Menú">
+      <nav class="site-nav" classList={{ 'is-hidden': !revealed() || photobookOpen() || leaving() }} aria-label="Menú"
+        onPointerLeave={event => { if (event.pointerType === 'mouse') setIndexOpen(false); }}>
         {/* The site's name inside the bar, as A24's logo: the home link, a plain link that reloads
             the page (target="_self" keeps the router from taking the click). */}
         <a class="nav-mark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" title="bajoelencuadre — inicio" {...cursor.button}>
@@ -1055,13 +1132,13 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
             setPolaroidsOpen(true);
           }} {...cursor.button}><span class="hover-text" data-text="Polaroids"><span class="hover-text-layer">Polaroids</span></span></a>
         <div class="nav-index" ref={navIndex} classList={{ 'is-open': indexOpen() }}
-          onMouseEnter={() => { if (canBubble) setIndexOpen(true); }} onMouseLeave={() => { if (canBubble) setIndexOpen(false); }}>
+          onPointerEnter={event => { if (event.pointerType === 'mouse') setIndexOpen(true); }}>
           <button class="nav-link" ref={indexButton} classList={{ 'has-bubble': canBubble }} type="button" title="Índice" aria-expanded={indexOpen()} onClick={() => setIndexOpen(canBubble ? true : !indexOpen())} {...cursor.button}>
             <span class="hover-text" data-text="Índice"><span class="hover-text-layer">Índice</span></span>
             <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
           </button>
           <div class="nav-dd">
-            <ul>
+            <ul ref={navDdUl}>
               <For each={collections}>{(collection, i) => (
                 <li classList={{ 'is-current': i() === active() }}>
                   <a href={sitePath(collectionPath(collection))} title={shownTitle(collection)} aria-label={collection.soon ? 'Colección próximamente' : undefined} onClick={(event) => {
@@ -1076,6 +1153,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
                 </li>
               )}</For>
             </ul>
+            <div class="nav-scrollbar" ref={navScrollbar} data-nav-scrollbar=""><div class="nav-scrollbar-thumb" ref={navScrollbarThumb} /></div>
           </div>
         </div>
       </nav>
@@ -1115,9 +1193,11 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           centre, in the menu bar's place and under the arrows, «Artista · <name> ⌃», opens the list
           of its artists upward from it (and closes it again). Picking one turns the photobook back to its
           cover and opens it again on that artist's pages; Todos, on all of them. */}
+      <div onPointerEnter={event => { if (event.pointerType === 'mouse' && !artistsOpen()) openArtists(true); }}
+        onPointerLeave={event => { if (event.pointerType === 'mouse' && artistHover) closeArtists(); }}>
       <button class="artists-tab" ref={artistsTab} classList={{ 'is-shown': artistsShown(), 'has-bubble': canBubble }} type="button"
         aria-label={`Elegir artista (${artistName()})`} title={`Elegir artista (${artistName()})`} aria-expanded={artistsOpen()} aria-controls="artists"
-        inert={artistsShown() ? undefined : true} onClick={() => (artistsOpen() ? closeArtists() : openArtists())} {...cursor.button}>
+        inert={artistsShown() ? undefined : true} onClick={() => (artistsOpen() && !artistHover ? closeArtists() : openArtists())} {...cursor.button}>
         <span class="artists-tab-label">Artista</span>
         <span class="artists-tab-now">{artistName()}</span>
         <svg class="artists-tab-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 8l4-4 4 4" /></svg>
@@ -1133,7 +1213,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
             <span class="artists-wide" aria-hidden="true">×</span><span class="artists-narrow" aria-hidden="true">Cerrar ×</span>
           </button>
         </div>
-        <ul class="artists-list">
+        <ul class="artists-list" ref={artistsList}>
           <li class="artists-all">
             <button class="artists-item" classList={{ 'is-on': artist() === null, 'has-bubble': canBubble }} type="button" aria-pressed={artist() === null}
               onClick={() => pickArtist(null)} {...cursor.button}>Todos</button>
@@ -1147,8 +1227,10 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
             )}
           </For>
         </ul>
+        <div class="artists-scrollbar" ref={artistsScrollbar} data-nav-scrollbar=""><div class="artists-scrollbar-thumb" ref={artistsScrollbarThumb} /></div>
         </div>
       </aside>
+      </div>
       {/* bajoelencuadre, the letter: once it has unfolded, its poem and images laid over it, where
           the scene publishes its place (--letter-*; on phones a sheet over most of the screen). */}
       <section class="letter" classList={{ 'is-shown': pointer().letter && !leaving() }} aria-label={shownTitle(selected()) || 'Carta'}
