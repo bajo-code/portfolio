@@ -1111,8 +1111,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
         {/* The site's name inside the bar, as A24's logo: the home link, a plain link that reloads
             the page (target="_self" keeps the router from taking the click). */}
         <a class="nav-mark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" title="bajoelencuadre — inicio" {...cursor.button}>
-          {/* The isotype: a lens seen head-on, its ring, the iris and the frame's centre. */}
-          <svg class="nav-logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" /><circle cx="12" cy="12" r="4.5" /><circle class="nav-logo-dot" cx="12" cy="12" r="1.25" /></svg>
+          <img class="nav-logo" src={sitePath('/logo.svg')} alt="" aria-hidden="true" />
           <span class="nav-mark-text">bajoelencuadre</span>
         </a>
         <a class="nav-link" classList={{ 'is-on': !aboutOpen() && !polaroidsOpen(), 'has-bubble': canBubble }} href={sitePath(collectionsPath)} title="Colecciones"
