@@ -67,8 +67,7 @@ licensed ones) before tuning.
   edge `#e8e8e8`, fog `C.fogColor` to match) with near-black ink (`#111111`) and a light grain over it
   at 15% (24% read as a matte haze over everything; removing it entirely lost an effect the user
   liked). It replaced the warm beige (`#ebe3d4`, "el color de fondo beige no me acaba de
-  convencer"); the panels over the page (menu bar, Índice, the Artista bar and its list) are white, with
-  neutral shadows. The photobook's paper (pages, `C.photobookEdge*`) is a neutral white like the paper of
+  convencer"); the panels over the page (menu bar, Índice, the Artista bar and its list) are shadowless on desktop and tablet: the closed bars are transparent, and the open bar and list are white. The bars stay white on phones (650 px and narrower). The photobook's paper (pages, `C.photobookEdge*`) is a neutral white like the paper of
   Fred Herzog's *Modern Color* (Hatje Cantz): the pages' cream margins (#f3f0e8) were too yellow, so
   the artists' page images were recoloured to neutral (about #f6f6f6, spine shading kept). A black page was
   rejected: the case's edges read as white outlines on it.
@@ -177,8 +176,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   left, .55 s, 40 ms a row apart) as the new text slides in; with reduced motion they are always
   shown whole, never wiped or drawn.
 - A collection that is out shows its dates at the right of its Índice row, the title ending in an ellipsis
-  before them, as A24's. Both lists' scroll bar is A24's: 8 px, short and centred, #d6d3d1 track, black
-  square thumb. These replace «no date» and the 20 px bar below.
+  before them, as A24's. Both lists' scroll bar is A24's: 8 px across, inset about 22 px from the panel edge and centred vertically over 46% of its height. The square-cornered black thumb travels within the pale #d6d3d1 track; both hide when the list fits. These replace «no date» and the 20 px bar below.
 - Índice rows: no date; a collection not out is named «Próximamente» everywhere (title; its year too in the info table), rows at the menu links'
   size. The open Índice is as wide as the open bar, whose white grows 42 px. It and the artist list inset their rows, and so
   the hover plate, about 40 px from each side, as A24's; their scroll bar (20 px, 1.25 units on wide
@@ -194,7 +192,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   the last), and the menu bar always white. The menu bar's white is one shape behind it that, with
   the Índice open, widens by 42 px (.46 s) while the list grows up out of it (.62 s), A24's easing
   `cubic-bezier(.32,.72,0,1)` (taken from a24.raviklaassens.com), the list fading out at its foot; on
-  desktop the shape shows only while the Índice is open.
+  desktop and tablet, hovering Índice or the artist name opens its white menu. Moving into the list keeps it open without taking keyboard focus.
 - On desktop the open photobook is centred between the info table's bottom and the bottom bar's top
   (`photobookTopReserve` 220 px, `photobookBottomReserve` 62 px), as large as fits with 80 px for the
   arrows above and below (`photobookArrowRoom`), up to 90% of the screen's width for the spread
@@ -473,7 +471,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   the artists alphabetically one per row at the menu's 15 px, the one picked in inverted ink, in a
   short list (at most 320 px or half the screen) with a thin scroll bar; no heading or ×, the bar
   toggles it. As in A24's index the rows are narrower than the panel (220 px, centred) with the scroll
-  bar at the panel's edge, a long name cut with an ellipsis. On phones, with this list or the Índice
+  bar inset in the right margin, a long name cut with an ellipsis. On phones, with this list or the Índice
   open, a grey veil covers the page (the bars and panels above it) and a press on it closes them. Opening puts focus on the artist picked; Arrow Up from the bar
   opens it; in the list the arrows move in reading order (round), Home and End to the ends, instead
   of turning pages; Escape, a pick or a press outside close it, focus back on the bar if it was
@@ -575,7 +573,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - Índice and artist list rows: A24's hover, a shivering black plate spanning up to the scroll bar.
 - A light reflection as on A24's lacquered discs (the user's call): a soft strip and a fainter one on
   the reflected ray (`withGlare`, strength `C.glare`), on the photobooks' pages, the letter and the
-  frame's glass, sweeping as they tilt. It is added in the shader; the paper's roughness is unchanged.
+  frame's glass, sweeping as they tilt in the carousel only. It fades out as an item opens and returns
+  on closing; expanded photos have no reflection strip. The paper's roughness is unchanged.
 - The row ends with the letter next to last and the frame last, wherever `collection.json` has them
   (`loadCollection` sorts them).
 - Not planned: glossier paper (LeafThrough `paper.roughness` 0.3 gave the curl a faint highlight

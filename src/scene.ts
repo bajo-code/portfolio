@@ -498,16 +498,19 @@ const softBasicShadows = withSoftBasicShadows(SHADOW_INCLUDE) !== SHADOW_INCLUDE
 
 // bajoelencuadre: the light's reflection, as on A24's lacquered discs: a soft strip and a fainter
 // one, placed on the reflected ray, so they sweep the surface as it tilts and rest just off it.
+const carouselGlare = { value: 1 };
 const GLARE = `
+uniform float uCarouselGlare;
 float glareAt(vec3 normal, vec3 toCamera) {
   vec3 r = reflect(-normalize(toCamera), normalize(normal));
   float d = dot(r.xy, vec2(0.6, 0.8));
-  return ${C.glare.toFixed(3)} * (exp(-pow((d - 0.3) / 0.13, 2.0)) + 0.45 * exp(-pow((d + 0.36) / 0.07, 2.0)));
+  return uCarouselGlare * ${C.glare.toFixed(3)} * (exp(-pow((d - 0.3) / 0.13, 2.0)) + 0.45 * exp(-pow((d + 0.36) / 0.07, 2.0)));
 }
 `;
 
 // Adds it to a lit material's shader (MeshStandardMaterial's), screened over the surface's colour.
 function withGlare(shader: Parameters<THREE.Material['onBeforeCompile']>[0]) {
+  shader.uniforms.uCarouselGlare = carouselGlare;
   shader.fragmentShader = GLARE + shader.fragmentShader.replace('#include <dithering_fragment>',
     '#include <dithering_fragment>\n  gl_FragColor.rgb += (1.0 - gl_FragColor.rgb) * glareAt(normal, vViewPosition);');
 }
@@ -518,6 +521,7 @@ function makeGlass(geometry: THREE.BufferGeometry) {
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2,
     vertexShader: `varying vec3 vN; varying vec3 vV;
       void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }`,
+    uniforms: { uCarouselGlare: carouselGlare },
     fragmentShader: `varying vec3 vN; varying vec3 vV; ${GLARE}
       void main() { gl_FragColor = vec4(vec3(1.0), glareAt(vN, vV)); }`,
   }));
@@ -3311,6 +3315,7 @@ export class GalleryScene {
         this.request();
       });
     }
+    carouselGlare.value = 1 - Math.max(this.read, this.letterOpen, this.aboutZoom);
     this.renderer.render(this.scene, this.camera);
     this.publishLetter();
     if (this.forceFrames > 0) this.forceFrames -= 1;
