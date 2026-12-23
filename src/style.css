@@ -163,7 +163,7 @@ body { touch-action: manipulation; }
 :root { --mark-size: 23px; --mark-shift: 7.5px; }
 .nav-mark { display: flex; align-items: center; gap: .3em; padding-right: 12px; color: var(--ink); font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; text-decoration: none; translate: 0 -1px; position: relative; transition: scale .12s ease; }
 /* The isotype: a lens ring, the iris and a dot, in hairlines at the name's size. */
-.nav-logo { flex: none; width: .95em; height: .95em; fill: none; stroke: currentColor; stroke-width: 1.4; translate: 0 1px; }
+.nav-logo { flex: none; width: 1.5em; height: 1em; object-fit: contain; translate: 0 1px; }
 .nav-logo-dot { fill: currentColor; stroke: none; }
 .nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 16px; border: 0; border-radius: 0; background: none; color: #666; font: inherit; text-decoration: none; transition: color .2s ease, scale .12s ease; }
 .nav-link.is-on, .nav-index > .nav-link, .site-nav .nav-link:hover { color: var(--ink); }
@@ -474,7 +474,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .artists-item { font-size: var(--mark-size); }
 /* The isotype alone stands for the name (still its accessible name), at every width. */
 .nav-mark-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-.nav-logo { width: 1.15em; height: 1.15em; }
+.nav-logo { width: 1.5em; height: 1em; }
 /* A title too long for its row ends in an ellipsis. */
 .nav-dd-name { white-space: nowrap; }
 .nav-dd-year { flex: none; white-space: nowrap; }

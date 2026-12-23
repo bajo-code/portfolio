@@ -1325,6 +1325,7 @@ function makeFrameArt(image: HTMLImageElement) {
 
 // Frees an object's meshes: their geometries, materials and maps.
 function disposeObject(object: THREE.Object3D) {
+  (object.userData.avatarVideoCleanup as (() => void) | undefined)?.();
   object.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     node.geometry.dispose();
@@ -1890,7 +1891,8 @@ export class GalleryScene {
           const frame = (item.frame = makeFrame());
           item.spin.add(frame.group);
           if (collection.model) this.loadFrameModel(item, collection.model);
-          art = this.loadImage(collection.avatar, Math.abs(index - this.position) <= C.revealRadius ? 'high' : 'auto').then((image) => image && this.inFrame(() => {
+          if (collection.avatar?.endsWith('.mp4')) this.loadFrameVideo(item, frame, collection.avatar);
+          else art = this.loadImage(collection.avatar, Math.abs(index - this.position) <= C.revealRadius ? 'high' : 'auto').then((image) => image && this.inFrame(() => {
             if (item.disposed) return;
             const texture = new THREE.CanvasTexture(makeFrameArt(image));
             texture.colorSpace = THREE.SRGBColorSpace;
@@ -1976,6 +1978,30 @@ export class GalleryScene {
       if (item.disposed || !item.artSmall || !cover) return;
       if (await this.applyArt(item, this.collections[index], cover, null)) item.artSmall = false;
     }));
+  }
+
+  private loadFrameVideo(item: RowItem, frame: Frame, url: string) {
+    const video = document.createElement('video');
+    video.src = new URL(url, document.baseURI).href;
+    video.loop = true;
+    video.muted = true;
+    video.playsInline = true;
+    const texture = new THREE.VideoTexture(video);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = this.shared.anisotropy;
+    frame.photo.material.map = texture;
+    frame.photo.material.color.set('#ffffff');
+    frame.photo.material.needsUpdate = true;
+    const update = () => this.request();
+    video.addEventListener('timeupdate', update);
+    video.play().catch(() => {});
+    item.group.userData.avatarVideoCleanup = () => {
+      video.pause();
+      video.removeEventListener('timeupdate', update);
+      texture.dispose();
+      video.removeAttribute('src');
+      video.load();
+    };
   }
 
   // The frame's .glb (collection.model), only when one is configured: it replaces the built frame, and

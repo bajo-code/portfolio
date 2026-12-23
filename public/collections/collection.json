@@ -1004,7 +1004,7 @@
       "kind": "about-frame",
       "model": "frame.glb",
       "sources": {
-        "avatar": "Pendiente: GIF animado del dueño (esqueleto rockabilly con tupé y cámara).",
+        "avatar": "/collections/diego/retrato.mp4",
         "model": "Standing Picture Frame 01 (Poly Haven, CC0), convertido a .glb con Blender, sin el vidrio."
       }
     }
