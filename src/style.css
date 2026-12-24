@@ -8,8 +8,6 @@
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/cormorant-garamond-500.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 500; font-display: swap; src: url('/fonts/cormorant-garamond-500italic.woff2') format('woff2'); }
 @font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 700; font-display: swap; src: url('/fonts/cormorant-garamond-700.woff2') format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: normal; font-weight: 600; font-display: swap; src: url('/fonts/cormorant-garamond-600.woff2') format('woff2'); }
-@font-face { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 600; font-display: swap; src: url('/fonts/cormorant-garamond-600italic.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 400; font-display: swap; src: url('/fonts/inter-tight-400.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Tight'; font-style: normal; font-weight: 500; font-display: swap; src: url('/fonts/inter-tight-500.woff2') format('woff2'); }
 
@@ -183,17 +181,11 @@ body { touch-action: manipulation; }
 .nav-dd a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 4px; color: color-mix(in srgb, var(--ink) 62%, #fff); text-decoration: none; font: 400 15px/1.2 'Fenice', Georgia, serif; }
 .nav-dd a:hover, .nav-dd .is-current a { background: var(--ink); color: #fff; }
 .nav-dd-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Each collection's dates, where it has them: small, right-aligned, in the item's colour at 65%. */
-.about-title { margin: 0 0 .6em; font: italic 400 calc(var(--title-size) * 1.55)/1 'Fenice', Georgia, serif; color: var(--ink); }
-/* The about page: a column of text in the middle and the credit at the bottom, where the caption is,
-   as on the old title screen. Over the row, which fades out meanwhile; under the top bar and the
-   bubble, so both keep working. */
+/* The pages over the row (/about's editorial layout, .about-page below): fixed and scrolling on
+   their own, over the row, which fades out meanwhile; under the top bar and the bubble, so both keep
+   working. */
 .about { position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: calc(var(--masthead-top) + var(--wordmark-size) + 34px + var(--safe-top)) calc(24px + var(--safe-right)) 0 calc(24px + var(--safe-left)); opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
 .about.is-shown { opacity: 1; visibility: visible; transition: opacity .5s ease .2s, visibility 0s; }
-.about-body { max-width: 30em; margin: auto 0; font: 400 21px/1.45 'Fenice', Georgia, serif; color: color-mix(in srgb, var(--ink) 72%, var(--bg)); text-wrap: pretty; }
-.about-body p { margin: 0 0 .9em; }
-.about-body p:last-child { margin-bottom: 0; }
-.about-body a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-weight: 400; font-size: var(--title-size); letter-spacing: -.005em; line-height: 1.05; }
 .bottom-bar { transition: opacity .6s ease .3s, visibility .6s ease .3s, top .4s cubic-bezier(.32,.72,0,1); }
 .bottom-bar.is-hidden { opacity: 0; visibility: hidden; }
@@ -316,7 +308,6 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
   .info-row { min-height: 28px; padding: 6px 0 5px; }
   .info-row dd { font-size: 13px; }
   .about { padding-top: calc(var(--masthead-top) + var(--wordmark-size) + 30px + var(--safe-top)); padding-left: calc(22px + var(--safe-left)); padding-right: calc(22px + var(--safe-right)); }
-  .about-body { font-size: 18.5px; }
   /* Links at 16 px (18 on desktop); Back and GitHub 1.1 px lower, which keeps the middle of their
      box, and so of their capitals, level with the wordmark's as measured at 18 px. */
   .corner-button { font-size: 16px; }
@@ -345,7 +336,6 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
   :root { --bar-inset: 14px; --wordmark-size: 22px; --eyebrow-size: 13px; --title-size: 24px; --masthead-top: 14px; }
   /* Taller than the screen here, so it scrolls: the text fades out under the top bar. */
   .about { padding-top: calc(52px + var(--safe-top)); mask-image: linear-gradient(to bottom, transparent 36px, #000 52px); }
-  .about-body { font-size: 16.5px; line-height: 1.4; }
   .corner-button { font-size: 15px; }
   .corner-button { right: calc(16px + var(--safe-right)); top: calc(var(--masthead-top) - 4px + var(--safe-top)); }
   .masthead { left: calc(26px + var(--safe-left)); }
@@ -450,7 +440,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .nav-link { font-weight: 500; }
 
 /* Titles in Cormorant Garamond 400 (OFL), uppercase and set tight as A24's. */
-.collection-info .collection-title, .about-title { font-family: 'Cormorant Garamond', 'Fenice', Georgia, serif; font-weight: 400; font-style: normal; letter-spacing: -.02em; }
+.collection-info .collection-title { font-family: 'Cormorant Garamond', 'Fenice', Georgia, serif; font-weight: 400; font-style: normal; letter-spacing: -.02em; }
 
 /* «Diego» is a link of the menu bar; the photobook closes with a white 44 px square in the top right
    corner, on the masthead's grid (mirrored from its left inset and level with its top), a hairline
@@ -639,7 +629,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
    The menu bar stays over the page, so both keep clear of its band. */
 /* No bottom band (the photo runs to the bottom, under the menu's white plate) and no visible scroll
    bar: it cut through the hairlines and took width from the photo; wheel, keys and touch still scroll. */
-.about.about-page { --bar-band: calc(var(--nav-height) + 14px + var(--safe-bottom)); display: block; padding: 0; scrollbar-width: none; }
+.about.about-page { display: block; padding: 0; scrollbar-width: none; }
 .about.about-page::-webkit-scrollbar { display: none; }
 .about-intro { display: flex; flex-direction: column; padding: calc(var(--safe-top) + max(56px, var(--au) * 5)) calc(max(16px, var(--au) * 1.5) + var(--safe-right)) max(32px, calc(var(--au) * 3)) calc(max(16px, var(--au) * 1.5) + var(--safe-left)); }
 /* The name in Fenice (its J sits on the line, Cormorant's descended through the rule). Cormorant's

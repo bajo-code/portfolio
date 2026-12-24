@@ -354,9 +354,9 @@ durations are seconds, angles degrees, physical dimensions millimetres, margins 
 | `viewPanRise` | 4.4 scene units | Upward row travel, not millimetres. |
 | `photobookTilt` | 0 | Reading tilt from the image plane of the level camera; read head-on. |
 | `photobookRaise` | 0.03 | Reading centre in normalized device Y above screen centre. |
-| `photobookFitWidth` | 0.84 | Desktop page-size limit as a fraction of viewport half-width. |
+| `photobookFitWidth` | 0.9 | Desktop page-size limit as a fraction of viewport half-width. |
 | `photobookFitHeight` | 0.64 | Page-size limit as a fraction of viewport height. |
-| `photobookFitNarrow` | 0.82 | Single-page size limit as a fraction of viewport width. |
+| `photobookFitPhone` | 0.96 | Phone single-page size limit as a fraction of viewport width (0.82 read too small). |
 | `photobookCentreFollow` | 7 | Reading cover/spread centring follow rate. |
 | `photobookWrinkles` / `photobookBulge` | 0.055 / 0.22 | The same gentle resting curve in the row and reader. |
 | `photobookSheetGap` | 0.007 mm | LeafThrough's gap between stacked sheets, widened per draw by `stackLoft` so they span the paper block. |

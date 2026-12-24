@@ -1,9 +1,10 @@
 # Fonts
 
 Cormorant Garamond (Christian Thalmann, SIL Open Font License; Latin subset as served by Google
-Fonts, the owner's copy) in 400, 500 and 600, upright and italic
-(`cormorant-garamond-<weight>[italic].woff2`): 400 for the titles, 700 for the info table's labels;
-index.html preloads only those two. It replaced PP Eiko (commercial), removed.
+Fonts, the owner's copy) in 400 and 500, upright and italic, and 700 upright
+(`cormorant-garamond-<weight>[italic].woff2`): 400 for the titles (400 italic for the letter's
+poem), 500 and 500 italic for the /about poem and its attribution, 700 for the labels; index.html
+preloads only 400. The 600 faces (which it used to preload) were removed: no style asked for them. It replaced PP Eiko (commercial), removed.
 
 Inter Tight (400 and 500, Latin subset as served by Fontsource; SIL Open Font License) is the
 menus' face: the menu bar's links, the Índice, the artist bar and its list, the info table's
