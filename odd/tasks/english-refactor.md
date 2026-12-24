@@ -12,12 +12,14 @@ Spanish work notes and design prototypes, and remove unused or legacy code, keep
 - S5 CD case (L2): «Quitar solo la animación de apertura sin usar» — «Mantengo la geometría de la que depende el vuelo y borro el tween que nunca se reproduce.»
 - S6 Code: rename `amoPath`/`amo` and other Spanish or legacy identifiers (`activeDiscY`, `navDdUl`); translate the ~20 Spanish code comments. User-visible copy (UI text, aria-labels, titles, alt text, poem, «Año»/«Artista»/«Todos», «Próximamente») stays: it is translation.
 - S7 Cleanup (high-confidence unused, from the L3 inventory): `public/avatar.webp`, `public/favicon.svg`, CSS `.arrow-icon`/`.arrow-icon path`, `.nav-logo-dot`, exports used only inside their module (`Motif`, `CollectionKind`, `Artist`, `ArtistPhoto`, `avifSupported`), stale README (`galleryPath`, `avatar.svg`, «Coming Soon», "only typeface", missing files and checks) and stale comments (`/collection/<id>` in vite.config.ts, «Coming Soon» in style.css).
+- S8 Case rig: «No pujedces refactorizar la caja para evitar que este ligado del proyecto anterior que era pero mantenga las animaciones etc?» — the invisible jewel case (`CASE`, lid, body, `lidAngle`, case-named fields and C keys) becomes a neutral mount/stand concept with no CD vocabulary, while every animation, layout, flight and pick behaviour stays identical.
 
 ## Tasks
 
 - [x] T1 S2 S3 S6 S7 — code, data, files and cleanup — worker — done — commit: pending
 - [x] T2 S4 — rename work notes and prototypes — worker (with T1) — done — commit: pending
 - [x] T3 S5 — remove the unplayed open tween — worker (with T1) — done — commit: pending
+- T4 S8 — case rig → neutral mount, same motion — worker — commit: pending
 
 ## Log
 
@@ -59,3 +61,4 @@ Spanish work notes and design prototypes, and remove unused or legacy code, keep
     `/amo` (letter in front, poem.txt 200 text, 4 images decoded), `/about` (hero 2560 px, video on
     `Portrait` readyState 4), `/collections/collection-02` and `/collections/coleccion-02` (both
     collection-02 in front, cover 200; soon, so the path settles on `/collections` as before).
+- L6 Checkpoint commit `8af6520` (T1–T3 plus darker zoom veil and narrower mobile artist bar), full suite green. Slice is 603 lines (over ~400): renames are mechanical.
