@@ -207,13 +207,14 @@ export function Polaroids(props: { shown: Accessor<boolean>; photo: Accessor<str
     const next = polaroids[(current() + step + polaroids.length) % polaroids.length];
     if (next) props.onPhoto(next.id);
   }
-  // Focus goes to Volver as a photo opens, and back where it was when it closes.
+  // No Volver button (a press around the photo, Escape or Back close it): focus goes to the dialog as a
+  // photo opens, so its keys work, and back where it was when it closes.
   let opener: HTMLElement | null = null;
-  let backButton: HTMLButtonElement | undefined;
+  let dialog: HTMLDivElement | undefined;
   createEffect(on(() => Boolean(detail()), (open) => {
     if (open) {
       opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
-      requestAnimationFrame(() => backButton?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => dialog?.focus({ preventScroll: true }));
     } else {
       opener?.focus({ preventScroll: true });
       opener = null;
@@ -243,13 +244,8 @@ export function Polaroids(props: { shown: Accessor<boolean>; photo: Accessor<str
         </div>
       </div>
       <Show when={detail()} keyed>{(photo) => (
-        <div class="polaroids-detail is-shown" role="dialog" aria-modal="true" aria-label={label(photo)} onClick={(event) => { if (event.target === event.currentTarget) props.onPhoto(null); }}>
-          <div class="detail-bar">
-            <button class="detail-back" ref={backButton} type="button" aria-label="Volver a las polaroids" onClick={() => props.onPhoto(null)}>
-              <svg viewBox="0 0 20 12" aria-hidden="true"><path d="M19 6H2M6.5 1.5 2 6l4.5 4.5" /></svg>
-              <span>Volver</span>
-            </button>
-          </div>
+        <div class="polaroids-detail is-shown" ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label(photo)} onClick={(event) => { if (event.target === event.currentTarget) props.onPhoto(null); }}>
+          <div class="detail-bar" aria-hidden="true" />
           <div class="detail-stage" onClick={(event) => { if (event.target === event.currentTarget) props.onPhoto(null); }}>
             <For each={[-1, 1]}>{(step) => (
               <Show when={side(step)} keyed>{(other) => (

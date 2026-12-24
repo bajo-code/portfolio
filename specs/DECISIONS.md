@@ -414,7 +414,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   file into memory first: opened by name, it kept the file open and Windows couldn't remove it.
 - A photo has its own route, `/polaroids/<id>` (one history entry; the build writes a folder for
   each): large in the middle with its name and year, its neighbours dimmed at the sides (not on
-  phones), Volver, a press around it, Escape or Back return to the stream; the arrows step between
+  phones), a press around it, Escape or Back return to the stream (no Volver button: focus goes to the dialog); the arrows step between
   photos. An id that names no photo shows the stream.
 - Only the stream and the shared corner X (`close.svg`, the same look, size and ink wiggle as
   everywhere; it returns to the row): no menu bar, masthead, year, logo, grid or theme toggle, in the

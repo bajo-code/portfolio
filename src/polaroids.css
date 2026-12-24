@@ -36,8 +36,6 @@
 @media (prefers-reduced-motion: no-preference) { .polaroids-detail { animation: polaroid-detail .35s ease; } }
 @keyframes polaroid-detail { from { opacity: 0; } }
 .detail-bar { display: flex; align-items: center; height: calc(88px + var(--safe-top)); padding: var(--safe-top) calc(5vw + var(--safe-right)) 0 calc(5vw + var(--safe-left)); }
-.detail-back { display: flex; align-items: center; gap: 10px; height: 44px; margin-left: -4px; padding: 0 4px !important; cursor: pointer; }
-.detail-back svg { width: 20px; height: 12px; }
 .detail-bar svg path { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
 .detail-stage { --detail-h: min(68svh, calc(78vw * 107 / 88)); --detail-top: max(0px, calc((100svh - 88px - var(--detail-h)) / 2 - 64px)); position: relative; display: grid; place-items: start center; overflow: hidden; padding-top: var(--detail-top); }
 .detail-card { margin: 0; width: calc(var(--detail-h) * 88 / 107); }

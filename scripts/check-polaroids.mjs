@@ -157,15 +157,16 @@ try {
     // None of it reached the gallery.
     assert.equal(await js('scene.activeIndex()'), front, `${at}: the gallery didn't move under the page`);
 
-    // A card opens its photo on its own route, its image loaded; Volver and the browser's Back return.
+    // A card opens its photo on its own route, its image loaded; a press around it and the browser's Back return (no Volver button).
     await js(`document.querySelector('.stream-item[data-id="2024-pablo"]').click()`);
     await wait(`location.pathname === '/polaroids/2024-pablo' && document.querySelector('.polaroids-detail.is-shown img.detail-photo')?.complete && document.querySelector('.polaroids-detail.is-shown img.detail-photo').naturalWidth > 0`, 'the photo\'s route with its image');
     assert.equal(await js(`document.querySelector('.polaroids-detail.is-shown .detail-name').textContent`), 'Pablo', `${at}: the photo is named`);
     assert.equal(await js(`(() => { const b = document.querySelector('.detail-photo').getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.classList.contains('detail-photo'); })()`), true, `${at}: the photo is on top of the stream`);
     await sleep(500);
     await shot(`${width}-3-detail`);
-    await clickOn('.polaroids-detail.is-shown .detail-back');
-    await wait(`location.pathname === '/polaroids' && !document.querySelector('.polaroids-detail.is-shown')`, 'Volver from the photo');
+    assert.ok(!(await js(`!!document.querySelector('.detail-back')`)) && await js(`document.activeElement === document.querySelector('.polaroids-detail.is-shown')`), `${at}: no Volver button; focus on the dialog`);
+    await js(`document.querySelector('.polaroids-detail.is-shown .detail-stage').click()`);
+    await wait(`location.pathname === '/polaroids' && !document.querySelector('.polaroids-detail.is-shown')`, 'a press around the photo');
     await js(`document.querySelector('.stream-item[data-id="2025-juan-y-ana"]').click()`);
     await wait(`location.pathname === '/polaroids/2025-juan-y-ana' && document.querySelector('.polaroids-detail.is-shown img.detail-photo')?.complete`, 'a card\'s route');
     await js('history.back()');
