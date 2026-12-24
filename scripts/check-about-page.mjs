@@ -10,8 +10,10 @@ import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const URL_ABOUT = process.env.TEST_URL || 'http://127.0.0.1:5173/about';
-const madrid = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
-const seconds = (hms) => hms.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+// The page shows Madrid's time on a 12-hour clock (hh:mm:ss AM/PM), the reference too.
+const madrid = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+// Seconds since midnight, so 12:00:05 AM is 5 and 01:00:00 PM is 46,800.
+const seconds = (text) => { const [hms, half] = text.split(' '); const [h, m, sec] = hms.split(':').map(Number); return ((h % 12) + (half === 'PM' ? 12 : 0)) * 3600 + m * 60 + sec; };
 
 const profile = await mkdtemp(join(tmpdir(), 'about-page-'));
 const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -54,7 +56,7 @@ try {
       const text = await js(`({ name: document.querySelector('.about-name').textContent.trim(), credits: document.querySelector('.about-credits').textContent.replace(/\\s+/g, ' ').trim(), time: document.querySelector('.about-time').textContent.replace(/\\s+/g, ' ').trim() })`);
       assert.equal(text.name, 'DIEGO BAJO', label);
       for (const credit of ['Directed by Diego Bajo', 'Written by Diego Bajo', 'Starring Diego Bajo']) assert.ok(text.credits.includes(credit), `${label}: credits «${text.credits}» lack «${credit}»`);
-      assert.match(text.time, /^TIME ?\d\d:\d\d:\d\d$/, label);
+      assert.match(text.time, /^TIME ?\d\d:\d\d:\d\d [AP]M$/, label);
 
       // The clock is Madrid's time and advances.
       const clock = () => js(`document.querySelector('.about-clock').textContent`);

@@ -457,7 +457,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   let aboutHeroImg!: HTMLImageElement;
   // The TIME row's clock, Madrid's time, ticking on each second only while the page shows; the
   // glass lens canvas over the hero photo lives just as long (none with reduced motion).
-  const madridTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  const madridTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
   const [clock, setClock] = createSignal(madridTime.format(new Date()));
   createEffect(() => {
     if (!aboutVisible()) return;

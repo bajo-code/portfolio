@@ -359,7 +359,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   replaced the old biography. The first screen: `DIEGO BAJO` centred in Cormorant Garamond capitals
   (13vw), the credits under it (label in small spaced Fenice capitals, name in Cormorant 600:
   Directed by · Written by / Starring, all Diego Bajo), and at its foot, clear of the menu bar's
-  band, the TIME row: `TIME` left, Madrid's clock (`Intl.DateTimeFormat`, `Europe/Madrid`, HH:MM:SS,
+  band, the TIME row: `TIME` left, Madrid's clock (`Intl.DateTimeFormat`, `Europe/Madrid`, 12-hour `hh:mm:ss AM/PM`,
   ticking on each second only while the page shows) and `2026` right, under a 1 px ink hairline
   drawn left to right (scaleX). Each line rises out of its own mask (translateY 100% → 0,
   cubic-bezier(0.16, 1, 0.3, 1), 90 ms apart from .35 s) every time the page shows, and drops back at
