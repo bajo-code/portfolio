@@ -1,0 +1,53 @@
+/* The Polaroids page (polaroids.tsx), after instant.ryanyee.me's stream: over the row like the about
+   page, in the site's light grey and ink, covering the gallery (inert under it). Nothing but the
+   stream and the site's corner Close (main.tsx); the names are in Cormorant Garamond, the rest in
+   Inter Tight (the reference's Space Grotesk). */
+.polaroids-page { --pol-card: #fff; --pol-window: #1c1c1a; --pol-back: #17181c; --pol-edge: rgba(0, 0, 0, .08);
+  position: fixed; inset: 0; z-index: 2; overflow: hidden; background: var(--bg); color: var(--ink); font: 500 15px/1.2 'Inter Tight', Arial, sans-serif; letter-spacing: -.01em;
+  opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+.polaroids-page.is-shown { opacity: 1; visibility: visible; transition: opacity .5s ease .2s, visibility 0s; }
+.polaroids-page button { color: inherit; background: none; border: 0; padding: 0; }
+.polaroids-page :focus-visible { outline: 1px dotted currentColor; outline-offset: 3px; }
+
+/* The paper print: white, its square window a little in from the sides and top, the wide strip
+   below (Polaroid 600, 88 x 107 mm with a 79 mm window). The window is the dark of an unexposed print. */
+.polaroid { display: block; width: 100%; aspect-ratio: 88 / 107; padding: 6.8% 5.1% 0; background: var(--pol-card); box-shadow: 0 0 0 1px var(--pol-edge); }
+.polaroid-window { display: block; aspect-ratio: 1; overflow: hidden; background: var(--pol-window); }
+.polaroid-window picture, .polaroid-window img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* The stream: every card centred on the middle of the screen and placed by its own transform. */
+/* z-index 0 keeps the cards' own stacking (about 100000, by depth) under the photo's view. */
+.polaroids-stream { --stream-h: 32vh; position: absolute; inset: 0; z-index: 0; overflow: hidden; touch-action: none; cursor: grab; }
+.polaroids-stream:active { cursor: grabbing; }
+.stream-world { position: absolute; top: 50%; left: 50%; }
+.stream-item { --card-w: calc(var(--stream-h) * 88 / 107); position: absolute; left: calc(var(--card-w) / -2); top: calc(var(--stream-h) / -2); width: var(--card-w); height: var(--stream-h);
+  transform-style: preserve-3d; will-change: transform; cursor: inherit; }
+.stream-item:not(.is-blank) { cursor: pointer; }
+.stream-card, .stream-back { position: absolute; inset: 0; backface-visibility: hidden; }
+/* The back of a print, seen as the stream turns away: black card. */
+.stream-back { transform: rotateY(180deg); background: var(--pol-back); box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
+
+/* A photo's own view: large in the middle with its name, its neighbours dimmed at the sides. */
+.polaroids-detail { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-rows: auto 1fr; background: var(--bg); }
+@media (prefers-reduced-motion: no-preference) { .polaroids-detail { animation: polaroid-detail .35s ease; } }
+@keyframes polaroid-detail { from { opacity: 0; } }
+.detail-bar { display: flex; align-items: center; height: calc(88px + var(--safe-top)); padding: var(--safe-top) calc(5vw + var(--safe-right)) 0 calc(5vw + var(--safe-left)); }
+.detail-back { display: flex; align-items: center; gap: 10px; height: 44px; margin-left: -4px; padding: 0 4px !important; cursor: pointer; }
+.detail-back svg { width: 20px; height: 12px; }
+.detail-bar svg path { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.detail-stage { --detail-h: min(68svh, calc(78vw * 107 / 88)); --detail-top: max(0px, calc((100svh - 88px - var(--detail-h)) / 2 - 64px)); position: relative; display: grid; place-items: start center; overflow: hidden; padding-top: var(--detail-top); }
+.detail-card { margin: 0; width: calc(var(--detail-h) * 88 / 107); }
+.detail-side { position: absolute; top: var(--detail-top); left: 50%; width: calc(var(--detail-h) * 88 / 107); cursor: pointer; opacity: .28; transition: opacity .2s ease; }
+.detail-side:hover { opacity: .45; }
+.detail-side.is-prev { translate: calc(-150% - 12vw) 0; scale: .82; }
+.detail-side.is-next { translate: calc(50% + 12vw) 0; scale: .82; }
+.detail-caption { margin-top: 18px; text-align: center; }
+.detail-name { font: 400 28px/1.1 'Cormorant Garamond', 'Fenice', Georgia, serif; letter-spacing: -.01em; }
+.detail-year { margin-left: 10px; color: color-mix(in srgb, var(--ink) 55%, var(--bg)); }
+@media (max-width: 650px) {
+  .detail-bar { height: calc(64px + var(--safe-top)); padding-left: calc(20px + var(--safe-left)); padding-right: calc(20px + var(--safe-right)); }
+  .detail-side { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .polaroids-page, .polaroids-page.is-shown { transition: opacity .15s ease, visibility .15s; }
+}

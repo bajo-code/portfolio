@@ -138,11 +138,12 @@ const avifSupported = new Promise<boolean>((resolve) => {
 // bajoelencuadre: the view as a path. The row is /collections and stays so while browsing it; a
 // collection's photobook is /collections/<id>, the letter /amo, and the picture frame opens /about. Any
 // other path goes to the gallery's start. The page keeps it up to date, so a link restores the gallery
-// as it was. /about and /polaroids are pages shown over the gallery (the gallery stays as it was).
+// as it was. /about and /polaroids are pages shown over the gallery (the gallery stays as it was);
+// /polaroids/<id> is one of the Polaroids page's photos.
 // The server must answer every path with the page itself: Vite does in development, and the build
 // copies index.html to 404.html for GitHub Pages.
 export type GalleryMode = 'photobook' | 'letter';
-export type GalleryLink = { collection: string | null; mode: GalleryMode | null; about: boolean; polaroids: boolean };
+export type GalleryLink = { collection: string | null; mode: GalleryMode | null; about: boolean; polaroids: boolean; polaroid: string | null };
 export const aboutPath = '/about';
 export const polaroidsPath = '/polaroids';
 export const letterPath = '/amo';
@@ -151,7 +152,8 @@ export const collectionsPath = '/collections';
 export function galleryLink(params: { collection?: string }, path: string, collections: { id: string; kind?: CollectionKind }[]): GalleryLink {
   const letter = path === letterPath;
   const collection = (letter ? collections.find((item) => item.kind === 'letter')?.id : params.collection) ?? null;
-  return { collection, mode: letter ? 'letter' : collection ? 'photobook' : null, about: path === aboutPath, polaroids: path === polaroidsPath };
+  const polaroid = path.startsWith(`${polaroidsPath}/`) ? decodeURIComponent(path.slice(polaroidsPath.length + 1)) : null;
+  return { collection, mode: letter ? 'letter' : collection ? 'photobook' : null, about: path === aboutPath, polaroids: path === polaroidsPath || polaroid !== null, polaroid };
 }
 
 export function collectionPath(collection: { id: string; kind?: CollectionKind }): string {

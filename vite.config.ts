@@ -1,5 +1,5 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import solid from 'vite-plugin-solid';
@@ -75,7 +75,8 @@ function spaFallback(): Plugin {
       // and the frame's /about.
       const { collections } = JSON.parse(readFileSync('public/collections/collection.json', 'utf8')) as { collections: { id: string; kind?: string }[] };
       const photobooks = collections.filter((collection) => collection.kind !== 'letter' && collection.kind !== 'about-frame');
-      for (const route of ['collections', 'about', 'amo', 'polaroids', ...photobooks.map((collection) => `collections/${collection.id}`)]) {
+      const polaroids = scanPolaroids(() => {}).map((photo) => `polaroids/${photo.id}`);
+      for (const route of ['collections', 'about', 'amo', 'polaroids', ...polaroids, ...photobooks.map((collection) => `collections/${collection.id}`)]) {
         mkdirSync(join(outDir, route), { recursive: true });
         copyFileSync(index, join(outDir, route, 'index.html'));
       }
@@ -83,9 +84,105 @@ function spaFallback(): Plugin {
   };
 }
 
+// The Polaroids page's photos: every file dropped into public/polaroids named YYYY-name (jpg, png,
+// webp or avif; 2025-juan-y-ana.jpg is «Juan y Ana», 2025), ordered by year then name, is the
+// module virtual:polaroids (src/virtual.d.ts). The page draws them at two sizes, as AVIF with a WebP
+// twin, made with sharp: on request in development (kept in memory), into dist/polaroids/img/ by the
+// build, which leaves the originals out. Adding, removing or replacing a file reloads the page in
+// development. A file named otherwise is left out with a warning.
+const polaroidsDir = resolve('public/polaroids');
+const polaroidName = /^(\d{4})-([\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*)\.(jpe?g|png|webp|avif)$/iu;
+const polaroidWidths = [480, 1200];
+// Lower-case inside a name, as Spanish writes them: «Juan y Ana», «María de la Paz».
+const smallWords = new Set(['y', 'e', 'o', 'u', 'de', 'del', 'la', 'las', 'el', 'los', 'da', 'di', 'van', 'von']);
+type PolaroidFile = { id: string; year: number; name: string; file: string };
+function scanPolaroids(warn: (message: string) => void): PolaroidFile[] {
+  const files = existsSync(polaroidsDir) ? readdirSync(polaroidsDir) : [];
+  const photos: PolaroidFile[] = [];
+  for (const file of files) {
+    if (file === 'README.md' || file.startsWith('.') || statSync(join(polaroidsDir, file)).isDirectory()) continue;
+    const match = file.normalize('NFC').match(polaroidName);
+    if (!match) { warn(`polaroids: ${file} left out; name it year-name, e.g. 2024-maria.jpg (jpg, png, webp or avif)`); continue; }
+    const id = `${match[1]}-${match[2].toLowerCase()}`;
+    if (photos.some((photo) => photo.id === id)) { warn(`polaroids: ${file} left out; ${id} is already another file`); continue; }
+    const name = match[2].toLowerCase().split('-').map((word, i) => (i && smallWords.has(word) ? word : word[0].toUpperCase() + word.slice(1))).join(' ');
+    photos.push({ id, year: Number(match[1]), name, file });
+  }
+  return photos.sort((a, b) => a.year - b.year || a.name.localeCompare(b.name, 'es') || a.id.localeCompare(b.id));
+}
+async function polaroidImage(file: string, width: number, format: 'avif' | 'webp') {
+  const { default: sharp } = await import('sharp');
+  // From a buffer: sharp keeps a file it opened by name open, and Windows then can't remove it.
+  const image = sharp(readFileSync(join(polaroidsDir, file))).rotate().resize({ width, withoutEnlargement: true });
+  return (format === 'avif' ? image.avif({ quality: 55 }) : image.webp({ quality: 80 })).toBuffer();
+}
+function polaroids(): Plugin {
+  const id = 'virtual:polaroids';
+  let base = '/';
+  let outDir = '';
+  let warn = (message: string) => console.warn(message);
+  const images = new Map<string, Promise<Buffer>>();
+  const url = (photo: PolaroidFile, width: number, format: string) => `${base}polaroids/img/${photo.id}-${width}.${format}`;
+  return {
+    name: 'polaroids',
+    configResolved(config) {
+      base = config.base;
+      if (config.command === 'build') outDir = config.build.outDir;
+      warn = (message) => config.logger.warn(message);
+    },
+    resolveId: (source) => (source === id ? `\0${id}` : undefined),
+    load(module) {
+      if (module !== `\0${id}`) return;
+      const photos = scanPolaroids(warn).map((photo) => ({
+        id: photo.id, year: photo.year, name: photo.name,
+        avif: polaroidWidths.map((width) => `${url(photo, width, 'avif')} ${width}w`).join(', '),
+        webp: polaroidWidths.map((width) => `${url(photo, width, 'webp')} ${width}w`).join(', '),
+        src: url(photo, polaroidWidths[0], 'webp'),
+        large: url(photo, polaroidWidths.at(-1)!, 'webp'),
+      }));
+      return `export default ${JSON.stringify(photos)};`;
+    },
+    configureServer(server) {
+      server.watcher.add(polaroidsDir);
+      server.watcher.on('all', (_event, path) => {
+        if (resolve(path, '..') !== polaroidsDir) return;
+        images.clear();
+        const module = server.moduleGraph.getModuleById(`\0${id}`);
+        if (module) server.moduleGraph.invalidateModule(module);
+        server.ws.send({ type: 'full-reload' });
+      });
+      server.middlewares.use((request, response, next) => {
+        const match = request.url?.split('?')[0].match(/\/polaroids\/img\/(.+)-(\d+)\.(avif|webp)$/);
+        const photo = match && scanPolaroids(() => {}).find((item) => item.id === decodeURIComponent(match[1]));
+        if (!match || !photo || !polaroidWidths.includes(Number(match[2]))) return next();
+        const key = match[0];
+        if (!images.has(key)) images.set(key, polaroidImage(photo.file, Number(match[2]), match[3] as 'avif' | 'webp'));
+        images.get(key)!.then((buffer) => {
+          response.setHeader('Content-Type', `image/${match[3]}`);
+          response.end(buffer);
+        }, (error: Error) => {
+          images.delete(key);
+          next(error);
+        });
+      });
+    },
+    async generateBundle() {
+      for (const photo of scanPolaroids(() => {})) {
+        for (const width of polaroidWidths) for (const format of ['avif', 'webp'] as const) {
+          this.emitFile({ type: 'asset', fileName: `polaroids/img/${photo.id}-${width}.${format}`, source: await polaroidImage(photo.file, width, format) });
+        }
+      }
+    },
+    // Vite copies public/ whole; the originals are drawn from their copies only.
+    closeBundle() {
+      if (outDir) for (const photo of scanPolaroids(() => {})) rmSync(join(outDir, 'polaroids', photo.file), { force: true });
+    },
+  };
+}
+
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
-  plugins: [solid(), preloadArtwork(), spaFallback()],
+  plugins: [solid(), preloadArtwork(), spaFallback(), polaroids()],
   build: {
     // Every browser with WebGL2 runs this; no lowering to older syntax.
     target: 'es2022',

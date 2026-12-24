@@ -23,7 +23,7 @@ bun run preview    # serve the build
 ```
 
 Views live in the path: `/collections` is the row (it stays while browsing), `/collections/<id>` opens that
-collection's photobook, `/amo` is the letter, `/about` the page about Diego and `/polaroids` its page. Any other
+collection's photobook, `/amo` is the letter, `/about` the page about Diego and `/polaroids` the Polaroids (`/polaroids/<year>-<name>`, one photo). Any other
 path goes to the gallery's start, and older `/collection/…`, `#/` and `/index.html` links, and links with a collection's former id (`/collections/coleccion-02`), move to these. The
 page keeps the path up to date and drops a trailing slash; the server answers every path with the page (Vite does in development; the
 build copies `index.html` into a folder for each view, `collections/<id>/`, `amo/`, `about/`…, so GitHub Pages answers them with 200,
@@ -38,11 +38,13 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 | `src/scene.ts` | Everything 3D: the `GalleryScene` class, the closed photobooks on the row, the photobook's flight and reader, materials and shaders, input, motion and loading. All visual and motion tuning lives in the `C` object at the top. |
 | `src/main.tsx` | The Solid app (layout after a24.raviklaassens.com): loading screen, masthead (the front photobook's info table in the top left corner, whose title is the button that opens the photobook, and a one-time touch hint), Cerrar top right while reading, the menu bar at the bottom centre (the name, itself the home link that reloads the page, then Colecciones, Polaroids, Índice opening upward, arrow keys in its list) and the arrows beside it, the artist list, the page zoom, the letter's poem and images, the about page, the bubble cursor, keyboard handling, routing and history. Talks to the scene through its public methods. |
 | `src/collection.ts` | The types for `collection.json` and what the page gets from it, the loader (which picks AVIF or WebP), the info table's rows (`infoRows`) and the path route helpers (`galleryLink`, `collectionPath`, `moveLegacyLinks`, which moves old hash links, former collection ids and `/index.html` into the path). |
+| `src/polaroids.tsx`, `src/polaroids.css` | The Polaroids page: the 3D stream of Polaroids (each card's transform computed every frame), blank frames, a photo's own view; `src/virtual.d.ts` types its photo list. |
 | `src/aboutHero.ts` | The about page's glass lens over the hero photo (raw WebGL, no three.js). |
 | `src/devSpeed.ts` | Dev server only: the slow-motion panel (Shift+D). |
 | `src/procedural.ts`, `src/procedural.worker.ts` | LeafThrough's paper grain, generated once in a worker. |
 | `src/style.css`, `index.html` | The page shell and the self-hosted fonts; the HTML preloads the fonts and `collection.json`. |
-| `vite.config.ts` | The Solid plugin and `preloadArtwork`, which writes a preload link for every collection's cover into the built page (on phones only the first collection's small copies). |
+| `vite.config.ts` | The Solid plugin, `preloadArtwork`, which writes a preload link for every collection's cover into the built page (on phones only the first collection's small copies), `spaFallback` (a folder per view) and `polaroids` (the Polaroids folder's list and image sizes, below). |
+| `public/polaroids/` | The Polaroids page's photos, dropped in as `YYYY-name.jpg` (see its README). |
 | `public/collections/collection.json` | The catalog (see below). |
 | `public/collections/<id>/` | One collection's artwork: `cover`, its small copy `cover-small` and `photobook-back` (`.avif` with a `.webp` twin), and the photobook's pages in `artists/<artist>/`; the letter's poem (`letter/`) and the frame's video and model (`about/`). |
 | `public/images/` | The about page's hero photo (`.avif` with a `.webp` twin). |
@@ -61,6 +63,12 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 - `about-frame`: the black desktop picture frame at the end of the row (`about`); opening it shows `/about` while the camera moves in. `avatar` is the picture in it (an image, or an `.mp4` that plays in it); `model`, optional, a `.glb` of the frame to use instead of the one the scene builds (`makeFrame`), loaded only when set; its material named `Portrait` (keeping its own embedded picture until the video plays) or a mesh named `photo`, `picture`, `image` or `avatar` takes the picture.
 
 Placeholders until the owner's material arrives, each replaced by dropping the file into the collection's folder and editing one path in `collection.json` (no code change): `public/collections/letter/poem.txt` reads «Texto pendiente» (replace its text); `letterImages` point at four photos of collection 01 (`../entre-tupes-creepers-y-rockabilly/…`). The frame (`public/collections/about/`) uses `frame.glb` with `portrait.mp4` as its `avatar`.
+
+## The Polaroids
+
+Drop a photo into `public/polaroids/` named `YYYY-name.jpg` (or `.png`, `.webp`, `.avif`): `2024-maria.jpg`, `2025-juan-y-ana.jpg` (shown «Juan y Ana»). That is all: the page lists the folder (the Vite plugin `polaroids` in `vite.config.ts`, as `virtual:polaroids`), ordered by year then name, and the dev server reloads the page when a file is added or removed. A file named otherwise is left out with a warning in the server's or build's output. The photo is the picture itself (the page draws the white frame and crops it square); the page draws it at 480 and 1200 px, AVIF with a WebP twin made with sharp (by the dev server on request, into `dist/polaroids/img/` by the build, which leaves the originals out). Each photo has its own address, `/polaroids/2025-juan-y-ana`. With few or no photos, blank frames fill the stream. `public/polaroids/README.md` has the details.
+
+## Optimising artwork
 
 Optimising new artwork, for every collection or the ones named:
 
@@ -81,10 +89,11 @@ bun scripts/check-info-rows.mjs
 bun scripts/check-legacy-links.mjs
 bun scripts/check-scrollbar.mjs
 bun scripts/check-frame-avatar.mjs
-# the next three start headless Chrome over CDP against the dev server (CHROME, TEST_URL to override)
+# the next four start headless Chrome over CDP against the dev server (CHROME, TEST_URL to override)
 bun scripts/check-frame-opening.mjs
 bun scripts/check-page-zoom.mjs
 bun scripts/check-about-page.mjs
+bun scripts/check-polaroids.mjs
 ```
 
 | Script | What it checks |
@@ -96,6 +105,7 @@ bun scripts/check-about-page.mjs
 | `check-frame-avatar.mjs` | Node only: the frame's `.glb` resolves, its `Portrait` material has its embedded JPEG, and the `avatar` is an MP4. |
 | `check-frame-opening.mjs` | Dev server and Chrome: the portrait's flight to `/about` by click, keyboard and reduced motion, and Escape and Back. |
 | `check-page-zoom.mjs` | Dev server and Chrome: the page zoom's buttons, dialog and exits at 1440 and 390 px, and that the photobook still turns afterwards. |
+| `check-polaroids.mjs` | Dev server and Chrome: with sample photos it copies into `public/polaroids/` (and removes, even on failure), at 1440 and 390 px: the stream's cards and their `matrix3d`, blank frames, only the corner X, the wheel, a touch drag and the arrows moving it (not the page or the gallery under it), a photo's route and back, the X home to the row as it was; reduced motion and no photos. |
 | `check-about-page.mjs` | Dev server and Chrome: the about page's title, credits, clock, line reveals, hero photo and lens at 1440 and 390 px, with and without motion. |
 
 Run them after a change to the photobook or the data; `bun run build` type-checks.

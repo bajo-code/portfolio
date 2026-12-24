@@ -42,6 +42,9 @@ update the section it belongs to rather than appending a dated entry.
   self-hosted type, procedural textures from a worker, a reveal that waits for the front case and
   its neighbours only, the rest arriving one job per frame. Lighthouse 12.8 (1 November 2026): 76
   mobile, 98 desktop; on a slow 4G phone the row is up in 5 s (was 12).
+- **The Polaroids page** (`/polaroids`): instant.ryanyee.me's 3D stream of Polaroids, fed from the
+  drop-in folder `public/polaroids/`, with blank frames filling it and a route per photo; see "The
+  Polaroids page" below.
 - **The data**: `public/collections/collection.json` and `public/collections/<id>/`: the collections, each
   with its title, dates, artists and their photos, its cover and photobook pages recorded in
   `sources`; the upcoming ones (`soon`) have neutral ids (`collection-02` …).
@@ -151,11 +154,12 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   the masthead's grid: mirrored from the info table's left inset and level with its top (half a
   unit on desktop, 10 × 12 px on phones). It replaced a white × square at the bottom beside the
   artist bar, which narrowed that bar. Escape and the browser's back close it too; the about page
-  and Polaroids leave through the menu bar or Escape. Closing from Cerrar by keyboard without a
+  leaves through the menu bar or Escape; the Polaroids page through this same X (named «Cerrar
+  polaroids», back to the row) or Escape. Closing from Cerrar by keyboard without a
   named opener hands focus to the info table's title (the hidden corner «Diego» can't take it).
 - The menu bar shows the camera logo alone, with the native link cursor and no tooltip or bubble clone, standing for the name (still its accessible name) at every width; the bar, and the
-  Índice with it, are narrower. «Polaroids» is a plain link: «Próximamente» is said on its page
-  (/polaroids), not in the menu. A title too long for its Índice row ends in an ellipsis, as A24's.
+  Índice with it, are narrower. «Polaroids» is a plain link to its page (/polaroids, see
+  The Polaroids page). A title too long for its Índice row ends in an ellipsis, as A24's.
   Any older note below about the name, or «Coming Soon» after Polaroids, in the bar is history.
 - Titles (the collection's title in the info table, the about page's) are in Cormorant Garamond 400
   (OFL), uppercase with A24's tracking; the info table's labels (AÑO, ARTISTA, black, tracked .2em),
@@ -379,6 +383,45 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   replaced by a file in the collection's folder and one path in collection.json (README).
 - Not part of this: the photobook's cover and back redesign (evolución 3.2, item 1).
 
+### The Polaroids page
+
+- `/polaroids` copies instant.ryanyee.me's stream (studied in headless Chrome; its source's paths and
+  tuning are used as they are): a long 3D ribbon of Polaroids, each card a DOM element placed every
+  frame by its own CSS transform with the perspective in it (`perspective(1.4 × screen height)
+  translate3d rotateY rotateX scale3d`, which the browser reports as a `matrix3d`), no WebGL. The
+  path is two Catmull-Rom curves in screen heights, the front arc and the far one back (its length
+  counted 1/1.4675, so its cards spread wider; 1/1.6 for phones held upright, which have their own
+  pair), sampled evenly along its length at 481 stops. It drifts on its own (0.012), slows to 0.08
+  under the pointer, and the wheel (22e-5 a pixel), a drag (coasting 0.5 s) or the arrow keys push it
+  with inertia; the page itself never scrolls. Cards fade at the ends and where the arcs meet; the far
+  arc's can't be picked. Each time the page shows, the cards stream in (2.25 s). The back of a card,
+  seen as the ribbon turns away, is black. All in `src/polaroids.tsx` (`paths`, `M`).
+- The print is drawn in CSS (Polaroid 600, 88 × 107 mm, a 79 mm square window): the photo is cropped to
+  the window (`object-fit: cover`), so the files are the pictures, not scans of whole Polaroids. The
+  stream holds as many cards as the reference keeps on its path (48 per unit of its speed);
+  the photos are spread evenly among them and blank frames (white print, dark window) fill the rest,
+  so it reads full with none or twenty photos; with more photos, the photos alone.
+- The photos are a drop-in folder, `public/polaroids/` (S2): `YYYY-name.ext`, the name title-cased
+  («2025-juan-y-ana.jpg» is «Juan y Ana», small Spanish words kept lower-case), ordered by year then
+  name; no index to edit. A Vite plugin (`vite.config.ts`, `polaroids`) scans it as the module
+  `virtual:polaroids`, reloads the dev page when a file comes or goes, warns about a misnamed file and
+  leaves it out, and makes each photo at 480 and 1200 px as AVIF with a WebP twin with sharp (on request
+  in development; `dist/polaroids/img/` in the build, which drops the originals). sharp reads the
+  file into memory first: opened by name, it kept the file open and Windows couldn't remove it.
+- A photo has its own route, `/polaroids/<id>` (one history entry; the build writes a folder for
+  each): large in the middle with its name and year, its neighbours dimmed at the sides (not on
+  phones), Volver, a press around it, Escape or Back return to the stream; the arrows step between
+  photos. An id that names no photo shows the stream.
+- Only the stream and the shared corner X (`close.svg`, the same look, size and ink wiggle as
+  everywhere; it returns to the row): no menu bar, masthead, year, logo, grid or theme toggle, in the
+  site's light grey. The user had the reference's header first (the year in focus, a home link, a grid
+  toggle with rows by year that developed like instant film, a light/dark dot) and removed it all
+  ("Siempre será un slider… deja solo la X de cerrar para volver a la home"). While the page shows,
+  the gallery under it takes no input: the stage, masthead, arrows and menu bar are inert and the
+  page's keys never reach the scene, so the row is where it was on closing (`scripts/check-polaroids.mjs`).
+- Reduced motion: no drift, intro or inertia (the wheel, a drag and the keys move it at once), no
+  fade into a photo.
+
 ### The page and its controls
 
 - One page, the gallery; the project description is in the README. The tab is "bajoelencuadre" on
@@ -389,7 +432,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   chose A24's): the name "bajoelencuadre" inside the bottom bar, at its left as A24's logo, is the home link: a plain link to the site's base that reloads the home page (the separate wordmark top left was removed, so the info table took that corner)
   (before, plain text on the row and a client-side link elsewhere); «Diego» (about) top right on
   the row, replaced by «Cerrar» (open case, photobook, about, Polaroids). The menu (Colecciones,
-  Polaroids, Índice) is A24's bar at the bottom centre (Polaroids, with no content yet, stays but
+  Polaroids, Índice) is A24's bar at the bottom centre (history: Polaroids, with no content yet, stayed but
   is marked not ready: greyer, #8a8a8a, with a small «COMING SOON» in spaced capitals after it
   («PRONTO» before: "Texto Coming Soon en lugar de pronto"), dropped below 500 px so the bar
   still fits 360 px, and named «Polaroids, próximamente»; its page still
