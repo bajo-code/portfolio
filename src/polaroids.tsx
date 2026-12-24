@@ -65,7 +65,30 @@ function Photo(props: { photo: Polaroid; sizes: string; class?: string }) {
   );
 }
 
-export function Polaroids(props: { shown: Accessor<boolean>; photo: Accessor<string | null>; onPhoto: (id: string | null) => void; reducedMotion: boolean }) {
+type PolaroidsProps = { shown: Accessor<boolean>; photo: Accessor<string | null>; onPhoto: (id: string | null) => void; reducedMotion: boolean };
+
+// The stream stays closed until the owner has scanned the Polaroids and asks to open it (a manual
+// switch, the owner's call): until then the page says «Próximamente», with the corner X. On the dev
+// server ?stream opens it anyway, so the scripted check still covers it.
+export const POLAROIDS_OPEN = false;
+const streamForced = import.meta.env.DEV && new URLSearchParams(window.location.search).has('stream');
+
+export function Polaroids(props: PolaroidsProps) {
+  return (
+    <Show when={POLAROIDS_OPEN || streamForced} fallback={
+      <section class="polaroids-page polaroids-soon" classList={{ 'is-shown': props.shown() }} aria-label="Polaroids" inert={props.shown() ? undefined : true}>
+        <div class="polaroids-soon-body">
+          <h1 class="polaroids-soon-title">Polaroids</h1>
+          <p>Próximamente.</p>
+        </div>
+      </section>
+    }>
+      <PolaroidsStream {...props} />
+    </Show>
+  );
+}
+
+function PolaroidsStream(props: PolaroidsProps) {
   const upright = window.matchMedia('(orientation: portrait) and (max-width: 700px)');
   const [isUpright, setUpright] = createSignal(upright.matches);
   const onUpright = () => setUpright(upright.matches);

@@ -81,12 +81,18 @@ try {
   }
   const transforms = `[...document.querySelectorAll('.stream-item')].map((item) => item.style.transform).join('|')`;
   const openPage = async (path = '/polaroids') => {
-    await send('Page.navigate', { url: `${base}${path}` });
+    // The stream is behind a manual switch (POLAROIDS_OPEN); ?stream opens it on the dev server.
+    await send('Page.navigate', { url: `${base}${path}?stream` });
     await wait(`document.querySelector('.polaroids-page.is-shown') && document.querySelectorAll('.stream-item').length > 0 && document.querySelector('.preloader.is-done')`, `the Polaroids page at ${path}`);
     await sleep(700);
   };
   await send('Runtime.enable');
   await send('Page.enable');
+  // Closed by default: «Próximamente» and the corner X, no stream.
+  await send('Page.navigate', { url: `${base}/polaroids` });
+  await wait(`document.querySelector('.polaroids-soon.is-shown') && document.querySelector('.preloader.is-done')`, 'the coming-soon Polaroids page');
+  assert.ok(await js(`/Próximamente/.test(document.querySelector('.polaroids-soon').textContent) && !document.querySelector('.stream-item') && !!document.querySelector('.back-button.is-shown')`), 'closed /polaroids: «Próximamente», the X, no stream');
+  console.log('check-polaroids: closed page («Próximamente» + X) passes');
   // Let the dev server see the new files (it reloads the index of polaroids).
   await sleep(800);
 
@@ -97,7 +103,7 @@ try {
     errors.length = 0;
     const at = `${width}px`;
     // In from the row by the menu, so the gallery stays under the page as it was.
-    await send('Page.navigate', { url: `${base}/collections` });
+    await send('Page.navigate', { url: `${base}/collections?stream` }); // ?stream: read once as the app loads
     await wait(`window.scene?.ready && !scene.viewBusy() && document.querySelector('.preloader.is-done') && !document.querySelector('.site-nav.is-hidden')`, 'the row');
     const front = await js('scene.activeIndex()');
     await js(`document.querySelector('.site-nav a[title="Polaroids"]').click()`);

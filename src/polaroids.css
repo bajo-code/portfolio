@@ -53,3 +53,9 @@
 @media (prefers-reduced-motion: reduce) {
   .polaroids-page, .polaroids-page.is-shown { transition: opacity .15s ease, visibility .15s; }
 }
+
+/* Until the stream opens: «Próximamente» in the middle of the page, as the site's other coming-soon
+   copy (the title in Cormorant, the line in Fenice); the corner X returns home. */
+.polaroids-soon { display: grid; place-items: center; padding: 0 calc(24px + var(--safe-right)) 0 calc(24px + var(--safe-left)); text-align: center; }
+.polaroids-soon-title { margin: 0 0 .35em; font: 400 calc(var(--title-size) * 1.55)/1 'Cormorant Garamond', 'Fenice', Georgia, serif; letter-spacing: -.02em; color: var(--ink); }
+.polaroids-soon-body p { margin: 0; font: 400 21px/1.45 'Fenice', Georgia, serif; color: color-mix(in srgb, var(--ink) 72%, var(--bg)); }
