@@ -9,10 +9,13 @@
 .polaroids-page button { color: inherit; background: none; border: 0; padding: 0; }
 .polaroids-page :focus-visible { outline: 1px dotted currentColor; outline-offset: 3px; }
 
-/* The paper print: white, its square window a little in from the sides and top, the wide strip
-   below (Polaroid 600, 88 x 107 mm with a 79 mm window). The window is the dark of an unexposed print. */
-.polaroid { display: block; width: 100%; aspect-ratio: 88 / 107; padding: 6.8% 5.1% 0; background: var(--pol-card); box-shadow: 0 0 0 1px var(--pol-edge); }
-.polaroid-window { display: block; aspect-ratio: 1; overflow: hidden; background: var(--pol-window); }
+/* The paper print: a real scanned Polaroid 600 frame (public/polaroid-front.webp, cut from a scan on
+   instant.ryanyee.me, its window made transparent) over the photo, so the files are only the cropped
+   pictures. The window sits where that scan's is (5.5% / 4.9% / 4.75% / 19.8% in from the edges); the
+   photo reaches 0.3% under the frame so no gap shows at its edge. An empty window is unexposed dark. */
+.polaroid { position: relative; display: block; width: 100%; aspect-ratio: 1600 / 1959; padding: 0; background: var(--pol-card); box-shadow: 0 0 0 1px var(--pol-edge); }
+.polaroid::after { content: ''; position: absolute; inset: 0; background: url('/polaroid-front.webp') 0 0 / 100% 100% no-repeat; pointer-events: none; }
+.polaroid-window { position: absolute; left: 5.2%; top: 4.6%; right: 4.45%; bottom: 19.5%; display: block; overflow: hidden; background: var(--pol-window); }
 .polaroid-window picture, .polaroid-window img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* The stream: every card centred on the middle of the screen and placed by its own transform. */
@@ -24,8 +27,9 @@
   transform-style: preserve-3d; will-change: transform; cursor: inherit; }
 .stream-item:not(.is-blank) { cursor: pointer; }
 .stream-card, .stream-back { position: absolute; inset: 0; backface-visibility: hidden; }
-/* The back of a print, seen as the stream turns away: black card. */
-.stream-back { transform: rotateY(180deg); background: var(--pol-back); box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
+/* The back of a print, seen as the stream turns away: the reference's scan of a Polaroid back
+   (public/polaroid-back.webp, from instant.ryanyee.me), on its dark card colour while it loads. */
+.stream-back { transform: rotateY(180deg); background: url('/polaroid-back.webp') 50% 50% / 100% 100% no-repeat var(--pol-back); box-shadow: 0 0 0 1px rgba(255, 255, 255, .06); }
 
 /* A photo's own view: large in the middle with its name, its neighbours dimmed at the sides. */
 .polaroids-detail { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-rows: auto 1fr; background: var(--bg); }

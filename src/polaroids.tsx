@@ -20,7 +20,7 @@ const paths = {
 };
 // The motion's tuning, the reference's: the drift (path per second, in its speed unit), the wheel's
 // pull per pixel, the slowing under the pointer, the coast after a drag (s), and the intro (s).
-const M = { drift: .012, pull: 22e-5, hover: .08, coast: .5, intro: 2.25, cards: 48, perspective: 1.4, scale: .9 };
+const M = { drift: .012, pull: 22e-5, hover: .08, coast: .5, intro: 2.25, cards: 48, fewer: 30, perspective: 1.4, scale: .9 };
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
 type Point = number[];
@@ -72,10 +72,10 @@ export function Polaroids(props: { shown: Accessor<boolean>; photo: Accessor<str
   upright.addEventListener('change', onUpright);
   onCleanup(() => upright.removeEventListener('change', onUpright));
   const path = createMemo(() => track(isUpright()));
-  // As many cards as the reference keeps on its path (48 a cycle), the photos spread evenly among
-  // them and blank frames between; with more photos, the photos alone.
+  // The reference keeps 48 cards a cycle on its path; this one keeps 30 fewer (the user's call), the
+  // photos spread evenly among them and blank frames between; with more photos, the photos alone.
   const slots = createMemo(() => {
-    const count = Math.max(polaroids.length, Math.ceil(M.cards / path().speed));
+    const count = Math.max(polaroids.length, Math.ceil(M.cards / path().speed) - M.fewer);
     const at = new Map(polaroids.map((photo, i) => [Math.floor(i * count / polaroids.length), photo]));
     return Array.from({ length: count }, (_, i) => at.get(i) ?? null);
   });

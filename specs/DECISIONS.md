@@ -396,10 +396,14 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   with inertia; the page itself never scrolls. Cards fade at the ends and where the arcs meet; the far
   arc's can't be picked. Each time the page shows, the cards stream in (2.25 s). The back of a card,
   seen as the ribbon turns away, is black. All in `src/polaroids.tsx` (`paths`, `M`).
-- The print is drawn in CSS (Polaroid 600, 88 × 107 mm, a 79 mm square window): the photo is cropped to
-  the window (`object-fit: cover`), so the files are the pictures, not scans of whole Polaroids. The
-  stream holds as many cards as the reference keeps on its path (48 per unit of its speed);
-  the photos are spread evenly among them and blank frames (white print, dark window) fill the rest,
+- The print is a real scanned Polaroid 600 frame (`public/polaroid-front.webp`, cut from a scan on
+  instant.ryanyee.me with its window made transparent, 1000 × 1224) over the photo, which is cropped to
+  the window (`object-fit: cover`, reaching 0.3% under the frame): the files are only the cropped pictures. The
+  stream holds 30 cards fewer than the reference keeps on its path (48 per unit of its speed, so 18 a
+  cycle on an upright phone; the user found the full count too dense);
+  the photos are spread evenly among them and blank frames (white print, dark window) fill the rest.
+  A print turned away shows the reference's scan of a Polaroid back (`public/polaroid-back.webp`, taken
+  from instant.ryanyee.me) on the dark card colour,
   so it reads full with none or twenty photos; with more photos, the photos alone.
 - The photos are a drop-in folder, `public/polaroids/` (S2): `YYYY-name.ext`, the name title-cased
   («2025-juan-y-ana.jpg» is «Juan y Ana», small Spanish words kept lower-case), ordered by year then

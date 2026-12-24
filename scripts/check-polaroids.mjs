@@ -112,7 +112,8 @@ try {
         photos: photos.map((item) => [item.dataset.id, item.getAttribute('aria-label'), item.dataset.year]) };
     })()`);
     assert.deepEqual(stream.photos, expected.map(([id, name, year]) => [id, `${name}, ${year}`, year]), `${at}: the photos, ordered by year then name, named as their files`);
-    assert.ok(stream.blanks >= 20, `${at}: blank frames fill the stream (${stream.blanks})`);
+    // Every slot that isn't a photo is a blank frame (the count follows M.cards − M.fewer, not a fixed number).
+    assert.ok(stream.blanks > 0 && stream.blanks === stream.count - expected.length, `${at}: blank frames fill the stream (${stream.blanks} of ${stream.count})`);
     assert.equal(stream.matrices, stream.count, `${at}: every card is placed by a matrix3d`);
     // Only the corner Close: no menu bar, masthead, year, logo, grid or theme toggle; the gallery inert.
     const page = await js(`(() => {
