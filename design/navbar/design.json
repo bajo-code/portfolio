@@ -3,28 +3,28 @@
   "brief": "Cuatro alternativas para el menú de bajoelencuadre (portfolio de fotografía analógica de conciertos de Diego Bajo): pocas secciones (Colecciones, Polaroids, Índice, Diego), siguiendo el diseño de la web (beige, serif, fila de librillos) y revisando escritorio, tableta y móvil; el menú actual se ve demasiado genérico.",
   "artboards": [
     {
-      "file": "01-pildora-flotante.html",
+      "file": "01-floating-pill.html",
       "title": "Píldora flotante",
       "tradeoff": "Al alcance del pulgar y con un patrón que se entiende al instante; es casi la referencia de A24 tal cual, y la píldora oscura comparte el borde inferior con el pie de foto y las flechas.",
       "width": 1440,
       "height": 900
     },
     {
-      "file": "02-colofon.html",
+      "file": "02-colophon.html",
       "title": "Colofón de fotolibro",
       "tradeoff": "Lo más propio de un fotolibro y todo siempre a la vista, sin capas; arriba a la izquierda queda lejos del pulgar y del librillo, y la tabla ocupa la esquina del arco.",
       "width": 1440,
       "height": 900
     },
     {
-      "file": "03-borde-de-negativo.html",
+      "file": "03-negative-edge.html",
       "title": "Borde de negativo",
       "tradeoff": "Identidad analógica que no se parece a ninguna otra web; la banda oscura pesa sobre una página clara y el texto mono pequeño es lo menos legible de las cuatro.",
       "width": 1440,
       "height": 900
     },
     {
-      "file": "04-indice-a-pantalla-completa.html",
+      "file": "04-full-screen-index.html",
       "title": "Índice a pantalla completa",
       "tradeoff": "La página más limpia y el mismo gesto en escritorio y móvil; Polaroids y Diego dejan de verse sin abrir el índice y cualquier cambio de sección cuesta un toque más.",
       "width": 1440,

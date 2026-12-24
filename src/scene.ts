@@ -62,31 +62,21 @@ const C = {
   photobookEdgeGroove: 0.03, photobookEdgeGrooveWidth: 0.2, photobookEdgeSignatureGroove: 1.6, photobookEdgeSignatureShade: 0.08,
   photobookEdgeBow: 0.25, photobookEdgeCorner: 1,
   printRough: 0.5, glare: 0.22, lockedShade: 0.42, caseScale: 0.78,
-  // Opening: the case turns square to the camera and tips back by openTilt degrees, like a book
-  // lying open on a table seen from the front (no sideways angle). It comes forward and settles at
-  // openScale, the neighbours move aside and back (on screen), then the lid swings open: flat, to
-  // lidOpenAngle degrees, or on screens narrowWidth px wide or less only to lidOpenAngleNarrow,
-  // with both halves rising from the hinge like a book opened from both sides, since the flat case
-  // is very wide for a phone. There the open case is scaled to the screen's width less
-  // openFitPadding px each side (openFit). On short landscape screens (shortHeight px tall or less,
-  // a phone turned sideways) it lies flat and is scaled to fit between openFitShortMargin px top
-  // and bottom, where the top bar and the caption are. There the wordmark is much shorter than the
-  // caption, so the picture is raised rowRaiseShort px (the row) or openRaiseShort px (an open case)
-  // to leave the same gap above the front case as below it (setLens).
-  openDuration: 1.3, lidOpenAngle: 180, lidOpenAngleNarrow: 110, narrowWidth: 650, openFitPadding: 32,
-  shortHeight: 500, openFitShortMargin: 100, openTilt: 24, openScale: 0.62, openForward: 0.3, openSpread: 5, openRecede: 1.6,
-  rowRaiseShort: 10, openRaiseShort: 17,
+  // Phones are screens narrowWidth px wide or less. On short landscape screens (shortHeight px tall
+  // or less, a phone turned sideways) the wordmark is much shorter than the caption, so the picture
+  // is raised rowRaiseShort px to leave the same gap above the front case as below it (setLens).
+  narrowWidth: 650, shortHeight: 500, rowRaiseShort: 10,
   // The row, after a24.raviklaassens.com's: its unit and
   // camera are this scene's (60 mm makes the 120 mm photobook its 2-unit disc; camera 4.4 away at
   // 40°), so its numbers carry over as they are. On desktop an arc, turned galleryRotX and
   // galleryRotY degrees (the diagonal) and scaled galleryScale: the photobook d places from the front
   // sits arcStep·d radians round, its sine times hGap·arcSpan across and depthGap·arcSpan·(1 − cos)
   // toward the camera in the row's space, turned back to the middle; the front one raised
-  // activeDiscY, the others smaller by inactiveStep a place down to inactiveScale. On phones
+  // frontRaise, the others smaller by inactiveStep a place down to inactiveScale. On phones
   // (narrowWidth px wide or less) the row keeps its turn but its places are square to the screen:
   // each place phoneStep across, phoneDrop down and phoneRecede back, the neighbours peeking at the screen's edges, the front
   // one phoneLeadScale and the others phoneSideScale (as on a24.raviklaassens.com: 1.5 and 0.6).
-  galleryScale: 1.08, hGap: 2.3, depthGap: 1, arcStep: 0.35, arcSpan: 2.4, activeDiscY: 0.06, galleryRotX: -30, galleryRotY: -30, inactiveScale: 0.8, inactiveStep: 0.12,
+  galleryScale: 1.08, hGap: 2.3, depthGap: 1, arcStep: 0.35, arcSpan: 2.4, frontRaise: 0.06, galleryRotX: -30, galleryRotY: -30, inactiveScale: 0.8, inactiveStep: 0.12,
   phoneStep: 2.05, phoneDrop: 0.55, phoneRecede: 0.5, phoneLeadScale: 1.5, phoneSideScale: 0.6,
   // The row (its places and photobooks, not the open case or the reader) is rowScale larger, as
   // large as A24's discs (about half the width at 1449 × 1278), its front photobook no taller than
@@ -107,9 +97,8 @@ const C = {
   // A drag on the front case turns it over to its back when released past halfway, or when faster
   // than flipFlickVelocity (radians per frame); a touch held still on it for flipHoldTime s turns
   // it over too, or back (on touch a drag browses the row). It stays there until the gallery
-  // moves. An open case doesn't turn; it only
-  // tilts toward the cursor at openHoverTilt of the usual hover tilt.
-  flipFlickVelocity: 0.07, flipDuration: 0.9, flipHoldTime: 0.45, openHoverTilt: 0.4,
+  // moves.
+  flipFlickVelocity: 0.07, flipDuration: 0.9, flipHoldTime: 0.45,
   flowLean: 0.055, flowLeanMax: 0.3, flowBank: 0.32, flowDip: 0.014, flowDipMax: 0.09,
   followTight: 15, followBase: 11, followFalloff: 1.15, followMin: 6.5, snapFreq: 9.5, snapDamping: 12,
   wipePush: 0.012, wipePushMax: 0.5, wipeSpin: 0.009, wipeSpinMax: 0.4, wipeMinSpeed: 9, pushDamping: 4.5, pushReturn: 3.4, pressDepth: 0.55, pressTilt: 1.5,
@@ -220,14 +209,14 @@ const C = {
   frameWidth: 100, frameHeight: 130, frameBorder: 11, frameDepth: 12, frameColour: '#151515', frameStrutAngle: 22, frameZoom: 0.6, frameZoomDuration: 1.1,
 } as const;
 
-// overPhotobook: the pointer is over the open case's photobook; busy: the view is changing (see
+// busy: the view is changing (see
 // viewBusy), when nothing that would change it again works. reading: the photobook view is wanted (from openPhotobook() until closePhotobook());
 // photobookOut: the photobook is out of its case (until it is back in the lid); overPage: the side of the
 // photobook's spine the pointer is over, on its pages ('prev' left, where a click turns back, 'next'
 // right), or null. The letter counts as a photobook for reading and photobookOut; letter: it has
 // landed unfolded, so the page shows its poem over it.
 export type PageSide = 'prev' | 'next';
-export interface PointerState { hovered: number; active: number; opened: number; dragging: boolean; overPhotobook: boolean; busy: boolean; reading: boolean; photobookOut: boolean; overPage: PageSide | null; letter: boolean }
+export interface PointerState { hovered: number; active: number; opened: number; dragging: boolean; busy: boolean; reading: boolean; photobookOut: boolean; overPage: PageSide | null; letter: boolean }
 
 export interface SceneOptions {
   onProgress?: (loaded: number, total: number) => void;
@@ -311,8 +300,6 @@ interface RowItem extends Push {
   sheetGap: number;
   stackLoft: { value: number };
   disposed: boolean;
-  open: number;
-  openTween: Tween | null;
   hover: number;
   spinX: number;
   spinY: number;
@@ -743,7 +730,7 @@ function makeSquareCanvas(image: HTMLImageElement, side?: 'left' | 'right') {
 // from the print, and left blank; the rest of the design stays.
 // The bands are the title's in those files (cover: bottom-aligned above «PRÓXIMAMENTE», up to two
 // lines; back: one centred line above the site's name).
-// Measured from public/collections/coleccion-02…06/cover.webp and photobook-back.webp (one layout for all
+// Measured from public/collections/collection-02…06/cover.webp and photobook-back.webp (one layout for all
 // five), in shares of the square: where the paper tone is sampled, the band painted over (x, y,
 // width, height). New art with another layout needs them measured again.
 const SOON_TITLE = {
@@ -1174,13 +1161,13 @@ function makeRowItem(shared: SharedResources, collection: Collection, renderer: 
   const lid = new THREE.Group();
   group.add(spin);
   spin.add(body);
-  // bajoelencuadre: de la caja solo queda el fotolibro. La caja no tiene piezas que dibujar; su
-  // cuerpo y su tapa siguen montados porque el vuelo del fotolibro se calcula con ellos.
+  // bajoelencuadre: of the case only the photobook is left. The case has no parts to draw; its body
+  // and lid stay assembled, closed, since the photobook's flight is worked out from them.
   body.add(lid);
   lid.position.x = CASE.hingeX * MM;
-  // Invisible bounds for picking, as deep as the photobook (block and bulge room), so a thick one
-  // edge-on still takes the click; the actual object is already a stack of formed paper sheets.
-  // Only pickPhotobook reads its geometry.
+  // Invisible bounds as deep as the photobook (block and bulge room), which carry it through its
+  // flight; the actual object is already a stack of formed paper sheets. Clicks hit the case's
+  // pick plane (pick), not these.
   const photobook = new THREE.Mesh(new THREE.BoxGeometry(C.photobookSize * MM, C.photobookSize * MM, photobookDepth * MM), materials.pick);
   photobook.add(photobookModel);
   const paperBlock = makePaperBlock(collection, block, shared.anisotropy, photobookBow);
@@ -1196,7 +1183,7 @@ function makeRowItem(shared: SharedResources, collection: Collection, renderer: 
   group.add(pick);
   return {
     group, spin, body, lid, photobook, photobookModel, paperBlock, paperThickness: block, photobookDepth, trueColour, trueShade, photobookSources, photobookTextures: [], photobookTuck, photobookBow, sheetGap, stackLoft, photobookReady: false, photobookLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, disposed: false,
-    open: 0, openTween: null, hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, photobookRest, letter: null, frame: null,
+    hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, photobookRest, letter: null, frame: null,
     pushX: 0, pushY: 0, pushZ: 0, pushVX: 0, pushVY: 0, pushVZ: 0, pushRotX: 0, pushRotY: 0, pushRotVX: 0, pushRotVY: 0,
   };
 }
@@ -1407,9 +1394,6 @@ export class GalleryScene {
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private gallery: THREE.Group;
-  private facing: THREE.Euler;
-  private screenRight: THREE.Vector3;
-  private toCamera: THREE.Vector3;
   private opened: number;
   private shared: SharedResources;
   private resizeObserver: ResizeObserver;
@@ -1427,24 +1411,16 @@ export class GalleryScene {
   private onShown: (() => void) | null = null;
   // A touch device (a coarse pointer): phones and tablets.
   private touch = false;
-  // How far an open case's lid swings, in degrees (lidOpenAngle, or lidOpenAngleNarrow on phones).
-  private lidAngle: number = C.lidOpenAngle;
-  // On phones, how much the open case is scaled from openScale to fill the screen's width.
-  private openFit = 1;
   // A phone's screen (narrowWidth px wide or less): the row's places square to it (see layout).
   private narrow = false;
   // The inverse of the row's turn (set by turnRow, in the constructor before any layout), and a
   // scratch vector for layout.
   private unturn = new THREE.Quaternion();
   private place = new THREE.Vector3();
-  private overPhotobook: boolean;
   // How far the camera has gone from the gallery's to the photobook view's (see setLens).
   private lens: number;
-  // Short landscape screens only: whether the picture is raised (see rowRaiseShort), and how far the
-  // front case is open, 0 to 1 (eased as the others make room), to blend the row's raise into the
-  // open case's.
+  // Short landscape screens only: whether the picture is raised (see rowRaiseShort).
   private short = false;
-  private openRoom = 0;
   // The last --scene-bottom published (publishBottom), in px.
   private sceneBottom = NaN;
   private sceneSides = '';
@@ -1539,7 +1515,6 @@ export class GalleryScene {
     this.startIndex = startIndex;
     this.openOnReveal = openOnReveal;
     this.readOnReveal = readOnReveal;
-    this.overPhotobook = false;
     this.lens = 0;
     this.onIndexChange = onIndexChange;
     this.onProgress = onProgress;
@@ -1613,12 +1588,9 @@ export class GalleryScene {
     this.camera.position.set(0, 0, C.cameraDistance);
     this.camera.lookAt(0, 0, 0);
     this.gallery = new THREE.Group();
-    // The row's turn and these, worked out from it: the same on every width, so set once here.
-    this.facing = new THREE.Euler();
-    this.screenRight = new THREE.Vector3();
-    this.toCamera = new THREE.Vector3();
+    // The row's turn: the same on every width, so set once here.
     this.turnRow();
-    // Index of the case that is open or opening, or -1.
+    // Index of the collection whose photobook (or letter) is opened, or -1.
     this.opened = -1;
     // Hidden until the reveal (prepare, reveal).
     this.gallery.visible = false;
@@ -1727,10 +1699,9 @@ export class GalleryScene {
     this.overPage = null;
     if (this.magazine) this.magazine.enabled = false;
     this.hovered = -1;
-    this.overPhotobook = false;
     this.tweens.clear();
     this.indexTween = this.introTween = this.readTween = this.letterTween = this.zoomTween = null;
-    this.cases.forEach((item) => { item.openTween = item.resetTween = null; });
+    this.cases.forEach((item) => { item.resetTween = null; });
     this.inertia = this.flow = 0;
     this.target = -1;
     this.updateCursor();
@@ -1751,7 +1722,7 @@ export class GalleryScene {
     // Cases ease toward where they should be; unplaced, they go straight there, so the old view
     // doesn't shrink back into the new intro.
     this.cases.forEach((item) => {
-      item.open = item.hover = 0;
+      item.hover = 0;
       item.spinX = item.spinY = item.spinRest = 0;
       Object.assign(item, { pushX: 0, pushY: 0, pushZ: 0, pushVX: 0, pushVY: 0, pushVZ: 0, pushRotX: 0, pushRotY: 0, pushRotVX: 0, pushRotVY: 0 });
       item.placed = false;
@@ -2037,13 +2008,13 @@ export class GalleryScene {
         model.position.copy(box.getCenter(ZOOM_POINT)).multiplyScalar(-scale);
         let target: THREE.Mesh | null = null;
         model.traverse((node) => {
-          if (node instanceof THREE.Mesh && node.material.name === 'Retrato') target = node;
+          if (node instanceof THREE.Mesh && node.material.name === 'Portrait') target = node;
           else if (!target && node instanceof THREE.Mesh && /photo|picture|image|avatar/i.test(node.name)) target = node;
         });
         frame.group.children.forEach((child) => { child.visible = child === frame.photo && !target; });
         if (target) {
           const picture = target as THREE.Mesh;
-          if (picture.material instanceof THREE.MeshStandardMaterial && picture.material.name === 'Retrato' && movie) this.loadFrameVideo(frame, picture.material, movie);
+          if (picture.material instanceof THREE.MeshStandardMaterial && picture.material.name === 'Portrait' && movie) this.loadFrameVideo(frame, picture.material, movie);
           else {
             picture.material = frame.photo.material;
             picture.add(makeGlass(picture.geometry));
@@ -2209,8 +2180,8 @@ export class GalleryScene {
     this.goTo(this.targetIndex() + delta, 'key');
   }
 
-  // bajoelencuadre: pulsar el fotolibro de delante lo abre del todo: sale de la fila directo al
-  // lector (levantamiento directo); la caja (invisible) ya no se abre antes.
+  // bajoelencuadre: pressing the front photobook opens it all the way: it goes from the row straight
+  // to the reader (the direct lift); the (invisible) case no longer opens first.
   openBook(index = this.activeIndex()) {
     if (!this.ready || this.reading >= 0 || this.lettering >= 0 || this.collections[index]?.soon || !this.cases[index] || index !== this.activeIndex()) return;
     // bajoelencuadre: the picture frame opens the about page (whose opening zooms the camera in, zoomAbout).
@@ -2237,23 +2208,12 @@ export class GalleryScene {
     this.updateCursor();
   }
 
-  // An open case whose photobook is out stays open until it is back.
+  // Lets go of the opened collection once its photobook (or letter) is back in the row; the case
+  // itself never opened, so nothing plays.
   close() {
     if (this.opened < 0 || this.reading >= 0 || this.lettering >= 0) return;
-    this.animateOpen(this.opened, 0);
     this.opened = -1;
     this.updateCursor();
-  }
-
-  // Tweens a case's open amount; a reversal part way through takes only the remaining time.
-  private animateOpen(index: number, to: number) {
-    const item = this.cases[index];
-    this.killTween(item.openTween);
-    const duration = this.reducedMotion ? 0.15 : C.openDuration * (to ? 1 : 0.85) * Math.max(0.2, Math.abs(to - item.open));
-    item.openTween = this.tween(item, { open: to }, duration, ease.linear, () => {
-      item.openTween = null;
-      this.updateCursor();
-    });
   }
 
   // Once the row is up and still: the full-size artwork for phones. Not during the intro, which it
@@ -2307,7 +2267,6 @@ export class GalleryScene {
       this.loadPhotobook(this.reading);
     }
     this.hovered = -1;
-    this.overPhotobook = false;
     // Still out (closed again while it turned back to the cover): it only takes input again.
     if (this.photobookShown && this.magazine) this.magazine.enabled = true;
     else this.animateRead(1, atOnce);
@@ -2462,7 +2421,7 @@ export class GalleryScene {
       this.readTween = null;
       if (to === 0) {
         this.returnPhotobook();
-        // Sin caja que mirar: de vuelta en la tapa, la caja se cierra sola y queda el fotolibro.
+        // No case to look at: back in the lid, the collection is let go and the photobook stays.
         if (this.ready) this.close();
       } else {
         const pending = this.pendingPages;
@@ -2772,51 +2731,6 @@ export class GalleryScene {
     this.onPage?.(pages[0] ?? 0, pages[pages.length - 1] ?? 0, magazine.pageCount, magazine.layout === 'single');
   }
 
-  // Whether the open case has finished opening: until then its photobook doesn't answer, so the
-  // second click of a double click that opened it doesn't land on it.
-  private fullyOpen(item: RowItem | undefined) {
-    return Boolean(item && item.open >= 0.999);
-  }
-
-  private pickPhotobook() {
-    const item = this.cases[this.opened];
-    return Boolean(item && this.fullyOpen(item) && this.raycaster.intersectObject(item.photobook, false).length);
-  }
-
-  // How wide and tall the open case is on the page (client px) at openScale, with the lid at
-  // lidAngle: its V's outer corners, projected through the gallery's camera (the gallery at rest),
-  // for openFit.
-  private openCaseSize(): [number, number] {
-    const lens = this.lens;
-    const pan = this.gallery.position.y;
-    this.setLens(0);
-    this.camera.updateMatrixWorld();
-    this.gallery.position.y = 0;
-    this.gallery.updateMatrixWorld(true);
-    const place = new THREE.Vector3(0, C.activeDiscY, 0).addScaledVector(this.toCamera, C.openForward);
-    const pose = new THREE.Matrix4().compose(place, new THREE.Quaternion().setFromEuler(this.facing), new THREE.Vector3().setScalar(C.openScale));
-    pose.premultiply(this.gallery.matrixWorld);
-    // Each half is a case wide, rising from the hinge toward the camera by half of what the lid
-    // stops short of flat; its outer edge's corners, top and bottom, front and back face.
-    const rise = (Math.PI - THREE.MathUtils.degToRad(this.lidAngle)) / 2;
-    const half = (C.caseWidth - C.hingeInset) * MM;
-    const [height, depth] = [C.caseHeight * MM / 2, C.caseDepth * MM / 2];
-    let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
-    const corner = new THREE.Vector3();
-    for (const side of [-1, 1]) {
-      for (const face of [-1, 1]) {
-        for (const y of [-height, height]) {
-          corner.set(side * half * Math.cos(rise) - side * face * depth * Math.sin(rise), y, half * Math.sin(rise) + face * depth * Math.cos(rise));
-          const { x, y: up } = corner.applyMatrix4(pose).project(this.camera);
-          [left, right, top, bottom] = [Math.min(left, x), Math.max(right, x), Math.min(top, -up), Math.max(bottom, -up)];
-        }
-      }
-    }
-    this.gallery.position.y = pan;
-    this.gallery.updateMatrixWorld(true);
-    this.setLens(lens);
-    return [Math.max(1, ((right - left) / 2) * Math.max(1, this.element.clientWidth)), Math.max(1, ((bottom - top) / 2) * Math.max(1, this.element.clientHeight))];
-  }
 
   // Turns a case back to its front.
   private resetSpin(index: number) {
@@ -2901,7 +2815,7 @@ export class GalleryScene {
   // out or goes back. Clicks and drags that would change it again wait until it has finished
   // (moving along the row doesn't count).
   private viewBusy() {
-    return Boolean(this.introTween || this.leaveTween || this.readTween || this.letterTween || this.closingPhotobook || this.cases.some((item) => item.openTween));
+    return Boolean(this.introTween || this.leaveTween || this.readTween || this.letterTween || this.closingPhotobook);
   }
 
   private updateCursor() {
@@ -2909,7 +2823,7 @@ export class GalleryScene {
       this.element.style.cursor = this.reading >= 0 || this.lettering >= 0 ? (this.overPage ? 'pointer' : 'default') : this.hovered >= 0 ? 'pointer' : 'grab';
     }
     const state: PointerState = {
-      hovered: this.hovered, active: this.activeIndex(), opened: this.opened, dragging: this.dragging, overPhotobook: this.overPhotobook, busy: this.viewBusy(),
+      hovered: this.hovered, active: this.activeIndex(), opened: this.opened, dragging: this.dragging, busy: this.viewBusy(),
       reading: this.inPhotobook || this.inLetter, photobookOut: this.reading >= 0 || this.lettering >= 0, overPage: this.overPage,
       letter: this.inLetter && this.letterOpen >= 1 && !this.letterTween,
     };
@@ -3138,7 +3052,7 @@ export class GalleryScene {
     }
     // A click opens the front case; an open case closes from the page's Back button, Escape,
     // or Space.
-    // bajoelencuadre: el fotolibro de delante se abre de una vez.
+    // bajoelencuadre: the front photobook opens in one go.
     this.openBook(hit);
   }
 
@@ -3152,8 +3066,7 @@ export class GalleryScene {
   private onWheel(event: WheelEvent) {
     if (event.ctrlKey) return;
     event.preventDefault();
-    // Turning the wheel moves the row, which would close a case still opening or closing.
-    if (!this.ready || this.cases.some((item) => item.openTween)) return;
+    if (!this.ready) return;
     let dx = event.deltaX;
     let dy = event.deltaY;
     if (event.deltaMode === 1) {
@@ -3219,21 +3132,15 @@ export class GalleryScene {
     const narrow = width <= C.narrowWidth;
     const short = !narrow && height <= C.shortHeight && width > height;
     this.short = short;
-    this.lidAngle = narrow ? C.lidOpenAngleNarrow : C.lidOpenAngle;
     this.narrow = narrow;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
     // Narrow viewports shrink the whole gallery so the front case still fits.
     this.gallery.scale.setScalar(C.galleryScale * clamp(aspect / 1.5, 0.45, 1));
-    // The row larger (not the open case, which scales to C.openScale itself, nor the reader).
+    // The row larger (not the reader).
     const visibleHeight = 2 * Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance;
     const frontHeight = C.photobookSize * MM * C.caseScale * this.gallery.scale.x;
     this.rowScale = short ? 1 : narrow ? C.rowScaleNarrow : Math.min(C.rowScale, (C.rowFitHeight * visibleHeight) / frontHeight);
-    if (narrow || short) {
-      const [caseWidth, caseHeight] = this.openCaseSize();
-      const fitWidth = (width - C.openFitPadding * 2) / caseWidth;
-      this.openFit = short ? Math.min(fitWidth, (height - C.openFitShortMargin * 2) / caseHeight) : fitWidth;
-    } else this.openFit = 1;
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance;
     const halfWidth = halfHeight * aspect;
     this.setLens(this.lens);
@@ -3352,13 +3259,11 @@ export class GalleryScene {
       const moved = this.pointerMoved;
       this.pointerMoved = false;
       const hit = this.reading >= 0 || this.lettering >= 0 ? -1 : this.pick();
-      const overPhotobook = hit >= 0 && hit === this.opened && this.pickPhotobook();
       const overPage = this.pageSide();
-      if (hit !== this.hovered || overPhotobook !== this.overPhotobook || overPage !== this.overPage) {
+      if (hit !== this.hovered || overPage !== this.overPage) {
         // Only the mouse's own movement nudges a case, not a case gliding under a still pointer.
         if (hit >= 0 && hit !== this.hovered && !this.press && moved) this.swipe(hit);
         this.hovered = hit;
-        this.overPhotobook = overPhotobook;
         this.overPage = overPage;
         this.updateCursor();
         this.forceFrames = Math.max(this.forceFrames, 2);
@@ -3514,17 +3419,10 @@ export class GalleryScene {
   }
 
   // Turns the row: the diagonal, on phones too (as on a24.raviklaassens.com; there only the places
-  // are square to the screen, see layout). The open case's rotation in the row's space (square to
-  // the camera, top tipped away) and the screen's right and toward-camera directions in it are
-  // worked out from the turn, so an open case, and with it the photobook's flight from its lid
-  // (lid.matrixWorld), sit the same on screen however the row turns.
+  // are square to the screen, see layout, which takes them back through the turn's inverse).
   private turnRow() {
     this.gallery.rotation.set(THREE.MathUtils.degToRad(C.galleryRotX), THREE.MathUtils.degToRad(C.galleryRotY), 0);
     this.unturn.copy(this.gallery.quaternion).invert();
-    const tipBack = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -THREE.MathUtils.degToRad(C.openTilt));
-    this.facing.setFromQuaternion(this.unturn.clone().multiply(tipBack));
-    this.screenRight.set(1, 0, 0).applyQuaternion(this.unturn);
-    this.toCamera.set(0, 0, 1).applyQuaternion(this.unturn);
   }
 
   // The photobook's view pan: once the photobook has lifted photobookPanFrom of the way the row slides
@@ -3681,7 +3579,7 @@ export class GalleryScene {
     // 1, and the offsets are fractions of the height.
     const aspect = Math.max(1, this.element.clientWidth) / Math.max(1, this.element.clientHeight);
     // The raise on short screens (rowRaiseShort), as a fraction of the height; gone in the photobook view.
-    const raise = this.short ? ((C.rowRaiseShort + (C.openRaiseShort - C.rowRaiseShort) * this.openRoom) / Math.max(1, this.element.clientHeight)) * (1 - amount) : 0;
+    const raise = this.short ? (C.rowRaiseShort / Math.max(1, this.element.clientHeight)) * (1 - amount) : 0;
     if (amount > 0 || raise) this.camera.setViewOffset(aspect, 1, 0, raise, aspect, 1);
     else {
       this.camera.clearViewOffset();
@@ -3712,17 +3610,6 @@ export class GalleryScene {
     const follow = this.dragging ? C.followTight : C.followBase;
     const depth = Math.max(0.12, C.depthGap) * C.arcSpan;
     const narrow = this.narrow;
-    // While a case opens, the others move aside and back to make room.
-    let focus = -1;
-    let room = 0;
-    this.cases.forEach((item, index) => {
-      if (item.open > room) {
-        room = item.open;
-        focus = index;
-      }
-    });
-    room = ease.power3InOut(clamp(room / 0.6, 0, 1));
-    this.openRoom = room;
     let residual = 0;
 
     this.cases.forEach((item, index) => {
@@ -3731,10 +3618,10 @@ export class GalleryScene {
       const isActive = index === active;
       // The arc (desktop) or, on phones, places square to the screen (see C.phoneStep).
       const angle = narrow ? 0 : offset * C.arcStep;
-      // Spread rowScale wider for its larger photobooks; the front one's lift is the open case's too.
+      // Spread rowScale wider for its larger photobooks.
       const row = this.rowScale;
       let x = narrow ? 0 : Math.sin(angle) * C.hGap * C.arcSpan * row;
-      let y = (isActive ? C.activeDiscY : 0) - dip * (isActive ? 0.7 : 1) * row;
+      let y = (isActive ? C.frontRaise : 0) - dip * (isActive ? 0.7 : 1) * row;
       let z = narrow ? 0 : (depth - Math.cos(angle) * depth) * row;
       if (narrow) {
         // The row stays turned; its places step across, down and back on screen, so the offset is
@@ -3747,7 +3634,7 @@ export class GalleryScene {
       }
       let rotX = 0;
       let rotY = -angle + lean * (isActive ? 1 : 1.12);
-      let rotZ = -lean * C.flowBank * (isActive ? 0.7 : 1);
+      const rotZ = -lean * C.flowBank * (isActive ? 0.7 : 1);
       // On phones the front one is phoneLeadScale and the others phoneSideScale, eased over the
       // last place so a move doesn't jump.
       const lead = Math.max(0, 1 - distance);
@@ -3762,13 +3649,6 @@ export class GalleryScene {
         z -= rest * C.introBack;
         rotY += rest * THREE.MathUtils.degToRad(C.introTurn);
       }
-      if (focus >= 0 && index !== focus) {
-        const aside = Math.sign(index - focus) * room * C.openSpread;
-        const back = room * C.openRecede;
-        x += this.screenRight.x * aside - this.toCamera.x * back;
-        y += this.screenRight.y * aside - this.toCamera.y * back;
-        z += this.screenRight.z * aside - this.toCamera.z * back;
-      }
       let visible = distance <= C.renderRadius + 0.5;
       if (!isActive) {
         // Intro: neighbours grow in from behind, staggered by distance.
@@ -3781,37 +3661,14 @@ export class GalleryScene {
         z -= (1 - Math.min(1, grow)) * C.flightRecede;
       }
       item.group.visible = visible;
+      // The case stays closed (lid and body at rest, the pick plane its own size): the photobook
+      // lifts straight out of the lid (updatePhotobook).
 
-      // Opening: first the case turns toward the camera and settles at its open size, then the lid
-      // swings open while the body slides right, keeping the open case centred.
-      const face = ease.power3InOut(clamp(item.open / 0.6, 0, 1));
-      const swing = ease.power3InOut(clamp((item.open - 0.3) / 0.7, 0, 1));
-      if (face > 0) {
-        rotX += (this.facing.x - rotX) * face;
-        rotY += (this.facing.y - rotY) * face;
-        rotZ += (this.facing.z - rotZ) * face;
-        scale += (C.openScale * this.openFit * this.intro.active - scale) * face;
-        x += this.toCamera.x * C.openForward * face;
-        y += this.toCamera.y * C.openForward * face;
-        z += this.toCamera.z * C.openForward * face;
-      }
-      // Opened like a book: short of flat, both halves rise equally from the hinge into a V toward
-      // the camera, the body turning back about the hinge by half of what the lid stops short of
-      // flat, and the hinge (the spine) slides to the middle. Flat (180°) the body doesn't turn.
-      const lidAngle = THREE.MathUtils.degToRad(this.lidAngle);
-      const rise = ((Math.PI - lidAngle) / 2) * swing;
-      const hinge = CASE.hingeX * MM;
-      item.body.rotation.y = -rise;
-      item.body.position.set(hinge * (1 - swing) - hinge * Math.cos(rise), 0, -hinge * Math.sin(rise));
-      item.lid.rotation.y = -swing * lidAngle;
-      // The pick plane covers both halves as seen from the front.
-      item.pick.scale.x = 1 + swing * (2 * Math.cos(rise) - 1);
-
-      // The hovered case tilts toward the cursor; an open case only follows it a little.
+      // The hovered case tilts toward the cursor.
       const hoverTarget = this.hovered === index && this.spinning < 0 ? 1 : 0;
       item.hover += (hoverTarget - item.hover) * Math.min(1, dt * 10);
       if (item.hover > 0.001) {
-        const tilt = item.hover * C.hoverTiltStrength * (1 - face * (1 - C.openHoverTilt));
+        const tilt = item.hover * C.hoverTiltStrength;
         rotX += tilt * this.pointer.y;
         rotY += tilt * this.pointer.x;
       }

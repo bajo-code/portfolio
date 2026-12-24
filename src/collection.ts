@@ -11,7 +11,7 @@ export interface Theme {
 }
 
 // Generated artwork when scans are missing.
-export type Motif = 'sun' | 'waves' | 'arches' | 'rings' | 'lines';
+type Motif = 'sun' | 'waves' | 'arches' | 'rings' | 'lines';
 
 export interface CollectionConfig {
   id: string;
@@ -63,9 +63,9 @@ export interface CollectionConfig {
   model?: string;
 }
 
-export type CollectionKind = 'photobook' | 'letter' | 'about-frame';
+type CollectionKind = 'photobook' | 'letter' | 'about-frame';
 
-export interface Artist {
+interface Artist {
   id: string;
   name: string;
   photos: ArtistPhoto[];
@@ -73,7 +73,7 @@ export interface Artist {
 
 // A photo's pages: a vertical's on a page of its own, as a left page and as a right one; a
 // landscape's two halves of a spread at full bleed, and on a page of its own (single).
-export interface ArtistPhoto {
+interface ArtistPhoto {
   wide?: boolean;
   left: string;
   right: string;
@@ -128,7 +128,7 @@ const collectionsUrl = (path: string) => new URL(`${siteBase}collections/${path}
 // a third smaller again, and widely decoded since 2023. Whether this browser decodes it, from a
 // 2 × 2 probe; without it every artwork path is pointed at the .webp instead.
 const avifProbe = 'data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAAA+gABAAAAAAAAABsAAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABhdjAxAAAAAA5waXRtAAAAAAABAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAIAAAACAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAjbWRhdBIACgc4ADbQENBpMg4ZQmMEwAA0AAAQkEDNQA==';
-export const avifSupported = new Promise<boolean>((resolve) => {
+const avifSupported = new Promise<boolean>((resolve) => {
   const image = new Image();
   image.onload = () => resolve(image.width > 0);
   image.onerror = () => resolve(false);
@@ -145,17 +145,17 @@ export type GalleryMode = 'photobook' | 'letter';
 export type GalleryLink = { collection: string | null; mode: GalleryMode | null; about: boolean; polaroids: boolean };
 export const aboutPath = '/about';
 export const polaroidsPath = '/polaroids';
-export const amoPath = '/amo';
+export const letterPath = '/amo';
 export const collectionsPath = '/collections';
 
 export function galleryLink(params: { collection?: string }, path: string, collections: { id: string; kind?: CollectionKind }[]): GalleryLink {
-  const amo = path === amoPath;
-  const collection = (amo ? collections.find((item) => item.kind === 'letter')?.id : params.collection) ?? null;
-  return { collection, mode: amo ? 'letter' : collection ? 'photobook' : null, about: path === aboutPath, polaroids: path === polaroidsPath };
+  const letter = path === letterPath;
+  const collection = (letter ? collections.find((item) => item.kind === 'letter')?.id : params.collection) ?? null;
+  return { collection, mode: letter ? 'letter' : collection ? 'photobook' : null, about: path === aboutPath, polaroids: path === polaroidsPath };
 }
 
 export function collectionPath(collection: { id: string; kind?: CollectionKind }): string {
-  if (collection.kind === 'letter') return amoPath;
+  if (collection.kind === 'letter') return letterPath;
   if (collection.kind === 'about-frame') return aboutPath;
   return `${collectionsPath}/${encodeURIComponent(collection.id)}`;
 }
@@ -163,21 +163,27 @@ export function collectionPath(collection: { id: string; kind?: CollectionKind }
 // The site's base path ('' at the root of the domain), for links written by hand.
 export const sitePath = (path: string) => `${siteBase.replace(/\/$/, '')}${path}`;
 
+// The collection ids before they were renamed to English, and today's, so links with the old ones
+// reach the same collection.
+const renamedIds = new Map([['carta', 'letter'], ['diego', 'about'], ...[2, 3, 4, 5, 6].map((n) => [`coleccion-0${n}`, `collection-0${n}`] as [string, string])]);
+
 // Older links still reach the page: the hash routes (#/<id>, #/<id>/booklet, #/about), the former
-// /collection/<id> paths and the page's own file (/index.html), and a path with a trailing slash
-// (GitHub Pages redirects /amo to the folder /amo/ the build writes for it; the routes have none).
-// Moves them to today's path at once, without adding a history entry. An unknown collection is left to
-// the router, which goes to the start.
+// /collection/<id> paths, a collection's former id (/collections/coleccion-02) and the page's own
+// file (/index.html), and a path with a trailing slash (GitHub Pages redirects /amo to the folder
+// /amo/ the build writes for it; the routes have none). Moves them to today's path at once, without
+// adding a history entry. An unknown collection is left to the router, which goes to the start.
 export function moveLegacyLinks() {
   const { hash, pathname } = window.location;
   const rest = pathname.slice(siteBase.replace(/\/$/, '').length);
   const old = rest.match(/^\/collection\/([^/]+)(\/booklet|\/letter)?\/?$/);
-  const view = (id: string, mode?: string) => mode === 'letter' ? amoPath : mode ? `${collectionsPath}/${id}` : collectionsPath;
+  const renamed = rest.match(/^\/collections\/([^/]+)\/?$/)?.[1];
+  const view = (id: string, mode?: string) => mode === 'letter' ? letterPath : mode ? `${collectionsPath}/${renamedIds.get(id) ?? id}` : collectionsPath;
   let path: string | null = null;
   if (hash.startsWith('#/')) {
     const [first, mode] = hash.slice(2).split('/');
     path = first === 'about' ? aboutPath : first === 'polaroids' ? polaroidsPath : view(first, mode);
   } else if (old) path = view(old[1], old[2]?.slice(1));
+  else if (renamed && renamedIds.has(renamed)) path = view(renamed, 'booklet');
   else if (pathname.endsWith('/index.html')) path = '/';
   else if (rest.length > 1 && rest.endsWith('/')) path = rest.replace(/\/+$/, '') || '/';
   if (path) window.history.replaceState(window.history.state, '', sitePath(path));

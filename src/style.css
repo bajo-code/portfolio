@@ -66,9 +66,6 @@ body { touch-action: manipulation; }
 /* The arrows are centred on the band: thin drawn arrows (neither family has the ← → glyphs), sized
    in em so the font sizes per breakpoint still set them. */
 .collection-arrow { position: absolute; top: 50%; translate: 0 -50%; display: block; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: 400 30px/1 'Fenice', Georgia, serif; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
-/* A hairline arrow, 1 px whatever its size (non-scaling stroke), a long shaft and a small open head. */
-.arrow-icon { display: block; width: 1.2em; height: .3em; fill: none; stroke: currentColor; stroke-width: 1px; overflow: visible; }
-.arrow-icon path { vector-effect: non-scaling-stroke; }
 .collection-arrow.is-prev { left: 0; }
 .collection-arrow.is-next { right: 0; }
 /* The arrows fade in after a short wait (visible at once, so they can take focus; only the fade
@@ -152,11 +149,11 @@ body { touch-action: manipulation; }
    capitals meets the middle of the title's first line's (measured in Fenice per breakpoint). */
 .corner-button.about-link, .corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); padding: 0 10px; font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; translate: 0 var(--mark-shift); }
 .corner-button.is-shown { opacity: 1; visibility: visible; transition-duration: .3s, 0s, .12s; transition-delay: .5s, 0s, 0s; }
-/* bajoelencuadre, como A24: el título y la ficha del fotolibro arriba a la izquierda, «Diego» y Cerrar
-   arriba a la derecha, el menú abajo en el centro en una barra blanca de esquinas rectas y sombra muy
-   suave, con la marca a su izquierda (oculta mientras se lee un fotolibro, cuando abajo van las
-   flechas y, en el móvil, la barra de Artista). Las secciones en gris salvo la actual, en tinta con
-   un punto; Índice en tinta, como Index en A24. */
+/* bajoelencuadre, as A24: the photobook's title and info table top left, «Diego» and Cerrar top
+   right, the menu at the bottom centre in a white bar with square corners and a very soft shadow,
+   the mark at its left (hidden while a photobook is read, when the arrows and, on phones, the
+   Artista bar go at the bottom). The sections grey but the current one, in ink with a dot; Índice
+   in ink, as A24's Index. */
 .site-nav { position: absolute; left: 50%; bottom: calc(var(--bar-inset) + var(--safe-bottom)); z-index: 5; translate: -50% 0; display: flex; align-items: stretch; gap: 2px; height: var(--nav-height); padding: 4px 4px 4px 18px; border-radius: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); font: 400 15px/1 'Fenice', Georgia, serif; white-space: nowrap; transition: opacity .6s ease .3s, visibility .6s ease .3s; }
 .site-nav.is-hidden { opacity: 0; visibility: hidden; transition-delay: 0s; }
 /* The site's name inside the bar, as A24's logo: the home link (it reloads the page). */
@@ -165,7 +162,6 @@ body { touch-action: manipulation; }
 .nav-mark { display: flex; align-items: center; gap: .3em; padding-right: 12px; color: var(--ink); font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; text-decoration: none; translate: 0 -1px; position: relative; transition: scale .12s ease; }
 /* The isotype: a lens ring, the iris and a dot, in hairlines at the name's size. */
 .nav-logo { flex: none; object-fit: contain; translate: 0 1px; }
-.nav-logo-dot { fill: currentColor; stroke: none; }
 .nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 16px; border: 0; border-radius: 0; background: none; color: #666; font: inherit; text-decoration: none; transition: color .2s ease, scale .12s ease; }
 .nav-link.is-on, .nav-index > .nav-link, .site-nav .nav-link:hover { color: var(--ink); }
 .nav-link.is-on::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
@@ -235,7 +231,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .artists-item.is-on { color: var(--ink); }
 .artists-sheet { display: contents; }
 .artists-narrow, .artists-tab-chev { display: none; }
-/* The artist bar (design/selector-artistas/01-barra-a24.html), on every screen: the bar as the menu
+/* The artist bar (design/artist-selector/01-a24-bar.html), on every screen: the bar as the menu
    bar (white, square, its soft shadow, height, flush with the bottom edge like it), «<name> ⌃»;
    open, the list rises 8 px above it, up to 600 px wide, «Todos» across the top, then the names in
    two columns (one on phones), 44 px rows, the one picked in inverted ink. The arrows' band already
@@ -294,7 +290,8 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 @media (max-width: 650px) {
   .bottom-bar.is-reading { top: auto; left: calc(6px + var(--safe-left)); right: calc(6px + var(--safe-right)); bottom: var(--safe-bottom); width: auto; height: calc(var(--nav-height) + 14px); translate: none; }
   .bottom-bar.is-reading .collection-arrow { top: calc(50% - 7px); }
-  .artists-tab, .artists { width: min(280px, calc(100vw - 112px - var(--safe-left) - var(--safe-right))); }
+  /* Narrower on phones (checked on a Pixel 9 Pro): the bar clears the arrows; long names end in an ellipsis. */
+  .artists-tab, .artists { width: min(220px, calc(100vw - 132px - var(--safe-left) - var(--safe-right))); }
 }
 @media (prefers-reduced-motion: reduce) {
   .artists { transition: visibility 0s linear .2s; }
@@ -339,8 +336,6 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
   .nav-mark { padding-right: 4px; }
   .nav-link { padding: 0 8px; }
 }
-/* «Coming Soon» would push the bar past a narrow phone (estimated, not measured: ~465 px wide with it at 501 px, ~35 px more than «pronto»):
-   below 500 px only the grey and the accessible name say Polaroids is not ready. */
 /* Short landscape screens (a phone turned sideways): the type round the graphics smaller and closer
    to the edges, so the photobooks get the height (the scene sizes them for it too). */
 /* The bars don't match here: with the wordmark centred on the caption's height the top bar would
@@ -634,7 +629,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .page-zoom-icon { display: block; width: 24px; height: 24px; }
 .bubble-copy .page-zoom { filter: brightness(0) invert(1); }
 @media (prefers-reduced-motion: no-preference) { .page-zoom:active { scale: .97; } }
-.page-zoom-dialog { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: rgba(239, 239, 239, 0.85); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); cursor: zoom-out; outline: none; }
+.page-zoom-dialog { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: rgba(8, 8, 8, 0.86); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); cursor: zoom-out; outline: none; }
 .page-zoom-dialog > img { width: min(96vw, calc(94vh * var(--ratio, 1))); height: auto; aspect-ratio: var(--ratio, 1); max-width: none; max-height: none; cursor: auto; }
 .page-zoom-dialog.is-left > img { transform-origin: left center; }
 .page-zoom-dialog.is-right > img { transform-origin: right center; }

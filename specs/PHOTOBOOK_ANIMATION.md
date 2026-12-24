@@ -35,7 +35,7 @@ All visual and motion defaults belong in the top-level `C` object in `scene.ts`.
 
 | Code | Responsibility |
 | --- | --- |
-| `makeRowItem`, `seatInPhotobook` | Create the formed page stack and place it inside the lid/picking bounds. |
+| `makeRowItem`, `seatInPhotobook` | Create the formed page stack and place it inside the lid's invisible bounds. |
 | `openBook`, `openPhotobook`, `animateRead` | Start the lift from the row (the case doesn't open), request artwork and animate normalized progress. |
 | `photobookEase` | Continuous easing for the lift. |
 | `photobookDeform` | LeafThrough's `deform` hook: only the tuck of the sheets under the outer one while closed. |
@@ -110,17 +110,15 @@ event when `read >= 1`.
 - Case dimensions and most physical tuning values use millimetres. `MM = 1 / 60` converts them
   to scene units; a 120 mm page is two scene units before inherited case scaling.
 - The page width runs along local X, local Y up the page.
-- `photobookRest` stores the picking bound's local pose in the lid. `seatInPhotobook` gives the page
+- `photobookRest` stores the (invisible) bound's local pose in the lid. `seatInPhotobook` gives the page
   object its fixed offset and scale inside that bound.
 - During the lift the bound is a direct child of the scene. `updatePhotobook` reconstructs its
   source pose from `lid.matrixWorld * photobookRest` (the lid closed, in the row), subtracting the
   gallery's exit translation so the lifted photobook does not follow the row upward.
 - The row is turned −30°, −30° (the A24 diagonal), on phones too; there `layout` takes each
   place's phone offset back through the turn (`unturn`, kept by `turnRow`) so the places are square
-  to the screen while the photobooks lean with the row. The (unplayed)
-  open case's pose (`facing`, square to the camera and tipped back `openTilt`) and the screen's
-  directions (`screenRight`, `toCamera`) are worked out in the row's space from that turn
-  (`turnRow`, once in the constructor, before any layout: the turn is the same on every width).
+  to the screen while the photobooks lean with the row (`turnRow`, once in the constructor,
+  before any layout: the turn is the same on every width).
   The lift reads only world matrices, so it starts from the photobook's pose in the row as drawn.
 - During reading the magazine is a direct child of the scene and follows `photobookRig`.
   The rig also positions its lighting and shadow floor.
@@ -177,7 +175,9 @@ exactly the reader's (centre, turn and size), so `showPages` hands over without 
 
 The photobook starts as it lies in the row, including any hover tilt or drag turn still easing
 out (`openBook` calls `resetSpin`; the rest pose is read from the lid every frame). The case does
-not open: the row's open tween, lid swing and phone V are no longer played. On desktop the row's
+not open: its lid and body stay closed, and the open tween, lid swing and phone V that were never
+played after the direct lift were removed with their tuning (`openTilt`, `openScale`,
+`lidOpenAngle*`, `openFit*`, `openSpread`, `openRecede`; in git before the English refactor). On desktop the row's
 photobook is larger on screen than it lands, on phones smaller; either way its size goes only toward
 the landing size.
 

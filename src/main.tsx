@@ -5,7 +5,7 @@ import type { Accessor } from 'solid-js';
 import { GalleryScene, prefersReducedMotion } from './scene';
 import { mountAboutHero } from './aboutHero';
 import type { PointerState } from './scene';
-import { aboutPath, collectionPath, amoPath, collectionsPath, galleryLink, infoRows, loadCatalog, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
+import { aboutPath, collectionPath, letterPath, collectionsPath, galleryLink, infoRows, loadCatalog, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
 import type { Collection, Catalog, GalleryLink, GalleryMode, Theme } from './collection';
 import type { PageSource } from 'leafthrough';
 import './style.css';
@@ -422,7 +422,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   const startIndex = indexOf(linked.collection);
   // A link to /amo keeps its path while the letter it brought to the front stays there (it doesn't
   // open while locked).
-  let amo = linked.mode === 'letter' ? startIndex : -1;
+  let letterLink = linked.mode === 'letter' ? startIndex : -1;
   const [active, setActive] = createSignal(startIndex);
   const [loading, setLoading] = createSignal({ loaded: 0, total: collections.length });
   const [ready, setReady] = createSignal(false);
@@ -441,7 +441,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   let titleButton!: HTMLButtonElement;
   let navIndex!: HTMLDivElement;
   let indexButton!: HTMLButtonElement;
-  let navDdUl!: HTMLUListElement;
+  let navListEl!: HTMLUListElement;
   let navScrollbar!: HTMLDivElement;
   let navScrollbarThumb!: HTMLDivElement;
   let prevArrow!: HTMLButtonElement;
@@ -465,8 +465,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     const disposeHero = reducedMotion ? undefined : mountAboutHero(aboutHero, aboutHeroImg);
     onCleanup(() => { clearTimeout(timer); disposeHero?.(); });
   });
-  // El menú de arriba (como en bajoelencuadre): Polaroids abre su página encima de la fila, y el
-  // índice despliega las colecciones.
+  // The menu bar: Polaroids opens its page over the row, and the Índice unfolds the collections.
   const [polaroidsOpen, setPolaroidsOpen] = createSignal(false);
   const [indexOpen, setIndexOpen] = createSignal(false);
   // Open, a press outside the Índice (on phones, on the veil over the page) closes it.
@@ -475,8 +474,8 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     const outside = (event: PointerEvent) => { if (!navIndex.contains(event.target as Node)) setIndexOpen(false); };
     document.addEventListener('pointerdown', outside, true);
     let cleanupNavScrollbar: (() => void) | undefined;
-    if (navDdUl && navScrollbar && navScrollbarThumb) {
-      cleanupNavScrollbar = attachCustomScrollbar(navDdUl, navScrollbarThumb, navScrollbar);
+    if (navListEl && navScrollbar && navScrollbarThumb) {
+      cleanupNavScrollbar = attachCustomScrollbar(navListEl, navScrollbarThumb, navScrollbar);
     }
     onCleanup(() => {
       document.removeEventListener('pointerdown', outside, true);
@@ -489,7 +488,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   // back): Close, Escape, Enter, Space, the wordmark and the caption do nothing until it has
   // finished, as clicks on the scene don't (see GalleryScene.viewBusy). Moving along the row works.
   const busy = () => pointer().busy || leaving();
-  const [pointer, setPointer] = createSignal<PointerState>({ hovered: -1, active: 0, opened: -1, dragging: false, overPhotobook: false, busy: false, reading: false, photobookOut: false, overPage: null, letter: false });
+  const [pointer, setPointer] = createSignal<PointerState>({ hovered: -1, active: 0, opened: -1, dragging: false, busy: false, reading: false, photobookOut: false, overPage: null, letter: false });
   // bajoelencuadre, the letter (kind letter): its poem, from its text file, laid over the unfolded
   // letter with its images; a click on one shows it large (enlarged), Escape or a click puts it back.
   const [poem, setPoem] = createSignal('');
@@ -571,7 +570,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       if (overPage === 'prev') return first > 0 ? 'Anterior' : '';
       return '';
     }
-    // Mientras la caja (invisible) se abre, nada: el fotolibro sale solo.
+    // While a collection is opened, no label: its photobook comes out on its own.
     if (opened >= 0) return '';
     if (dragging) return 'Girar';
     if (hovered < 0) return '';
@@ -615,7 +614,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     const order = (frames: Keyframe[]) => (out ? frames.reverse() : frames);
     const timing = { duration: out ? 320 : 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' as const };
     if (!reducedMotion) zoomPicture.animate(order([{ transform: 'scale(0.6)' }, { transform: 'none' }]), timing);
-    return zoomDialog.animate(order([{ opacity: 0, backdropFilter: 'blur(0px)' }, { opacity: 1, backdropFilter: 'blur(14px)' }]), timing).finished;
+    return zoomDialog.animate(order([{ opacity: 0, backdropFilter: 'blur(0px)' }, { opacity: 1, backdropFilter: 'blur(5px)' }]), timing).finished;
   }
   function openZoom(entry: ZoomEntry, from: HTMLButtonElement) {
     if (!entry.image || zoom()) return;
@@ -677,10 +676,10 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   // Keeps the route on the collection in front and its view (see Gallery), except while a jump is still
   // on its way to the route it came from.
   createEffect(() => {
-    // Sin caja que enseñar abierta: la ruta solo distingue la fila y el fotolibro.
+    // No open case to show: the route tells only the row from the photobook (or the letter).
     const mode: GalleryMode | null = photobookOpen() ? (collections[active()].kind === 'letter' ? 'letter' : 'photobook') : null;
-    if (active() !== amo) amo = -1;
-    const path = polaroidsOpen() ? polaroidsPath : aboutOpen() ? aboutPath : mode ? collectionPath(collections[active()]) : amo >= 0 ? amoPath : collectionsPath;
+    if (active() !== letterLink) letterLink = -1;
+    const path = polaroidsOpen() ? polaroidsPath : aboutOpen() ? aboutPath : mode ? collectionPath(collections[active()]) : letterLink >= 0 ? letterPath : collectionsPath;
     if (revealed() && !leaving()) props.onPath(path);
   });
 
@@ -702,7 +701,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   createEffect(on(props.jump, (link) => {
     if (!link) return;
     linked = link;
-    if (link.mode === 'letter') amo = indexOf(link.collection);
+    if (link.mode === 'letter') letterLink = indexOf(link.collection);
     // Polaroids, over the row as it is: only the page comes and goes.
     if (link.polaroids) {
       batch(() => { setAboutOpen(false); setIndexOpen(false); setPolaroidsOpen(true); });
@@ -713,7 +712,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       if (!link.about && !link.mode && (!link.collection || indexOf(link.collection) === active())) return;
     }
     const index = link.about || !link.collection ? active() : indexOf(link.collection);
-    // Cualquier vista de una colección es su fotolibro.
+    // Any view of a collection is its photobook.
     const open = !link.about && link.mode !== null;
     const read = open;
     if (!revealed() || !scene) {
@@ -722,7 +721,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     }
     // The view under the about page (the browser's Back from it): only it goes. The photobook comes
     // out of the open case or goes back as its own controls would do it.
-    // Atrás desde el fotolibro, o Adelante hasta él, sobre la colección de delante: como sus propios controles.
+    // Back from the photobook, or Forward to it, on the collection in front: as its own controls do.
     if (!leaving() && !busy() && !aboutOpen() && !link.about && index === active()) {
       if (!read && photobookOpen()) { scene.closePhotobook(); return; }
       if (read && !photobookOpen() && pointer().opened < 0) { scene.openBook(); return; }
@@ -1197,9 +1196,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
             whose gestures differ. */}
         <p class="touch-hint" classList={{ 'is-shown': hint() && !photobookOpen() && !aboutOpen() && !polaroidsOpen() && !leaving() }} aria-hidden="true">Desliza · mantén para girar</p>
       </header>
-      {/* El menú de bajoelencuadre, una barra abajo en el centro (como en A24): Colecciones (la fila
-          de fotolibros), Polaroids e Índice (con Diego como una colección más), que despliega hacia arriba las
-          colecciones. */}
+      {/* The menu, a bar at the bottom centre (as A24's): Colecciones (the row of photobooks),
+          Polaroids and Índice (with Diego as one more collection), which unfolds the collections
+          upward. */}
       <nav class="site-nav" classList={{ 'is-hidden': !revealed() || photobookOpen() || leaving() }} aria-label="Menú"
         onPointerLeave={event => { if (event.pointerType === 'mouse') setIndexOpen(false); }}>
         {/* The site's name inside the bar, as A24's logo: the home link, a plain link that reloads
@@ -1231,7 +1230,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
             <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
           </button>
           <div class="nav-dd">
-            <ul ref={navDdUl}>
+            <ul ref={navListEl}>
               <For each={collections}>{(collection, i) => (
                 <li classList={{ 'is-current': i() === active() }}>
                   <a href={sitePath(collectionPath(collection))} title={shownTitle(collection)} aria-label={collection.soon ? 'Colección próximamente' : undefined} onClick={(event) => {
@@ -1256,7 +1255,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
         tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} title="Diego" onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Diego</a>
       <button class="corner-button back-button" classList={{ 'is-shown': closeShown(), 'has-bubble': canBubble }} type="button" ref={backButton} aria-label={photobookOpen() ? 'Cerrar libro' : 'Cerrar'} onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
         tabIndex={closeShown() ? 0 : -1} aria-hidden={!closeShown()} {...cursor.button}>
-        <img class="back-icon" src={sitePath('/cerrar-04.svg')} alt="" />
+        <img class="back-icon" src={sitePath('/close.svg')} alt="" />
       </button>
       {cursor.view()}
       {/* A hairline ring that fills clockwise from the top, with the count inside: no word. The count
@@ -1443,7 +1442,7 @@ function Gallery(props: { catalog: Catalog }) {
   // How deep a view is: 0 for the row, 1 for the about and Polaroids pages, 2 for a photobook or the letter.
   const depth = (path: string) => {
     if (path === aboutPath || path === polaroidsPath) return 1;
-    return path === amoPath || path.startsWith(`${collectionsPath}/`) ? 2 : 0;
+    return path === letterPath || path.startsWith(`${collectionsPath}/`) ? 2 : 0;
   };
   const [jump, setJump] = createSignal<GalleryLink | null>(null, { equals: false });
 
@@ -1506,7 +1505,7 @@ function Root() {
     <Switch>
       <Match when={view()?.catalog} keyed>{(catalog) => (
         <Router base={siteBase.replace(/\/$/, '') || undefined}>
-          <Route path={['/', aboutPath, polaroidsPath, amoPath, `${collectionsPath}/:collection?`]} matchFilters={{ collection: catalog.collections.map((collection) => collection.id) }} component={() => <Gallery catalog={catalog} />} />
+          <Route path={['/', aboutPath, polaroidsPath, letterPath, `${collectionsPath}/:collection?`]} matchFilters={{ collection: catalog.collections.map((collection) => collection.id) }} component={() => <Gallery catalog={catalog} />} />
           <Route path="*" component={() => <Navigate href="/" />} />
         </Router>
       )}</Match>

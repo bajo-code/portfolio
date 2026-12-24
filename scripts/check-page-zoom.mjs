@@ -89,7 +89,7 @@ try {
     assert.ok(Math.abs(origin - (phone ? boxWidth / 2 : boxWidth)) < 0.5, `scales from its side (${origin} of ${boxWidth})`);
     await sleep(500);
     const style = await js(`(s=>[s.backgroundColor,s.backdropFilter])(getComputedStyle(document.querySelector('${dialog}')))`);
-    assert.deepEqual(style, ['rgba(239, 239, 239, 0.85)', 'blur(14px)']);
+    assert.deepEqual(style, ['rgba(8, 8, 8, 0.86)', 'blur(5px)']);
     for (const k of ['ArrowRight', 'ArrowLeft', 'End', 'Home']) await key(k);
     await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:width/2,y:height/2,deltaX:0,deltaY:400});
     const img = await center(`${dialog} img`);

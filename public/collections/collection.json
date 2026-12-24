@@ -908,7 +908,7 @@
       ]
     },
     {
-      "id": "coleccion-02",
+      "id": "collection-02",
       "artist": "Colección 02",
       "title": "Una semana en el sur",
       "year": "",
@@ -922,7 +922,7 @@
       "photobookPageCount": 4
     },
     {
-      "id": "coleccion-03",
+      "id": "collection-03",
       "artist": "Colección 03",
       "title": "Viaje a la costa norte",
       "year": "",
@@ -936,7 +936,7 @@
       "photobookPageCount": 4
     },
     {
-      "id": "coleccion-04",
+      "id": "collection-04",
       "artist": "Colección 04",
       "title": "Mecánica geriátrica",
       "year": "",
@@ -950,7 +950,7 @@
       "photobookPageCount": 4
     },
     {
-      "id": "coleccion-05",
+      "id": "collection-05",
       "artist": "Colección 05",
       "title": "Días en la capital",
       "year": "",
@@ -964,7 +964,7 @@
       "photobookPageCount": 4
     },
     {
-      "id": "coleccion-06",
+      "id": "collection-06",
       "artist": "Colección 06",
       "title": "AMO",
       "year": "",
@@ -978,13 +978,13 @@
       "photobookPageCount": 4
     },
     {
-      "id": "carta",
+      "id": "letter",
       "artist": "Colección especial",
       "title": "Carta",
       "year": "",
       "kind": "letter",
       "soon": true,
-      "poem": "poema.txt",
+      "poem": "poem.txt",
       "letterImages": [
         "../entre-tupes-creepers-y-rockabilly/artists/mf_chicken/03-s.webp",
         "../entre-tupes-creepers-y-rockabilly/artists/claudio_roosters/01-s.webp",
@@ -992,18 +992,18 @@
         "../entre-tupes-creepers-y-rockabilly/artists/the_radions/11-s.webp"
       ],
       "sources": {
-        "poem": "Pendiente: el poema del dueño (poema.txt).",
+        "poem": "Pendiente: el poema del dueño (poem.txt).",
         "letterImages": "Pendiente: de momento, fotos de la colección 01."
       }
     },
     {
-      "id": "diego",
+      "id": "about",
       "artist": "Sobre mí",
       "title": "Diego",
       "year": "",
       "kind": "about-frame",
       "model": "frame.glb",
-      "avatar": "retrato.mp4",
+      "avatar": "portrait.mp4",
       "sources": {
         "model": "Standing Picture Frame 01 (Poly Haven, CC0), convertido a .glb con Blender, sin el vidrio."
       }

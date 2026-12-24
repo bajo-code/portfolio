@@ -37,7 +37,7 @@ function preloadArtwork(): Plugin {
           if (!path) return [];
           const screens = media(collection, kind);
           // Paths are relative to the collection's folder; the href from the site's base, since the page
-          // is served at every path (/collection/<id>, /about…).
+          // is served at every path (/collections/<id>, /about…).
           const href = `${base.replace(/\/$/, '')}${new URL(path, `file:///collections/${collection.id}/`).pathname}`;
           return [{ tag: 'link', attrs: { rel: 'preload', as: 'image', href, type: `image/${href.split('.').pop()}`, ...(screens ? { media: screens } : {}) }, injectTo: 'head' as const }];
         }));
@@ -52,7 +52,7 @@ function preloadArtwork(): Plugin {
   };
 }
 
-// bajoelencuadre: every view has its own path (/collection/<id>, /about, /polaroids), so asset URLs
+// bajoelencuadre: every view has its own path (/collections/<id>, /amo, /about, /polaroids), so asset URLs
 // start from the site's base: '/' at the root of a domain, or BASE_PATH (e.g. BASE_PATH=/repo/ for a
 // GitHub Pages project site). GitHub Pages has no single-page fallback, so the build copies
 // index.html into a folder for every view (collections/<id>/index.html, amo/index.html…), so a link

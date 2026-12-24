@@ -9,7 +9,7 @@ import ts from 'typescript';
 
 const path = new URL('../src/collection.ts', import.meta.url);
 const source = ts.createSourceFile('collection.ts', readFileSync(path, 'utf8'), ts.ScriptTarget.ES2022, true);
-const constants = ['aboutPath', 'polaroidsPath', 'amoPath', 'collectionsPath', 'sitePath'];
+const constants = ['aboutPath', 'polaroidsPath', 'letterPath', 'collectionsPath', 'sitePath', 'renamedIds'];
 const parts = source.statements.filter((node) => (ts.isFunctionDeclaration(node) && node.name?.text === 'moveLegacyLinks')
   || (ts.isVariableStatement(node) && node.declarationList.declarations.some((d) => constants.includes(d.name.getText(source)))));
 assert.equal(parts.length, constants.length + 1, `collection.ts declares moveLegacyLinks and ${constants.join(', ')}`);
@@ -40,6 +40,12 @@ const cases = [
   ['hash route to about', '/', '#/about', '/about'],
   ['hash route to polaroids', '/', '#/polaroids', '/polaroids'],
   ['the page\'s own file', '/index.html', '', '/'],
+  ['a former id', '/collections/coleccion-02', '', '/collections/collection-02'],
+  ['a former id with a trailing slash', '/collections/coleccion-06/', '', '/collections/collection-06'],
+  ['old photobook path with a former id', '/collection/coleccion-03/booklet', '', '/collections/collection-03'],
+  ['hash route to a photobook with a former id', '/', '#/coleccion-04/booklet', '/collections/collection-04'],
+  ['hash route to a collection with a former id', '/', '#/coleccion-05', '/collections'],
+  ['old letter path with today\'s id', '/collection/letter/letter', '', '/amo'],
 ];
 for (const base of ['/', '/portfolio/']) {
   const prefix = base.replace(/\/$/, '');

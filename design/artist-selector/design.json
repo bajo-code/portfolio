@@ -3,28 +3,28 @@
   "brief": "Mover el selector de artistas (hoy una pestaña en el borde derecho) a la parte inferior de la vista de lectura del librillo en escritorio: cuatro opciones de diseño siguiendo la línea de la web (gris #efefef con grano, tinta #111, serif para nombres, versalitas espaciadas para etiquetas, barra blanca cuadrada estilo A24) con buena experiencia de uso.",
   "artboards": [
     {
-      "file": "01-barra-a24.html",
+      "file": "01-a24-bar.html",
       "title": "Barra A24 con lista hacia arriba",
       "tradeoff": "La pieza más reconocible: es la barra blanca de la web y se entiende sin explicación; abierta tapa la mitad inferior del librillo y apila dos controles (flechas y barra) bajo el centro.",
       "width": 1440,
       "height": 900
     },
     {
-      "file": "02-borde-de-pelicula.html",
+      "file": "02-film-edge.html",
       "title": "Tira de nombres como borde de película",
       "tradeoff": "Lo más analógico y cambiar de artista es un solo clic sin capas ni tapar el librillo; ocupa todo el borde inferior siempre, la mayoría de nombres quedan fuera de vista y en reposo el texto de 12 px es lo menos legible.",
       "width": 1440,
       "height": 900
     },
     {
-      "file": "03-hoja-de-contactos.html",
+      "file": "03-contact-sheet.html",
       "title": "Hoja de contactos abajo a la izquierda",
       "tradeoff": "Se elige viendo una foto de cada concierto, lo más rico y propio de un fotógrafo; necesita una miniatura por artista, abierta cubre casi todo el librillo y la esquina izquierda queda lejos de las flechas.",
       "width": 1440,
       "height": 900
     },
     {
-      "file": "04-paso-a-paso.html",
+      "file": "04-step-by-step.html",
       "title": "Paso a paso «‹ artista ›» bajo las flechas",
       "tradeoff": "Lo más compacto y recorrer artistas en orden no abre nada, con buscador para saltar; dos pares de flechas apilados pueden confundirse y la lista completa no se ve sin abrir.",
       "width": 1440,

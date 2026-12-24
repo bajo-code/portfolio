@@ -18,12 +18,12 @@ update the section it belongs to rather than appending a dated entry.
   a24.raviklaassens.com (desktop) or, on phones, still turned but placed square to the screen, browsed
   by drag, wheel, arrow keys and touch, with hover tilt, a bubble cursor and the front one's info
   table in the top left corner. Dragging the front photobook turns it over to show its back cover (`photobook-back`).
-- **The case rig**: an invisible jewel case under each photobook (lid, body, `CASE`, `lidAngle`, the
-  open tween, `photobookRest`); none of its meshes is drawn. The photobook lies in its lid, so the
-  flight starts from the lid's pose in the row; opening the front photobook no longer opens the case
-  (its entry points, the scene's `open()` and `toggle()`, are gone; the open tween and its phone V
-  stay in code, unplayed: `close()` still runs the tween back to 0, which holds the view busy
-  for its short duration, and the layout and pick plane read it).
+- **The case rig**: an invisible, always closed jewel case under each photobook (lid, body, `CASE`,
+  `photobookRest`, the pick plane); none of its meshes is drawn. The photobook lies in its lid, so the
+  flight starts from the lid's pose in the row; opening the front photobook doesn't open the case.
+  The open tween that was no longer played (its lid swing, phone V, the neighbours' way aside and
+  their `open*`/`lidOpenAngle*` tuning) was removed; `close()` only lets go of the opened
+  collection and no longer holds the view busy.
 - **The photobook**: a LeafThrough `LeafThroughObject` in the gallery's own scene. It lifts straight
   out of the row toward the camera (a direct lift), lands read head-on, and turns its pages as a spread (desktop) or one
   page at a time (phones, where the back cover turns and shuts it back onto the cover). Close or
@@ -44,7 +44,7 @@ update the section it belongs to rather than appending a dated entry.
   mobile, 98 desktop; on a slow 4G phone the row is up in 5 s (was 12).
 - **The data**: `public/collections/collection.json` and `public/collections/<id>/`: the collections, each
   with its title, dates, artists and their photos, its cover and photobook pages recorded in
-  `sources`; the upcoming ones (`soon`) have neutral ids (`coleccion-02` …).
+  `sources`; the upcoming ones (`soon`) have neutral ids (`collection-02` …).
 
 ## Decisions to keep
 
@@ -57,8 +57,8 @@ licensed ones) before tuning.
 
 - A standard jewel case for every collection, built in millimetres (one unit is 60 mm), and never
   drawn: since the CD player, the disc and the back insert were removed, only its geometry and
-  motion stay, as the frame the photobook's flight is computed from (`CASE`, the lid and body,
-  `lidAngle`, the open tween, `photobookRest`). Back to front: base plate, tray with its hinge strip,
+  layout stay, as the frame the photobook's flight is computed from (`CASE`, the lid and body,
+  closed, `photobookRest`). Back to front: base plate, tray with its hinge strip,
   the photobook 120 × 120 mm under the lid plate. The sideways extraction kept the paper clear of
   the lid's flanges, tabs and stops and of the tray; the direct lift leaves straight out through
   where the (invisible) lid would be, so those solids and that clearance were removed. The roll
@@ -71,13 +71,11 @@ licensed ones) before tuning.
   Fred Herzog's *Modern Color* (Hatje Cantz): the pages' cream margins (#f3f0e8) were too yellow, so
   the artists' page images were recoloured to neutral (about #f6f6f6, spine shading kept). A black page was
   rejected: the case's edges read as white outlines on it.
-- Opening (not played since the direct lift: the photobook leaves the row as it lies; kept in code)
-  turns the case to face the camera with no sideways angle (a sideways open case was
-  rejected; it should face the viewer like an open book), tipped back `openTilt`, brought forward
-  and scaled; the lid swings 180° from 30% on; the neighbours leave the screen (`openSpread` 5,
-  `openRecede` 1.6). Hovering the open case tilts it only vertically, a little. While a case is
-  open no drag turns or scrubs anything; the arrows, Home, End and the wheel do nothing to the
-  row.
+- The case doesn't open: the photobook leaves the row as it lies (the direct lift). The case
+  opening it replaced (turned to face the camera, tipped back, the lid swung 180°, the neighbours
+  aside; a sideways open case was rejected before that) is in git before the English refactor.
+  While a collection is opened no drag turns or scrubs anything; the arrows, Home, End and the
+  wheel do nothing to the row.
 - Dragging the front photobook (its case, closed) turns it with a soft limit; on release it turns over if past
   halfway or flicked (mouse only, since horizontal touch drags browse), and stays turned until the
   gallery moves. Layout: `caseScale` 0.78.
@@ -86,8 +84,7 @@ licensed ones) before tuning.
   width as A24's front disc (it was about 480 px), capped so it is no taller than `rowFitHeight`
   0.62 of the screen (1440 × 900 gets about 1.18) to keep the header and the bottom bar clear. Phones
   `rowScaleNarrow` 0.88, the neighbours still peeking; short landscape screens unchanged. Only the
-  row: the open case keeps `openScale` and the front photobook's lift, and the reader is sized from
-  the camera, so opening and reading are the size they were.
+  row: the reader is sized from the camera, so opening and reading are the size they were.
 - bajoelencuadre: the row is the diagonal arc of a24.raviklaassens.com, a site by the author of
   the Discography base this grew from, with the same energy ease and row constants (the user chose
   its "entrada y arco"). Its unit and camera are this scene's (the 120 mm photobook is its 2-unit
@@ -95,23 +92,20 @@ licensed ones) before tuning.
   (`galleryRotX`, `galleryRotY`; it was −22°, chosen when −30° skewed the CD cases' squares, now
   replaced at the user's choice), scaled 1.08, photobook d places out at 0.35·d radians round the
   arc (`arcStep`), sin of that × 2.3 × 2.4 across (`hGap` 2.3, was 2.8; `arcSpan`), 2.4·(1 − cos)
-  deep, turned back to the middle; the front one raised 0.06, the others 0.12 smaller a place down
+  deep, turned back to the middle; the front one raised 0.06 (`frontRaise`), the others 0.12 smaller a place down
   to 0.8. In the row's space the outer photobooks come toward the camera (the reference's sign);
   with the row's turn the ones on the right come forward and up, the ones on the left go back and
-  down. The open case's pose and the neighbours' way aside are worked out from the row's turn
-  (`turnRow`), so opening and the photobook's flight are the same on screen as before.
-- Phones (650 px and narrower): the case would open into a V (unplayed since the direct lift; `lidOpenAngleNarrow` 110°;
-  120° was compared), the spine in the middle, scaled to the width less 32 px a side (`openFit`).
-  The row keeps its −30°, −30° turn there, so the photobooks lean as on desktop (the user, from
+  down. The photobook's flight reads the lid's world matrix, so it is the same on screen however
+  the row turns.
+- Phones (650 px and narrower): the row keeps its −30°, −30° turn there, so the photobooks lean as on desktop (the user, from
   A24 on a phone: "los articulos estan un poco inclinados, no de frente"; a row facing the camera
   flat was replaced), but its places are square to the screen, as A24 does: each place's offset is
   taken back through the turn (`turnRow` keeps its inverse), so each neighbour sits `phoneStep`
   2.05 across, `phoneDrop` 0.55 down and `phoneRecede` 0.5 back a place on screen, peeking at the
   screen's edges; the front one `phoneLeadScale` 1.5, the others `phoneSideScale` 0.6 (A24's
   numbers; at 390 × 844 the front takes about 66% of the width turned, 68% flat). A24's extra turn
-  of the neighbours about the vertical on phones was not added. Landscape phones:
-  `openFitShortMargin` 100 px (for the unplayed open case), so the case's photobook grows to the reader's size rather than
-  shrinking; the picture is raised to even the gaps (`rowRaiseShort`, `openRaiseShort`).
+  of the neighbours about the vertical on phones was not added. Landscape phones: the picture is
+  raised to even the gaps (`rowRaiseShort`).
   A touch held still on the front photobook for `flipHoldTime` (0.45 s) turns it over, or back, since
   on touch a horizontal drag browses the row (1 November 2026); a long touch opens no selection or
   menu (nothing on the page is selectable but the about page's text). Touch devices render with
@@ -153,7 +147,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   (`photobookArrowRoom`), so it sits a little higher and the arrows keep clear room under it.
 - «Diego» is the Índice's last row, one more collection (the picture frame at the end of the row,
   whose click opens the about page); it has no link of its own in the menu bar (the user's call).
-  The photobook and about page share a transparent, icon-only close button in the top-right safe area at every width. Its accessible name while reading is «Cerrar libro». The supplied sketch (`cerrar-04.svg`) is 80 px on desktop and 56 px on phones. Its strokes and those of the camera logo ripple continuously through three ink contours without moving their hit areas. Reduced motion keeps the original strokes still. The corner control sits on
+  The photobook and about page share a transparent, icon-only close button in the top-right safe area at every width. Its accessible name while reading is «Cerrar libro». The supplied sketch (`close.svg`) is 80 px on desktop and 56 px on phones. Its strokes and those of the camera logo ripple continuously through three ink contours without moving their hit areas. Reduced motion keeps the original strokes still. The corner control sits on
   the masthead's grid: mirrored from the info table's left inset and level with its top (half a
   unit on desktop, 10 × 12 px on phones). It replaced a white × square at the bottom beside the
   artist bar, which narrowed that bar. Escape and the browser's back close it too; the about page
@@ -215,7 +209,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   the paper is still, since an upload there could cost a frame of the flight. Once in, the loaded
   pages are the photobook's sources, so a cover or back page that arrives later replaces only its
   own page: reset to the blank inside pages, a phone opened straight into the photobook
-  (`/collection/<id>/booklet`) showed blank paper inside, since its full-size cover comes after the small
+  (`/collections/<id>`) showed blank paper inside, since its full-size cover comes after the small
   one (1 November 2026).
 - A new cover or back-page texture (the full-size cover, the back page's scan) goes onto its page
   in the same task, without a rebuild (`setPrint`, `syncPhotobook`; LeafThrough 0.1.8). 0.1.7
@@ -244,8 +238,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   hairlines that waver, fibre grain, and a normal map from the same leaves so the scene's lights
   catch them; the fore-edge bows slightly (ends drawn in 0.25 mm, corners rounded 1 mm, inside
   the covers). Its edge texture is drawn once per collection and thickness, seeded by its id; the block
-  hides with the flight bounds when the reader takes over. The invisible picking bounds are as
-  deep as the photobook (block and bulge room), so a thick one edge-on still takes a click. The bounds sit deeper in the (invisible) lid so the cover
+  hides with the flight bounds when the reader takes over. The invisible flight bounds are as
+  deep as the photobook (block and bulge room); clicks hit the case's pick plane. The bounds sit deeper in the (invisible) lid so the cover
   stays under its plate, the paper bends about the block's middle, and the flight's envelope
   grows by half the block. The pressed 0.11 mm stack in the lid that sprang open to 1.2 mm out of
   it (`photobookStackOut`) is gone with it. The sheets under the outer one draw in 1.5 mm
@@ -321,8 +315,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   title button and the Índice link are named «Colección próximamente» and the bubble says «Próximamente». Its printed
   cover and back page (`public/collections/<id>/`) carry the title, so the scene paints the title's band
   over in the print's own paper tone and leaves it blank
-  (`hideSoonTitle`, scene.ts); the generated art leaves the title out too. Their ids are neutral (`coleccion-02` …
-  `coleccion-06`, renamed with their folders under public/collections/) so the address and the Índice
+  (`hideSoonTitle`, scene.ts); the generated art leaves the title out too. Their ids are neutral (`collection-02` …
+  `collection-06`, renamed with their folders under public/collections/; links with the former `coleccion-0N` ids move to them, `moveLegacyLinks`) so the address and the Índice
   links don't reveal them; still revealing the name: the `title` in the public collection.json
   and the image files themselves. A collection keeps its neutral id once it has content.
 
@@ -332,10 +326,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   photobook). Every item keeps the case rig (`makeRowItem`), so the row's places, intro, hover, drag,
   picking, Índice, info table and phones work unchanged; for a letter or the frame its photobook is
   hidden and never opens, and their own object hangs on the spin group in its place.
-- The letter (`carta`, second in the row): a sheet 198 × 140 mm folded in three, the centre panel
+- The letter (`letter`, second in the row): a sheet 198 × 140 mm folded in three, the centre panel
   and two `THREE.Group` hinges, no LeafThrough (flat paper). Folded in the row (the left panel
   outermost, the title on its back); opened (a click, its title, Enter, or
-  `/collection/<id>/letter`) it lifts to the middle of the screen on the photobook's ease while the row
+  `/amo`) it lifts to the middle of the screen on the photobook's ease while the row
   pans away as for the photobook, unfolds over the last 60% of the way (the outer panel first), and
   folds and returns on Cerrar, Escape or Back. Its paper glows a little in its own tone
   (`letterGlow`): lit alone it read grey beside the photobooks. Once landed the page lays a Solid
@@ -344,7 +338,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   the middle panel and the images either side; on phones (650 px and narrower) a sheet over most of
   the screen, the poem over two columns. An image is a button: a click, Enter or Space shows it
   large over the page, focus on its close button; Escape or a click puts it back, focus returning.
-- The picture frame (`diego`, last in the row): a black desktop frame built in code (`makeFrame`:
+- The picture frame (`about`, last in the row): a black desktop frame built in code (`makeFrame`:
   moulding, back board, the picture unlit as the photobooks' photos are, a strut from its back), or the
   collection's `.glb` when `model` is set (three's GLTFLoader, its own chunk, fetched only then). Opening
   it (a click, its title, Enter) opens `/about`; the about page keeps every other way in (direct
@@ -378,9 +372,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `scripts/check-about-page.mjs` drives it. The darkroom developer it replaced (a washed photo
   developed under a simplex-noise mask) was rejected: the photo lost resolution, from the global
   wash and softening, the texture shrunk to the canvas and a 1.5 ratio cap.
-- Placeholders, the owner's material still to come (no poem was invented): `carta/poema.txt`
+- Placeholders, the owner's material still to come (no poem was invented): `letter/poem.txt`
   reads «Texto pendiente», the letter's images are four photos of collection 01, Diego's frame uses
-  `diego/frame.glb`: its Retrato material keeps the embedded portrait until `retrato.mp4` plays,
+  `about/frame.glb`: its Portrait material keeps the embedded portrait until `portrait.mp4` plays,
   or permanently with reduced motion or blocked playback. Each is
   replaced by a file in the collection's folder and one path in collection.json (README).
 - Not part of this: the photobook's cover and back redesign (evolución 3.2, item 1).
@@ -391,7 +385,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   the row and on the about page, and "bajoelencuadre · <title>" while the route is one of
   a collection's views (open case, photobook) and the collection isn't still to come; no view name. It follows the route, not the
   scene, so the browser's Back changes it at once. The layout follows a24.raviklaassens.com
-  ("Rediseñar la navbar": four directions were drawn in `design/nav-bajoelencuadre/`, and the user
+  ("Rediseñar la navbar": four directions were drawn in `design/navbar/`, and the user
   chose A24's): the name "bajoelencuadre" inside the bottom bar, at its left as A24's logo, is the home link: a plain link to the site's base that reloads the home page (the separate wordmark top left was removed, so the info table took that corner)
   (before, plain text on the row and a client-side link elsewhere); «Diego» (about) top right on
   the row, replaced by «Cerrar» (open case, photobook, about, Polaroids). The menu (Colecciones,
@@ -454,7 +448,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   starts and ends on the veil (a drag out of the image keeps it); reduced motion fades only. While
   open, keys stay in it (Tab included) and the veil takes the wheel and drags, so nothing turns
   behind it; focus goes to the dialog and back to its button. Checked by `scripts/check-page-zoom.mjs`.
-- Routes and history: the path (`/collection/<id>`, `/collection/<id>/booklet`), one route with
+- Routes and history: the path (`/collections`, `/collections/<id>`, `/amo`; see Routes above), one route with
   `matchFilters`, so views never rebuild the scene. Browsing replaces the entry; each view adds one
   and records its parent, so Close and Escape go back through the history. A path change the
   gallery didn't write that lands one step
@@ -500,7 +494,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   (it met the darker corner otherwise).
 - The artist list of a concert collection (bajoelencuadre): while a photobook is read, a bar at the
   bottom centre, in the menu bar's place and like it (white, square, its height and shadow, flush
-  with the bottom edge with 14 px of air inside under the text), under the arrows. On desktop (design 01 of `design/selector-artistas/`, "Barra A24 con lista hacia
+  with the bottom edge with 14 px of air inside under the text), under the arrows. On desktop (design 01 of `design/artist-selector/`, "Barra A24 con lista hacia
   arriba"; chosen over the earlier right-edge tab and 290 px panel beside the photobook, now removed)
   it reads «<name> ⌃», up to 360 px wide, and opens and closes the list upward from
   it like the Índice: docked on the bar at its width, unfolding upward (clip, .7 s), «Todos» then

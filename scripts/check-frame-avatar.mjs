@@ -8,9 +8,9 @@ assert.equal(new URL(frame.model, folder).href, new URL('frame.glb', folder).hre
 const glb = readFileSync(new URL(frame.model, folder));
 assert.equal(glb.toString('ascii', 0, 4), 'glTF');
 const json = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
-const portrait = json.materials.findIndex(material => material.name === 'Retrato');
+const portrait = json.materials.findIndex(material => material.name === 'Portrait');
 assert.ok(json.meshes.some(mesh => mesh.primitives.some(p => p.material === portrait)));
 const texture = json.materials[portrait].pbrMetallicRoughness.baseColorTexture.index;
 assert.equal(json.images[json.textures[texture].source].mimeType, 'image/jpeg');
 assert.equal(readFileSync(new URL(frame.avatar, folder)).toString('ascii', 4, 8), 'ftyp');
-console.log('Frame GLB, embedded Retrato poster and MP4 resolve.');
+console.log('Frame GLB, embedded Portrait poster and MP4 resolve.');
