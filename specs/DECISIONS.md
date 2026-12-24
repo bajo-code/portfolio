@@ -18,12 +18,15 @@ update the section it belongs to rather than appending a dated entry.
   a24.raviklaassens.com (desktop) or, on phones, still turned but placed square to the screen, browsed
   by drag, wheel, arrow keys and touch, with hover tilt, a bubble cursor and the front one's info
   table in the top left corner. Dragging the front photobook turns it over to show its back cover (`photobook-back`).
-- **The case rig**: an invisible, always closed jewel case under each photobook (lid, body, `CASE`,
-  `photobookRest`, the pick plane); none of its meshes is drawn. The photobook lies in its lid, so the
-  flight starts from the lid's pose in the row; opening the front photobook doesn't open the case.
-  The open tween that was no longer played (its lid swing, phone V, the neighbours' way aside and
-  their `open*`/`lidOpenAngle*` tuning) was removed; `close()` only lets go of the opened
-  collection and no longer holds the view busy.
+- **The mount**: each row item's invisible stand (`makeRowItem`), none of it drawn: its `spin` group
+  holds the photobook at its resting pose (`photobookRest`: `C.photobookOffset` 6 mm right of the
+  pivot, the front of its bounds `C.photobookFront` 3.6 mm in front of it) and its `group` the pick
+  plane (`C.pickWidth` × `C.pickHeight`, 142 × 125 mm). The flight starts from that resting pose
+  in the row. It replaced an invisible, always closed CD jewel case (lid, body, `CASE`) at the same
+  pose, so nothing moved (world matrices within 1e-15 of before). The case's open tween, no longer
+  played (its lid swing, phone V, the neighbours' way aside and their `open*`/`lidOpenAngle*`
+  tuning), was removed before that; `close()` only lets go of the opened collection and no longer
+  holds the view busy.
 - **The photobook**: a LeafThrough `LeafThroughObject` in the gallery's own scene. It lifts straight
   out of the row toward the camera (a direct lift), lands read head-on, and turns its pages as a spread (desktop) or one
   page at a time (phones, where the back cover turns and shuts it back onto the cover). Close or
@@ -39,7 +42,7 @@ update the section it belongs to rather than appending a dated entry.
   redirects `/amo` to `/amo/`, and the page drops a trailing slash (`moveLegacyLinks`, checked by
   `scripts/check-legacy-links.mjs`); before, `/amo/` landed on the row with the letter shut.
 - **Loading**: AVIF artwork at the drawn sizes with WebP twins, small copies first on phones,
-  self-hosted type, procedural textures from a worker, a reveal that waits for the front case and
+  self-hosted type, procedural textures from a worker, a reveal that waits for the front item and
   its neighbours only, the rest arriving one job per frame. Lighthouse 12.8 (1 November 2026): 76
   mobile, 98 desktop; on a slow 4G phone the row is up in 5 s (was 12).
 - **The Polaroids page** (`/polaroids`): instant.ryanyee.me's 3D stream of Polaroids, fed from the
@@ -52,20 +55,22 @@ update the section it belongs to rather than appending a dated entry.
 ## Decisions to keep
 
 All visual and motion tuning lives in the `C` object at the top of `src/scene.ts`. The general
-rule from every round of review: match real photos of CD photobooks and paper rather than
+rule from every round of review: match real photos of photobooks and paper rather than
 stylised effects. When in doubt, compare against reference photos (Wikimedia Commons has several freely
 licensed ones) before tuning.
 
-### The cases
+### The row
 
-- A standard jewel case for every collection, built in millimetres (one unit is 60 mm), and never
-  drawn: since the CD player, the disc and the back insert were removed, only its geometry and
-  layout stay, as the frame the photobook's flight is computed from (`CASE`, the lid and body,
-  closed, `photobookRest`). Back to front: base plate, tray with its hinge strip,
-  the photobook 120 × 120 mm under the lid plate. The sideways extraction kept the paper clear of
-  the lid's flanges, tabs and stops and of the tray; the direct lift leaves straight out through
-  where the (invisible) lid would be, so those solids and that clearance were removed. The roll
-  check keeps only the resting stack under the lid plate.
+- Every collection is a row item on an invisible mount, in millimetres (one unit is 60 mm), never
+  drawn: the photobook, 120 × 120 mm, rests on its spin group 6 mm right of the pivot with the
+  front of its bounds 3.6 mm in front of it (`C.photobookOffset`, `C.photobookFront`), and a
+  142 × 125 mm pick plane (`C.pickWidth`, `C.pickHeight`) takes the clicks. History: that is where a
+  standard CD jewel case (base plate, tray with its hinge strip, lid) held the photobook under its
+  lid plate; once the CD player, the disc and the back insert were removed only that pose was used,
+  and the English refactor replaced the invisible case (`CASE`, the lid and body) with the mount. The
+  sideways extraction kept the paper clear of the lid's flanges, tabs and stops and of the tray;
+  the direct lift leaves straight out, so those solids and that clearance were removed. The roll
+  check keeps only the resting stack behind its bounds' front.
 - The page is A24's light neutral grey (`--bg` `#efefef`, a barely lighter centre `#f3f3f3` and
   edge `#e8e8e8`, fog `C.fogColor` to match) with near-black ink (`#111111`) and a light grain over it
   at 15% (24% read as a matte haze over everything; removing it entirely lost an effect the user
@@ -74,14 +79,14 @@ licensed ones) before tuning.
   Fred Herzog's *Modern Color* (Hatje Cantz): the pages' cream margins (#f3f0e8) were too yellow, so
   the artists' page images were recoloured to neutral (about #f6f6f6, spine shading kept). A black page was
   rejected: the case's edges read as white outlines on it.
-- The case doesn't open: the photobook leaves the row as it lies (the direct lift). The case
+- Nothing opens in the row: the photobook leaves the row as it lies (the direct lift). The case
   opening it replaced (turned to face the camera, tipped back, the lid swung 180°, the neighbours
   aside; a sideways open case was rejected before that) is in git before the English refactor.
   While a collection is opened no drag turns or scrubs anything; the arrows, Home, End and the
   wheel do nothing to the row.
-- Dragging the front photobook (its case, closed) turns it with a soft limit; on release it turns over if past
+- Dragging the front photobook turns it with a soft limit; on release it turns over if past
   halfway or flicked (mouse only, since horizontal touch drags browse), and stays turned until the
-  gallery moves. Layout: `caseScale` 0.78.
+  gallery moves. Layout: `itemScale` 0.78.
 - bajoelencuadre: the row is larger (the user asked for A24's size): `rowScale` 1.56 spreads its
   places and grows its photobooks, so at 1449 × 1278 the front one is about 750 px wide, half the
   width as A24's front disc (it was about 480 px), capped so it is no taller than `rowFitHeight`
@@ -98,8 +103,8 @@ licensed ones) before tuning.
   deep, turned back to the middle; the front one raised 0.06 (`frontRaise`), the others 0.12 smaller a place down
   to 0.8. In the row's space the outer photobooks come toward the camera (the reference's sign);
   with the row's turn the ones on the right come forward and up, the ones on the left go back and
-  down. The photobook's flight reads the lid's world matrix, so it is the same on screen however
-  the row turns.
+  down. The photobook's flight reads the spin group's world matrix (its resting pose,
+  `photobookRest`), so it is the same on screen however the row turns.
 - Phones (650 px and narrower): the row keeps its −30°, −30° turn there, so the photobooks lean as on desktop (the user, from
   A24 on a phone: "los articulos estan un poco inclinados, no de frente"; a row facing the camera
   flat was replaced), but its places are square to the screen, as A24 does: each place's offset is
@@ -123,7 +128,7 @@ The implementation, the tuning table and the full list of rejected approaches ar
 signed off as final on 1 November 2026: the way out, the landing, the lighting crossfade, the
 paper's show-through and the phone's single layout stay as they are. The decisions in short:
 
-- One physical page stack from the start: each case holds a `LeafThroughObject` with the real page
+- One physical page stack from the start: each row item holds a `LeafThroughObject` with the real page
   count, the cover and back page it already shows, and blank inside pages; the inside scans load
   on opening and go in at the landing. The same object flies and is read. A thin cover swapped for
   a thick stack after landing was rejected.
@@ -136,7 +141,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   is in git before this change. **Never split the lift into pauses**: the roll check prints the
   paper's speed profile and asserts one move with no pause, and that the size on screen only goes
   toward its landing size.
-- The case leaves upward on the pan curve the CD player's Listen used, kept when the player was
+- The row leaves upward on the pan curve the CD player's Listen used, kept when the player was
   removed (`viewPanFrom`, `viewPanUntil`, `viewPanRise`), 2.4 s out and 1.9 s back, into the
   reader's lens (`viewFOV`, `viewAmbient`), at constant depth and scale; nothing shrinks, retreats
   or shakes. The photobook is read head-on (`photobookTilt` 0, the camera level): facing a raised
@@ -243,8 +248,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   catch them; the fore-edge bows slightly (ends drawn in 0.25 mm, corners rounded 1 mm, inside
   the covers). Its edge texture is drawn once per collection and thickness, seeded by its id; the block
   hides with the flight bounds when the reader takes over. The invisible flight bounds are as
-  deep as the photobook (block and bulge room); clicks hit the case's pick plane. The bounds sit deeper in the (invisible) lid so the cover
-  stays under its plate, the paper bends about the block's middle, and the flight's envelope
+  deep as the photobook (block and bulge room); clicks hit the item's pick plane. The bounds reach back from their front (`C.photobookFront`)
+  so the cover stays where it was, the paper bends about the block's middle, and the flight's envelope
   grows by half the block. The pressed 0.11 mm stack in the lid that sprang open to 1.2 mm out of
   it (`photobookStackOut`) is gone with it. The sheets under the outer one draw in 1.5 mm
   (`photobookTuck`) while closed, inside the walls (they used to come out in the first 0.12 of the
@@ -327,7 +332,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 ### The letter and the picture frame
 
 - `kind` in collection.json picks the item: `photobook`, `letter` or `about-frame` (anything else is a
-  photobook). Every item keeps the case rig (`makeRowItem`), so the row's places, intro, hover, drag,
+  photobook). Every item has the same mount (`makeRowItem`), so the row's places, intro, hover, drag,
   picking, Índice, info table and phones work unchanged; for a letter or the frame its photobook is
   hidden and never opens, and their own object hangs on the spin group in its place.
 - The letter (`letter`, second in the row): a sheet 198 × 140 mm folded in three, the centre panel
@@ -430,12 +435,12 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 
 - One page, the gallery; the project description is in the README. The tab is "bajoelencuadre" on
   the row and on the about page, and "bajoelencuadre · <title>" while the route is one of
-  a collection's views (open case, photobook) and the collection isn't still to come; no view name. It follows the route, not the
+  a collection's views (open item, photobook) and the collection isn't still to come; no view name. It follows the route, not the
   scene, so the browser's Back changes it at once. The layout follows a24.raviklaassens.com
   ("Rediseñar la navbar": four directions were drawn in `design/navbar/`, and the user
   chose A24's): the name "bajoelencuadre" inside the bottom bar, at its left as A24's logo, is the home link: a plain link to the site's base that reloads the home page (the separate wordmark top left was removed, so the info table took that corner)
   (before, plain text on the row and a client-side link elsewhere); «Diego» (about) top right on
-  the row, replaced by «Cerrar» (open case, photobook, about, Polaroids). The menu (Colecciones,
+  the row, replaced by «Cerrar» (open item, photobook, about, Polaroids). The menu (Colecciones,
   Polaroids, Índice) is A24's bar at the bottom centre (history: Polaroids, with no content yet, stayed but
   is marked not ready: greyer, #8a8a8a, with a small «COMING SOON» in spaced capitals after it
   («PRONTO» before: "Texto Coming Soon en lugar de pronto"), dropped below 500 px so the bar
@@ -466,7 +471,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   clickable and opens a label only after 3 s of rest (at once felt busy; 5 s was too long); moving
   3 px, a click or a change of action restarts the wait. It re-checks what is under a still pointer
   every frame for a second after clicks and keys. A 40 px dot with a white clone of the control
-  inside over text controls; the plain dot over disabled controls and over the open case itself (a
+  inside over text controls; the plain dot over disabled controls and over the open item itself (a
   "Close" label there was rejected). The label stays closed while a keyboard focus ring shows. Hovered text
   in the dot is the page colour; the clone drops its own background and shadow, so a white control
   (the artist bar) shows the ink dot with light text instead of white on white. The label (Anterior,
@@ -475,7 +480,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   band, 44 px hit areas, about 124 px apart) 28 px under the front photobook, or under the open
   photobook's pages while reading, on every screen ("moveria las flechas para moverse debajo de los
   libros"); 14 px under it in a 150 px band before ("baja mas las flechas, separalas un poco"). The scene
-  publishes that bottom as `--scene-bottom` (scene.ts, `publishBottom`: the front case's pick plane
+  publishes that bottom as `--scene-bottom` (scene.ts, `publishBottom`: the front item's pick plane
   or the magazine's `bounds.pages`, projected) once it is still, and the arrows glide there (no glide with reduced motion); they
   never go lower than 10 px above the menu bar's place (while reading, the Artista bar's, so both show, the arrows above).
   On short landscape screens the photobooks take the height, so the arrows stay at the screen's
@@ -501,15 +506,14 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   gallery didn't write that lands one step
   away plays as the page's own controls would; anything further jumps: the view leaves in one
   move (the photobook slides down, 0.6 s), the gallery resets unseen and fades in
-  with the intro. Shrinking the cases away before the new intro was rejected (it read as a reset).
+  with the intro. Shrinking the items away before the new intro was rejected (it read as a reset).
   Old hash (`#/<id>/…`) links and `/index.html` move into the path. Close steps back only over entries this page pushed
   (the router stamps each entry's history index as `_depth`; beyond the index the page started at
   means pushed here); on the start entry, a link straight into a view or a reload there, it
   replaces instead. Before, the reveal's two writes in one tick were merged by the router into a
   replace of the start entry carrying a parent, and Close stepped back out of the site.
 - No input during a view change (`viewBusy()`): Back, Escape, Enter, Space, clicks and drags do nothing while the intro, a jump, an opening, a closing or the
-  photobook's flight plays; moving along the row still works. The photobook lifts out at once: the
-  case no longer opens first.
+  photobook's flight plays; moving along the row still works. The photobook lifts out at once.
 - Keyboard: Enter or Space opens the front photobook, as does the info table's title, a button Tab
   reaches; arrows, Home and End move along the row (and turn pages while the photobook is out);
   Escape closes; focus moves only to what replaces a control that is going away (About to Close,
@@ -595,9 +599,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   text shows in Georgia (no metric-matched stand-in for Fenice yet).
 - The start: LeafThrough's paper grain is generated in a worker, one grain for all the photobooks;
   the scene is built after the loading screen's first paint; the stand-in art is the collection's colour,
-  the generated art drawn only when nothing comes; every texture upload and each case's inside
+  the generated art drawn only when nothing comes; every texture upload and each item's inside
   goes through a queue, one job per frame in a task of its own (`inFrame`), since ten arrivals
-  handled as they came held a phone's main thread for a long moment; the photobook shares the case's
+  handled as they came held a phone's main thread for a long moment; the photobook shares the item's
   cover and back-page textures (handed over as `Texture`s with their colour space set; LeafThrough
   takes them as they are, without a second upload); shaders compile with `compileAsync`;
   images decode off the main thread. Photobook scans that arrive during the flight wait for the
@@ -612,7 +616,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - Frame budget: adaptive resolution (the pixel ratio steps down when frames run long, and back
   to full once nothing moves for 250 ms: it only ever stepped down before, so a phone stayed
   blurry after a long stretch of motion), an 8 MP
-  canvas cap, MSAA only on screens of one pixel ratio and on touch devices (see The cases), no `transmission` anywhere (two renders a frame and a
+  canvas cap, MSAA only on screens of one pixel ratio and on touch devices (see The row), no `transmission` anywhere (two renders a frame and a
   blurred copy of the art), textures uploaded at load, the render loop idle when nothing moves.
   A frame requested from inside a frame (a resolution step) extends that frame's
   run rather than scheduling a second one: it did, and every step down added a parallel loop, so

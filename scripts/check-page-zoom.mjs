@@ -77,7 +77,7 @@ try {
     // Open: the exact page's image, focus inside, nothing reaches the book.
     const before = await page();
     const target = phone ? 1 : 2;
-    const expected = await js(`scene.cases[scene.reading].photobookSources[${target}]`);
+    const expected = await js(`scene.items[scene.reading].photobookSources[${target}]`);
     const button = await center(`.app-shell > .page-zoom.is-${side}`);
     await click(button.x, button.y);
     await wait(`document.querySelector('${dialog} img')?.complete && document.querySelector('${dialog} img').naturalWidth > 0`, 'dialog image loaded');

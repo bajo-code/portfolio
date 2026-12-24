@@ -18,14 +18,15 @@ The photobook should feel like a photobook being picked up:
 2. A click on the front photobook lifts it straight out of the row toward the camera: one eased
    change of place, turn (from the row's diagonal to facing the camera), size and height on
    screen, while the row pans away.
-3. Its cover faces the viewer all the way; there is no lid swing, flip or sideways slide, and the
+3. Its cover faces the viewer all the way; there is no swing open, flip or sideways slide, and the
    paper stays flat (no travelling bend).
 4. It settles at reading size and stays on its front cover until the user turns a page.
 5. Closing first returns the pages to the cover, then plays the same lift in reverse back into
    its place in the row.
 
-The case (invisible since the CD player was removed) no longer opens: the lift starts from the
-lid's pose in the row. The row leaves upward with the camera transition and pan easing the
+The lift starts from the photobook's resting pose on its invisible mount in the row (`photobookRest`
+on the spin group; the mount replaced an invisible CD case at the same pose in the English
+refactor). The row leaves upward with the camera transition and pan easing the
 player's Listen view used, at fixed world depth and scale. The photobook keeps that view's camera
 after landing; there is no additional return to the gallery camera while reading.
 
@@ -35,8 +36,8 @@ All visual and motion defaults belong in the top-level `C` object in `scene.ts`.
 
 | Code | Responsibility |
 | --- | --- |
-| `makeRowItem`, `seatInPhotobook` | Create the formed page stack and place it inside the lid's invisible bounds. |
-| `openBook`, `openPhotobook`, `animateRead` | Start the lift from the row (the case doesn't open), request artwork and animate normalized progress. |
+| `makeRowItem`, `seatInPhotobook` | Create the formed page stack and place it in its invisible bounds on the mount. |
+| `openBook`, `openPhotobook`, `animateRead` | Start the lift from the row, request artwork and animate normalized progress. |
 | `photobookEase` | Continuous easing for the lift. |
 | `photobookDeform` | LeafThrough's `deform` hook: only the tuck of the sheets under the outer one while closed. |
 | `viewPan`, `updateViewPan` | Pan the row away from `photobookPanFrom` and move the camera to the reader's lens. |
@@ -50,11 +51,11 @@ All visual and motion defaults belong in the top-level `C` object in `scene.ts`.
 
 ### One physical page stack
 
-Each case owns a `LeafThroughObject`, `item.photobookModel`, from the beginning. `magazine` is a
+Each row item owns a `LeafThroughObject`, `item.photobookModel`, from the beginning. `magazine` is a
 reference to that same object while it is being read. The invisible `item.photobook` mesh is a
 120 × 120 mm picking/flight bound, rather than a visible replacement for the paper; its depth,
 `item.photobookDepth`, is the paper block plus `photobookBulgeRoom` (1.2 mm) for the cover's bulge,
-and its box is that deep too (one per case), so a thick photobook edge-on still takes a click.
+and its box is that deep too (one per item), so a thick photobook edge-on still takes a click.
 
 ### The paper block
 
@@ -82,8 +83,8 @@ take no deform (they bent with the paper round the extraction's cylinder).
 They hide with the bound when `showPages` hands the object to the reader, and the sheets, tucked
 while closed, are whole from then.
 
-The bound sits in the lid with its top 0.1 mm under the lid plate, so the cover stays under it
-and the block reaches back into the (invisible) tray. The reader's rig places the magazine half
+The bound's front sits `photobookFront` (3.6 mm) in front of the spin group's pivot and the block
+reaches back from it as deep as it is thick. The reader's rig places the magazine half
 the bound's depth behind the reading centre.
 
 The initial stack uses `collection.photobookPageCount`, with a fallback when metadata is absent and a
@@ -107,13 +108,15 @@ event when `read >= 1`.
 
 ### Units and frames
 
-- Case dimensions and most physical tuning values use millimetres. `MM = 1 / 60` converts them
-  to scene units; a 120 mm page is two scene units before inherited case scaling.
+- The mount's dimensions and most physical tuning values use millimetres. `MM = 1 / 60` converts
+  them to scene units; a 120 mm page is two scene units before the row's scaling (`itemScale`,
+  `rowScale`).
 - The page width runs along local X, local Y up the page.
-- `photobookRest` stores the (invisible) bound's local pose in the lid. `seatInPhotobook` gives the page
+- `photobookRest` stores the (invisible) bound's local pose on the spin group (`photobookOffset`,
+  `photobookFront`). `seatInPhotobook` gives the page
   object its fixed offset and scale inside that bound.
 - During the lift the bound is a direct child of the scene. `updatePhotobook` reconstructs its
-  source pose from `lid.matrixWorld * photobookRest` (the lid closed, in the row), subtracting the
+  source pose from `spin.matrixWorld * photobookRest` (its resting pose in the row), subtracting the
   gallery's exit translation so the lifted photobook does not follow the row upward.
 - The row is turned −30°, −30° (the A24 diagonal), on phones too; there `layout` takes each
   place's phone offset back through the turn (`unturn`, kept by `turnRow`) so the places are square
@@ -174,9 +177,9 @@ lens narrows (`setLens`); left in world space it would bend with the lens. At on
 exactly the reader's (centre, turn and size), so `showPages` hands over without a jump.
 
 The photobook starts as it lies in the row, including any hover tilt or drag turn still easing
-out (`openBook` calls `resetSpin`; the rest pose is read from the lid every frame). The case does
-not open: its lid and body stay closed, and the open tween, lid swing and phone V that were never
-played after the direct lift were removed with their tuning (`openTilt`, `openScale`,
+out (`openBook` calls `resetSpin`; the rest pose is read from the spin group every frame). The
+open tween, lid swing and phone V of the case the mount replaced, never played after the direct
+lift, were removed with their tuning (`openTilt`, `openScale`,
 `lidOpenAngle*`, `openFit*`, `openSpread`, `openRecede`; in git before the English refactor). On desktop the row's
 photobook is larger on screen than it lands, on phones smaller; either way its size goes only toward
 the landing size.
@@ -207,7 +210,7 @@ depth). The tuck stays while the photobook is closed, in the row and in flight, 
 block's walls, and goes when the reader takes over (`showPages`); it comes back in
 `putPhotobookBack`.
 
-## 7. Case exit and shared camera
+## 7. Row exit and shared camera
 
 There is one scene, renderer and camera shared by the gallery and the photobook.
 `setLens` changes that camera's position, field of view and view offset. The camera remains
@@ -229,7 +232,7 @@ setLens(away)
 ```
 
 The gallery is hidden once `away >= 0.999`. The row is not scaled down or moved backward to
-make room. Moving the camera matters too: a fixed gallery camera made an otherwise similar case
+make room. Moving the camera matters too: a fixed gallery camera made an otherwise similar row
 exit appear larger than the player's.
 
 The gallery FOV is 40°; the settled photobook FOV is 18° (`viewFOV`), with `viewAmbient` added
@@ -252,7 +255,7 @@ The photobook is read head-on, as LeafThrough shows a magazine: the camera looks
 page, which lies parallel to the image plane (`photobookTilt` 0). The shared camera used to rise
 26° for the photobook as for the CD player, framing it with a lens shift from above.
 Tilted to face the camera there, the square page drew about 10% taller than wide (the return then
-showed that stretch unwinding into the square photobook in the case); parallel to the image plane,
+showed that stretch unwinding into the square photobook in the row); parallel to the image plane,
 pages turned seen from above, through the bottom. The photobook keeps the narrower lens and the
 pan, with the camera level (the rise went with the player). The
 pitch no longer depends on where the photobook is, so the flight's per-frame pitch correction
@@ -262,7 +265,7 @@ toward the camera was removed.
 
 The intended reading centre is `photobookRaise = 0.03` in normalized device Y: 3% of the screen's
 half-height above centre. Its world Y includes the camera's projection-matrix lens shift,
-including the extra case raise on short landscape screens.
+including the extra row raise on short landscape screens.
 
 The lift sets its height on screen directly (see 5), so the lens change cannot add a dip or a
 rise on the way.
@@ -281,8 +284,8 @@ shrink).
 ## 9. Framing and solid clearance
 
 Removed with the extraction. The lift starts in the row and ends at the reader, both on screen, so
-there is no screen fit; it leaves straight out through where the invisible lid would be, so there
-is no case clearance. Nothing of the case is drawn.
+there is no screen fit; it leaves straight out from its mount, so there is no clearance to keep.
+Nothing of the mount is drawn.
 
 ## 10. Reading and return lifecycle
 
@@ -300,8 +303,8 @@ render. Delaying this call caused a one-frame size/position jump and must not be
 The layout returns to spread for the reverse flight.
 
 `animateRead(0)` reconstructs the same poses in reverse, back into the row. At zero,
-`returnPhotobook` restores the bound under the lid, applies `photobookRest`, restores the tuck and
-disables reading shadows/input. Clearing the magazine reference does not dispose the case's reusable page object.
+`returnPhotobook` restores the bound on the spin group, applies `photobookRest`, restores the tuck and
+disables reading shadows/input. Clearing the magazine reference does not dispose the item's reusable page object.
 Actual resources are disposed when the collection or scene is destroyed.
 
 Outside clicks leave the photobook open. Page arrows, arrow keys, Home
@@ -321,7 +324,7 @@ ramps to reading intensity two over 0.6 to 0.86 of the way, when the gallery's l
 environment go (the row has panned away by 0.9); over 0.74 to 1 the change went on after the
 paper had all but stopped, so the settled photobook was lit differently from the landing one. Hemisphere intensity is 1.5 for spreads and
 1.7 for single-page reading. Single-page sun shadow intensity is 0.4. Sheets cast and receive
-shadows while out of the case (the case's tray, insert and disc received them too until they
+shadows while out of the row (the CD case's tray, insert and disc received them too until they
 were removed). The floor under the landed spread shows the sheets' shadow at
 LeafThrough's default opacity 0.15, fading in over 0.6 s once the pages answer and out over
 0.25 s as the return starts (`floorShade`, tweened; not a function of flight progress, which read
@@ -330,7 +333,7 @@ edges are softened over three texels with the demo's biases.
 
 The sun remains shadow-capable even when dark, avoiding material recompilation when entering
 the view. The shadow map is redrawn while a photobook is out, initialized during scene setup, and
-drawn once more, empty, when the photobook is back in its lid.
+drawn once more, empty, when the photobook is back on its mount.
 
 At widths of 650 px or less, reading uses LeafThrough's single-page layout. A page targets 82% of viewport width, subject to the height limit. Desktop spreads use
 the width and height limits below. Short landscape screens' lens shift (the row's raise) is
@@ -348,14 +351,14 @@ durations are seconds, angles degrees, physical dimensions millimetres, margins 
 | `photobookEase` | 1 | Blend from a linear lift at zero to full smootherstep at one. |
 | `photobookPanFrom` | 0.4 | Progress at which the row's pan and the lens change start. |
 | `viewPanFrom` / `viewPanUntil` | 0.2 / 0.7 | Shared pan curve; its full interval is shifted for Photobook. |
-| `viewPanRise` | 4.4 scene units | Upward case travel, not millimetres. |
+| `viewPanRise` | 4.4 scene units | Upward row travel, not millimetres. |
 | `photobookTilt` | 0 | Reading tilt from the image plane of the level camera; read head-on. |
 | `photobookRaise` | 0.03 | Reading centre in normalized device Y above screen centre. |
 | `photobookFitWidth` | 0.84 | Desktop page-size limit as a fraction of viewport half-width. |
 | `photobookFitHeight` | 0.64 | Page-size limit as a fraction of viewport height. |
 | `photobookFitNarrow` | 0.82 | Single-page size limit as a fraction of viewport width. |
 | `photobookCentreFollow` | 7 | Reading cover/spread centring follow rate. |
-| `photobookWrinkles` / `photobookBulge` | 0.055 / 0.22 | The same gentle resting curve in the case and reader. |
+| `photobookWrinkles` / `photobookBulge` | 0.055 / 0.22 | The same gentle resting curve in the row and reader. |
 | `photobookSheetGap` | 0.007 mm | LeafThrough's gap between stacked sheets, widened per draw by `stackLoft` so they span the paper block. |
 | `photobookLeaf` / `photobookCoverBoard` / `photobookBlockMin` / `photobookBlockMax` | 0.15 / 0.3 / 1.2 / 14 mm | Paper block: a leaf, a cover, and the thickness's range. |
 | `photobookBlockInset` / `photobookEdgePaper` / `photobookEdgeLine` / `photobookEdgeCover` / `photobookEdgeRough` | 0.4 mm / `#f3efe6` / `#d6cebf` / `#e2dbcd` / 0.9 | The block's walls inside the covers' edges and their page-edge colours. |
@@ -378,7 +381,8 @@ durations are seconds, angles degrees, physical dimensions millimetres, margins 
 | `cameraFOV` / `viewFOV` / `viewAmbient` | 40 / 18 / 0.9 | Gallery/photobook FOV, and the ambient light added in the photobook view. |
 | `cameraNear` | 1 | Near clipping plane; improves precision for closely spaced paper layers. |
 
-Case dimensions (the lid's pose in the row) also affect the lift's start. The light fade intervals
+The mount (`photobookOffset` 6 mm, `photobookFront` 3.6 mm: the photobook's resting pose in the
+row; `pickWidth` × `pickHeight` 142 × 125 mm, the pick plane) also sets the lift's start. The light fade intervals
 currently live directly in `updatePhotobook`; they are not separate `C` parameters. If exposing
 additional visual tuning, keep new defaults in `C` rather than adding scattered overrides.
 
@@ -397,7 +401,7 @@ additional visual tuning, keep new defaults in `C` rather than adding scattered 
 | One gentle exit arc, or a bend then a straight line | The arc went into the hinge strip; the line read as one angle. Two arcs, steep then gentle. |
 | Fitting, clearance or pan from the release | Each jumped the photobook as its edge came free; they come in once it is out from under the lid. |
 | Moving the case in response to paper overlap | Produced shaking; correct paper placement and clearance. |
-| Shrinking or retreating the box before removal | The case leaves upward at fixed world depth and scale. |
+| Shrinking or retreating the box before removal | The row leaves upward at fixed world depth and scale. |
 | Pushing the paper backward to fit the screen | Caused case penetration; fit scale/Y and maintain forward clearance. |
 | Starting case pan while paper is still trapped | A tilted phone lid could sweep through retained sheets. |
 | Multiplying case pan by extraction freedom | Compressed its timing and made its exit abrupt. Gate the start, then use the full shared curve. |
@@ -444,8 +448,8 @@ references and interrupt a lifecycle check.
 | --- | --- |
 | [check-photobook-roll.mjs](../scripts/check-photobook-roll.mjs) | Actual formed shader vertices through WebGL2 transform feedback, 201 forward poses of the lift from the row (started with `openBook`, as a click does) and the reverse poses at 1440 × 900, 390 × 844 and 844 × 390. Collection is an optional second argument (the first collection by default). Also the view pan and lens: lens 0 to exactly 1 and back, the pan by `viewPanRise`, the camera only backing off, and the 2.4 s / 1.9 s durations. |
 
-The roll check tests that the resting stack's cover lies under the invisible lid plate (no
-clearance during the lift: it leaves straight out through where the lid would be), distinct sheet
+The roll check tests that the resting stack's cover lies behind its bounds' front (within 0.1 mm
+of `photobookFront`; no clearance during the lift: it leaves straight out), distinct sheet
 depths at the spine, fixed row depth, monotonic upward row motion and reverse pose agreement. It
 prints the paper's speed profile and asserts one move with no pause (under 5% of the top speed),
 and that the projected height only moves toward the landing height (under 1% back).

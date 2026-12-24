@@ -13,7 +13,7 @@ export interface ProceduralMaps {
 }
 
 // LeafThrough's built-in paper grain, drawn once for all the photobooks. The library draws it afresh
-// for each magazine (78 ms each, 0.8 s of the start for ten cases); handed a canvas, it only wraps
+// for each magazine (78 ms each, 0.8 s of the start for ten items); handed a canvas, it only wraps
 // it in a texture. The same steps and seed as its createPaperPattern (0.1.6), so the paper looks
 // as it did.
 export const GRAIN_SIZE = 384;

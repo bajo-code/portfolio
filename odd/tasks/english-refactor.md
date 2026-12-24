@@ -19,7 +19,7 @@ Spanish work notes and design prototypes, and remove unused or legacy code, keep
 - [x] T1 S2 S3 S6 S7 — code, data, files and cleanup — worker — done — commit: pending
 - [x] T2 S4 — rename work notes and prototypes — worker (with T1) — done — commit: pending
 - [x] T3 S5 — remove the unplayed open tween — worker (with T1) — done — commit: pending
-- T4 S8 — case rig → neutral mount, same motion — worker — commit: pending
+- [x] T4 S8 — case rig → neutral mount, same motion — worker — done — commit: pending
 
 ## Log
 
@@ -62,3 +62,19 @@ Spanish work notes and design prototypes, and remove unused or legacy code, keep
     `Portrait` readyState 4), `/collections/collection-02` and `/collections/coleccion-02` (both
     collection-02 in front, cover 200; soon, so the path settles on `/collections` as before).
 - L6 Checkpoint commit `8af6520` (T1–T3 plus darker zoom veil and narrower mobile artist bar), full suite green. Slice is 603 lines (over ~400): renames are mechanical.
+- L7 T4 (worker, uncommitted, on `317eb7e`): S8. The case became the mount: `body`/`lid` groups and
+  `CASE` gone, the photobook hangs on `spin` at `photobookRest` = (`C.photobookOffset` 6, 0,
+  `C.photobookFront` 3.6 − depth/2) mm (was lid x −70 + photobook x 76 mm, z 3.7 − depth/2 − 0.1);
+  `caseWidth`/`caseHeight` → `pickWidth`/`pickHeight` (142 × 125), `caseDepth`, `lidPlate`,
+  `hingeInset`, `photobookInset` gone, `caseScale` → `itemScale`, `geometries.casePick` → `pick`,
+  `this.cases` → `this.items` (scripts updated), `lid.matrixWorld` → `spin.matrixWorld` in
+  updatePhotobook and returnPhotobook; ~110 comments now say item/row/mount. No mesh was drawn or
+  removed (body and lid were bare groups). Kept in src: the letter's `hinge` (its folds), `case`
+  in `switch`, CSS «Normal case» (letter case), `toUpperCase`; src/devSpeed.ts:2 «0 in the lid»
+  is outside the allowed surfaces. Gate: a CDP probe outside the repo stepping the scene in fixed
+  20 ms frames (portrait video held on frame 0) recorded 30 states (rest, item 2, hover, lift
+  30/60/100%, open, returning, closed, letter 30/60/100%, frame 30/60/100% at 1440 × 900 and
+  390 × 844): 27 244 matrix numbers within 8.9e-16 of before; canvases identical except ≤7 px by
+  one level in the frame states (two runs before differ the same way); page screenshots differ only
+  in the wiggling ink icons, as between two runs before. DECISIONS.md («The mount», «The row») and
+  PHOTOBOOK_ANIMATION.md describe the mount, with the case as history.

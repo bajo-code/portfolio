@@ -1,5 +1,5 @@
 // Dev server only: slow motion for the scene's animations, and a readout of where the photobook is
-// in its own (0 in the lid, 1 landed in the reader, with the matching time at normal speed), so a
+// in its own (0 resting in the row, 1 landed in the reader, with the matching time at normal speed), so a
 // moment in it can be named exactly. Loaded from main.tsx behind import.meta.env.DEV. Shift+D shows
 // and hides it, remembered in this browser; hidden by default, it stays out of the scripted checks'
 // way (shown, it covered the Photobook button on landscape phones).

@@ -33,8 +33,8 @@ try {
     await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]});
     await send('Page.navigate',{url:process.env.TEST_URL || 'http://127.0.0.1:5173/collections'});
     await wait('window.scene?.ready && !scene.viewBusy() && !document.querySelector(".stage.is-hidden")');
-    await key('End'); await wait('scene.cases[scene.activeIndex()]?.frame && !scene.indexTween && !scene.viewBusy() && document.querySelector(".collection-title-button:enabled")?.title.includes("Diego")');
-    await js(`window.samples=[]; window.sample=()=>{const f=scene.cases.at(-1).frame.group,m=f.matrixWorld.elements;samples.push([scene.renderer.info.render.frame,scene.aboutZoom,m[14],m[8]/Math.hypot(m[8],m[9],m[10]),+getComputedStyle(document.querySelector('.stage')).opacity,!!document.querySelector('.about.is-shown')]);if(samples.length<500)requestAnimationFrame(sample)};sample()`);
+    await key('End'); await wait('scene.items[scene.activeIndex()]?.frame && !scene.indexTween && !scene.viewBusy() && document.querySelector(".collection-title-button:enabled")?.title.includes("Diego")');
+    await js(`window.samples=[]; window.sample=()=>{const f=scene.items.at(-1).frame.group,m=f.matrixWorld.elements;samples.push([scene.renderer.info.render.frame,scene.aboutZoom,m[14],m[8]/Math.hypot(m[8],m[9],m[10]),+getComputedStyle(document.querySelector('.stage')).opacity,!!document.querySelector('.about.is-shown')]);if(samples.length<500)requestAnimationFrame(sample)};sample()`);
     if (reduced) { await js(`document.querySelector('.collection-info button').focus()`); await key('Enter'); }
     else for(const type of ['mousePressed','mouseReleased']) await send('Input.dispatchMouseEvent',{type,x:500,y:350,button:'left',clickCount:1});
     await wait(`location.pathname==='/about' && document.querySelector('.about.is-shown')`);

@@ -32,12 +32,13 @@ const ltcTables = import('three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 
 // All visual and motion tuning. A scene unit is 60 mm (MM).
 const C = {
-  // The invisible jewel case the photobook sits in, in millimetres: nothing of it is drawn, but the
-  // photobook lies in its lid, so the photobook's flight starts from the lid's pose (makeRowItem). A
-  // standard case is 142 × 125 × 10.4 mm, hinged on the left, its lid plate lidPlate thick.
-  caseWidth: 142, caseHeight: 125, caseDepth: 10.4, lidPlate: 1.5, hingeInset: 1,
+  // Each row item's mount, in millimetres (makeRowItem): the invisible pick plane, pickWidth ×
+  // pickHeight centred on the item's pivot, and where the photobook rests on it, its centre
+  // photobookOffset right of the pivot and the front of its bounds photobookFront in front of it.
+  // The photobook's flight starts from that resting pose (updatePhotobook).
+  pickWidth: 142, pickHeight: 125, photobookOffset: 6, photobookFront: 3.6,
   // photobookBulgeRoom: room in the photobook's bounds over its paper block for the cover's resting bulge.
-  photobookSize: 120, photobookBulgeRoom: 1.2, photobookInset: 5,
+  photobookSize: 120, photobookBulgeRoom: 1.2,
   // The paper block: the photobook is as thick as its leaves, photobookLeaf mm each (photo paper; 160
   // pages make 12 mm), and its two covers, photobookCoverBoard mm each, kept within photobookBlockMin
   // and photobookBlockMax mm. In the row and in flight its walls, photobookBlockInset mm inside the
@@ -61,13 +62,13 @@ const C = {
   photobookEdgeRelief: 0.6, photobookEdgeStagger: 0.02, photobookEdgeSignature: 8, photobookEdgeSignatureStagger: 0.03,
   photobookEdgeGroove: 0.03, photobookEdgeGrooveWidth: 0.2, photobookEdgeSignatureGroove: 1.6, photobookEdgeSignatureShade: 0.08,
   photobookEdgeBow: 0.25, photobookEdgeCorner: 1,
-  printRough: 0.5, glare: 0.22, lockedShade: 0.42, caseScale: 0.78,
+  printRough: 0.5, glare: 0.22, lockedShade: 0.42, itemScale: 0.78,
   // Phones are screens narrowWidth px wide or less. On short landscape screens (shortHeight px tall
   // or less, a phone turned sideways) the wordmark is much shorter than the caption, so the picture
-  // is raised rowRaiseShort px to leave the same gap above the front case as below it (setLens).
+  // is raised rowRaiseShort px to leave the same gap above the front item as below it (setLens).
   narrowWidth: 650, shortHeight: 500, rowRaiseShort: 10,
   // The row, after a24.raviklaassens.com's: its unit and
-  // camera are this scene's (60 mm makes the 120 mm photobook its 2-unit disc; camera 4.4 away at
+  // camera are this scene's (60 mm makes the 120 mm photobook 2 units, its records' size; camera 4.4 away at
   // 40°), so its numbers carry over as they are. On desktop an arc, turned galleryRotX and
   // galleryRotY degrees (the diagonal) and scaled galleryScale: the photobook d places from the front
   // sits arcStep·d radians round, its sine times hGap·arcSpan across and depthGap·arcSpan·(1 − cos)
@@ -78,8 +79,8 @@ const C = {
   // one phoneLeadScale and the others phoneSideScale (as on a24.raviklaassens.com: 1.5 and 0.6).
   galleryScale: 1.08, hGap: 2.3, depthGap: 1, arcStep: 0.35, arcSpan: 2.4, frontRaise: 0.06, galleryRotX: -30, galleryRotY: -30, inactiveScale: 0.8, inactiveStep: 0.12,
   phoneStep: 2.05, phoneDrop: 0.55, phoneRecede: 0.5, phoneLeadScale: 1.5, phoneSideScale: 0.6,
-  // The row (its places and photobooks, not the open case or the reader) is rowScale larger, as
-  // large as A24's discs (about half the width at 1449 × 1278), its front photobook no taller than
+  // The row (its places and photobooks, not the open item or the reader) is rowScale larger, as
+  // large as A24's records (about half the width at 1449 × 1278), its front photobook no taller than
   // rowFitHeight of the screen so the header and caption stay clear; on phones rowScaleNarrow, the
   // neighbours still peeking; not on short landscape screens.
   rowScale: 1.56, rowScaleNarrow: 0.88, rowFitHeight: 0.62,
@@ -94,7 +95,7 @@ const C = {
   shadowSoft: 3, shadowBias: [-0.0007, 0.002],
   hoverTiltStrength: 0.21, dragSensitivity: 0.95, dragVelocitySmoothing: 0.32, dragMaxVelocity: 0.5, friction: 0.89,
   maxSpinAngle: 180, resetDuration: 1.2, dragStartDistance: 5, snapDuration: 0.46,
-  // A drag on the front case turns it over to its back when released past halfway, or when faster
+  // A drag on the front item turns it over to its back when released past halfway, or when faster
   // than flipFlickVelocity (radians per frame); a touch held still on it for flipHoldTime s turns
   // it over too, or back (on touch a drag browses the row). It stays there until the gallery
   // moves.
@@ -127,14 +128,14 @@ const C = {
   // A jump to another view (the wordmark, the browser's Back, a pasted link) doesn't play the steps
   // in between: the photobook drops leaveDrop down out of view over leaveDuration seconds (the page
   // fades the gallery out meanwhile, and in again with the intro), then the intro plays into the new
-  // view (show()). The cases don't shrink back first: seen, that read as the gallery resetting.
+  // view (show()). The items don't shrink back first: seen, that read as the gallery resetting.
   leaveDuration: 0.6, leaveDrop: 4.4,
   // The way out is a direct lift, as a photobook is picked up: straight from where the photobook lies
-  // in the row (the case doesn't open first) to the reader, in one change of pose eased by a
+  // in the row to the reader, in one change of pose eased by a
   // smootherstep (photobookEase: 0 linear, 1 full): its place, its turn from the row's diagonal to
   // face the camera (cover first all the way, no flip), its size, and its height on screen. The
-  // paper stays flat; the CD case's sideways extraction (fed out under the lid's holders and
-  // rolled round a cylinder) was removed. The row pans away (viewPan) from photobookPanFrom.
+  // paper stays flat; the earlier sideways extraction (fed out from under holders and rolled
+  // round a cylinder) was removed. The row pans away (viewPan) from photobookPanFrom.
   // It lands tipped back photobookTilt degrees from the camera's image plane (any tilt draws the
   // square page taller than wide under the camera's lens shift; 8 read 6% too tall, and tilted to
   // face the camera itself, 10%) and photobookRaise of the half-height up, as large as
@@ -157,8 +158,8 @@ const C = {
   // LeafThrough's gap between stacked sheets, in mm a sheet, so they sort by real depth (also from
   // behind) instead of meeting at the spine. Each draw widens it (stackLoft) so the sheets span the
   // paper block's thickness (photobookLeaf), in the row, in flight and open, whatever their number:
-  // LeafThrough's piles either side of the spine then follow the reading. The bounds sit that much
-  // deeper in the lid, the cover still under its plate.
+  // LeafThrough's piles either side of the spine then follow the reading. The bounds reach that much
+  // further back from photobookFront, so the cover stays where it was.
   photobookSheetGap: 0.007,
   // bajoelencuadre: of a photobook's pages given as links (the artists list's), only those within
   // photobookPreload of the ones in view are loaded (LeafThrough frees the rest). The sheets keep
@@ -177,7 +178,7 @@ const C = {
   // photobookSunAt in the magazine's frame (LeafThrough's default for a spread), photobookSun strong,
   // coming in to photobookTravelSun over the photobookSunIn part of the way out (from the start, so
   // the lifting paper casts its shadow at once; from 0.3 it had none until it was
-  // clear of the case) and to photobookSun over photobookLightIn, when the reader's fill comes in and
+  // clear of the row) and to photobookSun over photobookLightIn, when the reader's fill comes in and
   // the gallery's lights and environment go. That part of the way ends while the paper still
   // moves: over the last 0.26 it went on after the paper had all but stopped (from 0.9 the paper
   // moved under a pixel a step), so the settled photobook was lit differently from the landing one. It casts the pages' shadows, on each other and on a floor
@@ -211,7 +212,7 @@ const C = {
 
 // busy: the view is changing (see
 // viewBusy), when nothing that would change it again works. reading: the photobook view is wanted (from openPhotobook() until closePhotobook());
-// photobookOut: the photobook is out of its case (until it is back in the lid); overPage: the side of the
+// photobookOut: the photobook is out of the row (until it is back on its mount); overPage: the side of the
 // photobook's spine the pointer is over, on its pages ('prev' left, where a click turns back, 'next'
 // right), or null. The letter counts as a photobook for reading and photobookOut; letter: it has
 // landed unfolded, so the page shows its poem over it.
@@ -222,18 +223,18 @@ export interface SceneOptions {
   onProgress?: (loaded: number, total: number) => void;
   onReady?: () => void;
   onPointer?: (state: PointerState) => void;
-  // The inside pages of case `index`'s photobook (the scene adds its cover and back page), and which
+  // The inside pages of item `index`'s photobook (the scene adds its cover and back page), and which
   // of them show once it is out: the first and last visible page and how many there are.
   // bajoelencuadre: single, for a phone's one page at a time (a photobook can be laid out for it).
   photobookPages?: (index: number, single: boolean) => Promise<PageSource[]>;
   // loops: whether the last page turns too, back onto the cover (see photobookLayout).
   onPage?: (first: number, last: number, count: number, loops: boolean) => void;
   fogColor?: string;
-  // The case in front when the gallery first appears, and whether it is already open then (both from
+  // The item in front when the gallery first appears, and whether it is already open then (both from
   // the page's URL).
   startIndex?: number;
   openOnReveal?: boolean;
-  // Also from the URL: the open case's photobook is already out.
+  // Also from the URL: the open item's photobook is already out.
   readOnReveal?: boolean;
   // The front item is the picture frame (kind about-frame) and was opened: the page shows /about.
   onAbout?: () => void;
@@ -263,8 +264,6 @@ type PrintPart = 'cover' | 'photobookBack';
 interface RowItem extends Push {
   group: THREE.Group;
   spin: THREE.Group;
-  body: THREE.Group;
-  lid: THREE.Group;
   photobook: THREE.Mesh;
   pick: THREE.Mesh;
   prints: Record<PrintPart, THREE.MeshStandardMaterial>;
@@ -281,7 +280,7 @@ interface RowItem extends Push {
   // photos: none in the row and on the way out, all of it once the photobook is open in the reader.
   trueShade: { value: number };
   photobookSources: PageSource[];
-  // The inside pages' textures, made and uploaded by the gallery (loadPhotobook), freed with the case.
+  // The inside pages' textures, made and uploaded by the gallery (loadPhotobook), freed with the item.
   photobookTextures: THREE.Texture[];
   photobookReady: boolean;
   photobookLoaded: boolean;
@@ -306,7 +305,7 @@ interface RowItem extends Push {
   spinRest: number;
   resetTween: Tween | null;
   placed: boolean;
-  // Where the photobook sits in the lid, to put it back after reading.
+  // Where the photobook rests on the spin group, to put it back after reading.
   photobookRest: THREE.Matrix4;
   // bajoelencuadre: a letter or the picture frame in place of the photobook (kind), on the spin
   // group; the photobook is then hidden and never opens.
@@ -331,7 +330,7 @@ interface Press {
   locked: boolean;
   spinVelocity: number;
   grabbed: number;
-  // The timer for a touch held still on the front case (holdFlip), and whether it turned the case.
+  // The timer for a touch held still on the front item (holdFlip), and whether it turned the item.
   hold: number;
   held: boolean;
 }
@@ -356,17 +355,6 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 
 // Millimetres to scene units.
 const MM = 1 / 60;
-
-// The lid's inside depth in the closed (invisible) case in millimetres, measured from its centre,
-// plus the hinge line and the photobook's centre across: where the photobook lies in the row.
-const CASE = (() => {
-  const lidInner = C.caseDepth / 2 - C.lidPlate;
-  return {
-    lidInner,
-    hingeX: -C.caseWidth / 2 + C.hingeInset,
-    photobookX: C.caseWidth / 2 - C.photobookInset - C.photobookSize / 2,
-  };
-})();
 
 // How far the camera sits for a field of view of `fov` degrees, framing the z = 0 plane as the
 // gallery's camera does.
@@ -441,7 +429,7 @@ function motionFor(source: string, distance: number): { duration: number; ease: 
   return { duration, ease: ease.power3Out, kick: 0 };
 }
 
-// Keeps a dragged case from spinning freely past roughly half a turn in the same direction.
+// Keeps a dragged item from spinning freely past roughly half a turn in the same direction.
 function softSpin(angle: number, delta: number) {
   const limit = THREE.MathUtils.degToRad(C.maxSpinAngle);
   const over = Math.max(0, Math.abs(angle) - limit * 0.8) / limit;
@@ -483,7 +471,7 @@ function makeEnvironmentCanvas() {
 const SHADOW_INCLUDE = '#include <shadowmap_pars_fragment>';
 const softBasicShadows = withSoftBasicShadows(SHADOW_INCLUDE) !== SHADOW_INCLUDE;
 
-// bajoelencuadre: the light's reflection, as on A24's lacquered discs: a soft strip and a fainter
+// bajoelencuadre: the light's reflection, as on A24's lacquered records: a soft strip and a fainter
 // one, placed on the reflected ray, so they sweep the surface as it tilts and rest just off it.
 const carouselGlare = { value: 1 };
 const GLARE = `
@@ -539,7 +527,7 @@ function seedFrom(text: string | number) {
 function makeSharedResources(renderer: THREE.WebGLRenderer) {
   const anisotropy = renderer.capabilities.getMaxAnisotropy();
   const geometries = {
-    casePick: new THREE.PlaneGeometry(C.caseWidth * MM, C.caseHeight * MM),
+    pick: new THREE.PlaneGeometry(C.pickWidth * MM, C.pickHeight * MM),
   };
   const materials = {
     pick: new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide, depthWrite: false }),
@@ -769,7 +757,7 @@ function makePhotobookBackCanvas(collection: Collection) {
   return canvas;
 }
 
-// The photobook view's case pan, lens and easing while the case is visible.
+// The photobook view's row pan, lens and easing while the row is visible.
 function viewPan(t: number) {
   return ease.power3InOut(clamp((t - C.viewPanFrom) / (C.viewPanUntil - C.viewPanFrom), 0, 1));
 }
@@ -1014,7 +1002,7 @@ function photobookLayout(layout: 'spread' | 'single') {
 }
 
 // The page object's lighting options: the sun as the photobook view's, and whether its sheets cast
-// and take shadows, which only the photobook out of its case does. Shadows switch without a rebuild
+// and take shadows, which only the photobook out of the row does. Shadows switch without a rebuild
 // as long as the rest stays the same, so every call passes the whole thing.
 function photobookLighting(shadows: boolean): LightingOptions {
   return { sun: { position: [...C.photobookSunAt] }, shadows };
@@ -1073,11 +1061,10 @@ function withTrueColour(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]
   shader.fragmentShader = fragment;
 }
 
-// A bare photobook, its cover to the camera, on the rig of an invisible jewel case (nothing of the case is drawn):
-// the photobook's flight is computed from it. The layout moves `group`, a drag turns `spin`, and
-// `body` slides right as the lid opens so the open case stays centred on the spin pivot. The lid,
-// which holds the photobook, rotates about the hinge line. Prints start in the collection colour until
-// their artwork is set.
+// A bare photobook, its cover to the camera, resting on its mount (see C.pickWidth): the layout
+// moves `group`, a drag turns `spin`, which holds the photobook at its resting pose, and the
+// photobook's flight starts from that pose. Prints start in the collection colour until their
+// artwork is set.
 function makeRowItem(shared: SharedResources, collection: Collection, renderer: THREE.WebGLRenderer, camera: THREE.Camera, onChange: () => void): RowItem {
   const { geometries, materials } = shared;
   const print = () => new THREE.MeshStandardMaterial({ color: collection.color || '#3b3a36', roughness: C.printRough });
@@ -1157,32 +1144,24 @@ function makeRowItem(shared: SharedResources, collection: Collection, renderer: 
   photobookModel.addEventListener('change', () => { tuckSheets(); onChange(); });
   const group = new THREE.Group();
   const spin = new THREE.Group();
-  const body = new THREE.Group();
-  const lid = new THREE.Group();
   group.add(spin);
-  spin.add(body);
-  // bajoelencuadre: of the case only the photobook is left. The case has no parts to draw; its body
-  // and lid stay assembled, closed, since the photobook's flight is worked out from them.
-  body.add(lid);
-  lid.position.x = CASE.hingeX * MM;
   // Invisible bounds as deep as the photobook (block and bulge room), which carry it through its
-  // flight; the actual object is already a stack of formed paper sheets. Clicks hit the case's
+  // flight; the actual object is already a stack of formed paper sheets. Clicks hit the item's
   // pick plane (pick), not these.
   const photobook = new THREE.Mesh(new THREE.BoxGeometry(C.photobookSize * MM, C.photobookSize * MM, photobookDepth * MM), materials.pick);
   photobook.add(photobookModel);
   const paperBlock = makePaperBlock(collection, block, shared.anisotropy, photobookBow);
   photobook.add(paperBlock);
   seatInPhotobook({ photobookModel, paperBlock, photobookDepth });
-  // A hair behind the lid plate so the two faces never fight over depth.
-  photobook.position.set((CASE.photobookX - CASE.hingeX) * MM, 0, (CASE.lidInner - photobookDepth / 2 - 0.1) * MM);
+  photobook.position.set(C.photobookOffset * MM, 0, (C.photobookFront - photobookDepth / 2) * MM);
   photobook.updateMatrix();
   const photobookRest = photobook.matrix.clone();
-  lid.add(photobook);
+  spin.add(photobook);
   // The flat, invisible pick plane stays outside the spin group so hit tests ignore spin.
-  const pick = new THREE.Mesh(geometries.casePick, materials.pick);
+  const pick = new THREE.Mesh(geometries.pick, materials.pick);
   group.add(pick);
   return {
-    group, spin, body, lid, photobook, photobookModel, paperBlock, paperThickness: block, photobookDepth, trueColour, trueShade, photobookSources, photobookTextures: [], photobookTuck, photobookBow, sheetGap, stackLoft, photobookReady: false, photobookLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, disposed: false,
+    group, spin, photobook, photobookModel, paperBlock, paperThickness: block, photobookDepth, trueColour, trueShade, photobookSources, photobookTextures: [], photobookTuck, photobookBow, sheetGap, stackLoft, photobookReady: false, photobookLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, disposed: false,
     hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, photobookRest, letter: null, frame: null,
     pushX: 0, pushY: 0, pushZ: 0, pushVX: 0, pushVY: 0, pushVZ: 0, pushRotX: 0, pushRotY: 0, pushRotVX: 0, pushRotVY: 0,
   };
@@ -1336,7 +1315,7 @@ export class GalleryScene {
   private photobookPages: SceneOptions['photobookPages'];
   private onPage: SceneOptions['onPage'];
   private onAbout: SceneOptions['onAbout'];
-  // bajoelencuadre, the letter: the case whose letter is out of the row (until it is back), whether
+  // bajoelencuadre, the letter: the item whose letter is out of the row (until it is back), whether
   // its view is wanted, and how far it is out, 0 in the row to 1 unfolded in the middle (not private:
   // tweened). aboutZoom: how far the camera has gone toward the picture frame (zoomIndex), 0 to 1.
   private lettering = -1;
@@ -1351,7 +1330,7 @@ export class GalleryScene {
   private ready: boolean;
   // Not private: nothing reads it, which noUnusedLocals rejects for a private field.
   collections: Collection[];
-  private cases: RowItem[];
+  private items: RowItem[];
   private tweens: Set<Tween>;
   private raf: number;
   private renderingFrame = false;
@@ -1405,7 +1384,7 @@ export class GalleryScene {
   // During a jump (show()): the photobook's drop out of view, 0 to 1, and what to call once the new
   // view has started.
   private leaveTween: Tween | null = null;
-  // The intro growing the cases in (playIntro).
+  // The intro growing the items in (playIntro).
   private introTween: Tween | null = null;
   leave = 0;
   private onShown: (() => void) | null = null;
@@ -1434,18 +1413,18 @@ export class GalleryScene {
   private stripLight!: THREE.RectAreaLight;
   private photobookAmbient!: THREE.HemisphereLight;
   // The photobook view. Not private: its tween animates it through tween(), which takes a plain
-  // object. 0 is the photobook in its lid, 1 out in the middle of the screen.
+  // object. 0 is the photobook on its mount in the row, 1 out in the middle of the screen.
   read = 0;
   // How fast the scene's time runs, 1 normal: the dev server's slow motion control sets it.
   timeScale = 1;
   // For that control's readout: how long the photobook takes to come out and to go back, at 1×.
   readonly photobookDurations = { open: C.readDuration, close: C.unreadDuration };
   private readTween: Tween | null = null;
-  // The case whose photobook is out of it (from openPhotobook() until it is back in the lid), and whether the
+  // The item whose photobook is out of the row (from openPhotobook() until it is back on its mount), and whether the
   // photobook view is wanted (from openPhotobook() until closePhotobook()).
   private reading = -1;
   private inPhotobook = false;
-  // The same LeafThrough object that sits in the lid, reparented from the moving photobook bounds
+  // The same LeafThrough object that rests on the mount, reparented from the moving photobook bounds
   // to the scene once it lands (photobookShown). photobookShift:
   // the point of it held in the middle, across, in page widths (0.5 the cover's middle while closed,
   // 0 the spine while open, -0.5 the back page's middle), and where it is going. closingPhotobook: turning back to the cover
@@ -1471,7 +1450,7 @@ export class GalleryScene {
   // Interior pages that arrived while the photobook was still flying, to go in once it has landed
   // (see loadPhotobook).
   private pendingPages: (() => void) | null = null;
-  // Work waiting for a frame, one job per frame (inFrame): texture uploads and the cases' insides,
+  // Work waiting for a frame, one job per frame (inFrame): texture uploads and the items' insides,
   // so a burst of arrivals never holds one frame long. Each runs in a task of its own right after
   // the frame (jobTimer), so neither the frame nor the job runs long on a slow phone.
   private frameJobs: { run: () => void; done: () => void }[] = [];
@@ -1507,8 +1486,8 @@ export class GalleryScene {
   // onProgress(loaded, total) reports artwork loading; onReady fires once everything is loaded and
   // compiled. The gallery then stays hidden until reveal(), so the page can clear its loading screen first.
   // onPointer({ hovered, active, opened, dragging }) reports what the pointer is over, for a custom cursor.
-  // fogColor should match the page background, so distant cases fade into it. startIndex and
-  // openOnReveal restore a gallery from a link: that case in front, already open as it appears.
+  // fogColor should match the page background, so distant items fade into it. startIndex and
+  // openOnReveal restore a gallery from a link: that item in front, already open as it appears.
   constructor(element: HTMLElement, collections: Collection[], onIndexChange: (index: number) => void, { onProgress, onReady, onPointer, photobookPages, onPage, onAbout, fogColor = C.fogColor, startIndex = 0, openOnReveal = false, readOnReveal = false }: SceneOptions = {}) {
     this.element = element;
     this.onAbout = onAbout;
@@ -1525,7 +1504,7 @@ export class GalleryScene {
     this.pointerState = '';
     this.ready = false;
     this.collections = [];
-    this.cases = [];
+    this.items = [];
     this.tweens = new Set();
     this.raf = 0;
     this.lastTime = 0;
@@ -1535,7 +1514,7 @@ export class GalleryScene {
     this.reducedMotion = prefersReducedMotion();
     this.canHover = window.matchMedia('(hover: hover)').matches;
 
-    // Gallery motion state: position is a fractional case index.
+    // Gallery motion state: position is a fractional item index.
     this.position = 0;
     this.lastPosition = 0;
     this.inertia = 0;
@@ -1544,7 +1523,7 @@ export class GalleryScene {
     this.target = -1;
     this.indexTween = null;
     this.active = -1;
-    // Cases start shrunk away; the intro grows them in once the gallery is revealed.
+    // Items start shrunk away; the intro grows them in once the gallery is revealed.
     this.intro = { active: 0, others: 0 };
 
     // Pointer state.
@@ -1552,7 +1531,7 @@ export class GalleryScene {
     this.hitUV = { x: 0, y: 0 };
     this.hovered = -1;
     this.pointerMoved = false;
-    // A mouse over the stage: the case under it is checked every frame, since cases glide under a
+    // A mouse over the stage: the item under it is checked every frame, since items glide under a
     // still pointer too.
     this.pointerInside = false;
     this.press = null;
@@ -1565,7 +1544,7 @@ export class GalleryScene {
     this.raycaster = new THREE.Raycaster();
     // MSAA on screens of one pixel ratio, where edges step, and on touch devices: their tile-based
     // GPUs resolve it cheaply, and their pixel ratio is capped (applyPixelRatio), so without it the
-    // cases' edges stepped on phones. Desktop high-DPI screens barely need it, and pay for it.
+    // items' edges stepped on phones. Desktop high-DPI screens barely need it, and pay for it.
     const coarse = (this.touch = window.matchMedia('(pointer: coarse)').matches);
     this.renderer = new THREE.WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 2 || coarse, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setClearColor(0x000000, 0);
@@ -1614,7 +1593,7 @@ export class GalleryScene {
     element.addEventListener('pointermove', this.onPointerMove);
     element.addEventListener('pointerleave', this.onPointerLeave);
     element.addEventListener('click', this.onClick);
-    // A long touch on the canvas opens no menu: held on the front case, it turns the case (holdFlip).
+    // A long touch on the canvas opens no menu: held on the front item, it turns the item (holdFlip).
     element.addEventListener('contextmenu', this.onContextMenu);
     element.addEventListener('wheel', this.onWheel, { passive: false });
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -1623,7 +1602,7 @@ export class GalleryScene {
     this.collections = collections;
     this.resize();
     // The procedural maps come from a worker, so making them doesn't hold the page (the loading
-    // screen's count would stand still); the cases are built once they're in, since the photobooks
+    // screen's count would stand still); the items are built once they're in, since the photobooks
     // take the paper grain as they're made. Then the artwork loads.
     const artwork = generateInWorker(proceduralParams(this.shared)).then((maps) => {
       if (this.destroyed) return;
@@ -1631,7 +1610,7 @@ export class GalleryScene {
       this.setCollections(collections);
       return this.loaded;
     });
-    // Reveal once the cases round the front have their artwork (setCollections, revealRadius), the page
+    // Reveal once the items round the front have their artwork (setCollections, revealRadius), the page
     // fonts are in and the strip light has its tables. The timeout reveals anyway (with generated
     // art) so a hung request never blocks the page.
     const timeout = new Promise<boolean>((resolve) => {
@@ -1644,15 +1623,15 @@ export class GalleryScene {
     if (this.prepared || this.destroyed) return;
     clearTimeout(this.loadTimer);
     this.prepared = true;
-    // Revealed by the timeout, a case still waiting for its artwork shows the generated art
+    // Revealed by the timeout, an item still waiting for its artwork shows the generated art
     // instead of its colour; the artwork replaces it if it comes.
-    if (timedOut) this.cases.forEach((item, index) => {
+    if (timedOut) this.items.forEach((item, index) => {
       if (item.artLoaded) return;
       const art = makeFallbackArt(this.collections[index], seedFrom(this.collections[index].id ?? index));
       this.setPrint(item, 'cover', art);
       this.syncPhotobook(item);
     });
-    // Compile every shader now rather than when a case first scrolls into view or opens. Compiling
+    // Compile every shader now rather than when an item first scrolls into view or opens. Compiling
     // skips hidden objects, so the gallery is shown just for the call. compileAsync compiles at
     // once and resolves when the programs have linked: with KHR_parallel_shader_compile the
     // linking no longer holds the main thread, and the first frame doesn't wait for it.
@@ -1674,12 +1653,12 @@ export class GalleryScene {
     this.request(3);
   }
 
-  // Jumps to a view, as a link to it would open the page: case `index` in front, open, or with its
+  // Jumps to a view, as a link to it would open the page: item `index` in front, open, or with its
   // photobook out too. The current view leaves first (the photobook drops out of view), then the
   // gallery starts again there with the intro, and onShown is called, so the page can fade it in
   // as on the first reveal. Before the gallery is revealed it only changes where the intro will start.
   show(index: number, open = false, read = false, onShown?: () => void) {
-    this.startIndex = clamp(Math.round(index), 0, Math.max(0, this.cases.length, this.collections.length) - 1);
+    this.startIndex = clamp(Math.round(index), 0, Math.max(0, this.items.length, this.collections.length) - 1);
     this.openOnReveal = open || read;
     this.readOnReveal = read;
     if (this.destroyed) return;
@@ -1701,7 +1680,7 @@ export class GalleryScene {
     this.hovered = -1;
     this.tweens.clear();
     this.indexTween = this.introTween = this.readTween = this.letterTween = this.zoomTween = null;
-    this.cases.forEach((item) => { item.resetTween = null; });
+    this.items.forEach((item) => { item.resetTween = null; });
     this.inertia = this.flow = 0;
     this.target = -1;
     this.updateCursor();
@@ -1719,9 +1698,9 @@ export class GalleryScene {
     if (this.lettering >= 0) this.returnLetter();
     this.leave = this.read = 0;
     this.gallery.position.y = 0;
-    // Cases ease toward where they should be; unplaced, they go straight there, so the old view
+    // Items ease toward where they should be; unplaced, they go straight there, so the old view
     // doesn't shrink back into the new intro.
-    this.cases.forEach((item) => {
+    this.items.forEach((item) => {
       item.hover = 0;
       item.spinX = item.spinY = item.spinRest = 0;
       Object.assign(item, { pushX: 0, pushY: 0, pushZ: 0, pushVX: 0, pushVY: 0, pushVZ: 0, pushRotX: 0, pushRotY: 0, pushRotVX: 0, pushRotVY: 0 });
@@ -1764,7 +1743,7 @@ export class GalleryScene {
     // The photobook view's light and floor (C.photobookSun), in the magazine's units (updatePhotobook
     // poses the rig like the magazine). The light always casts shadows, even while dark: turning
     // that on and off, or hiding it, would recompile every material. The shadow map is only drawn
-    // while a photobook is out. Out of the case, the photobook's sheets cast it on each other
+    // while a photobook is out. Out of the row, the photobook's sheets cast it on each other
     // and on the floor once landed.
     const sun = new THREE.DirectionalLight('#ffffff', 0);
     sun.position.set(...C.photobookSunAt);
@@ -1793,8 +1772,8 @@ export class GalleryScene {
   }
 
   setCollections(collections: Collection[]) {
-    this.cases[this.reading]?.photobook.removeFromParent();
-    this.cases[this.lettering]?.letter?.sheet.removeFromParent();
+    this.items[this.reading]?.photobook.removeFromParent();
+    this.items[this.lettering]?.letter?.sheet.removeFromParent();
     this.lettering = -1;
     this.inLetter = false;
     this.letterOpen = this.aboutZoom = 0;
@@ -1806,7 +1785,7 @@ export class GalleryScene {
     this.readTween = null;
     this.gallery.position.y = 0;
     this.dropFrameJobs();
-    this.cases.forEach((item) => {
+    this.items.forEach((item) => {
       item.disposed = true;
       Object.values(item.prints).forEach((material) => {
         material.map?.dispose();
@@ -1841,7 +1820,7 @@ export class GalleryScene {
     // Phones get the small copies of the covers first, so the row shows sooner on a slow
     // connection; the full size replaces them once the row is up (sharpenArt).
     const narrow = this.element.clientWidth <= C.narrowWidth;
-    this.cases = collections.map((collection, index) => {
+    this.items = collections.map((collection, index) => {
       const seed = seedFrom(collection.id ?? index);
       const item = makeRowItem(this.shared, collection, this.renderer, this.camera, () => this.request());
       item.photobookModel.addEventListener('pagechange', () => {
@@ -1892,7 +1871,7 @@ export class GalleryScene {
       // from the row on a slow connection. It is generated when there is no scan.
       const small = narrow && Boolean(collection.coverSmall);
       const first = small ? collection.coverSmall : collection.cover;
-      // The front case and its neighbours, which the reveal waits for, ahead of the rest.
+      // The front item and its neighbours, which the reveal waits for, ahead of the rest.
       const priority = Math.abs(index - this.position) <= C.revealRadius ? 'high' : 'auto';
       pending.push(this.loadImage(first, priority).then(async (cover) => {
         if (item.disposed) return;
@@ -1901,13 +1880,13 @@ export class GalleryScene {
         item.artLoaded = true;
         item.artSmall = small;
         this.onProgress?.((loaded += 1), collections.length);
-        // A link to this case open shows its inside at the reveal, so that comes with the row.
+        // A link to this item open shows its inside at the reveal, so that comes with the row.
         if (this.openOnReveal && index === this.position) this.loadPhotobookBack(item, collection);
       }));
       this.gallery.add(item.group);
       return item;
     });
-    // The reveal waits for the front case's artwork and its neighbours' within revealRadius (the
+    // The reveal waits for the front item's artwork and its neighbours' within revealRadius (the
     // whole row at Infinity); the rest arrives as the intro plays, one upload per frame.
     this.loaded = Promise.all(pending.filter((_, index) => Math.abs(index - this.position) <= C.revealRadius));
     this.request(3);
@@ -1928,8 +1907,8 @@ export class GalleryScene {
     });
   }
 
-  // Puts a cover on a case, or the generated art where it is missing, in a frame of its own (one a
-  // frame, as the covers arrive): the photobook takes it as its outer page. False if the case went
+  // Puts a cover on an item, or the generated art where it is missing, in a frame of its own (one a
+  // frame, as the covers arrive): the photobook takes it as its outer page. False if the item went
   // meanwhile.
   private async applyArt(item: RowItem, collection: Collection, cover: HTMLImageElement | null, fallback: HTMLCanvasElement | null) {
     await this.inFrame(() => {
@@ -1945,7 +1924,7 @@ export class GalleryScene {
   // (afterIntro), the full-size files come in and replace it one a frame. Resolves once they are
   // all in (at once where none were small).
   private sharpenArt() {
-    return Promise.all(this.cases.map(async (item, index) => {
+    return Promise.all(this.items.map(async (item, index) => {
       if (!item.artSmall) return;
       const cover = await this.loadImage(this.collections[index].cover, 'high');
       if (item.disposed || !item.artSmall || !cover) return;
@@ -2086,7 +2065,7 @@ export class GalleryScene {
   }
 
   private playIntro() {
-    // A link to an open collection starts with that case already open, so the intro grows it in open
+    // A link to an open collection starts with that item already open, so the intro grows it in open
     // rather than opening it afterwards.
     if (this.openOnReveal) this.openAtOnce();
     if (this.readOnReveal && this.openOnReveal) this.openPhotobook(true);
@@ -2136,7 +2115,7 @@ export class GalleryScene {
   }
 
   private get lastIndex() {
-    return Math.max(0, this.cases.length - 1);
+    return Math.max(0, this.items.length - 1);
   }
 
   private activeIndex() {
@@ -2149,10 +2128,10 @@ export class GalleryScene {
   }
 
   goTo(index: number, source = 'snap') {
-    if (!this.ready || !this.cases.length || this.reading >= 0 || this.lettering >= 0) return;
+    if (!this.ready || !this.items.length || this.reading >= 0 || this.lettering >= 0) return;
     const target = clamp(Math.round(index), 0, this.lastIndex);
     const motion = motionFor(source, Math.abs(target - this.position));
-    // Moving to another case closes the open one on the way, and turns the front case back to its front.
+    // Moving to another item closes the open one on the way, and turns the front item back to its front.
     if (target !== this.opened) this.close();
     if (target !== this.activeIndex()) this.resetSpin(this.activeIndex());
     this.target = target;
@@ -2181,17 +2160,17 @@ export class GalleryScene {
   }
 
   // bajoelencuadre: pressing the front photobook opens it all the way: it goes from the row straight
-  // to the reader (the direct lift); the (invisible) case no longer opens first.
+  // to the reader (the direct lift).
   openBook(index = this.activeIndex()) {
-    if (!this.ready || this.reading >= 0 || this.lettering >= 0 || this.collections[index]?.soon || !this.cases[index] || index !== this.activeIndex()) return;
+    if (!this.ready || this.reading >= 0 || this.lettering >= 0 || this.collections[index]?.soon || !this.items[index] || index !== this.activeIndex()) return;
     // bajoelencuadre: the picture frame opens the about page (whose opening zooms the camera in, zoomAbout).
-    if (this.cases[index].frame) {
+    if (this.items[index].frame) {
       this.onAbout?.();
       return;
     }
     // bajoelencuadre: its back page, loaded with the rest of the photobook (asked for only with a
     // link to an open collection before, so opened from the row it stayed blank).
-    this.loadPhotobookBack(this.cases[index], this.collections[index]);
+    this.loadPhotobookBack(this.items[index], this.collections[index]);
     if (index !== this.opened) {
       this.close();
       this.opened = index;
@@ -2201,15 +2180,15 @@ export class GalleryScene {
   }
 
   private openAtOnce(index = this.activeIndex()) {
-    // The photobook lifts straight from the row (openBook): the case itself doesn't open. The frame
-    // has no view of its own (it opens /about).
-    if (!this.cases[index] || this.cases[index].frame) return;
+    // The photobook lifts straight from the row (openBook); the frame has no view of its own (it
+    // opens /about).
+    if (!this.items[index] || this.items[index].frame) return;
     this.opened = index;
     this.updateCursor();
   }
 
-  // Lets go of the opened collection once its photobook (or letter) is back in the row; the case
-  // itself never opened, so nothing plays.
+  // Lets go of the opened collection once its photobook (or letter) is back in the row; nothing
+  // else plays.
   close() {
     if (this.opened < 0 || this.reading >= 0 || this.lettering >= 0) return;
     this.opened = -1;
@@ -2225,8 +2204,8 @@ export class GalleryScene {
   // Runs `job` in a coming frame, one job per frame, and resolves once it has run (or, should the
   // collection go first, without running it). Ten arrivals handled as they came held a phone's
   // main thread for a long moment. The job timer calls done only after run, so what awaits this
-  // sees the job's effect: applyArt marks a case loaded only once its cover is on, and prepare's
-  // fallback covers every case whose cover is still queued.
+  // sees the job's effect: applyArt marks an item loaded only once its cover is on, and prepare's
+  // fallback covers every item whose cover is still queued.
   private inFrame(job: () => void) {
     return new Promise<void>((done) => {
       this.frameJobs.push({ run: job, done });
@@ -2246,10 +2225,10 @@ export class GalleryScene {
     jobs.forEach((job) => job.done());
   }
 
-  // Lifts the opened case's photobook out of the row to the middle of the screen, where LeafThrough
+  // Lifts the opened item's photobook out of the row to the middle of the screen, where LeafThrough
   // turns its pages; at once restores that view from a link.
   openPhotobook(atOnce = false) {
-    const item = this.cases[this.opened];
+    const item = this.items[this.opened];
     if (item?.letter) return this.openLetter(atOnce);
     if (item?.frame) return;
     if (!this.ready || !item || this.inPhotobook || (this.reading >= 0 && this.reading !== this.opened)) return;
@@ -2260,7 +2239,7 @@ export class GalleryScene {
       this.magazine = item.photobookModel;
       this.magazineReady = item.photobookLoaded && item.photobookReady;
       item.photobookModel.update({ lighting: photobookLighting(true) });
-      // Out of the row the photobook hangs off the scene; updatePhotobook moves it from the lid to the middle.
+      // Out of the row the photobook hangs off the scene; updatePhotobook moves it from its mount to the middle.
       this.scene.add(item.photobook);
       item.photobook.renderOrder = 1000;
       item.photobook.castShadow = true;
@@ -2273,7 +2252,7 @@ export class GalleryScene {
     this.updateCursor();
   }
 
-  // Turns the photobook back to its cover, then puts it back in the lid.
+  // Turns the photobook back to its cover, then puts it back on its mount.
   closePhotobook() {
     if (this.inLetter) return this.closeLetter();
     if (!this.inPhotobook) return;
@@ -2294,7 +2273,7 @@ export class GalleryScene {
   // bajoelencuadre, the letter: out of the row to the middle of the screen, where it unfolds
   // (updateLetter); at once restores that view from a link.
   private openLetter(atOnce = false) {
-    const item = this.cases[this.opened];
+    const item = this.items[this.opened];
     if (!this.ready || !item?.letter || this.inLetter || (this.lettering >= 0 && this.lettering !== this.opened)) return;
     this.inLetter = true;
     if (this.lettering < 0) {
@@ -2337,7 +2316,7 @@ export class GalleryScene {
   }
 
   private returnLetter() {
-    const item = this.cases[this.lettering];
+    const item = this.items[this.lettering];
     this.lettering = -1;
     this.inLetter = false;
     this.letterOpen = 0;
@@ -2356,7 +2335,7 @@ export class GalleryScene {
   // the screen, square to the camera, on the photobook's ease, and unfolds over the last part of the
   // way. On a jump it drops out of view with the rest.
   private updateLetter() {
-    const item = this.cases[this.lettering];
+    const item = this.items[this.lettering];
     const letter = item?.letter;
     if (!letter) return;
     const { restPosition, restQuaternion, restScale } = PHOTOBOOK_SCRATCH;
@@ -2380,7 +2359,7 @@ export class GalleryScene {
   // goes toward the frame (or back). Not with reduced motion, nor when the frame isn't in front
   // (the menu's «Diego» elsewhere in the row).
   zoomAbout(open: boolean, landed: () => void) {
-    const index = this.cases.findIndex((item) => item.frame);
+    const index = this.items.findIndex((item) => item.frame);
     const to = open && index >= 0 && index === this.activeIndex() && !this.reducedMotion ? 1 : 0;
     if (to) this.zoomIndex = index;
     this.killTween(this.zoomTween);
@@ -2421,7 +2400,7 @@ export class GalleryScene {
       this.readTween = null;
       if (to === 0) {
         this.returnPhotobook();
-        // No case to look at: back in the lid, the collection is let go and the photobook stays.
+        // Back on its mount: the collection is let go and the photobook stays.
         if (this.ready) this.close();
       } else {
         const pending = this.pendingPages;
@@ -2446,13 +2425,13 @@ export class GalleryScene {
   // Fill the existing photobook's blank sheets with its interior scans, with an extra blank side
   // when needed to put the back cover on the back. No interior images are fetched before opening.
   private loadPhotobook(index: number) {
-    const item = this.cases[index];
+    const item = this.items[index];
     if (item.photobookLoaded) return;
     const request = ++this.photobookRequest;
     this.loadPhotobookBack(item, this.collections[index]);
     (this.photobookPages?.(index, this.photobookSingle) ?? Promise.resolve([])).catch(() => []).then(async (inside) => {
       if (request !== this.photobookRequest || this.destroyed || this.reading !== index) return;
-      // The inside pages as textures, kept on the case to free with it; LeafThrough takes a
+      // The inside pages as textures, kept on the item to free with it; LeafThrough takes a
       // texture as it is. On desktop they go to the GPU one per frame during the flight (upload),
       // so nothing is left to upload at the landing; on a touch device an upload can cost a frame
       // of the flight, so there they go at the landing, within apply, while the paper is still.
@@ -2505,7 +2484,7 @@ export class GalleryScene {
   // The open photobook's inside page `page`, for the page zoom: its image's URL, or the canvas it was
   // cut to; null for the covers (main.tsx has their files) and the blank side before the back cover.
   photobookPageImage(page: number): string | HTMLCanvasElement | null {
-    const sources = this.cases[this.reading]?.photobookSources;
+    const sources = this.items[this.reading]?.photobookSources;
     if (!sources || page <= 0 || page >= sources.length - 1) return null;
     const entry = sources[page];
     const source = isPageDescriptor(entry) ? entry.src : entry;
@@ -2522,7 +2501,7 @@ export class GalleryScene {
   // bajoelencuadre: the screen turned between spreads and one page at a time: a photobook laid out
   // for one (the artists list's) takes the other's pages, as when its artist changes; others stay.
   private relayPhotobook(index: number) {
-    const item = this.cases[index];
+    const item = this.items[index];
     if (!item?.photobookLoaded || !this.photobookPages) return;
     void this.photobookPages(index, this.photobookSingle).catch(() => [] as PageSource[]).then((inside) => {
       const now = item.photobookSources.slice(1, 1 + inside.length);
@@ -2531,7 +2510,7 @@ export class GalleryScene {
     });
   }
 
-  // The whole photobook around its inside pages: the covers are the case's own print textures
+  // The whole photobook around its inside pages: the covers are the item's own print textures
   // (setPrint), or its stand-ins until they come, and an extra blank side (a transparent page is
   // unprinted paper) puts the back cover on the back.
   private photobookWith(item: RowItem, inside: PageSource[]) {
@@ -2548,7 +2527,7 @@ export class GalleryScene {
   // title page (swapStep); the last pick wins. Anywhere else the next opening loads them
   // (loadPhotobook asks photobookPages again).
   setPhotobookInside(index: number, inside: PageSource[]) {
-    const item = this.cases[index];
+    const item = this.items[index];
     const magazine = this.magazine;
     if (!item) return;
     if (this.reading !== index || !this.inPhotobook || !this.photobookShown || !magazine || magazine !== item.photobookModel) {
@@ -2624,7 +2603,7 @@ export class GalleryScene {
   // The photobook has landed and its pages are in: release the same page object from its flight
   // bounds and enable reading. It stays on its cover until the reader turns a page.
   private showPages() {
-    const item = this.cases[this.reading];
+    const item = this.items[this.reading];
     const magazine = this.magazine;
     if (!item || !magazine || !this.magazineReady || !this.inPhotobook || this.photobookShown) return;
     this.photobookShown = true;
@@ -2657,11 +2636,11 @@ export class GalleryScene {
     this.floorShadeTween = this.tween(this, { floorShade: to }, duration, ease.power3InOut, () => { this.floorShadeTween = null; });
   }
 
-  // Put the page object back under its flight bounds, on its cover, for the path back to the lid.
+  // Put the page object back under its flight bounds, on its cover, for the path back to its mount.
   private putPhotobookBack() {
     this.closingPhotobook = false;
     this.fadeFloorShadow(0, C.photobookShadowOut);
-    const item = this.cases[this.reading];
+    const item = this.items[this.reading];
     if (item) {
       item.photobook.visible = true;
       item.photobookTuck.value = 1;
@@ -2677,13 +2656,13 @@ export class GalleryScene {
   }
 
   private returnPhotobook() {
-    const item = this.cases[this.reading];
+    const item = this.items[this.reading];
     const collection = this.collections[this.reading];
     this.reading = -1;
     this.disposeMagazine();
     if (item) {
       const { photobook } = item;
-      item.lid.add(photobook);
+      item.spin.add(photobook);
       item.photobookRest.decompose(photobook.position, photobook.quaternion, photobook.scale);
       photobook.renderOrder = 0;
       photobook.castShadow = false;
@@ -2732,26 +2711,26 @@ export class GalleryScene {
   }
 
 
-  // Turns a case back to its front.
+  // Turns an item back to its front.
   private resetSpin(index: number) {
     this.settleSpin(index, 0);
   }
 
-  // Eases a case to rest at a turn of `rest` (0 is the front, ±π the back), then wraps the angle
+  // Eases an item to rest at a turn of `rest` (0 is the front, ±π the back), then wraps the angle
   // into one turn so later flips start from there.
-  // A touch held still on the front case for flipHoldTime turns it over, or back: on touch a
-  // horizontal drag browses the row, so the mouse's drag to turn the case isn't there.
+  // A touch held still on the front item for flipHoldTime turns it over, or back: on touch a
+  // horizontal drag browses the row, so the mouse's drag to turn the item isn't there.
   private holdFlip() {
     const press = this.press;
     if (!press || this.dragging || press.grabbed < 0 || this.opened >= 0) return;
-    const item = this.cases[press.grabbed];
+    const item = this.items[press.grabbed];
     if (!item) return;
     press.held = true;
     this.settleSpin(press.grabbed, item.spinRest + Math.PI, C.flipDuration);
   }
 
   private settleSpin(index: number, rest: number, duration: number = C.resetDuration) {
-    const item = this.cases[index];
+    const item = this.items[index];
     if (!item) return;
     const settled = () => {
       item.resetTween = null;
@@ -2767,9 +2746,9 @@ export class GalleryScene {
     item.resetTween = this.tween(item, { spinX: 0, spinY: rest }, this.reducedMotion ? 0.15 : duration, ease.power3Out, settled);
   }
 
-  // A fast mouse pass over a case nudges and twists it.
+  // A fast mouse pass over an item nudges and twists it.
   private swipe(index: number) {
-    const item = this.cases[index];
+    const item = this.items[index];
     if (!item || this.reducedMotion || Math.hypot(this.move.speedX, this.move.speedY) < C.wipeMinSpeed) return;
     const push = C.wipePushMax;
     const twist = C.wipeSpinMax;
@@ -2780,9 +2759,9 @@ export class GalleryScene {
     this.request();
   }
 
-  // A click presses the case in, tilting around the point that was hit.
+  // A click presses the item in, tilting around the point that was hit.
   private pressItem(index: number) {
-    const item = this.cases[index];
+    const item = this.items[index];
     if (!item || this.reducedMotion) return;
     item.pushVZ -= C.pressDepth;
     item.pushRotVY += this.hitUV.x * C.pressTilt;
@@ -2800,18 +2779,18 @@ export class GalleryScene {
   }
 
   private pick(): number {
-    const targets = this.cases.filter((item) => item.group.visible).map((item) => item.pick);
+    const targets = this.items.filter((item) => item.group.visible).map((item) => item.pick);
     if (!targets.length) return -1;
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hit = this.raycaster.intersectObjects(targets, false)[0];
     if (!hit) return -1;
     this.hitUV.x = hit.uv ? hit.uv.x * 2 - 1 : 0;
     this.hitUV.y = hit.uv ? hit.uv.y * 2 - 1 : 0;
-    // userData is untyped; setCollections stores each pick mesh's case index there.
+    // userData is untyped; setCollections stores each pick mesh's item index there.
     return hit.object.userData.index as number;
   }
 
-  // The view is changing: the intro or a jump plays, a case opens or closes, or the photobook comes
+  // The view is changing: the intro or a jump plays, an item opens or closes, or the photobook comes
   // out or goes back. Clicks and drags that would change it again wait until it has finished
   // (moving along the row doesn't count).
   private viewBusy() {
@@ -2868,10 +2847,10 @@ export class GalleryScene {
     if (this.reading >= 0 || this.lettering >= 0) {
       return;
     }
-    if (!this.ready || event.button !== 0 || !event.isPrimary || !this.cases.length || this.viewBusy()) return;
+    if (!this.ready || event.button !== 0 || !event.isPrimary || !this.items.length || this.viewBusy()) return;
     const point = this.updatePointer(event);
     const hit = this.pick();
-    // While a case is open a drag does nothing, on the case or beside it: it neither turns a case
+    // While an item is open a drag does nothing, on the item or beside it: it neither turns an item
     // nor scrubs the row.
     const locked = this.opened >= 0;
     this.press = {
@@ -2880,11 +2859,11 @@ export class GalleryScene {
       startX: point.x, startY: point.y,
       lastX: point.x, lastY: point.y, lastTime: performance.now(),
       locked, spinVelocity: 0,
-      // Only the case in front can be grabbed and turned.
+      // Only the item in front can be grabbed and turned.
       grabbed: !locked && hit >= 0 && Math.abs(hit - this.position) < 0.6 ? hit : -1,
       hold: 0, held: false,
     };
-    // A touch held still on the front case turns it over (holdFlip).
+    // A touch held still on the front item turns it over (holdFlip).
     if (this.press.touch && this.press.grabbed >= 0) this.press.hold = window.setTimeout(() => this.holdFlip(), C.flipHoldTime * 1000);
     this.hovered = hit;
     window.addEventListener('pointermove', this.onPointerDrag, { passive: false });
@@ -2904,8 +2883,8 @@ export class GalleryScene {
     this.inertia = 0;
     this.settle = 0;
     this.spinning = this.press.grabbed;
-    if (this.cases[this.spinning]) this.loadPhotobookBack(this.cases[this.spinning], this.collections[this.spinning]);
-    // Scrubbing the row closes an open case and turns the front case back to its front.
+    if (this.items[this.spinning]) this.loadPhotobookBack(this.items[this.spinning], this.collections[this.spinning]);
+    // Scrubbing the row closes an open item and turns the front item back to its front.
     if (this.spinning < 0 && !this.press.locked) {
       this.close();
       this.resetSpin(this.activeIndex());
@@ -2913,7 +2892,7 @@ export class GalleryScene {
     this.element.style.cursor = 'grabbing';
     this.element.style.userSelect = 'none';
     this.updateCursor();
-    const item = this.cases[this.spinning];
+    const item = this.items[this.spinning];
     if (item) {
       this.killTween(item.resetTween);
       item.resetTween = null;
@@ -2930,7 +2909,7 @@ export class GalleryScene {
       const dy = point.y - press.startY;
       if (Math.hypot(dx, dy) < C.dragStartDistance) return;
       clearTimeout(press.hold);
-      // Horizontal touch drags browse instead of turning the front case.
+      // Horizontal touch drags browse instead of turning the front item.
       if (press.touch && Math.abs(dx) >= Math.abs(dy)) press.grabbed = -1;
       this.startDrag(event);
     }
@@ -2945,10 +2924,10 @@ export class GalleryScene {
     this.request();
     if (press.locked) return;
 
-    const item = this.cases[this.spinning];
+    const item = this.items[this.spinning];
     if (item) {
       const sensitivity = C.dragSensitivity * 0.0045;
-      // The soft limit counts from where the case rests, front or back.
+      // The soft limit counts from where the item rests, front or back.
       item.spinY = item.spinRest + softSpin(item.spinY - item.spinRest, dx * sensitivity);
       item.spinX = softSpin(item.spinX, dy * sensitivity);
       press.spinVelocity += ((16.667 / elapsed) * dx * sensitivity - press.spinVelocity) * 0.5;
@@ -2988,7 +2967,7 @@ export class GalleryScene {
       if (this.element.hasPointerCapture(press.id)) this.element.releasePointerCapture(press.id);
     } catch {}
     this.request();
-    // The release after a hold that turned the case is no tap.
+    // The release after a hold that turned the item is no tap.
     if (press.held && !wasDragging) {
       this.suppressClickUntil = performance.now() + 140;
       return;
@@ -2999,10 +2978,10 @@ export class GalleryScene {
       this.inertia = 0;
       return;
     }
-    // The grabbed case, if one was (spinning is -1 otherwise) and it is still in the row.
-    const item: RowItem | undefined = this.cases[spinning];
+    // The grabbed item, if one was (spinning is -1 otherwise) and it is still in the row.
+    const item: RowItem | undefined = this.items[spinning];
     if (item) {
-      // Turned past halfway, or flicked, the case turns over; otherwise it eases back to where it
+      // Turned past halfway, or flicked, the item turns over; otherwise it eases back to where it
       // rested. A pause before letting go counts as no flick.
       const turned = item.spinY - item.spinRest;
       const flick = performance.now() - press.lastTime < 80 && Math.abs(press.spinVelocity) > C.flipFlickVelocity;
@@ -3050,7 +3029,7 @@ export class GalleryScene {
       this.goTo(hit, 'click');
       return;
     }
-    // A click opens the front case; an open case closes from the page's Back button, Escape,
+    // A click opens the front item; an open item closes from the page's Back button, Escape,
     // or Space.
     // bajoelencuadre: the front photobook opens in one go.
     this.openBook(hit);
@@ -3086,8 +3065,8 @@ export class GalleryScene {
     clearTimeout(wheel.timer);
     wheel.timer = window.setTimeout(() => this.resetWheel(), C.wheelIdleReset);
     const decayed = gap === Infinity ? 0 : wheel.envelope * Math.exp(-gap / C.wheelEnvelopeTau);
-    // While a case is open the wheel neither moves the row nor closes the case. The gesture is still
-    // followed, so the momentum tail of a swipe doesn't step the row once the case closes.
+    // While an item is open the wheel neither moves the row nor closes the item. The gesture is still
+    // followed, so the momentum tail of a swipe doesn't step the row once the item closes.
     if (this.opened >= 0) {
       Object.assign(wheel, { armed: false, rising: false, total: 0, count: 0, stepTime: now, envelope: Math.max(size, decayed), peak: Math.max(wheel.peak, size) });
       return;
@@ -3135,11 +3114,11 @@ export class GalleryScene {
     this.narrow = narrow;
     this.camera.aspect = aspect;
     this.camera.updateProjectionMatrix();
-    // Narrow viewports shrink the whole gallery so the front case still fits.
+    // Narrow viewports shrink the whole gallery so the front item still fits.
     this.gallery.scale.setScalar(C.galleryScale * clamp(aspect / 1.5, 0.45, 1));
     // The row larger (not the reader).
     const visibleHeight = 2 * Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance;
-    const frontHeight = C.photobookSize * MM * C.caseScale * this.gallery.scale.x;
+    const frontHeight = C.photobookSize * MM * C.itemScale * this.gallery.scale.x;
     this.rowScale = short ? 1 : narrow ? C.rowScaleNarrow : Math.min(C.rowScale, (C.rowFitHeight * visibleHeight) / frontHeight);
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(C.cameraFOV / 2)) * C.cameraDistance;
     const halfWidth = halfHeight * aspect;
@@ -3241,7 +3220,7 @@ export class GalleryScene {
     this.trackFrameTime(interval);
     this.lastTime = now;
     // A hidden page isn't drawn, and the motion stops with it: back on the page, a flip, a flight
-    // or a case turning over went on from where it was, finishing as late as the
+    // or an item turning over went on from where it was, finishing as late as the
     // time away. So the motion first catches up with that time, in undrawn steps of the longest
     // frame, up to longer than any of it takes. A frame that is only slow still steps at most
     // MAX_STEP, so a stall slows the motion rather than making it jump.
@@ -3261,7 +3240,7 @@ export class GalleryScene {
       const hit = this.reading >= 0 || this.lettering >= 0 ? -1 : this.pick();
       const overPage = this.pageSide();
       if (hit !== this.hovered || overPage !== this.overPage) {
-        // Only the mouse's own movement nudges a case, not a case gliding under a still pointer.
+        // Only the mouse's own movement nudges an item, not an item gliding under a still pointer.
         if (hit >= 0 && hit !== this.hovered && !this.press && moved) this.swipe(hit);
         this.hovered = hit;
         this.overPage = overPage;
@@ -3305,13 +3284,13 @@ export class GalleryScene {
     }
   }
 
-  // Where the front case ends on screen (the open photobook's pages while reading), in px from the
+  // Where the front item ends on screen (the open photobook's pages while reading), in px from the
   // stage's top, as --scene-bottom on the page: the arrows sit under it (style.css, .bottom-bar).
   // Published once the scene is still, so the arrows don't bob with the row's motion.
   // bajoelencuadre: the unfolded letter's place on the page (px, centred), as --letter-*, for the
   // poem laid over it (main.tsx). Every drawn frame once it has landed, so it is there as the poem shows.
   private publishLetter() {
-    const letter = this.cases[this.lettering]?.letter;
+    const letter = this.items[this.lettering]?.letter;
     if (!letter || this.letterOpen < 1) return;
     const [width, height] = [Math.max(1, this.element.clientWidth), Math.max(1, this.element.clientHeight)];
     BOTTOM_POINT.set((-C.letterWidth * MM) / 2, (C.letterHeight * MM) / 2, 0).applyMatrix4(letter.sheet.matrixWorld).project(this.camera);
@@ -3337,8 +3316,8 @@ export class GalleryScene {
       const { x, y, width, height } = magazine.bounds.pages;
       for (const u of [x, x + width]) for (const v of [y, y + height]) project(magazine, u, v);
     } else {
-      // The pick plane is the case's front, in the case's place (not turned with its spin).
-      const pick = this.cases[this.active]?.pick;
+      // The pick plane stands for the item, in its place (not turned with its spin).
+      const pick = this.items[this.active]?.pick;
       if (!pick) return;
       if (!pick.geometry.boundingBox) pick.geometry.computeBoundingBox();
       const box = pick.geometry.boundingBox;
@@ -3356,18 +3335,18 @@ export class GalleryScene {
     document.documentElement.style.setProperty('--scene-bottom', `${px}px`);
   }
 
-  // The motion over `dt` seconds: the row's scroll, the cases, the view's pan and the photobook. Returns
-  // how far the cases still are from where they are headed (layout).
+  // The motion over `dt` seconds: the row's scroll, the items, the view's pan and the photobook. Returns
+  // how far the items still are from where they are headed (layout).
   private advance(dt: number, now: number) {
     const frames = Math.min(3, dt * 60);
-    if (this.cases.length && !this.dragging) {
+    if (this.items.length && !this.dragging) {
       if (Math.abs(this.inertia) > 1e-5) {
         this.position += this.inertia * frames;
         this.inertia *= this.reducedMotion ? 0 : C.friction ** frames;
         if (Math.abs(this.inertia) < 4e-4) this.inertia = 0;
       }
       if (this.inertia === 0 && !this.indexTween) {
-        // Critically damped-ish spring onto the nearest case.
+        // Critically damped-ish spring onto the nearest item.
         const nearest = Math.round(clamp(this.position, 0, this.lastIndex));
         const offset = nearest - this.position;
         if (offset !== 0 || Math.abs(this.settle) > 1e-5) {
@@ -3383,7 +3362,7 @@ export class GalleryScene {
     }
     this.position = clamp(this.position, -0.05, this.lastIndex + 0.05);
 
-    // Smoothed scroll velocity drives the lean, bank and dip of the cases.
+    // Smoothed scroll velocity drives the lean, bank and dip of the items.
     if (this.reducedMotion) {
       this.flow = 0;
     } else if (dt > 0) {
@@ -3394,7 +3373,7 @@ export class GalleryScene {
     this.lastPosition = this.position;
 
     const active = this.activeIndex();
-    if (this.cases.length && active !== this.active) {
+    if (this.items.length && active !== this.active) {
       this.active = active;
       this.onIndexChange(active);
       this.updateCursor();
@@ -3404,14 +3383,14 @@ export class GalleryScene {
     this.updateViewPan();
     this.updateLetter();
     // Express the camera-facing landing in the spin group's space; the GLB and its video fly together.
-    const item = this.cases[this.zoomIndex];
+    const item = this.items[this.zoomIndex];
     if (item?.frame) {
       const portrait = item.frame.group;
       portrait.position.copy(item.spin.worldToLocal(ZOOM_POINT.copy(this.camera.position))).multiplyScalar(this.aboutZoom * C.frameZoom);
       item.spin.getWorldQuaternion(PHOTOBOOK_SCRATCH.restQuaternion).invert();
       portrait.quaternion.slerpQuaternions(FACING_CAMERA, PHOTOBOOK_SCRATCH.restQuaternion, this.aboutZoom);
     }
-    for (const item of this.cases) {
+    for (const item of this.items) {
       if (item.photobookModel.tick(now)) this.forceFrames = Math.max(this.forceFrames, 2);
     }
     this.updatePhotobook(dt);
@@ -3441,10 +3420,10 @@ export class GalleryScene {
   // The same magazine lies where it lands, closed on the cover in the same place, and keeps
   // its open spread centred. On a jump both drop out of view.
   private updatePhotobook(dt: number) {
-    const item = this.cases[this.reading];
+    const item = this.items[this.reading];
     this.renderer.shadowMap.autoUpdate = Boolean(item);
     if (!item) {
-      for (const each of this.cases) each.trueShade.value = 0;
+      for (const each of this.items) each.trueShade.value = 0;
       this.photobookSun.intensity = 0;
       this.photobookAmbient.intensity = 0;
       this.photobookFloor.visible = false;
@@ -3458,8 +3437,8 @@ export class GalleryScene {
     // keeping the intended reading height and angle without a second camera move.
     const halfHeight = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.position.z;
     const drop = ease.power3In(this.leave) * C.leaveDrop;
-    // Include the lens shift used to raise the case on short screens. The reading centre
-    // stays at photobookRaise on screen as that case-only framing disappears.
+    // Include the lens shift used to raise the row on short screens. The reading centre
+    // stays at photobookRaise on screen as that row-only framing disappears.
     readPosition.set(0, this.camera.position.y + (this.photobookRaise + this.camera.projectionMatrix.elements[9]) * halfHeight, 0);
     // The camera never turns: above the reader it frames it with a lens shift, looking straight
     // ahead. Tip the page back from that view's image plane, not toward the camera: facing a
@@ -3470,8 +3449,8 @@ export class GalleryScene {
 
     const { photobook } = item;
     if (photobook.visible) {
-      item.lid.updateWorldMatrix(true, false);
-      matrix.multiplyMatrices(item.lid.matrixWorld, item.photobookRest).decompose(restPosition, restQuaternion, restScale);
+      item.spin.updateWorldMatrix(true, false);
+      matrix.multiplyMatrices(item.spin.matrixWorld, item.photobookRest).decompose(restPosition, restQuaternion, restScale);
       // Lifted out of the row, it doesn't follow the row up as it pans away.
       restPosition.sub(this.gallery.position);
       // One change of pose, eased over the whole way: from its place in the row to the reader's
@@ -3512,7 +3491,7 @@ export class GalleryScene {
     this.photobookSun.shadow.intensity = this.photobookSingle && this.photobookShown ? C.photobookSingleShadow : 1;
     this.photobookAmbient.intensity = (this.photobookSingle ? C.photobookAmbientSingle : C.photobookAmbient) * lighting;
     // bajoelencuadre: the paper's shading (withTrueColour) only once the photobook has landed, so no
-    // fold or band of light crosses it on the way out of where the case was.
+    // fold or band of light crosses it on the way out of the row.
     const [shadeFrom, shadeUntil] = C.photobookShadeIn;
     item.trueShade.value = ease.power3InOut(clamp((t - shadeFrom) / (shadeUntil - shadeFrom), 0, 1));
     this.photobookFloor.material.opacity = C.photobookFloorShadow * this.floorShade;
@@ -3600,7 +3579,7 @@ export class GalleryScene {
     fog.far = 14 + distance - C.cameraDistance;
   }
 
-  // Places every case on a shallow arc, then eases each one toward its slot. Cases further
+  // Places every item on a shallow arc, then eases each one toward its slot. Items further
   // from the front follow more loosely, so the row trails behind fast moves.
   private layout(dt: number) {
     const active = this.activeIndex();
@@ -3612,7 +3591,7 @@ export class GalleryScene {
     const narrow = this.narrow;
     let residual = 0;
 
-    this.cases.forEach((item, index) => {
+    this.items.forEach((item, index) => {
       const offset = index - this.position;
       const distance = Math.abs(offset);
       const isActive = index === active;
@@ -3640,7 +3619,7 @@ export class GalleryScene {
       const lead = Math.max(0, 1 - distance);
       const phoneScale = C.phoneSideScale + (C.phoneLeadScale - C.phoneSideScale) * lead;
       const desktopScale = isActive ? 1 : Math.max(C.inactiveScale, 1 - distance * C.inactiveStep);
-      const restScale = (narrow ? phoneScale : desktopScale) * C.caseScale * row;
+      const restScale = (narrow ? phoneScale : desktopScale) * C.itemScale * row;
       let scale = restScale * this.intro.active;
       if (isActive) {
         // Intro: the front one rises from below and behind, turning from edge-on to the camera.
@@ -3661,10 +3640,8 @@ export class GalleryScene {
         z -= (1 - Math.min(1, grow)) * C.flightRecede;
       }
       item.group.visible = visible;
-      // The case stays closed (lid and body at rest, the pick plane its own size): the photobook
-      // lifts straight out of the lid (updatePhotobook).
 
-      // The hovered case tilts toward the cursor.
+      // The hovered item tilts toward the cursor.
       const hoverTarget = this.hovered === index && this.spinning < 0 ? 1 : 0;
       item.hover += (hoverTarget - item.hover) * Math.min(1, dt * 10);
       if (item.hover > 0.001) {

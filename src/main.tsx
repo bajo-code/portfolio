@@ -106,7 +106,7 @@ function createBubble(options: BubbleOptions) {
   const [over, setOver] = createSignal(false);
   const [shown, setShown] = createSignal(false);
   const [pressed, setPressed] = createSignal(false);
-  // Over a disabled button (the caption of an open case, the last collection's Next) a click does
+  // Over a disabled button (the caption of an open item, the last collection's Next) a click does
   // nothing, so the dot stays plain, with no label.
   const [plain, setPlain] = createSignal(false);
   const [tip, setTip] = createSignal({ text: '', shown: false });
@@ -222,7 +222,7 @@ function createBubble(options: BubbleOptions) {
     if (!mouse.raf) mouse.raf = requestAnimationFrame(follow);
   }
   // A click or a key can change or remove the element under a still pointer, with no pointer event
-  // to say so: Back hides as the case closes, the caption changes under the pointer.
+  // to say so: Back hides as the item closes, the caption changes under the pointer.
   // For a moment afterwards, check every frame what is under the pointer: drop the clone if the
   // element is gone, inactive (disabled, inert, aria-hidden) or still fading in, redraw it if the
   // element changed, or move to another button now under the pointer.
@@ -314,7 +314,7 @@ function applyTheme(theme: Theme, title: string) {
   document.title = title;
 }
 
-// The inside pages of a collection's photobook, for the scene, which adds the cover and back page its case
+// The inside pages of a collection's photobook, for the scene, which adds the cover and back page its item
 // already shows. The archive stores many photobook pages as two-page spreads: they are split only in
 // memory, preserving the source scans on disk. A scan that fails to load is left out. Kept per
 // collection, so the photobook opens again without decoding its scans again.
@@ -490,7 +490,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   }, { defer: true }));
   // A jump (see Gallery) is under way: the view is leaving, and the page's controls fade with it.
   const [leaving, setLeaving] = createSignal(false);
-  // The view is changing (a jump, the intro, a case opening or closing, the photobook going out or
+  // The view is changing (a jump, the intro, an item opening or closing, the photobook going out or
   // back): Close, Escape, Enter, Space, the wordmark and the caption do nothing until it has
   // finished, as clicks on the scene don't (see GalleryScene.viewBusy). Moving along the row works.
   const busy = () => pointer().busy || leaving();
@@ -682,7 +682,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   // Keeps the route on the collection in front and its view (see Gallery), except while a jump is still
   // on its way to the route it came from.
   createEffect(() => {
-    // No open case to show: the route tells only the row from the photobook (or the letter).
+    // No open item to show: the route tells only the row from the photobook (or the letter).
     const mode: GalleryMode | null = photobookOpen() ? (collections[active()].kind === 'letter' ? 'letter' : 'photobook') : null;
     if (active() !== letterLink) letterLink = -1;
     const path = polaroidsOpen() ? (polaroid() ? `${polaroidsPath}/${polaroid()}` : polaroidsPath) : aboutOpen() ? aboutPath : mode ? collectionPath(collections[active()]) : letterLink >= 0 ? letterPath : collectionsPath;
@@ -726,7 +726,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       return;
     }
     // The view under the about page (the browser's Back from it): only it goes. The photobook comes
-    // out of the open case or goes back as its own controls would do it.
+    // out of the open item or goes back as its own controls would do it.
     // Back from the photobook, or Forward to it, on the collection in front: as its own controls do.
     if (!leaving() && !busy() && !aboutOpen() && !link.about && index === active()) {
       if (!read && photobookOpen()) { scene.closePhotobook(); return; }
@@ -739,7 +739,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       return;
     }
     // One step from the view shown, with nothing over it (mostly the browser's Back or Forward):
-    // it plays as the page's own controls would, the case opening or closing, the row moving to
+    // it plays as the page's own controls would, the item opening or closing, the row moving to
     // another collection. Further away, or while the view is still changing, it jumps.
     if (!busy() && !pointer().photobookOut && !aboutOpen() && !read && !link.about) {
       const shownOpen = pointer().opened >= 0;
@@ -766,14 +766,14 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   }, { defer: true }));
 
   // Focus moves only when the control holding it is about to go away, and only if it got focus by
-  // keyboard (otherwise it is let go), to what takes its place. As the case opens: from About to
+  // keyboard (otherwise it is let go), to what takes its place. As the item opens: from About to
   // Close in the same corner. As it closes, the other way: from Close to About. How Close got focus is noted when it gets it (backByKeyboard): any key press, Escape
   // included, makes the focused element count as keyboard-focused from then on. A memo, so this
-  // runs only when the case opens or closes, not on every pointer change, and a computation, so
+  // runs only when the item opens or closes, not on every pointer change, and a computation, so
   // focus is read before the controls go inert or disabled, which drops it.
   // Opened from the title (or Enter/Space on the page), focus goes to Close and comes back to the
   // title. The opener is named only for the scene.openBook() call (openFrom): the scene reports its
-  // open state synchronously (updateCursor), so a declined open, or one on a case already open,
+  // open state synchronously (updateCursor), so a declined open, or one on an item already open,
   // leaves nothing behind for a later open to take.
   const isOpen = createMemo(() => pointer().opened >= 0);
   let opening: { opener: HTMLElement; index: number } | null = null;
@@ -786,7 +786,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     window.clearTimeout(focusTimer);
     setFocusTo(to ? { to, from: document.activeElement } : null);
     // Not taken within 2 s of the scene coming to rest, it lapses rather than move focus much later;
-    // while the photobook or the case is still moving (closing takes longer than 2 s) it keeps waiting.
+    // while the photobook or the item is still moving (closing takes longer than 2 s) it keeps waiting.
     if (to) armFocusLapse(to);
   }
   function armFocusLapse(to: HTMLElement) {
@@ -884,7 +884,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     scene?.setPhotobookInside(index, artistPages(collections[index], null, scene.singlePage));
   }, { defer: true }));
 
-  // The corner button (Close): from the photobook to the row, from the open case or the about page to
+  // The corner button (Close): from the photobook to the row, from the open item or the about page to
   // the row.
   function back() {
     if (busy()) return;
@@ -897,7 +897,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   // The about page opens from its link in the corner, where Close then takes over, and closes with
   // Close, Escape or the wordmark. Focus follows from one to the other if it got there by keyboard.
   const aboutShown = () => revealed() && pointer().opened < 0 && !aboutOpen() && !polaroidsOpen() && !photobookOpen() && !leaving();
-  // Close, over an open case or letter and over the about and Polaroids pages.
+  // Close, over an open item or letter and over the about and Polaroids pages.
   // Not on the about page (A24's has none): it closes with Escape, Back or the menu.
   // On the Polaroids page it is the page's only control, back home.
   const closeShown = () => (pointer().opened >= 0 || polaroidsOpen()) && !leaving();
@@ -1022,7 +1022,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     };
   }
 
-  // The scene owns the motion and reports the case in front back through setActive.
+  // The scene owns the motion and reports the item in front back through setActive.
   function onKeyDown(event: KeyboardEvent) {
     // The page zoom keeps every key from the photobook behind it; Escape plays it out, Tab stays in it.
     if (zoom()) {
@@ -1063,14 +1063,14 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       return;
     }
     if (event.altKey || event.metaKey || event.ctrlKey || !scene) return;
-    // An open case keeps the row where it is; Space, Escape and Back close it.
+    // An open item keeps the row where it is; Space, Escape and Back close it.
     const browse = pointer().opened < 0;
     if (['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key) && !browse) { event.preventDefault(); return; }
     if (event.key === 'ArrowRight') { event.preventDefault(); scene.step(1); }
     if (event.key === 'ArrowLeft') { event.preventDefault(); scene.step(-1); }
     if (event.key === 'Home') { event.preventDefault(); scene.goTo(0, 'key'); }
     if (event.key === 'End') { event.preventDefault(); scene.goTo(collections.length - 1, 'key'); }
-    // Space toggles the front case and Enter opens it, unless a control has focus: then the key is
+    // Space toggles the front item and Enter opens it, unless a control has focus: then the key is
     // that control's (Enter on an arrow steps, on the title opens).
     const onControl = Boolean((event.target as Element | null)?.closest?.('button, a, input, textarea, select'));
     if ((event.key === ' ' || event.key === 'Enter') && !onControl) {
@@ -1097,7 +1097,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
 
   onMount(() => {
     // Built after the loading screen's first paint: a frame's callbacks run before that paint, so
-    // the timer after one. Building the scene (the cases, their photobooks, the procedural textures)
+    // the timer after one. Building the scene (the items, their photobooks, the procedural textures)
     // holds the main thread for a moment that would otherwise come before anything shows.
     sceneRaf = requestAnimationFrame(() => {
       sceneRaf = 0;
@@ -1258,7 +1258,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           </div>
         </div>
       </nav>
-      {/* The right corner: Close, in the open case and the photobook, on the masthead's grid. The About
+      {/* The right corner: Close, in the open item and the photobook, on the masthead's grid. The About
           link there stays hidden (style.css); the focus hand-off still names it. */}
       <a class="corner-button about-link" classList={{ 'is-shown': aboutShown(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} ref={aboutLink}
         tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} title="Diego" onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Diego</a>
@@ -1420,7 +1420,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
 // The gallery's route: /, /collections/<collection> (its photobook) or /amo (the letter), and /about and
 // /polaroids (the same route, so the gallery stays as it is under those pages). The gallery writes it
 // as it changes. Browsing the row replaces the history entry, so it doesn't fill the browser's
-// history; each view (the open case, then the photobook) adds one, and leaving a view
+// history; each view (the open item, then the photobook) adds one, and leaving a view
 // in the page (Back, Escape, Close) goes back to the entry it came from. Every other change of the
 // path (the wordmark, the browser's Back and Forward, a link pasted into the tab) is a jump, which
 // App plays as one move rather than as the steps in between.
