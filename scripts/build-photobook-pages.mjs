@@ -2,12 +2,13 @@
 // bun scripts/build-photobook-pages.mjs [collection id ...]
 //
 // Makes the photobook's interior pages from the originals in source/collections/<collection id>/<artist id>/
-// (NN-name.jpg|jpeg|png|tif|tiff|webp, NN giving the order), one page a photo, after the owner's Photoshop
-// template (crear_plantilla_fotolibro_interior.jsx): the 2400 × 2800 master on #F5F4F0 paper, the photo in its
-// 3:4 box (taller than wide or square) or its 4:3 box (wider), whole unless its entry says how to frame it,
-// and the caption from collection.json in Archivo Regular. The photobook's pages are square, so the master
-// sits centred on a 2800 × 2800 sheet of the same paper, drawn at 1024 px as a left and a right page
-// (-l/-r.webp, with the spine's shading the other pages have) in public/collections/<id>/artists/<artist>/.
+// (NN-name.jpg|jpeg|png|tif|tiff|webp, NN giving the order), one page a photo, in the layout measured on
+// Fred Herzog's Modern Color (Hatje Cantz 2016, 270 × 270 mm; it replaced the owner's Photoshop template):
+// a 2800 × 2800 sheet of #F5F4F0 paper, the photo in its 2:3 box (taller than wide or square) or its 3:2 box
+// (wider) set toward the spine, whole unless its entry says how to frame it, and the caption from
+// collection.json in Archivo Regular centred under it. The box sits toward the spine, so the left and the
+// right page are drawn each from its own sheet, mirrored, at 1024 px (-l/-r.webp, with the spine's shading
+// the other pages have) in public/collections/<id>/artists/<artist>/.
 //
 // It rewrites each artist's photo list in collection.json from the folder, keeping what the owner wrote
 // (the artist's name, and each photo's caption, focus, crop and hidden); a new artist gets a name made from its
@@ -16,9 +17,9 @@
 // original and entry are unchanged are skipped (source/collections/.pages-cache.json).
 //
 // A collection's `intro` ({ photo, text, caption?, focus?, crop? }) is its intro spread, first after the cover:
-// the photo (source/collections/<id>/<photo>.jpg|…, beside the artists' folders) on the template as the left
-// page, intro-l.webp, and the collection's title and the text set in Archivo inside the 3:4 box as the right
-// page, intro-r.webp; the script adds their paths (left, right) to the entry. Without an `intro` its pages go.
+// the photo (source/collections/<id>/<photo>.jpg|…, beside the artists' folders) as a left page, intro-l.webp,
+// and the collection's title and the text set in Archivo inside a right page's 2:3 box, intro-r.webp; the
+// script adds their paths (left, right) to the entry. Without an `intro` its pages go.
 // See source/collections/README.md.
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
@@ -32,23 +33,29 @@ const publicDir = path.join(root, 'public', 'collections');
 const jsonPath = path.join(publicDir, 'collection.json');
 const cachePath = path.join(sourceDir, '.pages-cache.json');
 
-// The template's values, in the master's pixels (72 ppi, so its 26 pt are 26 px; tracking in 1/1000 em).
-export const TEMPLATE = {
-  width: 2400, height: 2800, paper: '#F5F4F0',
-  portrait: { left: 390, top: 210, width: 1620, height: 2160 },
-  landscape: { left: 240, top: 570, width: 1920, height: 1440 },
-  caption: { x: 1200, baseline: 2610, size: 26, tracking: 20, color: '#2B2B2B' },
+// Modern Color's layout on the sheet, in px (measured ±2 % on its right pages): each box's distance from the
+// spine (`gutter`), top and size; the caption centred on the page, its baseline at 92 % of the height. Paper,
+// caption size, tracking (1/1000 em) and colour are the Photoshop template's (26 pt at 72 ppi = 26 px).
+export const LAYOUT = {
+  size: 2800, paper: '#F5F4F0',
+  portrait: { gutter: 616, top: 224, width: 1484, height: 2226 },
+  landscape: { gutter: 196, top: 532, width: 2310, height: 1540 },
+  caption: { x: 1400, baseline: 2576, size: 26, tracking: 20, color: '#2B2B2B' },
 };
-// The intro's text page, in the master's pixels: the title line, then the paragraphs set ragged right from the
-// 3:4 box's top left (the photo's box on the facing page), in the caption's colour.
+// A box on side 'l' (the spine on the sheet's right edge) or 'r' (on its left): left, top, width, height.
+export function boxOn(kind, side) {
+  const { gutter, top, width, height } = LAYOUT[kind];
+  return { left: side === 'l' ? LAYOUT.size - gutter - width : gutter, top, width, height };
+}
+// The intro's text page, in the sheet's pixels: the title line, then the paragraphs set ragged right from the
+// right page's 2:3 box's top left (the photo's box mirrored on the facing page), in the caption's colour.
 export const INTRO = { title: { size: 40, tracking: 40 }, body: { size: 54, tracking: 0, leading: 84 }, gap: 2 };
-// The paper added either side to make the master square, and the page's size as drawn.
-export const SIDE = (TEMPLATE.height - TEMPLATE.width) / 2;
+// The page's size as drawn.
 export const PAGE = 1024;
 // The spine's shading on the existing pages, measured on them: darkening from the spine edge, per pixel at 1024.
 const GUTTER = Array.from({ length: 28 }, (_, i) => 0.14 * Math.exp(-i / 10));
 // Bump when the drawing changes, so every page is drawn again.
-const VERSION = 1;
+const VERSION = 2;
 const ORIGINAL = /^(\d+)-.+\.(jpe?g|png|tiff?|webp)$/i;
 
 // --- Archivo: the caption drawn as SVG paths from the font's outlines (librsvg loads no font files). ---
@@ -249,10 +256,10 @@ export function captionPath(font, text, { x, baseline, size, tracking, align = '
 
 // --- The page ---
 
-// The square master (2800 × 2800, the template's coordinates shifted SIDE to the right) as raw RGB.
+// The 2800 × 2800 sheet of side 'l' or 'r' as raw RGB.
 // The photo goes whole into its box (contain), or as its entry asks: `crop` [left, top, width, height] in the
 // original's pixels (upright) cut first and fitted whole, `focus` [x, y] (0–1) filling the box, cut round that point.
-export async function composePage(file, photo, font) {
+export async function composePage(file, photo, font, side) {
   const meta = await sharp(file).metadata();
   const { width, height } = meta.autoOrient ?? meta;
   let image = sharp(file).rotate();
@@ -264,7 +271,7 @@ export async function composePage(file, photo, font) {
     image = sharp(await image.extract({ left, top, width: w, height: h }).toBuffer());
   }
   const [w, h] = crop ? [crop[2], crop[3]] : [width, height];
-  const box = w > h ? TEMPLATE.landscape : TEMPLATE.portrait;
+  const box = boxOn(w > h ? 'landscape' : 'portrait', side);
   const focus = photo.focus;
   if (focus !== undefined && !(Array.isArray(focus) && focus.length === 2 && focus.every((v) => typeof v === 'number' && v >= 0 && v <= 1))) throw new Error(`${file}: "focus" must be [x, y], each from 0 to 1`);
   let resized;
@@ -276,21 +283,21 @@ export async function composePage(file, photo, font) {
     resized = sharp(scaled).extract({ left: clamp(focus[0] * sw - box.width / 2, sw - box.width), top: clamp(focus[1] * sh - box.height / 2, sh - box.height), width: box.width, height: box.height });
   } else resized = image.resize(box.width, box.height, { fit: 'inside' });
   const { data, info } = await resized.toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
-  const layers = [{ input: data, raw: { width: info.width, height: info.height, channels: info.channels }, left: SIDE + box.left + Math.round((box.width - info.width) / 2), top: box.top + Math.round((box.height - info.height) / 2) }];
+  const layers = [{ input: data, raw: { width: info.width, height: info.height, channels: info.channels }, left: box.left + Math.round((box.width - info.width) / 2), top: box.top + Math.round((box.height - info.height) / 2) }];
   const caption = typeof photo.caption === 'string' ? photo.caption.trim() : '';
   if (caption) {
-    const { x, color, ...rest } = TEMPLATE.caption;
-    const d = captionPath(font, caption, { x: SIDE + x, ...rest });
-    layers.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${TEMPLATE.height}" height="${TEMPLATE.height}"><path d="${d}" fill="${color}"/></svg>`), left: 0, top: 0 });
+    const { color, ...rest } = LAYOUT.caption;
+    const d = captionPath(font, caption, rest);
+    layers.push({ input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${LAYOUT.size}" height="${LAYOUT.size}"><path d="${d}" fill="${color}"/></svg>`), left: 0, top: 0 });
   }
-  return sharp({ create: { width: TEMPLATE.height, height: TEMPLATE.height, channels: 3, background: TEMPLATE.paper } }).composite(layers).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return sharp({ create: { width: LAYOUT.size, height: LAYOUT.size, channels: 3, background: LAYOUT.paper } }).composite(layers).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 }
 
-// The intro's text page: the square master (as composePage's) with the title line and the text, its paragraphs
-// split at blank lines and wrapped at spaces to the 3:4 box's width. Throws when the text does not fit the box.
+// The intro's text page: a right page's sheet with the title line and the text, its paragraphs split at blank
+// lines and wrapped at spaces to its 2:3 box's width. Throws when the text does not fit the box.
 // shortcut: no hyphenation or justification; a word wider than the box runs out of it (none is, in prose).
 export function introTextPage(font, title, text) {
-  const box = TEMPLATE.portrait, x = SIDE + box.left, { body } = INTRO;
+  const box = boxOn('portrait', 'r'), x = box.left, { body } = INTRO;
   const lines = [];
   let baseline = box.top + INTRO.title.size;
   if (title?.trim()) {
@@ -315,21 +322,17 @@ export function introTextPage(font, title, text) {
   const bottom = (lines.at(-1)?.baseline ?? box.top) + body.size * 0.25;
   if (bottom > box.top + box.height) throw new Error(`the intro text is too long for its page: ${Math.round(bottom - box.top)} of ${box.height} px; shorten it`);
   const d = lines.map((l) => captionPath(font, l.text, { x, baseline: l.baseline, size: l.size, tracking: l.tracking, align: 'left' })).join('');
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TEMPLATE.height}" height="${TEMPLATE.height}"><path d="${d}" fill="${TEMPLATE.caption.color}"/></svg>`;
-  return sharp({ create: { width: TEMPLATE.height, height: TEMPLATE.height, channels: 3, background: TEMPLATE.paper } }).composite([{ input: Buffer.from(svg), left: 0, top: 0 }]).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${LAYOUT.size}" height="${LAYOUT.size}"><path d="${d}" fill="${LAYOUT.caption.color}"/></svg>`;
+  return sharp({ create: { width: LAYOUT.size, height: LAYOUT.size, channels: 3, background: LAYOUT.paper } }).composite([{ input: Buffer.from(svg), left: 0, top: 0 }]).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 }
 
-// The master drawn at PAGE px as the left and right pages, each shaded along its spine edge (either can be left out).
-async function writePages(master, leftFile, rightFile) {
-  const page = await sharp(master.data, { raw: master.info }).resize(PAGE, PAGE, { kernel: 'lanczos3' }).raw().toBuffer();
-  const shade = (spineRight) => {
-    const strip = Buffer.alloc(GUTTER.length * PAGE * 4);
-    for (let y = 0; y < PAGE; y++) GUTTER.forEach((alpha, i) => { strip[(y * GUTTER.length + (spineRight ? GUTTER.length - 1 - i : i)) * 4 + 3] = Math.round(alpha * 255); });
-    return { input: strip, raw: { width: GUTTER.length, height: PAGE, channels: 4 }, left: spineRight ? PAGE - GUTTER.length : 0, top: 0 };
-  };
-  const raw = { raw: { width: PAGE, height: PAGE, channels: 3 } };
-  if (leftFile) await sharp(page, raw).composite([shade(true)]).webp({ quality: 85, effort: 6, smartSubsample: true }).toFile(leftFile);
-  if (rightFile) await sharp(page, raw).composite([shade(false)]).webp({ quality: 85, effort: 6, smartSubsample: true }).toFile(rightFile);
+// A side's sheet drawn at PAGE px as its page, shaded along its spine edge (the right edge on 'l', the left on 'r').
+async function writePage(sheet, file, side) {
+  const page = await sharp(sheet.data, { raw: sheet.info }).resize(PAGE, PAGE, { kernel: 'lanczos3' }).raw().toBuffer();
+  const spineRight = side === 'l', strip = Buffer.alloc(GUTTER.length * PAGE * 4);
+  for (let y = 0; y < PAGE; y++) GUTTER.forEach((alpha, i) => { strip[(y * GUTTER.length + (spineRight ? GUTTER.length - 1 - i : i)) * 4 + 3] = Math.round(alpha * 255); });
+  const shade = { input: strip, raw: { width: GUTTER.length, height: PAGE, channels: 4 }, left: spineRight ? PAGE - GUTTER.length : 0, top: 0 };
+  await sharp(page, { raw: { width: PAGE, height: PAGE, channels: 3 } }).composite([shade]).webp({ quality: 85, effort: 6, smartSubsample: true }).toFile(file);
 }
 
 // --- The run ---
@@ -365,8 +368,8 @@ async function main() {
         const hash = createHash('sha1').update(`${VERSION}\n${collection.title}\n${JSON.stringify(owner)}\n`).update(await readFile(original)).digest('hex');
         if (cache[introKey] === hash && (await Promise.all(introOutputs.map((out) => readFile(out).then(() => true, () => false)))).every(Boolean)) skipped++;
         else {
-          await writePages(await composePage(original, owner, font), introOutputs[0], null);
-          await writePages(await introTextPage(font, collection.title, owner.text), null, introOutputs[1]);
+          await writePage(await composePage(original, owner, font, 'l'), introOutputs[0], 'l');
+          await writePage(await introTextPage(font, collection.title, owner.text), introOutputs[1], 'r');
           cache[introKey] = hash;
           drawn++;
           console.log(`  ${introKey}`);
@@ -400,7 +403,7 @@ async function main() {
         const hash = createHash('sha1').update(`${VERSION}\n${JSON.stringify(owner)}\n`).update(await readFile(original)).digest('hex');
         const outputs = [photo.left, photo.right].map((page) => path.join(publicDir, collectionId, page));
         if (cache[key] === hash && (await Promise.all(outputs.map((out) => readFile(out).then(() => true, () => false)))).every(Boolean)) { skipped++; continue; }
-        await writePages(await composePage(original, owner, font), ...outputs);
+        for (const [i, side] of ['l', 'r'].entries()) await writePage(await composePage(original, owner, font, side), outputs[i], side);
         cache[key] = hash;
         drawn++;
         console.log(`  ${key}${owner.caption ? ` «${owner.caption}»` : ''}`);

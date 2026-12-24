@@ -2,7 +2,9 @@
 
 The photos the photobook's pages are made from. They stay on this machine: git ignores everything
 here but this README (keep a backup of your own). `scripts/build-photobook-pages.mjs` draws every page
-from them with the Photoshop template (paper #F5F4F0, a 3:4 or 4:3 box, the caption in Archivo) into
+from them in the layout measured on Fred Herzog's *Modern Color* (270 × 270 mm; it replaced the Photoshop
+template): paper #F5F4F0, a 3:2 or 2:3 box toward the spine (so the left and right pages mirror), the
+caption centred under it in Archivo, into
 `public/collections/<collection>/artists/<artist>/`, which is what the site uses.
 
 ```
@@ -36,7 +38,7 @@ extension), and what you add to it is kept on every run:
 ```
 
 - `caption`: the text under the photo. Without one, the page has no caption.
-- The photo goes into its box whole (taller than wide or square: the 3:4 box; wider: the 4:3 box),
+- The photo goes into its box whole (taller than wide or square: the 2:3 box; wider: the 3:2 box),
   with paper round it if its shape is not the box's. To frame it yourself:
   - `"focus": [x, y]`: fills the box, cutting off what is outside it, kept as near that point as
     fits: `[0.5, 0.5]` the centre, `[0.5, 0]` the top, `[0, 0.5]` the left (each from 0 to 1).
@@ -59,7 +61,7 @@ Put the photo in the collection's folder (not an artist's) and give the collecti
 
 - `photo`: the photo's file name without the extension (`intro` for `intro.png`).
 - `text`: the right page's text, a blank line (`\n\n`) between paragraphs; the script breaks the lines
-  inside the photo's 3:4 box, in Archivo. If it does not fit, the run stops and says so: shorten it.
+  inside a right page's 2:3 box (the photo's box, mirrored), in Archivo. If it does not fit, the run stops and says so: shorten it.
 - `caption`, `focus`, `crop`: as on a photo, for the photo.
 
 The pages are `public/collections/<collection>/intro-l.webp` and `intro-r.webp`; the script adds their

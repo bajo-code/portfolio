@@ -1,8 +1,8 @@
 // bun scripts/check-photobook-pages.mjs
 // The page generator (scripts/build-photobook-pages.mjs) on sample originals in a temporary collection,
 // `temporal` (source/collections/temporal/ and public/collections/temporal/, both removed with its
-// collection.json entry and cache keys at the end, even on failure): the template's geometry and caption
-// on the master, the -l/-r pages, collection.json's lists (names and captions kept, a new artist's
+// collection.json entry and cache keys at the end, even on failure): the measured Modern Color geometry
+// (boxes toward the spine, mirrored on the left and right sheets) and caption, the -l/-r pages, collection.json's lists (names and captions kept, a new artist's
 // placeholder name), the cache, focus and crop, hidden, a removed original, and the intro spread (its photo
 // and text pages, removed with its entry). With the dev server up
 // (TEST_URL, CHROME to override) it also opens the collection in headless Chrome: its pages in the
@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import sharp from 'sharp';
-import { composePage, introTextPage, loadFont, PAGE, SIDE, TEMPLATE } from './build-photobook-pages.mjs';
+import { composePage, introTextPage, loadFont, PAGE } from './build-photobook-pages.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ID = 'temporal';
@@ -76,14 +76,14 @@ const RED = [220, 30, 30], BLUE = [30, 30, 200], GREEN = [30, 160, 60], GREY = [
 const solid = (width, height, rgb, marks = []) => sharp({ create: { width, height, channels: 3, background: { r: rgb[0], g: rgb[1], b: rgb[2] } } })
   .composite(marks.map(([left, top, w, h, c]) => ({ input: { create: { width: w, height: h, channels: 3, background: { r: c[0], g: c[1], b: c[2] } } }, left, top })));
 const originals = {
-  // 2:3 portrait, red bands top and bottom: seen when it fits whole, cut away when it fills the 3:4 box.
-  'los-retratos/01-portrait.jpg': solid(1000, 1500, BLUE, [[0, 0, 1000, 50, RED], [0, 1450, 1000, 50, RED]]).jpeg({ quality: 95 }),
+  // 3:4 portrait, red bands left and right: seen when it fits whole, cut away when it fills the 2:3 box.
+  'los-retratos/01-portrait.jpg': solid(900, 1200, BLUE, [[0, 0, 30, 1200, RED], [870, 0, 30, 1200, RED]]).jpeg({ quality: 95 }),
   'los-retratos/02-square.png': solid(1200, 1200, GREEN).png(),
-  // 3:2, its left half orange: a 3:4 crop inside it fills the portrait box with orange alone.
+  // 3:2, its left half orange: a 2:3 crop inside it fills the portrait box with orange alone.
   'los-retratos/03-cut.jpg': solid(1500, 1000, PURPLE, [[0, 0, 750, 1000, ORANGE]]).jpeg({ quality: 95 }),
-  'the_wide_band/01-wide.tif': solid(1600, 1200, GREY).tiff(),
-  // The intro's photo, 3:4: it fills the portrait box. In the collection's folder, not an artist's.
-  'intro.jpg': solid(900, 1200, ORANGE).jpeg({ quality: 95 }),
+  'the_wide_band/01-wide.tif': solid(1800, 1200, GREY).tiff(),
+  // The intro's photo, 2:3: it fills the portrait box. In the collection's folder, not an artist's.
+  'intro.jpg': solid(1000, 1500, ORANGE).jpeg({ quality: 95 }),
 };
 
 let chrome, closed, socket, profile;
@@ -103,53 +103,55 @@ try {
   });
   await writeJson(config);
 
-  // The master: paper, boxes at the template's coordinates, the caption.
+  // The sheets: paper, the measured boxes toward the spine on each side, the caption.
   const font = await loadFont(path.join(root, 'source', 'fonts', 'Archivo-Regular.ttf'));
-  const master = async (name, photo = {}) => {
-    const { data, info } = await composePage(path.join(source, name), photo, font);
+  const master = async (name, photo, side) => {
+    const { data, info } = await composePage(path.join(source, name), photo, font, side);
     assert.deepEqual([info.width, info.height, info.channels], [2800, 2800, 3]);
-    const at = (x, y) => [...data.subarray((y * 2800 + x) * 3, (y * 2800 + x) * 3 + 3)];
-    return { data, at, X: (x) => x + SIDE };
+    return { at: (x, y) => [...data.subarray((y * 2800 + x) * 3, (y * 2800 + x) * 3 + 3)] };
   };
   const near = (got, want, tolerance, what) => assert.ok(got.every((v, i) => Math.abs(v - want[i]) <= tolerance), `${what}: ${got} is not ${want}`);
-  // The edges of a box filled from (left, top) to (right, bottom), template x: inside is `rgb`, a pixel out is paper.
-  const edges = (page, [left, top, right, bottom], rgb, what) => {
-    const { at, X } = page, midX = Math.round((left + right) / 2), midY = Math.round((top + bottom) / 2);
-    for (const [x, y, inside] of [[left, midY, 1], [left - 1, midY, 0], [right - 1, midY, 1], [right, midY, 0], [midX, top, 1], [midX, top - 1, 0], [midX, bottom - 1, 1], [midX, bottom, 0]]) near(at(X(x), y), inside ? rgb : paper, 6, `${what} at (${x}, ${y})`);
+  // Modern Color's boxes on the 2800 sheet, [left, top, right, bottom]: landscape 3:2 196 px and portrait 2:3
+  // 616 px from the spine (the -l sheet's right edge, the -r sheet's left), so the two sides mirror.
+  const BOX = { landscape: { l: [294, 532, 2604, 2072], r: [196, 532, 2506, 2072] }, portrait: { l: [700, 224, 2184, 2450], r: [616, 224, 2100, 2450] } };
+  // The edges of a box filled from (left, top) to (right, bottom): inside is `rgb`, a pixel out is paper.
+  const edges = ({ at }, [left, top, right, bottom], rgb, what) => {
+    const midX = Math.round((left + right) / 2), midY = Math.round((top + bottom) / 2);
+    for (const [x, y, inside] of [[left, midY, 1], [left - 1, midY, 0], [right - 1, midY, 1], [right, midY, 0], [midX, top, 1], [midX, top - 1, 0], [midX, bottom - 1, 1], [midX, bottom, 0]]) near(at(x, y), inside ? rgb : paper, 6, `${what} at (${x}, ${y})`);
   };
-  const P = TEMPLATE.portrait, L = TEMPLATE.landscape;
-  const wide = await master('the_wide_band/01-wide.tif', { caption: 'HELLO 2026' });
-  for (const [x, y] of [[0, 0], [2799, 0], [0, 2799], [2799, 2799]]) assert.deepEqual(wide.at(x, y), paper, `paper #F5F4F0 at (${x}, ${y})`);
-  edges(wide, [L.left, L.top, L.left + L.width, L.top + L.height], GREY, '4:3 fills the 4:3 box');
-  // The caption's ink: centred on x 1200, sitting on the baseline 2610, #2B2B2B at its darkest.
-  let minX = 2800, maxX = 0, minY = 2800, maxY = 0, darkest = 255;
-  for (let y = 2400; y < 2800; y++) for (let x = 0; x < 2800; x++) {
-    const p = wide.at(x, y);
-    if (p.some((v, i) => Math.abs(v - paper[i]) > 30)) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); darkest = Math.min(darkest, p[0]); }
+  for (const side of ['l', 'r']) {
+    const wide = await master('the_wide_band/01-wide.tif', { caption: 'HELLO 2026' }, side);
+    for (const [x, y] of [[0, 0], [2799, 0], [0, 2799], [2799, 2799]]) assert.deepEqual(wide.at(x, y), paper, `-${side}: paper #F5F4F0 at (${x}, ${y})`);
+    edges(wide, BOX.landscape[side], GREY, `-${side}: 3:2 fills the 3:2 box`);
+    // The caption's ink: centred on the page (x 1400) on either side, on the baseline 2576, #2B2B2B at its darkest.
+    let minX = 2800, maxX = 0, minY = 2800, maxY = 0, darkest = 255;
+    for (let y = 2460; y < 2800; y++) for (let x = 0; x < 2800; x++) {
+      const p = wide.at(x, y);
+      if (p.some((v, i) => Math.abs(v - paper[i]) > 30)) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); darkest = Math.min(darkest, p[0]); }
+    }
+    const centre = (minX + maxX + 1) / 2;
+    assert.ok(Math.abs(centre - 1400) <= 3, `-${side}: caption centred on 1400, at ${centre}`);
+    assert.ok(Math.abs(maxY + 1 - 2576) <= 1.5, `-${side}: caption on the baseline 2576, ink ends at ${maxY + 1}`);
+    assert.ok(maxY - minY >= 15 && maxY - minY <= 22, `caption cap height ${maxY - minY + 1} px for 26 px type`);
+    near([darkest, darkest, darkest], ink, 3, 'caption colour #2B2B2B');
+
+    const [left, top, right, bottom] = BOX.portrait[side], midX = Math.round((left + right) / 2), midY = Math.round((top + bottom) / 2);
+    const portrait = await master('los-retratos/01-portrait.jpg', {}, side);
+    // Whole (the default): 1484 × 1979 centred in the 2:3 box, its red bands showing, paper above and below.
+    for (const [x, y, rgb] of [[left, midY, RED], [left - 1, midY, paper], [left + 60, midY, BLUE], [right - 1, midY, RED], [right, midY, paper], [midX, top + 100, paper], [midX, top + 140, BLUE], [midX, bottom - 100, paper], [midX, bottom - 140, BLUE]]) near(portrait.at(x, y), rgb, 12, `-${side}: 3:4 fits whole in the 2:3 box, its bands showing, at (${x}, ${y})`);
+    for (let y = 2460; y < 2800; y += 2) for (let x = 0; x < 2800; x += 2) assert.deepEqual(portrait.at(x, y), paper, 'no caption, no ink');
+    const filled = await master('los-retratos/01-portrait.jpg', { focus: [0.5, 0.5] }, side);
+    edges(filled, BOX.portrait[side], BLUE, `-${side}: focus fills the 2:3 box, its bands cut away`);
+    const leftmost = await master('los-retratos/01-portrait.jpg', { focus: [0, 0.5] }, side);
+    near(leftmost.at(left + 10, midY), RED, 12, `-${side}: focus at the left keeps the left band`);
+    edges(await master('los-retratos/02-square.png', {}, side), [left, 595, right, 2079], GREEN, `-${side}: a square fits whole in the 2:3 box`);
+    const cut = await master('los-retratos/03-cut.jpg', { crop: [100, 100, 600, 900] }, side);
+    edges(cut, BOX.portrait[side], ORANGE, `-${side}: a 2:3 crop fills the 2:3 box`);
+    near(cut.at(right - 4, midY), ORANGE, 12, 'the crop leaves the purple half out');
   }
-  const centre = (minX + maxX + 1) / 2 - SIDE;
-  assert.ok(Math.abs(centre - 1200) <= 3, `caption centred on 1200, at ${centre}`);
-  assert.ok(Math.abs(maxY + 1 - 2610) <= 1.5, `caption on the baseline 2610, ink ends at ${maxY + 1}`);
-  assert.ok(maxY - minY >= 15 && maxY - minY <= 22, `caption cap height ${maxY - minY + 1} px for 26 px type`);
-  near([darkest, darkest, darkest], ink, 3, 'caption colour #2B2B2B');
-  const portrait = await master('los-retratos/01-portrait.jpg');
-  // Whole (the default): 1440 × 2160 centred in the 3:4 box, its red bands showing.
-  for (const [x, y, rgb] of [[480, 1200, BLUE], [479, 1200, paper], [1919, 1200, BLUE], [1920, 1200, paper], [1200, P.top, RED], [1200, P.top - 1, paper], [1200, P.top + P.height - 1, RED], [1200, P.top + P.height, paper]]) near(portrait.at(portrait.X(x), y), rgb, 12, `2:3 fits whole, its bands showing, at (${x}, ${y})`);
-  assert.ok(portrait.at(portrait.X(450), 1200).every((v, i) => v === paper[i]), 'paper beside a photo that fits whole');
-  for (let y = 2400; y < 2800; y += 2) for (let x = SIDE; x < 2600; x += 2) assert.deepEqual(portrait.at(x, y), paper, 'no caption, no ink');
-  const filled = await master('los-retratos/01-portrait.jpg', { focus: [0.5, 0.5] });
-  edges(filled, [P.left, P.top, P.left + P.width, P.top + P.height], BLUE, 'focus fills the 3:4 box');
-  near(filled.at(filled.X(1200), P.top), BLUE, 12, 'focus centre cuts the top band away');
-  const top = await master('los-retratos/01-portrait.jpg', { focus: [0.5, 0] });
-  near(top.at(top.X(1200), P.top + 10), RED, 12, 'focus at the top keeps the top band');
-  const square = await master('los-retratos/02-square.png');
-  edges(square, [P.left, P.top + 270, P.left + P.width, P.top + 270 + P.width], GREEN, 'a square fits whole in the 3:4 box');
-  const cut = await master('los-retratos/03-cut.jpg', { crop: [100, 100, 600, 800] });
-  edges(cut, [P.left, P.top, P.left + P.width, P.top + P.height], ORANGE, 'a 3:4 crop fills the 3:4 box');
-  near(cut.at(cut.X(P.left + P.width - 4), 1200), ORANGE, 12, 'the crop leaves the purple half out');
-  await assert.rejects(composePage(path.join(source, 'los-retratos/03-cut.jpg'), { crop: [1000, 0, 600, 800] }, font), /"crop" must be/);
-  await assert.rejects(composePage(path.join(source, 'los-retratos/03-cut.jpg'), { focus: [2, 0] }, font), /"focus" must be/);
-  console.log('Master: paper, 3:4 and 4:3 boxes, whole, focus and crop, caption centred on its baseline in #2B2B2B passed.');
+  await assert.rejects(composePage(path.join(source, 'los-retratos/03-cut.jpg'), { crop: [1000, 0, 600, 800] }, font, 'r'), /"crop" must be/);
+  await assert.rejects(composePage(path.join(source, 'los-retratos/03-cut.jpg'), { focus: [2, 0] }, font, 'r'), /"focus" must be/);
+  console.log('Sheets: paper, 3:2 and 2:3 boxes toward the spine mirrored -l/-r, whole, focus and crop, caption centred on 1400 on its baseline 2576 in #2B2B2B passed.');
 
   // First run: every page drawn, the lists from the folders.
   assert.match(run(), /^4 pages drawn, 0 unchanged, 0 removed; collection.json updated$/);
@@ -167,6 +169,9 @@ try {
     const spine = side === 'l' ? PAGE - 1 : 0, outer = side === 'l' ? 0 : PAGE - 1;
     near(at(outer, 5), paper, 3, `-${side} outer edge is paper`);
     assert.ok(at(spine, 5)[0] < paper[0] - 25, `-${side} is shaded along its spine (${at(spine, 5)})`);
+    // Mirrored: sheet x 245 (at 1024, 90) is in the -r box (from 196) and the -l page's outer margin (to 294).
+    near(at(90, 476), side === 'r' ? GREY : paper, 8, `-${side}: its own box, toward its spine`);
+    near(at(PAGE - 1 - 90, 476), side === 'l' ? GREY : paper, 8, `-${side}: its own box, toward its spine`);
   }
   const mtime = async (f) => (await stat(f)).mtimeMs;
   const times = {};
@@ -180,18 +185,18 @@ try {
   // The owner's edits: a caption, a focus and a crop redraw those pages alone, and survive the run.
   await editPhoto('los-retratos', '02-square', (p) => { p.caption = 'Título de la fotografía, 2026'; });
   await editPhoto('los-retratos', '01-portrait', (p) => { p.focus = [0.5, 0.5]; });
-  await editPhoto('los-retratos', '03-cut', (p) => { p.crop = [100, 100, 600, 800]; });
+  await editPhoto('los-retratos', '03-cut', (p) => { p.crop = [100, 100, 600, 900]; });
   await sleep(20);
   assert.match(run(), /^3 pages drawn, 1 unchanged, 0 removed/);
   assert.equal(await mtime(file('the_wide_band', '01-wide', 'r')), times['01-wide'], 'the unchanged page is not redrawn');
   for (const n of ['01-portrait', '02-square', '03-cut']) assert.notEqual(await mtime(file('los-retratos', n, 'r')), times[n], `${n} redrawn`);
   entry = await temporal();
-  assert.deepEqual(entry.artists[1].photos.map(({ file: f, caption, focus, crop }) => [f, caption, focus, crop]), [['01-portrait', undefined, [0.5, 0.5], undefined], ['02-square', 'Título de la fotografía, 2026', undefined, undefined], ['03-cut', undefined, undefined, [100, 100, 600, 800]]]);
+  assert.deepEqual(entry.artists[1].photos.map(({ file: f, caption, focus, crop }) => [f, caption, focus, crop]), [['01-portrait', undefined, [0.5, 0.5], undefined], ['02-square', 'Título de la fotografía, 2026', undefined, undefined], ['03-cut', undefined, undefined, [100, 100, 600, 900]]]);
   {
-    // The page drawn with the focus: at 1024, the box's top row (template y 210) is blue, not red.
+    // The page drawn with the focus: at 1024, just inside the -r box's left edge (sheet x 626) is blue, not the red band.
     const { data } = await pixels(file('los-retratos', '01-portrait', 'r'));
     const at = (x, y) => [...data.subarray((y * PAGE + x) * 3, (y * PAGE + x) * 3 + 3)];
-    near(at(512, Math.round((P.top + 6) * PAGE / 2800)), BLUE, 20, 'the focus reached the drawn page');
+    near(at(Math.round(626 * PAGE / 2800), 489), BLUE, 20, 'the focus reached the drawn page');
   }
 
   // Hidden: kept in collection.json, left out of the site.
@@ -244,7 +249,8 @@ try {
   assert.equal(JSON.stringify((await readJson()).collections[0]), entreBefore, 'Entre tupés untouched');
   console.log('Runs: lists, names, captions, cache, owner edits, hidden and a removed original passed.');
 
-  // The intro spread: its text set inside the template's 3:4 box, on the paper.
+  // The intro spread: its text set inside a right page's 2:3 box (616–2100 from the spine, top 224), on the paper.
+  const P = BOX.portrait;
   const introText = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur: cigüeña, ñandú, canción.';
   {
     const { data, info } = await introTextPage(font, 'Muestras temporales', introText);
@@ -254,9 +260,9 @@ try {
       const o = (y * 2800 + x) * 3;
       if ([0, 1, 2].some((i) => Math.abs(data[o + i] - paper[i]) > 30)) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); darkest = Math.min(darkest, data[o]); rows.add(y); }
     }
-    assert.ok(minX >= SIDE + P.left && maxX < SIDE + P.left + P.width && minY >= P.top && maxY < P.top + P.height, `the text inside the 3:4 box, its ink at x ${minX - SIDE}–${maxX - SIDE}, y ${minY}–${maxY}`);
-    assert.ok(minX - SIDE - P.left <= 6, `the text set from the box's left edge, at ${minX - SIDE}`);
-    assert.ok(maxX - SIDE > P.left + P.width * 0.8, `the lines run across the box, to ${maxX - SIDE}`);
+    assert.ok(minX >= P.r[0] && maxX < P.r[2] && minY >= P.r[1] && maxY < P.r[3], `the text inside the right page's 2:3 box, its ink at x ${minX}–${maxX}, y ${minY}–${maxY}`);
+    assert.ok(minX - P.r[0] <= 6, `the text set from the box's left edge, at ${minX}`);
+    assert.ok(maxX > P.r[0] + (P.r[2] - P.r[0]) * 0.8, `the lines run across the box, to ${maxX}`);
     near([darkest, darkest, darkest], ink, 3, 'the text in #2B2B2B');
     // Lines: runs of inked rows; the title, then the wrapped paragraphs.
     let lines = 0;
@@ -271,21 +277,22 @@ try {
   assert.match(run(), /^1 pages drawn, 3 unchanged, 0 removed; collection.json updated$/);
   assert.deepEqual((await temporal()).intro, { photo: 'intro', text: introText, left: 'intro-l.webp', right: 'intro-r.webp' }, 'the intro entry names its pages');
   {
-    const box = [SIDE + P.left, P.top, SIDE + P.left + P.width, P.top + P.height].map((v) => v * PAGE / 2800);
+    const [photoBox, box] = [P.l, P.r].map((b) => b.map((v) => v * PAGE / 2800));
     const inBox = (x, y, margin) => x >= box[0] - margin && x < box[2] + margin && y >= box[1] - margin && y < box[3] + margin;
     const left = await pixels(introFile('l')), right = await pixels(introFile('r'));
     for (const { info } of [left, right]) assert.deepEqual([info.width, info.height], [PAGE, PAGE], 'intro pages are 1024 × 1024');
     const at = ({ data }, x, y) => [...data.subarray((y * PAGE + x) * 3, (y * PAGE + x) * 3 + 3)];
     near(at(left, 5, 5), paper, 3, 'intro-l outer edge is paper');
     assert.ok(at(left, PAGE - 1, 5)[0] < paper[0] - 25, 'intro-l shaded along its spine');
-    for (const [x, y] of [[box[0] + 4, 512], [box[2] - 5, 512], [512, box[1] + 4], [512, box[3] - 5]]) near(at(left, Math.round(x), Math.round(y)), ORANGE, 20, `intro photo fills its 3:4 box at (${x}, ${y})`);
-    for (const [x, y] of [[box[0] - 4, 512], [512, box[1] - 4], [512, box[3] + 4]]) near(at(left, Math.round(x), Math.round(y)), paper, 6, `paper round the intro photo at (${x}, ${y})`);
+    const midX = (photoBox[0] + photoBox[2]) / 2;
+    for (const [x, y] of [[photoBox[0] + 4, 512], [photoBox[2] - 5, 512], [midX, photoBox[1] + 4], [midX, photoBox[3] - 5]]) near(at(left, Math.round(x), Math.round(y)), ORANGE, 20, `intro photo fills a left page's 2:3 box at (${x}, ${y})`);
+    for (const [x, y] of [[photoBox[0] - 4, 512], [photoBox[2] + 4, 512], [midX, photoBox[1] - 4], [midX, photoBox[3] + 4]]) near(at(left, Math.round(x), Math.round(y)), paper, 6, `paper round the intro photo at (${x}, ${y})`);
     near(at(right, PAGE - 6, 5), paper, 3, 'intro-r outer edge is paper');
     assert.ok(at(right, 0, 5)[0] < paper[0] - 25, 'intro-r shaded along its spine');
     let inked = 0;
     for (let y = 0; y < PAGE; y++) for (let x = 28; x < PAGE; x++) {
       const dark = at(right, x, y)[0] < paper[0] - 60;
-      if (dark) { inked++; assert.ok(inBox(x, y, 2), `intro-r ink only inside the template's box, not at (${x}, ${y})`); }
+      if (dark) { inked++; assert.ok(inBox(x, y, 2), `intro-r ink only inside the right page's 2:3 box, not at (${x}, ${y})`); }
     }
     assert.ok(inked > 2000, `intro-r has its text (${inked} inked pixels)`);
   }
@@ -296,7 +303,7 @@ try {
   assert.match(run(), /^0 pages drawn, 3 unchanged, 1 removed$/);
   assert.ok(!existsSync(introFile('l')) && !existsSync(introFile('r')), 'without its entry, the intro pages are gone');
   assert.equal(JSON.stringify((await readJson()).collections[0]), entreBefore, 'Entre tupés untouched');
-  console.log('Intro: text set in the 3:4 box, intro-l/-r drawn, cached, removed with its entry passed.');
+  console.log('Intro: photo in a left page\'s 2:3 box, text in a right page\'s, intro-l/-r drawn, cached, removed with its entry passed.');
 } finally {
   socket?.close();
   chrome?.kill();

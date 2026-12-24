@@ -643,14 +643,19 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - Photobook pages are drawn by `scripts/build-photobook-pages.mjs` (the owner chose «Automático» over
   Photoshop) from originals in `source/collections/<collection>/<artist>/NN-name.*`, one folder per
   artist (its name is the filter's id, NN the order), kept out of git and out of `public/`. Each photo
-  is one page after the owner's template (`crear_plantilla_fotolibro_interior.jsx`), its values kept as
-  they are: the 2400 × 2800 master on #F5F4F0, the 3:4 box 1620 × 2160 at (390, 210) for a photo taller
-  than wide or square, the 4:3 box 1920 × 1440 at (240, 570) for a wider one, the caption centred on
-  x 1200 with its baseline at 2610 in Archivo Regular 26 px (26 pt at 72 ppi), tracking 20, #2B2B2B.
-  The photobook is square, so the master is centred on a 2800 × 2800 sheet of the same paper (the owner
-  chose that over a 6:7 photobook) and drawn at 1024 px as a -l and a -r page with the spine shading
-  the hand-made pages had (0.14 · e^(−i/10) over 28 px, measured on them); no -s or `wide`: a landscape
-  is one page too. 1024 px like every other page (the scene's textures and the page zoom); at that size
+  is one page in the layout measured on Fred Herzog's *Modern Color* (Hatje Cantz 2016, 270 × 270 mm;
+  the owner asked for less white at the sides and chose «Sí, medidas de Modern Color»), on a
+  2800 × 2800 sheet of #F5F4F0: a photo wider than tall in a 3:2 box 2310 × 1540 at top 532, 196 px from
+  the spine (outer margin 294); a taller or square one in a 2:3 box 1484 × 2226 at top 224, 616 px from
+  the spine (outer 700); the caption centred on the page (x 1400) with its baseline at 2576 (92 %), in
+  Archivo Regular 26 px, tracking 20, #2B2B2B; no page numbers (the owner's «No»). The box sits toward
+  the spine, so each photo's -l and -r pages are drawn from their own sheets, mirrored, at 1024 px with
+  the spine shading the hand-made pages had (0.14 · e^(−i/10) over 28 px, measured on them); no -s or
+  `wide`: a landscape is one page too. It replaced the owner's Photoshop template
+  (`crear_plantilla_fotolibro_interior.jsx`: a 2400 × 2800 master centred on the square sheet, 3:4 and
+  4:3 boxes, caption at x 1200, baseline 2610), whose paper, font and caption type it keeps. Most of
+  the originals are about 4:3, so whole (contain) they leave paper at the box's ends (landscapes) or
+  above and below (portraits); `focus` fills the box. 1024 px like every other page (the scene's textures and the page zoom); at that size
   the caption is about 9.5 px, small as in a printed book; a larger copy for the zoom was not made.
 - A photo goes into its box whole (contain, paper round it) unless its entry frames it: `focus`
   [x, y] fills the box round that point, `crop` [left, top, width, height] cuts first and fits the cut
@@ -672,16 +677,14 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   family); google/fonts holds only the variable font, whose default outlines are SemiBold.
 - The intro spread (the owner: «una vez entras a la coleccion debe ir esta foto imagen izquierda y un
   texto imagen derecha»): a collection's `intro` ({photo, text}) is drawn by the same script as
-  `intro-l.webp`, its photo (an original in `source/collections/<id>/`) on the template like any other,
+  `intro-l.webp`, its photo (an original in `source/collections/<id>/`) as a left page like any other,
   and `intro-r.webp`, the collection's title (Archivo 40 px, tracking 40) and the text (Archivo 54 px on
-  84 px leading, ragged right, a blank line between paragraphs) set from the 3:4 box's top left, so it
-  lines up with the facing photo; the script wraps the lines and stops on a text that does not fit the
+  84 px leading, ragged right, a blank line between paragraphs) set in a right page's 2:3 box (top 224,
+  616–2100 px from the spine), mirroring the facing portrait box; the script wraps the lines and stops on a text that does not fit the
   box. It opens the photobook of every artist only («Todos»; `artistPages`), its two pages keeping the
   artists on a left page; with one picked the photobook starts with that artist. On a phone the photo
   page shows its -l file (its spine shading on the outer edge there). Entre tupés' text is lorem ipsum
   until the owner writes it.
-- «Entre tupés, creepers y rockabilly» keeps its hand-made pages (neutral paper, about #f6f6f6, landscapes
-  across spreads) until its originals are added and the script redraws them on the template's #F5F4F0.
 
 ### Licensing
 
