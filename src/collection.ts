@@ -73,7 +73,15 @@ interface Artist {
 
 // A photo's pages: a vertical's on a page of its own, as a left page and as a right one; a
 // landscape's two halves of a spread at full bleed, and on a page of its own (single).
+// Pages drawn by scripts/build-photobook-pages.mjs name their original (`file`, NN-name without the
+// extension) and are each one page; `caption`, `focus` and `crop` are how it draws them, and `hidden`
+// leaves the photo out of the photobook (the loader drops it).
 interface ArtistPhoto {
+  file?: string;
+  caption?: string;
+  focus?: [number, number];
+  crop?: [number, number, number, number];
+  hidden?: boolean;
   wide?: boolean;
   left: string;
   right: string;
@@ -222,7 +230,7 @@ export async function loadCatalog(): Promise<Catalog> {
         model: resolve(collection.model),
         artists: collection.artists?.map((artist) => ({
           ...artist,
-          photos: artist.photos.map((photo) => ({ ...photo, left: resolve(photo.left)!, right: resolve(photo.right)!, single: resolve(photo.single) })),
+          photos: artist.photos.filter((photo) => !photo.hidden).map((photo) => ({ ...photo, left: resolve(photo.left)!, right: resolve(photo.right)!, single: resolve(photo.single) })),
         })),
       };
     }),

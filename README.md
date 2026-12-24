@@ -50,6 +50,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 | `public/images/` | The about page's hero photo (`.avif` with a `.webp` twin). |
 | `public/*.svg`, `public/favicon.png` | The logo, the close sketch (`close.svg`), the arrows, the page zoom's viewfinder and the tab icon. |
 | `public/fonts/` | The self-hosted type as woff2: ITC Fenice (Regular and Oblique), Cormorant Garamond and Inter Tight; see its README. |
+| `source/collections/` | The originals of the photobook pages, `<collection>/<artist>/NN-name.jpg`, kept out of git (see its README); `source/fonts/` the captions' font (Archivo Regular, OFL). |
 | `scripts/` | The data scripts and the checks (below). |
 
 ## The catalog
@@ -76,7 +77,26 @@ Optimising new artwork, for every collection or the ones named:
 bun scripts/optimize-images.mjs [collection id ...]  # AVIF and WebP at the sizes the page draws, plus the covers' small copies for phones, paths rewritten (sharp)
 ```
 
-The photobook pages were picked and verified by hand; `specs/DECISIONS.md` (The data) records how.
+## Photobook pages
+
+The photobook's pages are drawn from the original photos with the owner's Photoshop template, without
+Photoshop:
+
+1. Put the photos in `source/collections/<collection id>/<artist id>/`, named `NN-name.jpg` (or
+   `.jpeg`, `.png`, `.tif`, `.tiff`, `.webp`; `NN` orders them). The folder's name is the artist's id for
+   the artist list; the collection must already be in `collection.json`.
+2. Run `bun scripts/build-photobook-pages.mjs [collection id ...]`. Each photo becomes one page
+   (`public/collections/<id>/artists/<artist>/NN-name-l.webp` and `-r.webp`, 1024 px) and the artist's
+   photo list in `collection.json` is written from the folder; a new artist gets a name from its folder.
+3. In `collection.json`, edit the artist's `name` and give each photo a `caption`; to frame a photo,
+   `focus: [x, y]` (fill the box round that point, 0–1) or `crop: [left, top, width, height]` (in the
+   photo's pixels); `hidden: true` leaves it out of the photobook. Run the script again: it redraws only
+   what changed and never overwrites a name, caption or framing.
+
+Deleting an original removes its pages and its entry on the next run; an artist or collection with no
+folder in `source/collections/` is left alone. `source/collections/README.md` has the details.
+The pages of «Entre tupés, creepers y rockabilly» were made by hand before this (`specs/DECISIONS.md`,
+The data) until its originals are added.
 
 ## Checks
 
@@ -89,6 +109,7 @@ bun scripts/check-info-rows.mjs
 bun scripts/check-legacy-links.mjs
 bun scripts/check-scrollbar.mjs
 bun scripts/check-frame-avatar.mjs
+bun scripts/check-photobook-pages.mjs  # with the dev server running it also opens the samples in Chrome
 # the next four start headless Chrome over CDP against the dev server (CHROME, TEST_URL to override)
 bun scripts/check-frame-opening.mjs
 bun scripts/check-page-zoom.mjs
@@ -103,6 +124,7 @@ bun scripts/check-polaroids.mjs
 | `check-legacy-links.mjs` | Node only: where older links, former collection ids and paths with a trailing slash move to (`moveLegacyLinks`, collection.ts), at the root and under `/portfolio/`. |
 | `check-scrollbar.mjs` | Node only: the lists' custom scroll bar thumb (`syncScrollbar`, main.tsx) at the top, the bottom and with nothing to scroll. |
 | `check-frame-avatar.mjs` | Node only: the frame's `.glb` resolves, its `Portrait` material has its embedded JPEG, and the `avatar` is an MP4. |
+| `check-photobook-pages.mjs` | The page generator on sample originals in a temporary collection (`temporal`, removed with its entry at the end, even on failure): the template's paper, boxes and caption (centred on x 1200, baseline 2610, #2B2B2B) on the master, the 1024 px -l/-r pages and their spine shading, `collection.json`'s lists, names and captions kept, the cache, `focus`, `crop`, `hidden` and a removed original; with the dev server, the samples in the photobook and the artist list. |
 | `check-frame-opening.mjs` | Dev server and Chrome: the portrait's flight to `/about` by click, keyboard and reduced motion, and Escape and Back. |
 | `check-page-zoom.mjs` | Dev server and Chrome: the page zoom's buttons, dialog and exits at 1440 and 390 px, and that the photobook still turns afterwards. |
 | `check-polaroids.mjs` | Dev server and Chrome: with sample photos it copies into `public/polaroids/` (and removes, even on failure), at 1440 and 390 px: the stream's cards and their `matrix3d`, blank frames, only the corner X, the wheel, a touch drag and the arrows moving it (not the page or the gallery under it), a photo's route and back, the X home to the row as it was; reduced motion and no photos. |

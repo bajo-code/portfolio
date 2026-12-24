@@ -6,3 +6,10 @@ dist/
 public/collections/temporal/
 public/collections/**/*.jpg
 public/collections/**/*.jpeg
+# The originals the photobook pages are made from (scripts/build-photobook-pages.mjs) and its cache stay out
+# too; the font it draws the captions with and the folder's README are kept.
+source/*
+!source/fonts/
+!source/collections/
+source/collections/*
+!source/collections/README.md

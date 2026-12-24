@@ -50,7 +50,8 @@ update the section it belongs to rather than appending a dated entry.
   Polaroids page" below.
 - **The data**: `public/collections/collection.json` and `public/collections/<id>/`: the collections, each
   with its title, dates, artists and their photos, its cover and photobook pages recorded in
-  `sources`; the upcoming ones (`soon`) have neutral ids (`collection-02` …).
+  `sources`; the upcoming ones (`soon`) have neutral ids (`collection-02` …). The photobook pages are
+  drawn from the originals in `source/collections/` by `scripts/build-photobook-pages.mjs` (The data, below).
 
 ## Decisions to keep
 
@@ -635,13 +636,43 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   collection's folder. Each collection's `sources` records the exact image used for the cover and the
   photobook; `photobookFit: contain` keeps each scanned panel whole when artwork crosses a spread's
   centre. The CD version's tracklists, store links and cover download script were removed.
+- Photobook pages are drawn by `scripts/build-photobook-pages.mjs` (the owner chose «Automático» over
+  Photoshop) from originals in `source/collections/<collection>/<artist>/NN-name.*`, one folder per
+  artist (its name is the filter's id, NN the order), kept out of git and out of `public/`. Each photo
+  is one page after the owner's template (`crear_plantilla_fotolibro_interior.jsx`), its values kept as
+  they are: the 2400 × 2800 master on #F5F4F0, the 3:4 box 1620 × 2160 at (390, 210) for a photo taller
+  than wide or square, the 4:3 box 1920 × 1440 at (240, 570) for a wider one, the caption centred on
+  x 1200 with its baseline at 2610 in Archivo Regular 26 px (26 pt at 72 ppi), tracking 20, #2B2B2B.
+  The photobook is square, so the master is centred on a 2800 × 2800 sheet of the same paper (the owner
+  chose that over a 6:7 photobook) and drawn at 1024 px as a -l and a -r page with the spine shading
+  the hand-made pages had (0.14 · e^(−i/10) over 28 px, measured on them); no -s or `wide`: a landscape
+  is one page too. 1024 px like every other page (the scene's textures and the page zoom); at that size
+  the caption is about 9.5 px, small as in a printed book; a larger copy for the zoom was not made.
+- A photo goes into its box whole (contain, paper round it) unless its entry frames it: `focus`
+  [x, y] fills the box round that point, `crop` [left, top, width, height] cuts first and fits the cut
+  whole (the owner asked to reframe landscapes by hand). `hidden: true` keeps the original and entry
+  but the loader drops the photo (`loadCollection`). Captions are written per photo in
+  `collection.json` (`caption`, the owner's choice), and the script keeps every field it does not
+  write (`name`, `caption`, `focus`, `crop`, `hidden`); a new artist gets a name from its folder.
+  Deleting an original removes its pages and entry on the next run; an artist or collection with no
+  folder is never touched, so a clone without originals changes nothing. With a folder, an artist's
+  list is its folder's (hand-made entries leave the list; their files stay). Pages whose original and
+  entry did not change are skipped (`source/collections/.pages-cache.json`).
+- The captions are drawn as SVG paths read from the font file (glyf outlines, composites for the
+  accents, GPOS pair kerning) and composited with sharp: librsvg loads no font files, and drawing them
+  in headless Chrome would make the script need a browser. Not done: ligatures (fi, fl stay apart).
+  Font: the static Archivo-Regular.ttf from googlefonts/Archivo (Google Fonts' repository for the
+  family); google/fonts holds only the variable font, whose default outlines are SemiBold.
+- «Entre tupés, creepers y rockabilly» keeps its hand-made pages (neutral paper, about #f6f6f6, landscapes
+  across spreads) until its originals are added and the script redraws them on the template's #F5F4F0.
 
 ### Licensing
 
 - The author's original source code is under PolyForm Noncommercial 1.0.0 to allow noncommercial
   reuse, modification and distribution. The license does not cover third-party collection artwork,
   scans or logos; the self-hosted font keeps its own licence: ITC Fenice is commercial and its web licence has
-  not been cleared (the owner's decision; `public/fonts/README.md`).
+  not been cleared (the owner's decision; `public/fonts/README.md`). Archivo Regular (OFL,
+  `source/fonts/OFL.txt`) only draws the page captions; the site does not load it.
 
 ## Known gaps and ideas not planned
 
