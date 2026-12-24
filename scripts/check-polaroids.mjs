@@ -21,9 +21,9 @@ const folder = new URL('../public/polaroids/', import.meta.url);
 const pages = new URL('../public/collections/entre-tupes-creepers-y-rockabilly/artists/los_torontos/', import.meta.url);
 // Name, the page copied, and what the page must call it. «sin-año» has no year, so it is left out.
 const samples = [
-  ['2023-ana.webp', '01-s.webp'], ['2023-luis-y-marta.webp', '02-s.webp'],
-  ['2024-pablo.webp', '01-l.webp'], ['2024-sara.webp', '02-l.webp'],
-  ['2025-juan-y-ana.webp', '03-l.webp'], ['sin-anio.webp', '04-l.webp'],
+  ['2023-ana.webp', '01-25_10Oct_R2_Ilford-Delta-3200_10-l.webp'], ['2023-luis-y-marta.webp', '02-25_10Oct_R2_Ilford-Delta-3200_14-l.webp'],
+  ['2024-pablo.webp', '03-25_10Oct_R2_Ilford-Delta-3200_20-l.webp'], ['2024-sara.webp', '04-25_10Oct_R2_Ilford-Delta-3200_23-l.webp'],
+  ['2025-juan-y-ana.webp', '05-25_10Oct_R2_Ilford-Delta-3200_24-l.webp'], ['sin-anio.webp', '06-25_10Oct_R2_Ilford-Delta-3200_25-l.webp'],
 ];
 const expected = [['2023-ana', 'Ana', '2023'], ['2023-luis-y-marta', 'Luis y Marta', '2023'], ['2024-pablo', 'Pablo', '2024'], ['2024-sara', 'Sara', '2024'], ['2025-juan-y-ana', 'Juan y Ana', '2025']];
 const shots = await mkdtemp(join(tmpdir(), 'polaroids-shots-'));

@@ -32,90 +32,93 @@
       },
       "artists": [
         {
-          "id": "mf_chicken",
+          "id": "mfc_chicken",
           "name": "MFC Chicken",
           "photos": [
             {
-              "left": "artists/mf_chicken/01-l.webp",
-              "right": "artists/mf_chicken/01-r.webp"
+              "file": "01-25_06Jun_Eastman-Double-XX_09",
+              "left": "artists/mfc_chicken/01-25_06Jun_Eastman-Double-XX_09-l.webp",
+              "right": "artists/mfc_chicken/01-25_06Jun_Eastman-Double-XX_09-r.webp"
             },
             {
-              "left": "artists/mf_chicken/02-l.webp",
-              "right": "artists/mf_chicken/02-r.webp"
+              "file": "02-25_06Jun_Eastman-Double-XX_10",
+              "left": "artists/mfc_chicken/02-25_06Jun_Eastman-Double-XX_10-l.webp",
+              "right": "artists/mfc_chicken/02-25_06Jun_Eastman-Double-XX_10-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/mf_chicken/03-l.webp",
-              "right": "artists/mf_chicken/03-r.webp",
-              "single": "artists/mf_chicken/03-s.webp"
+              "file": "03-25_06Jun_Eastman-Double-XX_11",
+              "left": "artists/mfc_chicken/03-25_06Jun_Eastman-Double-XX_11-l.webp",
+              "right": "artists/mfc_chicken/03-25_06Jun_Eastman-Double-XX_11-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/mf_chicken/04-l.webp",
-              "right": "artists/mf_chicken/04-r.webp",
-              "single": "artists/mf_chicken/04-s.webp"
+              "file": "04-25_06Jun_Eastman-Double-XX_17",
+              "left": "artists/mfc_chicken/04-25_06Jun_Eastman-Double-XX_17-l.webp",
+              "right": "artists/mfc_chicken/04-25_06Jun_Eastman-Double-XX_17-r.webp"
             },
             {
-              "left": "artists/mf_chicken/05-l.webp",
-              "right": "artists/mf_chicken/05-r.webp"
+              "file": "05-25_06Jun_Eastman-Double-XX_18",
+              "left": "artists/mfc_chicken/05-25_06Jun_Eastman-Double-XX_18-l.webp",
+              "right": "artists/mfc_chicken/05-25_06Jun_Eastman-Double-XX_18-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/mf_chicken/06-l.webp",
-              "right": "artists/mf_chicken/06-r.webp",
-              "single": "artists/mf_chicken/06-s.webp"
+              "file": "06-25_06Jun_Eastman-Double-XX_19",
+              "left": "artists/mfc_chicken/06-25_06Jun_Eastman-Double-XX_19-l.webp",
+              "right": "artists/mfc_chicken/06-25_06Jun_Eastman-Double-XX_19-r.webp"
             },
             {
-              "left": "artists/mf_chicken/07-l.webp",
-              "right": "artists/mf_chicken/07-r.webp"
+              "file": "07-25_06Jun_Eastman-Double-XX_24",
+              "left": "artists/mfc_chicken/07-25_06Jun_Eastman-Double-XX_24-l.webp",
+              "right": "artists/mfc_chicken/07-25_06Jun_Eastman-Double-XX_24-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/mf_chicken/08-l.webp",
-              "right": "artists/mf_chicken/08-r.webp",
-              "single": "artists/mf_chicken/08-s.webp"
+              "file": "08-25_06Jun_Eastman-Double-XX_25",
+              "left": "artists/mfc_chicken/08-25_06Jun_Eastman-Double-XX_25-l.webp",
+              "right": "artists/mfc_chicken/08-25_06Jun_Eastman-Double-XX_25-r.webp"
             },
             {
-              "left": "artists/mf_chicken/09-l.webp",
-              "right": "artists/mf_chicken/09-r.webp"
+              "file": "09-25_06Jun_Eastman-Double-XX_29",
+              "left": "artists/mfc_chicken/09-25_06Jun_Eastman-Double-XX_29-l.webp",
+              "right": "artists/mfc_chicken/09-25_06Jun_Eastman-Double-XX_29-r.webp"
             },
             {
-              "left": "artists/mf_chicken/10-l.webp",
-              "right": "artists/mf_chicken/10-r.webp"
+              "file": "10-25_06Jun_Eastman-Double-XX_30",
+              "left": "artists/mfc_chicken/10-25_06Jun_Eastman-Double-XX_30-l.webp",
+              "right": "artists/mfc_chicken/10-25_06Jun_Eastman-Double-XX_30-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/mf_chicken/11-l.webp",
-              "right": "artists/mf_chicken/11-r.webp",
-              "single": "artists/mf_chicken/11-s.webp"
+              "file": "11-25_06Jun_Eastman-Double-XX_31",
+              "left": "artists/mfc_chicken/11-25_06Jun_Eastman-Double-XX_31-l.webp",
+              "right": "artists/mfc_chicken/11-25_06Jun_Eastman-Double-XX_31-r.webp"
             },
             {
-              "left": "artists/mf_chicken/12-l.webp",
-              "right": "artists/mf_chicken/12-r.webp"
+              "file": "12-25_06Jun_Eastman-Double-XX_32",
+              "left": "artists/mfc_chicken/12-25_06Jun_Eastman-Double-XX_32-l.webp",
+              "right": "artists/mfc_chicken/12-25_06Jun_Eastman-Double-XX_32-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/mf_chicken/13-l.webp",
-              "right": "artists/mf_chicken/13-r.webp",
-              "single": "artists/mf_chicken/13-s.webp"
+              "file": "13-25_06Jun_Eastman-Double-XX_33",
+              "left": "artists/mfc_chicken/13-25_06Jun_Eastman-Double-XX_33-l.webp",
+              "right": "artists/mfc_chicken/13-25_06Jun_Eastman-Double-XX_33-r.webp"
             },
             {
-              "left": "artists/mf_chicken/14-l.webp",
-              "right": "artists/mf_chicken/14-r.webp"
+              "file": "14-25_06Jun_Eastman-Double-XX_34",
+              "left": "artists/mfc_chicken/14-25_06Jun_Eastman-Double-XX_34-l.webp",
+              "right": "artists/mfc_chicken/14-25_06Jun_Eastman-Double-XX_34-r.webp"
             },
             {
-              "left": "artists/mf_chicken/15-l.webp",
-              "right": "artists/mf_chicken/15-r.webp"
+              "file": "15-25_06Jun_Eastman-Double-XX_35",
+              "left": "artists/mfc_chicken/15-25_06Jun_Eastman-Double-XX_35-l.webp",
+              "right": "artists/mfc_chicken/15-25_06Jun_Eastman-Double-XX_35-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/mf_chicken/16-l.webp",
-              "right": "artists/mf_chicken/16-r.webp",
-              "single": "artists/mf_chicken/16-s.webp"
+              "file": "16-25_06Jun_Eastman-Double-XX_36",
+              "left": "artists/mfc_chicken/16-25_06Jun_Eastman-Double-XX_36-l.webp",
+              "right": "artists/mfc_chicken/16-25_06Jun_Eastman-Double-XX_36-r.webp"
             },
             {
-              "left": "artists/mf_chicken/17-l.webp",
-              "right": "artists/mf_chicken/17-r.webp"
+              "file": "17-25_06Jun_Eastman-Double-XX_38",
+              "left": "artists/mfc_chicken/17-25_06Jun_Eastman-Double-XX_38-l.webp",
+              "right": "artists/mfc_chicken/17-25_06Jun_Eastman-Double-XX_38-r.webp"
             }
           ]
         },
@@ -124,92 +127,84 @@
           "name": "Claudio & The Roosters",
           "photos": [
             {
-              "wide": true,
-              "left": "artists/claudio_roosters/01-l.webp",
-              "right": "artists/claudio_roosters/01-r.webp",
-              "single": "artists/claudio_roosters/01-s.webp"
+              "file": "01-25_06Jun_Kentmere-400_01",
+              "left": "artists/claudio_roosters/01-25_06Jun_Kentmere-400_01-l.webp",
+              "right": "artists/claudio_roosters/01-25_06Jun_Kentmere-400_01-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/claudio_roosters/02-l.webp",
-              "right": "artists/claudio_roosters/02-r.webp",
-              "single": "artists/claudio_roosters/02-s.webp"
+              "file": "02-25_06Jun_Kentmere-400_02",
+              "left": "artists/claudio_roosters/02-25_06Jun_Kentmere-400_02-l.webp",
+              "right": "artists/claudio_roosters/02-25_06Jun_Kentmere-400_02-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/claudio_roosters/03-l.webp",
-              "right": "artists/claudio_roosters/03-r.webp",
-              "single": "artists/claudio_roosters/03-s.webp"
+              "file": "03-25_06Jun_Kentmere-400_03",
+              "left": "artists/claudio_roosters/03-25_06Jun_Kentmere-400_03-l.webp",
+              "right": "artists/claudio_roosters/03-25_06Jun_Kentmere-400_03-r.webp"
             },
             {
-              "left": "artists/claudio_roosters/04-l.webp",
-              "right": "artists/claudio_roosters/04-r.webp"
+              "file": "04-26_02Feb_03Mar_Kentmere-400_19",
+              "left": "artists/claudio_roosters/04-26_02Feb_03Mar_Kentmere-400_19-l.webp",
+              "right": "artists/claudio_roosters/04-26_02Feb_03Mar_Kentmere-400_19-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/claudio_roosters/05-l.webp",
-              "right": "artists/claudio_roosters/05-r.webp",
-              "single": "artists/claudio_roosters/05-s.webp"
+              "file": "05-26_02Feb_03Mar_Kentmere-400_21",
+              "left": "artists/claudio_roosters/05-26_02Feb_03Mar_Kentmere-400_21-l.webp",
+              "right": "artists/claudio_roosters/05-26_02Feb_03Mar_Kentmere-400_21-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/claudio_roosters/06-l.webp",
-              "right": "artists/claudio_roosters/06-r.webp",
-              "single": "artists/claudio_roosters/06-s.webp"
+              "file": "06-26_02Feb_03Mar_Kentmere-400_22",
+              "left": "artists/claudio_roosters/06-26_02Feb_03Mar_Kentmere-400_22-l.webp",
+              "right": "artists/claudio_roosters/06-26_02Feb_03Mar_Kentmere-400_22-r.webp"
             },
             {
-              "left": "artists/claudio_roosters/07-l.webp",
-              "right": "artists/claudio_roosters/07-r.webp"
+              "file": "07-26_02Feb_03Mar_Kentmere-400_24",
+              "left": "artists/claudio_roosters/07-26_02Feb_03Mar_Kentmere-400_24-l.webp",
+              "right": "artists/claudio_roosters/07-26_02Feb_03Mar_Kentmere-400_24-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/claudio_roosters/08-l.webp",
-              "right": "artists/claudio_roosters/08-r.webp",
-              "single": "artists/claudio_roosters/08-s.webp"
+              "file": "08-26_02Feb_03Mar_Kentmere-400_25",
+              "left": "artists/claudio_roosters/08-26_02Feb_03Mar_Kentmere-400_25-l.webp",
+              "right": "artists/claudio_roosters/08-26_02Feb_03Mar_Kentmere-400_25-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/claudio_roosters/09-l.webp",
-              "right": "artists/claudio_roosters/09-r.webp",
-              "single": "artists/claudio_roosters/09-s.webp"
+              "file": "09-26_02Feb_03Mar_Kentmere-400_26",
+              "left": "artists/claudio_roosters/09-26_02Feb_03Mar_Kentmere-400_26-l.webp",
+              "right": "artists/claudio_roosters/09-26_02Feb_03Mar_Kentmere-400_26-r.webp"
             },
             {
-              "left": "artists/claudio_roosters/10-l.webp",
-              "right": "artists/claudio_roosters/10-r.webp"
+              "file": "10-26_02Feb_03Mar_Kentmere-400_29",
+              "left": "artists/claudio_roosters/10-26_02Feb_03Mar_Kentmere-400_29-l.webp",
+              "right": "artists/claudio_roosters/10-26_02Feb_03Mar_Kentmere-400_29-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/claudio_roosters/11-l.webp",
-              "right": "artists/claudio_roosters/11-r.webp",
-              "single": "artists/claudio_roosters/11-s.webp"
+              "file": "11-26_02Feb_03Mar_Kentmere-400_31",
+              "left": "artists/claudio_roosters/11-26_02Feb_03Mar_Kentmere-400_31-l.webp",
+              "right": "artists/claudio_roosters/11-26_02Feb_03Mar_Kentmere-400_31-r.webp"
             },
             {
-              "left": "artists/claudio_roosters/12-l.webp",
-              "right": "artists/claudio_roosters/12-r.webp"
+              "file": "12-26_02Feb_03Mar_Kentmere-400_32",
+              "left": "artists/claudio_roosters/12-26_02Feb_03Mar_Kentmere-400_32-l.webp",
+              "right": "artists/claudio_roosters/12-26_02Feb_03Mar_Kentmere-400_32-r.webp"
             },
             {
-              "left": "artists/claudio_roosters/13-l.webp",
-              "right": "artists/claudio_roosters/13-r.webp"
+              "file": "13-26_02Feb_03Mar_Kentmere-400_33",
+              "left": "artists/claudio_roosters/13-26_02Feb_03Mar_Kentmere-400_33-l.webp",
+              "right": "artists/claudio_roosters/13-26_02Feb_03Mar_Kentmere-400_33-r.webp"
             },
             {
-              "left": "artists/claudio_roosters/14-l.webp",
-              "right": "artists/claudio_roosters/14-r.webp"
+              "file": "14-26_02Feb_03Mar_Kentmere-400_34",
+              "left": "artists/claudio_roosters/14-26_02Feb_03Mar_Kentmere-400_34-l.webp",
+              "right": "artists/claudio_roosters/14-26_02Feb_03Mar_Kentmere-400_34-r.webp"
             },
             {
-              "left": "artists/claudio_roosters/15-l.webp",
-              "right": "artists/claudio_roosters/15-r.webp"
+              "file": "15-26_02Feb_03Mar_Kentmere-400_35",
+              "left": "artists/claudio_roosters/15-26_02Feb_03Mar_Kentmere-400_35-l.webp",
+              "right": "artists/claudio_roosters/15-26_02Feb_03Mar_Kentmere-400_35-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/claudio_roosters/16-l.webp",
-              "right": "artists/claudio_roosters/16-r.webp",
-              "single": "artists/claudio_roosters/16-s.webp"
-            },
-            {
-              "wide": true,
-              "left": "artists/claudio_roosters/17-l.webp",
-              "right": "artists/claudio_roosters/17-r.webp",
-              "single": "artists/claudio_roosters/17-s.webp"
+              "file": "16-26_03Mar_Ilford-Delta-3200_0027",
+              "left": "artists/claudio_roosters/16-26_03Mar_Ilford-Delta-3200_0027-l.webp",
+              "right": "artists/claudio_roosters/16-26_03Mar_Ilford-Delta-3200_0027-r.webp"
             }
           ]
         },
@@ -218,10 +213,9 @@
           "name": "Los Vólidos",
           "photos": [
             {
-              "wide": true,
-              "left": "artists/los_volidos/01-l.webp",
-              "right": "artists/los_volidos/01-r.webp",
-              "single": "artists/los_volidos/01-s.webp"
+              "file": "01-25_06Jun_Kentmere-400_06",
+              "left": "artists/los_volidos/01-25_06Jun_Kentmere-400_06-l.webp",
+              "right": "artists/los_volidos/01-25_06Jun_Kentmere-400_06-r.webp"
             }
           ]
         },
@@ -230,10 +224,9 @@
           "name": "Charlie Hightone",
           "photos": [
             {
-              "wide": true,
-              "left": "artists/charlie_hightone/01-l.webp",
-              "right": "artists/charlie_hightone/01-r.webp",
-              "single": "artists/charlie_hightone/01-s.webp"
+              "file": "01-25_06Jun_Kentmere-400_08",
+              "left": "artists/charlie_hightone/01-25_06Jun_Kentmere-400_08-l.webp",
+              "right": "artists/charlie_hightone/01-25_06Jun_Kentmere-400_08-r.webp"
             }
           ]
         },
@@ -242,86 +235,99 @@
           "name": "La Perra Blanco",
           "photos": [
             {
-              "left": "artists/la_perra_blanco/01-l.webp",
-              "right": "artists/la_perra_blanco/01-r.webp"
+              "file": "01-25_07Jul_R2_Kentmere-400_03",
+              "left": "artists/la_perra_blanco/01-25_07Jul_R2_Kentmere-400_03-l.webp",
+              "right": "artists/la_perra_blanco/01-25_07Jul_R2_Kentmere-400_03-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/la_perra_blanco/02-l.webp",
-              "right": "artists/la_perra_blanco/02-r.webp",
-              "single": "artists/la_perra_blanco/02-s.webp"
+              "file": "02-25_07Jul_R2_Kentmere-400_06",
+              "left": "artists/la_perra_blanco/02-25_07Jul_R2_Kentmere-400_06-l.webp",
+              "right": "artists/la_perra_blanco/02-25_07Jul_R2_Kentmere-400_06-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/la_perra_blanco/03-l.webp",
-              "right": "artists/la_perra_blanco/03-r.webp",
-              "single": "artists/la_perra_blanco/03-s.webp"
+              "file": "03-25_07Jul_R2_Kentmere-400_08",
+              "left": "artists/la_perra_blanco/03-25_07Jul_R2_Kentmere-400_08-l.webp",
+              "right": "artists/la_perra_blanco/03-25_07Jul_R2_Kentmere-400_08-r.webp"
             },
             {
-              "left": "artists/la_perra_blanco/04-l.webp",
-              "right": "artists/la_perra_blanco/04-r.webp"
+              "file": "04-26_04Apr_Ilford-Delta-3200_09",
+              "left": "artists/la_perra_blanco/04-26_04Apr_Ilford-Delta-3200_09-l.webp",
+              "right": "artists/la_perra_blanco/04-26_04Apr_Ilford-Delta-3200_09-r.webp"
             },
             {
-              "left": "artists/la_perra_blanco/05-l.webp",
-              "right": "artists/la_perra_blanco/05-r.webp"
+              "file": "05-26_04Apr_Ilford-Delta-3200_10",
+              "left": "artists/la_perra_blanco/05-26_04Apr_Ilford-Delta-3200_10-l.webp",
+              "right": "artists/la_perra_blanco/05-26_04Apr_Ilford-Delta-3200_10-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/la_perra_blanco/06-l.webp",
-              "right": "artists/la_perra_blanco/06-r.webp",
-              "single": "artists/la_perra_blanco/06-s.webp"
+              "file": "06-26_04Apr_Ilford-Delta-3200_11",
+              "left": "artists/la_perra_blanco/06-26_04Apr_Ilford-Delta-3200_11-l.webp",
+              "right": "artists/la_perra_blanco/06-26_04Apr_Ilford-Delta-3200_11-r.webp"
             },
             {
-              "left": "artists/la_perra_blanco/07-l.webp",
-              "right": "artists/la_perra_blanco/07-r.webp"
+              "file": "07-26_04Apr_Ilford-Delta-3200_12",
+              "left": "artists/la_perra_blanco/07-26_04Apr_Ilford-Delta-3200_12-l.webp",
+              "right": "artists/la_perra_blanco/07-26_04Apr_Ilford-Delta-3200_12-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/la_perra_blanco/08-l.webp",
-              "right": "artists/la_perra_blanco/08-r.webp",
-              "single": "artists/la_perra_blanco/08-s.webp"
+              "file": "08-26_04Apr_Ilford-Delta-3200_13",
+              "left": "artists/la_perra_blanco/08-26_04Apr_Ilford-Delta-3200_13-l.webp",
+              "right": "artists/la_perra_blanco/08-26_04Apr_Ilford-Delta-3200_13-r.webp"
             },
             {
-              "left": "artists/la_perra_blanco/09-l.webp",
-              "right": "artists/la_perra_blanco/09-r.webp"
+              "file": "09-26_04Apr_Ilford-Delta-3200_14",
+              "left": "artists/la_perra_blanco/09-26_04Apr_Ilford-Delta-3200_14-l.webp",
+              "right": "artists/la_perra_blanco/09-26_04Apr_Ilford-Delta-3200_14-r.webp"
             },
             {
-              "left": "artists/la_perra_blanco/10-l.webp",
-              "right": "artists/la_perra_blanco/10-r.webp"
+              "file": "10-26_04Apr_Ilford-Delta-3200_16",
+              "left": "artists/la_perra_blanco/10-26_04Apr_Ilford-Delta-3200_16-l.webp",
+              "right": "artists/la_perra_blanco/10-26_04Apr_Ilford-Delta-3200_16-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/la_perra_blanco/11-l.webp",
-              "right": "artists/la_perra_blanco/11-r.webp",
-              "single": "artists/la_perra_blanco/11-s.webp"
+              "file": "11-26_04Apr_Ilford-Delta-3200_17",
+              "left": "artists/la_perra_blanco/11-26_04Apr_Ilford-Delta-3200_17-l.webp",
+              "right": "artists/la_perra_blanco/11-26_04Apr_Ilford-Delta-3200_17-r.webp"
             },
             {
-              "left": "artists/la_perra_blanco/12-l.webp",
-              "right": "artists/la_perra_blanco/12-r.webp"
+              "file": "12-26_04Apr_Ilford-Delta-3200_18",
+              "left": "artists/la_perra_blanco/12-26_04Apr_Ilford-Delta-3200_18-l.webp",
+              "right": "artists/la_perra_blanco/12-26_04Apr_Ilford-Delta-3200_18-r.webp"
             },
             {
-              "left": "artists/la_perra_blanco/13-l.webp",
-              "right": "artists/la_perra_blanco/13-r.webp"
+              "file": "13-26_04Apr_Ilford-Delta-3200_20",
+              "left": "artists/la_perra_blanco/13-26_04Apr_Ilford-Delta-3200_20-l.webp",
+              "right": "artists/la_perra_blanco/13-26_04Apr_Ilford-Delta-3200_20-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/la_perra_blanco/14-l.webp",
-              "right": "artists/la_perra_blanco/14-r.webp",
-              "single": "artists/la_perra_blanco/14-s.webp"
+              "file": "14-26_04Apr_Ilford-Delta-3200_22",
+              "left": "artists/la_perra_blanco/14-26_04Apr_Ilford-Delta-3200_22-l.webp",
+              "right": "artists/la_perra_blanco/14-26_04Apr_Ilford-Delta-3200_22-r.webp"
             },
             {
-              "left": "artists/la_perra_blanco/15-l.webp",
-              "right": "artists/la_perra_blanco/15-r.webp"
+              "file": "15-26_04Apr_Ilford-Delta-3200_34",
+              "left": "artists/la_perra_blanco/15-26_04Apr_Ilford-Delta-3200_34-l.webp",
+              "right": "artists/la_perra_blanco/15-26_04Apr_Ilford-Delta-3200_34-r.webp"
             },
             {
-              "left": "artists/la_perra_blanco/16-l.webp",
-              "right": "artists/la_perra_blanco/16-r.webp"
+              "file": "16-26_04Apr_Ilford-Delta-3200_35",
+              "left": "artists/la_perra_blanco/16-26_04Apr_Ilford-Delta-3200_35-l.webp",
+              "right": "artists/la_perra_blanco/16-26_04Apr_Ilford-Delta-3200_35-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/la_perra_blanco/17-l.webp",
-              "right": "artists/la_perra_blanco/17-r.webp",
-              "single": "artists/la_perra_blanco/17-s.webp"
+              "file": "17-26_04Apr_Ilford-Delta-3200_39",
+              "left": "artists/la_perra_blanco/17-26_04Apr_Ilford-Delta-3200_39-l.webp",
+              "right": "artists/la_perra_blanco/17-26_04Apr_Ilford-Delta-3200_39-r.webp"
+            },
+            {
+              "file": "18-26938-4-scan-2",
+              "left": "artists/la_perra_blanco/18-26938-4-scan-2-l.webp",
+              "right": "artists/la_perra_blanco/18-26938-4-scan-2-r.webp"
+            },
+            {
+              "file": "19-26938-4-scan-8",
+              "left": "artists/la_perra_blanco/19-26938-4-scan-8-l.webp",
+              "right": "artists/la_perra_blanco/19-26938-4-scan-8-r.webp"
             }
           ]
         },
@@ -330,54 +336,50 @@
           "name": "The Howlin Ramblers",
           "photos": [
             {
-              "wide": true,
-              "left": "artists/los_howlin_ramblers/01-l.webp",
-              "right": "artists/los_howlin_ramblers/01-r.webp",
-              "single": "artists/los_howlin_ramblers/01-s.webp"
+              "file": "01-25_08Aug_09Sep_Eastman-Double-XX_25",
+              "left": "artists/los_howlin_ramblers/01-25_08Aug_09Sep_Eastman-Double-XX_25-l.webp",
+              "right": "artists/los_howlin_ramblers/01-25_08Aug_09Sep_Eastman-Double-XX_25-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/los_howlin_ramblers/02-l.webp",
-              "right": "artists/los_howlin_ramblers/02-r.webp",
-              "single": "artists/los_howlin_ramblers/02-s.webp"
+              "file": "02-25_08Aug_09Sep_Eastman-Double-XX_28",
+              "left": "artists/los_howlin_ramblers/02-25_08Aug_09Sep_Eastman-Double-XX_28-l.webp",
+              "right": "artists/los_howlin_ramblers/02-25_08Aug_09Sep_Eastman-Double-XX_28-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/los_howlin_ramblers/03-l.webp",
-              "right": "artists/los_howlin_ramblers/03-r.webp",
-              "single": "artists/los_howlin_ramblers/03-s.webp"
+              "file": "03-25_08Aug_09Sep_Eastman-Double-XX_39",
+              "left": "artists/los_howlin_ramblers/03-25_08Aug_09Sep_Eastman-Double-XX_39-l.webp",
+              "right": "artists/los_howlin_ramblers/03-25_08Aug_09Sep_Eastman-Double-XX_39-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/los_howlin_ramblers/04-l.webp",
-              "right": "artists/los_howlin_ramblers/04-r.webp",
-              "single": "artists/los_howlin_ramblers/04-s.webp"
+              "file": "04-25_08Aug_09Sep_Eastman-Double-XX_40",
+              "left": "artists/los_howlin_ramblers/04-25_08Aug_09Sep_Eastman-Double-XX_40-l.webp",
+              "right": "artists/los_howlin_ramblers/04-25_08Aug_09Sep_Eastman-Double-XX_40-r.webp"
             }
           ]
         },
         {
-          "id": "mfc_chiken_barrence_whitfield",
+          "id": "mfc_chicken_barrence_whitfield",
           "name": "MFC Chicken & Barrence Whitfield",
           "photos": [
             {
-              "left": "artists/mfc_chiken_barrence_whitfield/01-l.webp",
-              "right": "artists/mfc_chiken_barrence_whitfield/01-r.webp"
+              "file": "01-25_08Aug_09Sep_R3_Kentmere-400_01",
+              "left": "artists/mfc_chicken_barrence_whitfield/01-25_08Aug_09Sep_R3_Kentmere-400_01-l.webp",
+              "right": "artists/mfc_chicken_barrence_whitfield/01-25_08Aug_09Sep_R3_Kentmere-400_01-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/mfc_chiken_barrence_whitfield/02-l.webp",
-              "right": "artists/mfc_chiken_barrence_whitfield/02-r.webp",
-              "single": "artists/mfc_chiken_barrence_whitfield/02-s.webp"
+              "file": "02-25_08Aug_09Sep_R3_Kentmere-400_05",
+              "left": "artists/mfc_chicken_barrence_whitfield/02-25_08Aug_09Sep_R3_Kentmere-400_05-l.webp",
+              "right": "artists/mfc_chicken_barrence_whitfield/02-25_08Aug_09Sep_R3_Kentmere-400_05-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/mfc_chiken_barrence_whitfield/03-l.webp",
-              "right": "artists/mfc_chiken_barrence_whitfield/03-r.webp",
-              "single": "artists/mfc_chiken_barrence_whitfield/03-s.webp"
+              "file": "03-25_08Aug_09Sep_R3_Kentmere-400_06",
+              "left": "artists/mfc_chicken_barrence_whitfield/03-25_08Aug_09Sep_R3_Kentmere-400_06-l.webp",
+              "right": "artists/mfc_chicken_barrence_whitfield/03-25_08Aug_09Sep_R3_Kentmere-400_06-r.webp"
             },
             {
-              "left": "artists/mfc_chiken_barrence_whitfield/04-l.webp",
-              "right": "artists/mfc_chiken_barrence_whitfield/04-r.webp"
+              "file": "04-25_08Aug_09Sep_R3_Kentmere-400_08",
+              "left": "artists/mfc_chicken_barrence_whitfield/04-25_08Aug_09Sep_R3_Kentmere-400_08-l.webp",
+              "right": "artists/mfc_chicken_barrence_whitfield/04-25_08Aug_09Sep_R3_Kentmere-400_08-r.webp"
             }
           ]
         },
@@ -386,22 +388,19 @@
           "name": "The Five Cannons",
           "photos": [
             {
-              "wide": true,
-              "left": "artists/the_five_cannons/01-l.webp",
-              "right": "artists/the_five_cannons/01-r.webp",
-              "single": "artists/the_five_cannons/01-s.webp"
+              "file": "01-25_10Oct_R1_Ilford-Delta-3200_03",
+              "left": "artists/the_five_cannons/01-25_10Oct_R1_Ilford-Delta-3200_03-l.webp",
+              "right": "artists/the_five_cannons/01-25_10Oct_R1_Ilford-Delta-3200_03-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_five_cannons/02-l.webp",
-              "right": "artists/the_five_cannons/02-r.webp",
-              "single": "artists/the_five_cannons/02-s.webp"
+              "file": "02-25_10Oct_R1_Ilford-Delta-3200_05",
+              "left": "artists/the_five_cannons/02-25_10Oct_R1_Ilford-Delta-3200_05-l.webp",
+              "right": "artists/the_five_cannons/02-25_10Oct_R1_Ilford-Delta-3200_05-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_five_cannons/03-l.webp",
-              "right": "artists/the_five_cannons/03-r.webp",
-              "single": "artists/the_five_cannons/03-s.webp"
+              "file": "03-25_10Oct_R1_Ilford-Delta-3200_08",
+              "left": "artists/the_five_cannons/03-25_10Oct_R1_Ilford-Delta-3200_08-l.webp",
+              "right": "artists/the_five_cannons/03-25_10Oct_R1_Ilford-Delta-3200_08-r.webp"
             }
           ]
         },
@@ -410,60 +409,64 @@
           "name": "Legacaster & Friends",
           "photos": [
             {
-              "wide": true,
-              "left": "artists/legacaster_friends/01-l.webp",
-              "right": "artists/legacaster_friends/01-r.webp",
-              "single": "artists/legacaster_friends/01-s.webp"
+              "file": "01-25_10Oct_R1_Ilford-Delta-3200_16",
+              "left": "artists/legacaster_friends/01-25_10Oct_R1_Ilford-Delta-3200_16-l.webp",
+              "right": "artists/legacaster_friends/01-25_10Oct_R1_Ilford-Delta-3200_16-r.webp"
             },
             {
-              "left": "artists/legacaster_friends/02-l.webp",
-              "right": "artists/legacaster_friends/02-r.webp"
+              "file": "02-25_10Oct_R1_Ilford-Delta-3200_18",
+              "left": "artists/legacaster_friends/02-25_10Oct_R1_Ilford-Delta-3200_18-l.webp",
+              "right": "artists/legacaster_friends/02-25_10Oct_R1_Ilford-Delta-3200_18-r.webp"
             },
             {
-              "left": "artists/legacaster_friends/03-l.webp",
-              "right": "artists/legacaster_friends/03-r.webp"
+              "file": "03-25_10Oct_R1_Ilford-Delta-3200_19",
+              "left": "artists/legacaster_friends/03-25_10Oct_R1_Ilford-Delta-3200_19-l.webp",
+              "right": "artists/legacaster_friends/03-25_10Oct_R1_Ilford-Delta-3200_19-r.webp"
             },
             {
-              "left": "artists/legacaster_friends/04-l.webp",
-              "right": "artists/legacaster_friends/04-r.webp"
+              "file": "04-25_10Oct_R1_Ilford-Delta-3200_21",
+              "left": "artists/legacaster_friends/04-25_10Oct_R1_Ilford-Delta-3200_21-l.webp",
+              "right": "artists/legacaster_friends/04-25_10Oct_R1_Ilford-Delta-3200_21-r.webp"
             },
             {
-              "left": "artists/legacaster_friends/05-l.webp",
-              "right": "artists/legacaster_friends/05-r.webp"
+              "file": "05-25_10Oct_R1_Ilford-Delta-3200_22",
+              "left": "artists/legacaster_friends/05-25_10Oct_R1_Ilford-Delta-3200_22-l.webp",
+              "right": "artists/legacaster_friends/05-25_10Oct_R1_Ilford-Delta-3200_22-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/legacaster_friends/06-l.webp",
-              "right": "artists/legacaster_friends/06-r.webp",
-              "single": "artists/legacaster_friends/06-s.webp"
+              "file": "06-25_10Oct_R1_Ilford-Delta-3200_23",
+              "left": "artists/legacaster_friends/06-25_10Oct_R1_Ilford-Delta-3200_23-l.webp",
+              "right": "artists/legacaster_friends/06-25_10Oct_R1_Ilford-Delta-3200_23-r.webp"
             },
             {
-              "left": "artists/legacaster_friends/07-l.webp",
-              "right": "artists/legacaster_friends/07-r.webp"
+              "file": "07-25_10Oct_R1_Ilford-Delta-3200_25",
+              "left": "artists/legacaster_friends/07-25_10Oct_R1_Ilford-Delta-3200_25-l.webp",
+              "right": "artists/legacaster_friends/07-25_10Oct_R1_Ilford-Delta-3200_25-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/legacaster_friends/08-l.webp",
-              "right": "artists/legacaster_friends/08-r.webp",
-              "single": "artists/legacaster_friends/08-s.webp"
+              "file": "08-25_10Oct_R1_Ilford-Delta-3200_30",
+              "left": "artists/legacaster_friends/08-25_10Oct_R1_Ilford-Delta-3200_30-l.webp",
+              "right": "artists/legacaster_friends/08-25_10Oct_R1_Ilford-Delta-3200_30-r.webp"
             },
             {
-              "left": "artists/legacaster_friends/09-l.webp",
-              "right": "artists/legacaster_friends/09-r.webp"
+              "file": "09-25_10Oct_R1_Ilford-Delta-3200_31",
+              "left": "artists/legacaster_friends/09-25_10Oct_R1_Ilford-Delta-3200_31-l.webp",
+              "right": "artists/legacaster_friends/09-25_10Oct_R1_Ilford-Delta-3200_31-r.webp"
             },
             {
-              "left": "artists/legacaster_friends/10-l.webp",
-              "right": "artists/legacaster_friends/10-r.webp"
+              "file": "10-25_10Oct_R1_Ilford-Delta-3200_32",
+              "left": "artists/legacaster_friends/10-25_10Oct_R1_Ilford-Delta-3200_32-l.webp",
+              "right": "artists/legacaster_friends/10-25_10Oct_R1_Ilford-Delta-3200_32-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/legacaster_friends/11-l.webp",
-              "right": "artists/legacaster_friends/11-r.webp",
-              "single": "artists/legacaster_friends/11-s.webp"
+              "file": "11-25_10Oct_R1_Ilford-Delta-3200_33",
+              "left": "artists/legacaster_friends/11-25_10Oct_R1_Ilford-Delta-3200_33-l.webp",
+              "right": "artists/legacaster_friends/11-25_10Oct_R1_Ilford-Delta-3200_33-r.webp"
             },
             {
-              "left": "artists/legacaster_friends/12-l.webp",
-              "right": "artists/legacaster_friends/12-r.webp"
+              "file": "12-25_10Oct_R1_Ilford-Delta-3200_34",
+              "left": "artists/legacaster_friends/12-25_10Oct_R1_Ilford-Delta-3200_34-l.webp",
+              "right": "artists/legacaster_friends/12-25_10Oct_R1_Ilford-Delta-3200_34-r.webp"
             }
           ]
         },
@@ -472,50 +475,49 @@
           "name": "The Nite Howlers",
           "photos": [
             {
-              "left": "artists/nite_howlers/01-l.webp",
-              "right": "artists/nite_howlers/01-r.webp"
+              "file": "01-25_10Oct_R1_Kodak-Cine-500T_07",
+              "left": "artists/nite_howlers/01-25_10Oct_R1_Kodak-Cine-500T_07-l.webp",
+              "right": "artists/nite_howlers/01-25_10Oct_R1_Kodak-Cine-500T_07-r.webp"
             },
             {
-              "left": "artists/nite_howlers/02-l.webp",
-              "right": "artists/nite_howlers/02-r.webp"
+              "file": "02-25_10Oct_R1_Kodak-Cine-500T_08",
+              "left": "artists/nite_howlers/02-25_10Oct_R1_Kodak-Cine-500T_08-l.webp",
+              "right": "artists/nite_howlers/02-25_10Oct_R1_Kodak-Cine-500T_08-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/nite_howlers/03-l.webp",
-              "right": "artists/nite_howlers/03-r.webp",
-              "single": "artists/nite_howlers/03-s.webp"
+              "file": "03-25_10Oct_R1_Kodak-Cine-500T_10",
+              "left": "artists/nite_howlers/03-25_10Oct_R1_Kodak-Cine-500T_10-l.webp",
+              "right": "artists/nite_howlers/03-25_10Oct_R1_Kodak-Cine-500T_10-r.webp"
             },
             {
-              "left": "artists/nite_howlers/04-l.webp",
-              "right": "artists/nite_howlers/04-r.webp"
+              "file": "04-25_10Oct_R1_Kodak-Cine-500T_12",
+              "left": "artists/nite_howlers/04-25_10Oct_R1_Kodak-Cine-500T_12-l.webp",
+              "right": "artists/nite_howlers/04-25_10Oct_R1_Kodak-Cine-500T_12-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/nite_howlers/05-l.webp",
-              "right": "artists/nite_howlers/05-r.webp",
-              "single": "artists/nite_howlers/05-s.webp"
+              "file": "05-25_10Oct_R1_Kodak-Cine-500T_18",
+              "left": "artists/nite_howlers/05-25_10Oct_R1_Kodak-Cine-500T_18-l.webp",
+              "right": "artists/nite_howlers/05-25_10Oct_R1_Kodak-Cine-500T_18-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/nite_howlers/06-l.webp",
-              "right": "artists/nite_howlers/06-r.webp",
-              "single": "artists/nite_howlers/06-s.webp"
+              "file": "06-25_10Oct_R1_Kodak-Cine-500T_24",
+              "left": "artists/nite_howlers/06-25_10Oct_R1_Kodak-Cine-500T_24-l.webp",
+              "right": "artists/nite_howlers/06-25_10Oct_R1_Kodak-Cine-500T_24-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/nite_howlers/07-l.webp",
-              "right": "artists/nite_howlers/07-r.webp",
-              "single": "artists/nite_howlers/07-s.webp"
+              "file": "07-25_10Oct_R1_Kodak-Cine-500T_25",
+              "left": "artists/nite_howlers/07-25_10Oct_R1_Kodak-Cine-500T_25-l.webp",
+              "right": "artists/nite_howlers/07-25_10Oct_R1_Kodak-Cine-500T_25-r.webp"
             },
             {
-              "left": "artists/nite_howlers/08-l.webp",
-              "right": "artists/nite_howlers/08-r.webp"
+              "file": "08-25_10Oct_R1_Kodak-Cine-500T_27",
+              "left": "artists/nite_howlers/08-25_10Oct_R1_Kodak-Cine-500T_27-l.webp",
+              "right": "artists/nite_howlers/08-25_10Oct_R1_Kodak-Cine-500T_27-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/nite_howlers/09-l.webp",
-              "right": "artists/nite_howlers/09-r.webp",
-              "single": "artists/nite_howlers/09-s.webp"
+              "file": "09-25_10Oct_R1_Kodak-Cine-500T_28",
+              "left": "artists/nite_howlers/09-25_10Oct_R1_Kodak-Cine-500T_28-l.webp",
+              "right": "artists/nite_howlers/09-25_10Oct_R1_Kodak-Cine-500T_28-r.webp"
             }
           ]
         },
@@ -524,32 +526,34 @@
           "name": "Strike Rockabilly",
           "photos": [
             {
-              "wide": true,
-              "left": "artists/strike_rockabilly/01-l.webp",
-              "right": "artists/strike_rockabilly/01-r.webp",
-              "single": "artists/strike_rockabilly/01-s.webp"
+              "file": "01-25_10Oct_R1_Kodak-Cine-500T_29",
+              "left": "artists/strike_rockabilly/01-25_10Oct_R1_Kodak-Cine-500T_29-l.webp",
+              "right": "artists/strike_rockabilly/01-25_10Oct_R1_Kodak-Cine-500T_29-r.webp"
             },
             {
-              "left": "artists/strike_rockabilly/02-l.webp",
-              "right": "artists/strike_rockabilly/02-r.webp"
+              "file": "02-25_10Oct_R1_Kodak-Cine-500T_30",
+              "left": "artists/strike_rockabilly/02-25_10Oct_R1_Kodak-Cine-500T_30-l.webp",
+              "right": "artists/strike_rockabilly/02-25_10Oct_R1_Kodak-Cine-500T_30-r.webp"
             },
             {
-              "left": "artists/strike_rockabilly/03-l.webp",
-              "right": "artists/strike_rockabilly/03-r.webp"
+              "file": "03-25_10Oct_R1_Kodak-Cine-500T_35",
+              "left": "artists/strike_rockabilly/03-25_10Oct_R1_Kodak-Cine-500T_35-l.webp",
+              "right": "artists/strike_rockabilly/03-25_10Oct_R1_Kodak-Cine-500T_35-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/strike_rockabilly/04-l.webp",
-              "right": "artists/strike_rockabilly/04-r.webp",
-              "single": "artists/strike_rockabilly/04-s.webp"
+              "file": "04-25_10Oct_R1_Kodak-Cine-500T_36",
+              "left": "artists/strike_rockabilly/04-25_10Oct_R1_Kodak-Cine-500T_36-l.webp",
+              "right": "artists/strike_rockabilly/04-25_10Oct_R1_Kodak-Cine-500T_36-r.webp"
             },
             {
-              "left": "artists/strike_rockabilly/05-l.webp",
-              "right": "artists/strike_rockabilly/05-r.webp"
+              "file": "05-25_10Oct_R1_Kodak-Cine-500T_38",
+              "left": "artists/strike_rockabilly/05-25_10Oct_R1_Kodak-Cine-500T_38-l.webp",
+              "right": "artists/strike_rockabilly/05-25_10Oct_R1_Kodak-Cine-500T_38-r.webp"
             },
             {
-              "left": "artists/strike_rockabilly/06-l.webp",
-              "right": "artists/strike_rockabilly/06-r.webp"
+              "file": "06-25_10Oct_R1_Kodak-Cine-500T_39",
+              "left": "artists/strike_rockabilly/06-25_10Oct_R1_Kodak-Cine-500T_39-l.webp",
+              "right": "artists/strike_rockabilly/06-25_10Oct_R1_Kodak-Cine-500T_39-r.webp"
             }
           ]
         },
@@ -558,74 +562,69 @@
           "name": "Los Torontos",
           "photos": [
             {
-              "wide": true,
-              "left": "artists/los_torontos/01-l.webp",
-              "right": "artists/los_torontos/01-r.webp",
-              "single": "artists/los_torontos/01-s.webp"
+              "file": "01-25_10Oct_R2_Ilford-Delta-3200_10",
+              "left": "artists/los_torontos/01-25_10Oct_R2_Ilford-Delta-3200_10-l.webp",
+              "right": "artists/los_torontos/01-25_10Oct_R2_Ilford-Delta-3200_10-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/los_torontos/02-l.webp",
-              "right": "artists/los_torontos/02-r.webp",
-              "single": "artists/los_torontos/02-s.webp"
+              "file": "02-25_10Oct_R2_Ilford-Delta-3200_14",
+              "left": "artists/los_torontos/02-25_10Oct_R2_Ilford-Delta-3200_14-l.webp",
+              "right": "artists/los_torontos/02-25_10Oct_R2_Ilford-Delta-3200_14-r.webp"
             },
             {
-              "left": "artists/los_torontos/03-l.webp",
-              "right": "artists/los_torontos/03-r.webp"
+              "file": "03-25_10Oct_R2_Ilford-Delta-3200_20",
+              "left": "artists/los_torontos/03-25_10Oct_R2_Ilford-Delta-3200_20-l.webp",
+              "right": "artists/los_torontos/03-25_10Oct_R2_Ilford-Delta-3200_20-r.webp"
             },
             {
-              "left": "artists/los_torontos/04-l.webp",
-              "right": "artists/los_torontos/04-r.webp"
+              "file": "04-25_10Oct_R2_Ilford-Delta-3200_23",
+              "left": "artists/los_torontos/04-25_10Oct_R2_Ilford-Delta-3200_23-l.webp",
+              "right": "artists/los_torontos/04-25_10Oct_R2_Ilford-Delta-3200_23-r.webp"
             },
             {
-              "left": "artists/los_torontos/05-l.webp",
-              "right": "artists/los_torontos/05-r.webp"
+              "file": "05-25_10Oct_R2_Ilford-Delta-3200_24",
+              "left": "artists/los_torontos/05-25_10Oct_R2_Ilford-Delta-3200_24-l.webp",
+              "right": "artists/los_torontos/05-25_10Oct_R2_Ilford-Delta-3200_24-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/los_torontos/06-l.webp",
-              "right": "artists/los_torontos/06-r.webp",
-              "single": "artists/los_torontos/06-s.webp"
+              "file": "06-25_10Oct_R2_Ilford-Delta-3200_25",
+              "left": "artists/los_torontos/06-25_10Oct_R2_Ilford-Delta-3200_25-l.webp",
+              "right": "artists/los_torontos/06-25_10Oct_R2_Ilford-Delta-3200_25-r.webp"
             },
             {
-              "left": "artists/los_torontos/07-l.webp",
-              "right": "artists/los_torontos/07-r.webp"
+              "file": "07-25_10Oct_R2_Ilford-Delta-3200_29",
+              "left": "artists/los_torontos/07-25_10Oct_R2_Ilford-Delta-3200_29-l.webp",
+              "right": "artists/los_torontos/07-25_10Oct_R2_Ilford-Delta-3200_29-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/los_torontos/08-l.webp",
-              "right": "artists/los_torontos/08-r.webp",
-              "single": "artists/los_torontos/08-s.webp"
+              "file": "08-25_10Oct_R2_Ilford-Delta-3200_31",
+              "left": "artists/los_torontos/08-25_10Oct_R2_Ilford-Delta-3200_31-l.webp",
+              "right": "artists/los_torontos/08-25_10Oct_R2_Ilford-Delta-3200_31-r.webp"
             },
             {
-              "left": "artists/los_torontos/09-l.webp",
-              "right": "artists/los_torontos/09-r.webp"
+              "file": "09-25_10Oct_R2_Ilford-Delta-3200_32",
+              "left": "artists/los_torontos/09-25_10Oct_R2_Ilford-Delta-3200_32-l.webp",
+              "right": "artists/los_torontos/09-25_10Oct_R2_Ilford-Delta-3200_32-r.webp"
             },
             {
-              "left": "artists/los_torontos/10-l.webp",
-              "right": "artists/los_torontos/10-r.webp"
+              "file": "10-25_10Oct_R2_Ilford-Delta-3200_33",
+              "left": "artists/los_torontos/10-25_10Oct_R2_Ilford-Delta-3200_33-l.webp",
+              "right": "artists/los_torontos/10-25_10Oct_R2_Ilford-Delta-3200_33-r.webp"
             },
             {
-              "left": "artists/los_torontos/11-l.webp",
-              "right": "artists/los_torontos/11-r.webp"
+              "file": "11-25_10Oct_R2_Ilford-Delta-3200_35",
+              "left": "artists/los_torontos/11-25_10Oct_R2_Ilford-Delta-3200_35-l.webp",
+              "right": "artists/los_torontos/11-25_10Oct_R2_Ilford-Delta-3200_35-r.webp"
             },
             {
-              "left": "artists/los_torontos/12-l.webp",
-              "right": "artists/los_torontos/12-r.webp"
+              "file": "12-25_10Oct_R2_Ilford-Delta-3200_36",
+              "left": "artists/los_torontos/12-25_10Oct_R2_Ilford-Delta-3200_36-l.webp",
+              "right": "artists/los_torontos/12-25_10Oct_R2_Ilford-Delta-3200_36-r.webp"
             },
             {
-              "left": "artists/los_torontos/13-l.webp",
-              "right": "artists/los_torontos/13-r.webp"
-            },
-            {
-              "wide": true,
-              "left": "artists/los_torontos/14-l.webp",
-              "right": "artists/los_torontos/14-r.webp",
-              "single": "artists/los_torontos/14-s.webp"
-            },
-            {
-              "left": "artists/los_torontos/15-l.webp",
-              "right": "artists/los_torontos/15-r.webp"
+              "file": "13-25_10Oct_R2_Ilford-Delta-3200_37",
+              "left": "artists/los_torontos/13-25_10Oct_R2_Ilford-Delta-3200_37-l.webp",
+              "right": "artists/los_torontos/13-25_10Oct_R2_Ilford-Delta-3200_37-r.webp"
             }
           ]
         },
@@ -634,72 +633,74 @@
           "name": "The Radions",
           "photos": [
             {
-              "wide": true,
-              "left": "artists/the_radions/01-l.webp",
-              "right": "artists/the_radions/01-r.webp",
-              "single": "artists/the_radions/01-s.webp"
+              "file": "01-25_10Oct_R2_Kodak-Cine-500T_11",
+              "left": "artists/the_radions/01-25_10Oct_R2_Kodak-Cine-500T_11-l.webp",
+              "right": "artists/the_radions/01-25_10Oct_R2_Kodak-Cine-500T_11-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_radions/02-l.webp",
-              "right": "artists/the_radions/02-r.webp",
-              "single": "artists/the_radions/02-s.webp"
+              "file": "02-25_10Oct_R2_Kodak-Cine-500T_14",
+              "left": "artists/the_radions/02-25_10Oct_R2_Kodak-Cine-500T_14-l.webp",
+              "right": "artists/the_radions/02-25_10Oct_R2_Kodak-Cine-500T_14-r.webp"
             },
             {
-              "left": "artists/the_radions/03-l.webp",
-              "right": "artists/the_radions/03-r.webp"
+              "file": "03-25_10Oct_R2_Kodak-Cine-500T_15",
+              "left": "artists/the_radions/03-25_10Oct_R2_Kodak-Cine-500T_15-l.webp",
+              "right": "artists/the_radions/03-25_10Oct_R2_Kodak-Cine-500T_15-r.webp"
             },
             {
-              "left": "artists/the_radions/04-l.webp",
-              "right": "artists/the_radions/04-r.webp"
+              "file": "04-25_10Oct_R2_Kodak-Cine-500T_16",
+              "left": "artists/the_radions/04-25_10Oct_R2_Kodak-Cine-500T_16-l.webp",
+              "right": "artists/the_radions/04-25_10Oct_R2_Kodak-Cine-500T_16-r.webp"
             },
             {
-              "left": "artists/the_radions/05-l.webp",
-              "right": "artists/the_radions/05-r.webp"
+              "file": "05-25_10Oct_R2_Kodak-Cine-500T_24",
+              "left": "artists/the_radions/05-25_10Oct_R2_Kodak-Cine-500T_24-l.webp",
+              "right": "artists/the_radions/05-25_10Oct_R2_Kodak-Cine-500T_24-r.webp"
             },
             {
-              "left": "artists/the_radions/06-l.webp",
-              "right": "artists/the_radions/06-r.webp"
+              "file": "06-25_10Oct_R2_Kodak-Cine-500T_27",
+              "left": "artists/the_radions/06-25_10Oct_R2_Kodak-Cine-500T_27-l.webp",
+              "right": "artists/the_radions/06-25_10Oct_R2_Kodak-Cine-500T_27-r.webp"
             },
             {
-              "left": "artists/the_radions/07-l.webp",
-              "right": "artists/the_radions/07-r.webp"
+              "file": "07-25_10Oct_R2_Kodak-Cine-500T_28",
+              "left": "artists/the_radions/07-25_10Oct_R2_Kodak-Cine-500T_28-l.webp",
+              "right": "artists/the_radions/07-25_10Oct_R2_Kodak-Cine-500T_28-r.webp"
             },
             {
-              "left": "artists/the_radions/08-l.webp",
-              "right": "artists/the_radions/08-r.webp"
+              "file": "08-25_10Oct_R2_Kodak-Cine-500T_29",
+              "left": "artists/the_radions/08-25_10Oct_R2_Kodak-Cine-500T_29-l.webp",
+              "right": "artists/the_radions/08-25_10Oct_R2_Kodak-Cine-500T_29-r.webp"
             },
             {
-              "left": "artists/the_radions/09-l.webp",
-              "right": "artists/the_radions/09-r.webp"
+              "file": "09-25_10Oct_R2_Kodak-Cine-500T_30",
+              "left": "artists/the_radions/09-25_10Oct_R2_Kodak-Cine-500T_30-l.webp",
+              "right": "artists/the_radions/09-25_10Oct_R2_Kodak-Cine-500T_30-r.webp"
             },
             {
-              "left": "artists/the_radions/10-l.webp",
-              "right": "artists/the_radions/10-r.webp"
+              "file": "10-25_10Oct_R2_Kodak-Cine-500T_35",
+              "left": "artists/the_radions/10-25_10Oct_R2_Kodak-Cine-500T_35-l.webp",
+              "right": "artists/the_radions/10-25_10Oct_R2_Kodak-Cine-500T_35-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_radions/11-l.webp",
-              "right": "artists/the_radions/11-r.webp",
-              "single": "artists/the_radions/11-s.webp"
+              "file": "11-25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x",
+              "left": "artists/the_radions/11-25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x-l.webp",
+              "right": "artists/the_radions/11-25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_radions/12-l.webp",
-              "right": "artists/the_radions/12-r.webp",
-              "single": "artists/the_radions/12-s.webp"
+              "file": "12-25_10Oct_R2_Kodak-Cine-500T_37",
+              "left": "artists/the_radions/12-25_10Oct_R2_Kodak-Cine-500T_37-l.webp",
+              "right": "artists/the_radions/12-25_10Oct_R2_Kodak-Cine-500T_37-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_radions/13-l.webp",
-              "right": "artists/the_radions/13-r.webp",
-              "single": "artists/the_radions/13-s.webp"
+              "file": "13-25_10Oct_R2_Kodak-Cine-500T_38",
+              "left": "artists/the_radions/13-25_10Oct_R2_Kodak-Cine-500T_38-l.webp",
+              "right": "artists/the_radions/13-25_10Oct_R2_Kodak-Cine-500T_38-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_radions/14-l.webp",
-              "right": "artists/the_radions/14-r.webp",
-              "single": "artists/the_radions/14-s.webp"
+              "file": "14-25_10Oct_R2_Kodak-Cine-500T_39_upscayl_3x_ultramix-balanced-4x",
+              "left": "artists/the_radions/14-25_10Oct_R2_Kodak-Cine-500T_39_upscayl_3x_ultramix-balanced-4x-l.webp",
+              "right": "artists/the_radions/14-25_10Oct_R2_Kodak-Cine-500T_39_upscayl_3x_ultramix-balanced-4x-r.webp"
             }
           ]
         },
@@ -708,88 +709,89 @@
           "name": "The Kabooms",
           "photos": [
             {
-              "left": "artists/the_kabooms/01-l.webp",
-              "right": "artists/the_kabooms/01-r.webp"
+              "file": "01-25_11Nov_Ilford-Delta-3200_06",
+              "left": "artists/the_kabooms/01-25_11Nov_Ilford-Delta-3200_06-l.webp",
+              "right": "artists/the_kabooms/01-25_11Nov_Ilford-Delta-3200_06-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_kabooms/02-l.webp",
-              "right": "artists/the_kabooms/02-r.webp",
-              "single": "artists/the_kabooms/02-s.webp"
+              "file": "02-25_11Nov_Ilford-Delta-3200_07",
+              "left": "artists/the_kabooms/02-25_11Nov_Ilford-Delta-3200_07-l.webp",
+              "right": "artists/the_kabooms/02-25_11Nov_Ilford-Delta-3200_07-r.webp"
             },
             {
-              "left": "artists/the_kabooms/03-l.webp",
-              "right": "artists/the_kabooms/03-r.webp"
+              "file": "03-25_11Nov_Ilford-Delta-3200_08",
+              "left": "artists/the_kabooms/03-25_11Nov_Ilford-Delta-3200_08-l.webp",
+              "right": "artists/the_kabooms/03-25_11Nov_Ilford-Delta-3200_08-r.webp"
             },
             {
-              "left": "artists/the_kabooms/04-l.webp",
-              "right": "artists/the_kabooms/04-r.webp"
+              "file": "04-25_11Nov_Ilford-Delta-3200_13",
+              "left": "artists/the_kabooms/04-25_11Nov_Ilford-Delta-3200_13-l.webp",
+              "right": "artists/the_kabooms/04-25_11Nov_Ilford-Delta-3200_13-r.webp"
             },
             {
-              "left": "artists/the_kabooms/05-l.webp",
-              "right": "artists/the_kabooms/05-r.webp"
+              "file": "05-25_11Nov_Ilford-Delta-3200_15",
+              "left": "artists/the_kabooms/05-25_11Nov_Ilford-Delta-3200_15-l.webp",
+              "right": "artists/the_kabooms/05-25_11Nov_Ilford-Delta-3200_15-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_kabooms/06-l.webp",
-              "right": "artists/the_kabooms/06-r.webp",
-              "single": "artists/the_kabooms/06-s.webp"
+              "file": "06-25_11Nov_Ilford-Delta-3200_20",
+              "left": "artists/the_kabooms/06-25_11Nov_Ilford-Delta-3200_20-l.webp",
+              "right": "artists/the_kabooms/06-25_11Nov_Ilford-Delta-3200_20-r.webp"
             },
             {
-              "left": "artists/the_kabooms/07-l.webp",
-              "right": "artists/the_kabooms/07-r.webp"
+              "file": "07-25_11Nov_Ilford-Delta-3200_21",
+              "left": "artists/the_kabooms/07-25_11Nov_Ilford-Delta-3200_21-l.webp",
+              "right": "artists/the_kabooms/07-25_11Nov_Ilford-Delta-3200_21-r.webp"
             },
             {
-              "left": "artists/the_kabooms/08-l.webp",
-              "right": "artists/the_kabooms/08-r.webp"
+              "file": "08-25_11Nov_Ilford-Delta-3200_23",
+              "left": "artists/the_kabooms/08-25_11Nov_Ilford-Delta-3200_23-l.webp",
+              "right": "artists/the_kabooms/08-25_11Nov_Ilford-Delta-3200_23-r.webp"
             },
             {
-              "left": "artists/the_kabooms/09-l.webp",
-              "right": "artists/the_kabooms/09-r.webp"
+              "file": "09-25_11Nov_Ilford-Delta-3200_24",
+              "left": "artists/the_kabooms/09-25_11Nov_Ilford-Delta-3200_24-l.webp",
+              "right": "artists/the_kabooms/09-25_11Nov_Ilford-Delta-3200_24-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_kabooms/10-l.webp",
-              "right": "artists/the_kabooms/10-r.webp",
-              "single": "artists/the_kabooms/10-s.webp"
+              "file": "10-25_11Nov_Ilford-Delta-3200_27",
+              "left": "artists/the_kabooms/10-25_11Nov_Ilford-Delta-3200_27-l.webp",
+              "right": "artists/the_kabooms/10-25_11Nov_Ilford-Delta-3200_27-r.webp"
             },
             {
-              "left": "artists/the_kabooms/11-l.webp",
-              "right": "artists/the_kabooms/11-r.webp"
+              "file": "11-25_11Nov_Ilford-Delta-3200_29",
+              "left": "artists/the_kabooms/11-25_11Nov_Ilford-Delta-3200_29-l.webp",
+              "right": "artists/the_kabooms/11-25_11Nov_Ilford-Delta-3200_29-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_kabooms/12-l.webp",
-              "right": "artists/the_kabooms/12-r.webp",
-              "single": "artists/the_kabooms/12-s.webp"
+              "file": "12-25_11Nov_Ilford-Delta-3200_31",
+              "left": "artists/the_kabooms/12-25_11Nov_Ilford-Delta-3200_31-l.webp",
+              "right": "artists/the_kabooms/12-25_11Nov_Ilford-Delta-3200_31-r.webp"
             },
             {
-              "left": "artists/the_kabooms/13-l.webp",
-              "right": "artists/the_kabooms/13-r.webp"
+              "file": "13-25_11Nov_Ilford-Delta-3200_32",
+              "left": "artists/the_kabooms/13-25_11Nov_Ilford-Delta-3200_32-l.webp",
+              "right": "artists/the_kabooms/13-25_11Nov_Ilford-Delta-3200_32-r.webp"
             },
             {
-              "left": "artists/the_kabooms/14-l.webp",
-              "right": "artists/the_kabooms/14-r.webp"
+              "file": "14-25_11Nov_Ilford-Delta-3200_36",
+              "left": "artists/the_kabooms/14-25_11Nov_Ilford-Delta-3200_36-l.webp",
+              "right": "artists/the_kabooms/14-25_11Nov_Ilford-Delta-3200_36-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_kabooms/15-l.webp",
-              "right": "artists/the_kabooms/15-r.webp",
-              "single": "artists/the_kabooms/15-s.webp"
+              "file": "15-25_11Nov_Ilford-Delta-3200_37",
+              "left": "artists/the_kabooms/15-25_11Nov_Ilford-Delta-3200_37-l.webp",
+              "right": "artists/the_kabooms/15-25_11Nov_Ilford-Delta-3200_37-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_kabooms/16-l.webp",
-              "right": "artists/the_kabooms/16-r.webp",
-              "single": "artists/the_kabooms/16-s.webp"
+              "file": "16-25_11Nov_Ilford-Delta-3200_38",
+              "left": "artists/the_kabooms/16-25_11Nov_Ilford-Delta-3200_38-l.webp",
+              "right": "artists/the_kabooms/16-25_11Nov_Ilford-Delta-3200_38-r.webp"
             },
             {
-              "left": "artists/the_kabooms/17-l.webp",
-              "right": "artists/the_kabooms/17-r.webp"
-            },
-            {
-              "left": "artists/the_kabooms/18-l.webp",
-              "right": "artists/the_kabooms/18-r.webp"
+              "file": "17-25_11Nov_Ilford-Delta-3200_39",
+              "left": "artists/the_kabooms/17-25_11Nov_Ilford-Delta-3200_39-l.webp",
+              "right": "artists/the_kabooms/17-25_11Nov_Ilford-Delta-3200_39-r.webp"
             }
           ]
         },
@@ -798,66 +800,59 @@
           "name": "The Hot Jivers",
           "photos": [
             {
-              "wide": true,
-              "left": "artists/the_hot_jivers/01-l.webp",
-              "right": "artists/the_hot_jivers/01-r.webp",
-              "single": "artists/the_hot_jivers/01-s.webp"
+              "file": "01-25_11Nov_Kodak-Cine-500T_04",
+              "left": "artists/the_hot_jivers/01-25_11Nov_Kodak-Cine-500T_04-l.webp",
+              "right": "artists/the_hot_jivers/01-25_11Nov_Kodak-Cine-500T_04-r.webp"
             },
             {
-              "left": "artists/the_hot_jivers/02-l.webp",
-              "right": "artists/the_hot_jivers/02-r.webp"
+              "file": "02-25_11Nov_Kodak-Cine-500T_07",
+              "left": "artists/the_hot_jivers/02-25_11Nov_Kodak-Cine-500T_07-l.webp",
+              "right": "artists/the_hot_jivers/02-25_11Nov_Kodak-Cine-500T_07-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_hot_jivers/03-l.webp",
-              "right": "artists/the_hot_jivers/03-r.webp",
-              "single": "artists/the_hot_jivers/03-s.webp"
+              "file": "03-25_11Nov_Kodak-Cine-500T_09",
+              "left": "artists/the_hot_jivers/03-25_11Nov_Kodak-Cine-500T_09-l.webp",
+              "right": "artists/the_hot_jivers/03-25_11Nov_Kodak-Cine-500T_09-r.webp"
             },
             {
-              "left": "artists/the_hot_jivers/04-l.webp",
-              "right": "artists/the_hot_jivers/04-r.webp"
+              "file": "04-25_11Nov_Kodak-Cine-500T_13",
+              "left": "artists/the_hot_jivers/04-25_11Nov_Kodak-Cine-500T_13-l.webp",
+              "right": "artists/the_hot_jivers/04-25_11Nov_Kodak-Cine-500T_13-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_hot_jivers/05-l.webp",
-              "right": "artists/the_hot_jivers/05-r.webp",
-              "single": "artists/the_hot_jivers/05-s.webp"
+              "file": "05-25_11Nov_Kodak-Cine-500T_17",
+              "left": "artists/the_hot_jivers/05-25_11Nov_Kodak-Cine-500T_17-l.webp",
+              "right": "artists/the_hot_jivers/05-25_11Nov_Kodak-Cine-500T_17-r.webp"
             },
             {
-              "left": "artists/the_hot_jivers/06-l.webp",
-              "right": "artists/the_hot_jivers/06-r.webp"
+              "file": "06-25_11Nov_Kodak-Cine-500T_19",
+              "left": "artists/the_hot_jivers/06-25_11Nov_Kodak-Cine-500T_19-l.webp",
+              "right": "artists/the_hot_jivers/06-25_11Nov_Kodak-Cine-500T_19-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_hot_jivers/07-l.webp",
-              "right": "artists/the_hot_jivers/07-r.webp",
-              "single": "artists/the_hot_jivers/07-s.webp"
+              "file": "07-25_11Nov_Kodak-Cine-500T_23",
+              "left": "artists/the_hot_jivers/07-25_11Nov_Kodak-Cine-500T_23-l.webp",
+              "right": "artists/the_hot_jivers/07-25_11Nov_Kodak-Cine-500T_23-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_hot_jivers/08-l.webp",
-              "right": "artists/the_hot_jivers/08-r.webp",
-              "single": "artists/the_hot_jivers/08-s.webp"
+              "file": "08-25_11Nov_Kodak-Cine-500T_25",
+              "left": "artists/the_hot_jivers/08-25_11Nov_Kodak-Cine-500T_25-l.webp",
+              "right": "artists/the_hot_jivers/08-25_11Nov_Kodak-Cine-500T_25-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_hot_jivers/09-l.webp",
-              "right": "artists/the_hot_jivers/09-r.webp",
-              "single": "artists/the_hot_jivers/09-s.webp"
+              "file": "09-25_11Nov_Kodak-Cine-500T_32",
+              "left": "artists/the_hot_jivers/09-25_11Nov_Kodak-Cine-500T_32-l.webp",
+              "right": "artists/the_hot_jivers/09-25_11Nov_Kodak-Cine-500T_32-r.webp"
             },
             {
-              "left": "artists/the_hot_jivers/10-l.webp",
-              "right": "artists/the_hot_jivers/10-r.webp"
+              "file": "10-25_11Nov_Kodak-Cine-500T_33",
+              "left": "artists/the_hot_jivers/10-25_11Nov_Kodak-Cine-500T_33-l.webp",
+              "right": "artists/the_hot_jivers/10-25_11Nov_Kodak-Cine-500T_33-r.webp"
             },
             {
-              "left": "artists/the_hot_jivers/11-l.webp",
-              "right": "artists/the_hot_jivers/11-r.webp"
-            },
-            {
-              "wide": true,
-              "left": "artists/the_hot_jivers/12-l.webp",
-              "right": "artists/the_hot_jivers/12-r.webp",
-              "single": "artists/the_hot_jivers/12-s.webp"
+              "file": "11-25_11Nov_Kodak-Cine-500T_37",
+              "left": "artists/the_hot_jivers/11-25_11Nov_Kodak-Cine-500T_37-l.webp",
+              "right": "artists/the_hot_jivers/11-25_11Nov_Kodak-Cine-500T_37-r.webp"
             }
           ]
         },
@@ -866,48 +861,65 @@
           "name": "The Rhythm Aces",
           "photos": [
             {
-              "left": "artists/the_rythm_aces/01-l.webp",
-              "right": "artists/the_rythm_aces/01-r.webp"
+              "file": "01-26_03Mar_Ilford-Delta-3200_0002",
+              "left": "artists/the_rythm_aces/01-26_03Mar_Ilford-Delta-3200_0002-l.webp",
+              "right": "artists/the_rythm_aces/01-26_03Mar_Ilford-Delta-3200_0002-r.webp"
             },
             {
-              "left": "artists/the_rythm_aces/02-l.webp",
-              "right": "artists/the_rythm_aces/02-r.webp"
+              "file": "02-26_03Mar_Ilford-Delta-3200_0004",
+              "left": "artists/the_rythm_aces/02-26_03Mar_Ilford-Delta-3200_0004-l.webp",
+              "right": "artists/the_rythm_aces/02-26_03Mar_Ilford-Delta-3200_0004-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_rythm_aces/03-l.webp",
-              "right": "artists/the_rythm_aces/03-r.webp",
-              "single": "artists/the_rythm_aces/03-s.webp"
+              "file": "03-26_03Mar_Ilford-Delta-3200_0005",
+              "left": "artists/the_rythm_aces/03-26_03Mar_Ilford-Delta-3200_0005-l.webp",
+              "right": "artists/the_rythm_aces/03-26_03Mar_Ilford-Delta-3200_0005-r.webp"
             },
             {
-              "wide": true,
-              "left": "artists/the_rythm_aces/04-l.webp",
-              "right": "artists/the_rythm_aces/04-r.webp",
-              "single": "artists/the_rythm_aces/04-s.webp"
+              "file": "04-26_03Mar_Ilford-Delta-3200_0006",
+              "left": "artists/the_rythm_aces/04-26_03Mar_Ilford-Delta-3200_0006-l.webp",
+              "right": "artists/the_rythm_aces/04-26_03Mar_Ilford-Delta-3200_0006-r.webp"
             },
             {
-              "left": "artists/the_rythm_aces/05-l.webp",
-              "right": "artists/the_rythm_aces/05-r.webp"
+              "file": "05-26_03Mar_Ilford-Delta-3200_0007",
+              "left": "artists/the_rythm_aces/05-26_03Mar_Ilford-Delta-3200_0007-l.webp",
+              "right": "artists/the_rythm_aces/05-26_03Mar_Ilford-Delta-3200_0007-r.webp"
             },
             {
-              "left": "artists/the_rythm_aces/06-l.webp",
-              "right": "artists/the_rythm_aces/06-r.webp"
+              "file": "06-26_03Mar_Ilford-Delta-3200_0009",
+              "left": "artists/the_rythm_aces/06-26_03Mar_Ilford-Delta-3200_0009-l.webp",
+              "right": "artists/the_rythm_aces/06-26_03Mar_Ilford-Delta-3200_0009-r.webp"
             },
             {
-              "left": "artists/the_rythm_aces/07-l.webp",
-              "right": "artists/the_rythm_aces/07-r.webp"
+              "file": "07-26_03Mar_Ilford-Delta-3200_0010",
+              "left": "artists/the_rythm_aces/07-26_03Mar_Ilford-Delta-3200_0010-l.webp",
+              "right": "artists/the_rythm_aces/07-26_03Mar_Ilford-Delta-3200_0010-r.webp"
             },
             {
-              "left": "artists/the_rythm_aces/08-l.webp",
-              "right": "artists/the_rythm_aces/08-r.webp"
+              "file": "08-26_03Mar_Ilford-Delta-3200_0012",
+              "left": "artists/the_rythm_aces/08-26_03Mar_Ilford-Delta-3200_0012-l.webp",
+              "right": "artists/the_rythm_aces/08-26_03Mar_Ilford-Delta-3200_0012-r.webp"
             },
             {
-              "left": "artists/the_rythm_aces/09-l.webp",
-              "right": "artists/the_rythm_aces/09-r.webp"
+              "file": "09-26_03Mar_Ilford-Delta-3200_0014",
+              "left": "artists/the_rythm_aces/09-26_03Mar_Ilford-Delta-3200_0014-l.webp",
+              "right": "artists/the_rythm_aces/09-26_03Mar_Ilford-Delta-3200_0014-r.webp"
             },
             {
-              "left": "artists/the_rythm_aces/10-l.webp",
-              "right": "artists/the_rythm_aces/10-r.webp"
+              "file": "10-26_03Mar_Ilford-Delta-3200_1069",
+              "left": "artists/the_rythm_aces/10-26_03Mar_Ilford-Delta-3200_1069-l.webp",
+              "right": "artists/the_rythm_aces/10-26_03Mar_Ilford-Delta-3200_1069-r.webp"
+            }
+          ]
+        },
+        {
+          "id": "jose_insaciable",
+          "name": "José Insaciable",
+          "photos": [
+            {
+              "file": "01-25_10Oct_Ektachrome-E100_21",
+              "left": "artists/jose_insaciable/01-25_10Oct_Ektachrome-E100_21-l.webp",
+              "right": "artists/jose_insaciable/01-25_10Oct_Ektachrome-E100_21-r.webp"
             }
           ]
         }
@@ -992,10 +1004,10 @@
       "soon": true,
       "poem": "poem.txt",
       "letterImages": [
-        "../entre-tupes-creepers-y-rockabilly/artists/mf_chicken/03-s.webp",
-        "../entre-tupes-creepers-y-rockabilly/artists/claudio_roosters/01-s.webp",
-        "../entre-tupes-creepers-y-rockabilly/artists/la_perra_blanco/02-s.webp",
-        "../entre-tupes-creepers-y-rockabilly/artists/the_radions/11-s.webp"
+        "../entre-tupes-creepers-y-rockabilly/artists/mfc_chicken/03-25_06Jun_Eastman-Double-XX_11-l.webp",
+        "../entre-tupes-creepers-y-rockabilly/artists/claudio_roosters/01-25_06Jun_Kentmere-400_01-l.webp",
+        "../entre-tupes-creepers-y-rockabilly/artists/la_perra_blanco/02-25_07Jul_R2_Kentmere-400_06-l.webp",
+        "../entre-tupes-creepers-y-rockabilly/artists/the_radions/11-25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x-l.webp"
       ],
       "sources": {
         "poem": "Pendiente: el poema del dueño (poem.txt).",

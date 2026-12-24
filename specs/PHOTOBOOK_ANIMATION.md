@@ -73,7 +73,7 @@ inset, so no bound or clearance changes), and a spine in the collection's colour
 (`paperEdgeMaps`) is drawn once per collection and thickness, seeded by the collection's id and cached: a
 colour canvas and a normal map from the same leaves, 256 texels repeating every `photobookEdgeTile`
 mm along the edge and, across it, `photobookEdgeTexels` rows for each leaf's worth of the
-thickness, kept to 64..1024 rows (680 for 12.75 mm). `photobookEdgeStagger` scales the fibre
+thickness, kept to 64..1024 rows (672 for 12.6 mm). `photobookEdgeStagger` scales the fibre
 grain's relief as well as the leaves' offsets.
 Each leaf has its own thickness, tone and offset (proud or back), each 8-leaf signature its own
 offset, the hairlines waver along the edge and are grooves in the relief, deeper and darker

@@ -236,7 +236,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   its pages (the user: edge-on it read as "dos hojas" for up to 160 pages): a leaf of photo
   paper `photobookLeaf` 0.15 mm, two covers `photobookCoverBoard` 0.3 mm, within 1.2 to 14 mm
   (`photobookBlockMin`, `photobookBlockMax`); the pages counted are `photobookPageCount` or one a photo
-  of its artists, whichever is more (the concert collection's 160 photos make 12.75 mm, the
+  of its artists, whichever is more (the concert collection's 158 photos make 12.6 mm, the
   four-page photobooks 1.2 mm). LeafThrough (0.1.8) has no page thickness or edges, only
   `paper.sheetGap` (0.007 mm), so each draw widens it (`stackLoft`) for the sheets to span the
   block, in the row, in flight and open: its piles either side of the spine follow the reading.
@@ -657,7 +657,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   Deleting an original removes its pages and entry on the next run; an artist or collection with no
   folder is never touched, so a clone without originals changes nothing. With a folder, an artist's
   list is its folder's (hand-made entries leave the list; their files stay). Pages whose original and
-  entry did not change are skipped (`source/collections/.pages-cache.json`).
+  entry did not change are skipped (`source/collections/.pages-cache.json`). Entre tupés is drawn
+  this way throughout: 158 originals in 17 artist folders, named by the owner's folders (`mfc_chicken`,
+  `mfc_chicken_barrence_whitfield`, the new `jose_insaciable` «José Insaciable»); its hand-made pages
+  (with their -s copies) were deleted, and the letter's placeholder images point at its new -l pages.
 - The captions are drawn as SVG paths read from the font file (glyf outlines, composites for the
   accents, GPOS pair kerning) and composited with sharp: librsvg loads no font files, and drawing them
   in headless Chrome would make the script need a browser. Not done: ligatures (fi, fl stay apart).
