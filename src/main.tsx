@@ -1306,8 +1306,8 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           centre, in the menu bar's place and under the arrows, «Artista · <name> ⌃», opens the list
           of its artists upward from it (and closes it again). Picking one turns the photobook back to its
           cover and opens it again on that artist's pages; Todos, on all of them. */}
-      <div onPointerEnter={event => { if (event.pointerType === 'mouse' && !artistsOpen()) openArtists(true); }}
-        onPointerLeave={event => { if (event.pointerType === 'mouse' && artistHover) closeArtists(); }}>
+      {/* Hover opens it; leaving doesn't close it (a pick, a press outside, the bar or Escape do). */}
+      <div onPointerEnter={event => { if (event.pointerType === 'mouse' && !artistsOpen()) openArtists(true); }}>
       <button class="artists-tab" ref={artistsTab} classList={{ 'is-shown': artistsShown(), 'has-bubble': canBubble }} type="button"
         aria-label={`Elegir artista (${artistName()})`} title={`Elegir artista (${artistName()})`} aria-expanded={artistsOpen()} aria-controls="artists"
         inert={artistsShown() ? undefined : true} onClick={() => (artistsOpen() && !artistHover ? closeArtists() : openArtists())} {...cursor.button}>

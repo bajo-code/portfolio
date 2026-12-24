@@ -557,7 +557,11 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   open, a grey veil covers the page (the bars and panels above it) and a press on it closes them. Opening puts focus on the artist picked; Arrow Up from the bar
   opens it; in the list the arrows move in reading order (round), Home and End to the ends, instead
   of turning pages; Escape, a pick or a press outside close it, focus back on the bar if it was
-  in the list. With reduced motion it shows without the unfold. Phones, tablets and desktop share
+  in the list. With a mouse, hovering the bar opens it too, and it stays open when the pointer
+  leaves the bar or the list (it closed on leaving, so a name was hard to reach: "es molesto ir a
+  pulsar un enlace y que te cierre el desplegable"); only a pick, a press outside, the bar (a press
+  on it after a hover keeps it open and focuses the list, the next closes it) or Escape close it
+  (`scripts/check-artist-filter.mjs`). The Índice still closes on leaving. With reduced motion it shows without the unfold. Phones, tablets and desktop share
   it (the name at 20 px on phones). It replaced a 600 px two-column panel 8 px above the bar and, on
   phones, a full-screen setlist taped to the stage floor (painted boards, a crumpled sheet with
   gaffer tape, names in marker), removed as too much of a gimmick ("una cutrez") with its textures;
