@@ -147,21 +147,19 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - Desktop (992 px and wider) copies A24's measurements (a24.raviklaassens.com): one fluid unit, the
   window's width (between 992 and 3840 px) over 120; the title and table
   half a unit from the top left corner, the title 2.5 units with tracking -.04em and line height
-  1.1 (long titles wrap to three lines as A24's), the table 20.83% of the width with labels at .625
+  1.1 (the heading can extend beyond the table so the first collection fits on two lines), the table 20.83% of the width with labels at .625
   units tracked .2em and values at 1.125 units, the menu at 1.125 units tracked -.025em. The open
   photobook centres under the measured table on desktop too, in the height above the arrows' room
   (`photobookArrowRoom`), so it sits a little higher and the arrows keep clear room under it.
 - «Diego» is the Índice's last row, one more collection (the picture frame at the end of the row,
   whose click opens the about page); it has no link of its own in the menu bar (the user's call).
-  The open case and photobook close with a white 44 × 44 px
-  square in the top right corner, a hairline × in ink (white under ink reads over any photo), on
+  The photobook and about page share a transparent, icon-only close button in the top-right safe area at every width. Its accessible name while reading is «Cerrar libro». The supplied sketch (`cerrar-04.svg`) is 80 px on desktop and 56 px on phones. Its strokes and those of the camera logo ripple continuously through three ink contours without moving their hit areas. Reduced motion keeps the original strokes still. The corner control sits on
   the masthead's grid: mirrored from the info table's left inset and level with its top (half a
   unit on desktop, 10 × 12 px on phones). It replaced a white × square at the bottom beside the
   artist bar, which narrowed that bar. Escape and the browser's back close it too; the about page
   and Polaroids leave through the menu bar or Escape. Closing from Cerrar by keyboard without a
   named opener hands focus to the info table's title (the hidden corner «Diego» can't take it).
-- The menu bar shows the isotype alone, a lens seen head-on (ring, iris, dot; the favicon's shape)
-  in hairlines, standing for the name (still its accessible name) at every width; the bar, and the
+- The menu bar shows the camera logo alone, with the native link cursor and no tooltip or bubble clone, standing for the name (still its accessible name) at every width; the bar, and the
   Índice with it, are narrower. «Polaroids» is a plain link: «Próximamente» is said on its page
   (/polaroids), not in the menu. A title too long for its Índice row ends in an ellipsis, as A24's.
   Any older note below about the name, or «Coming Soon» after Polaroids, in the bar is history.
@@ -350,13 +348,40 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   moulding, back board, the picture unlit as the photobooks' photos are, a strut from its back), or the
   collection's `.glb` when `model` is set (three's GLTFLoader, its own chunk, fetched only then). Opening
   it (a click, its title, Enter) opens `/about`; the about page keeps every other way in (direct
-  link, the menu's Índice). While the frame is in front, the about page opening moves the camera
-  0.6 of the way toward it (1.1 s) as the gallery fades, and closing moves it back; nothing moves with
-  reduced motion or when the frame isn't in front. From the keyboard, focus goes to the menu's
+  link, the menu's Índice). When activated in the row, the portrait itself lifts toward the reader and turns head-on
+  on the photobook’s ease (1.1 s). The gallery stays visible until it lands, then fades into the about
+  page. Closing returns the frame to its row pose. Direct links and reduced motion skip the flight. From the keyboard, focus goes to the menu's
   Índice, which stays on screen.
+- The about page (`/about`) is editorial, after A24's film pages (`/production/backrooms`); it
+  replaced the old biography. The first screen: `DIEGO BAJO` centred in Cormorant Garamond capitals
+  (13vw), the credits under it (label in small spaced Fenice capitals, name in Cormorant 600:
+  Directed by · Written by / Starring, all Diego Bajo), and at its foot, clear of the menu bar's
+  band, the TIME row: `TIME` left, Madrid's clock (`Intl.DateTimeFormat`, `Europe/Madrid`, HH:MM:SS,
+  ticking on each second only while the page shows) and `2026` right, under a 1 px ink hairline
+  drawn left to right (scaleX). Each line rises out of its own mask (translateY 100% → 0,
+  cubic-bezier(0.16, 1, 0.3, 1), 90 ms apart from .35 s) every time the page shows, and drops back at
+  once when it hides; none with reduced motion. A scroll below, the hero photo edge to edge
+  (`public/images/about-hero.avif`, `.webp` fallback, 2560 × 1920, loaded lazily) with Facundo
+  Cabral's poem in #141414, no box, in the sky of its upper right third, the attribution in italics;
+  on phones (650 px and narrower) the sky is too small, so the poem follows the photo.
+- Over the hero, a glass lens like the Fujica 6x9's viewfinder (`src/aboutHero.ts`, raw WebGL 2,
+  WebGL 1 where that is missing, no three.js). A soft circle (18% of the photo's shorter side, at
+  least 64 px) follows the pointer or touch on a damped spring. It magnifies 1.32× at its centre,
+  falling to none at the rim so its edge meets the photo. A faint chromatic split shows only in its
+  outer part, under a thin, soft, darker rim. The canvas is transparent and draws nothing outside
+  the lens, so the full-resolution `<img>` shows untouched everywhere else. There is no lens until
+  the pointer enters; it fades out when the mouse leaves or the finger lifts. The texture is the
+  full decoded photo (2560 px): WebGL 2 gets mipmaps and up to 8× anisotropy, WebGL 1 plain LINEAR
+  (no mipmaps for a non-power-of-two texture). Device pixel ratio capped at 2. It draws only while on screen
+  (IntersectionObserver) and the page shows. Every GL resource is freed and the canvas removed when
+  the page closes. The plain `<img>` is the fallback: reduced motion, no WebGL or a lost context.
+  `scripts/check-about-page.mjs` drives it. The darkroom developer it replaced (a washed photo
+  developed under a simplex-noise mask) was rejected: the photo lost resolution, from the global
+  wash and softening, the texture shrunk to the canvas and a 1.5 ratio cap.
 - Placeholders, the owner's material still to come (no poem was invented): `carta/poema.txt`
-  reads «Texto pendiente», the letter's images are four photos of collection 01, the avatar is a
-  drawn skeleton marked «Avatar pendiente» (`diego/avatar.svg`) and there is no `.glb`. Each is
+  reads «Texto pendiente», the letter's images are four photos of collection 01, Diego's frame uses
+  `diego/frame.glb`: its Retrato material keeps the embedded portrait until `retrato.mp4` plays,
+  or permanently with reduced motion or blocked playback. Each is
   replaced by a file in the collection's folder and one path in collection.json (README).
 - Not part of this: the photobook's cover and back redesign (evolución 3.2, item 1).
 
@@ -417,6 +442,18 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   The corner links «Diego»/«Cerrar» take the bar's name size (`--mark-size`: 23 px on desktop, 19.5
   at 650 px and narrower, 16 at 440 px and narrower), lowered by `--mark-shift` (7.5 / 5 / 6.5 px)
   so the middle of their capitals meets the title's first line's, measured in Fenice.
+- The page zoom: a viewfinder button (`viewfinder-corners.svg`, 24 px in a 44 px target, with the
+  arrows' bubble clone) under each page of the open spread, level with the arrows and centred on
+  that page (the scene publishes the spread's sides as `--scene-left`/`--scene-right` beside
+  `--scene-bottom`); a side with no inside page hides its button: the cover and the back cover are not zoomed (the user's call), so neither shows one. On
+  phones (single layout) one button, centred between the page's bottom and the Artista bar. It opens
+  a modal over everything: the page's own file (the artists' `-l`/`-r`/`-s` page; a scan's cut canvas for scanned photobooks; all are 1024 px, the largest kept) sized from its own ratio to
+  min(96vw, 94vh × ratio) (a loupe and a full-width scrolling view were tried and dropped), on the page's grey at 85% with a 14 px blur, the browser's pinch-zoom left on.
+  It scales in from its side (centre on phones) with the veil's fade and blur in 420 ms on
+  `cubic-bezier(.16,1,.3,1)`, and plays back in 320 ms before unmounting, at Escape or a press that
+  starts and ends on the veil (a drag out of the image keeps it); reduced motion fades only. While
+  open, keys stay in it (Tab included) and the veil takes the wheel and drags, so nothing turns
+  behind it; focus goes to the dialog and back to its button. Checked by `scripts/check-page-zoom.mjs`.
 - Routes and history: the path (`/collection/<id>`, `/collection/<id>/booklet`), one route with
   `matchFilters`, so views never rebuild the scene. Browsing replaces the entry; each view adds one
   and records its parent, so Close and Escape go back through the history. A path change the
@@ -455,8 +492,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   screen (phones used to play the motion regardless, on the grounds that the page is the motion;
   the UX review reversed that): the load-in flight is skipped (the row just shows), the scene's
   tweens are short or immediate, and the page's CSS keeps only .15 s opacity fades (no movement,
-  scaling or press shrink); the page reveals at once. The favicon is a rounded light-grey square (the page's #efefef) with a near-black disc (reflective and outlined versions
-  were less legible at tab size).
+  scaling or press shrink); the page reveals at once. The favicon uses a local 64 px PNG of the skull-and-camera SVG so browsers need not support SVG tab icons.
 - On iPhones the page runs under Safari's bars (`viewport-fit=cover`), so they take the page's
   grey rather than white; the bars, corner buttons and about page keep clear of the screen's safe
   areas (`--safe-top` and the rest, style.css). Safari 26 paints its bars in the root background
@@ -568,8 +604,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   next to the old case opening): midway it arches, swings and leaps toward the camera
   (`C.photobookBow`, `photobookSwing`, `photobookLeap`). A page riffle on opening was not what was asked.
 - The letter is not out at launch (`soon`): no title anywhere, shaded as a locked item in a game with a
-  padlock on its outside (`C.lockedShade`), and it can't be opened. The frame stays empty until the
-  owner's animated avatar (a GIF) comes (`odd/tasks/evolucion.md`, T7).
+  padlock on its outside (`C.lockedShade`), and it can't be opened. The frame shows Diego's portrait.
 - Índice and artist list rows: A24's hover, a shivering black plate spanning up to the scroll bar.
 - A light reflection as on A24's lacquered discs (the user's call): a soft strip and a fainter one on
   the reflected ray (`withGlare`, strength `C.glare`), on the photobooks' pages, the letter and the

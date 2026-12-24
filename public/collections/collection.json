@@ -1003,8 +1003,8 @@
       "year": "",
       "kind": "about-frame",
       "model": "frame.glb",
+      "avatar": "retrato.mp4",
       "sources": {
-        "avatar": "/collections/diego/retrato.mp4",
         "model": "Standing Picture Frame 01 (Poly Haven, CC0), convertido a .glb con Blender, sin el vidrio."
       }
     }

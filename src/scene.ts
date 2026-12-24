@@ -1447,6 +1447,7 @@ export class GalleryScene {
   private openRoom = 0;
   // The last --scene-bottom published (publishBottom), in px.
   private sceneBottom = NaN;
+  private sceneSides = '';
   // The blue rim light behind the gallery; it fades in the photobook view.
   private rimLight!: THREE.DirectionalLight;
   // The ambient light: (ambientIntensity + viewAmbient × lens) × the gallery's light, so it fades
@@ -1890,9 +1891,10 @@ export class GalleryScene {
         } else {
           const frame = (item.frame = makeFrame());
           item.spin.add(frame.group);
-          if (collection.model) this.loadFrameModel(item, collection.model);
-          if (collection.avatar?.endsWith('.mp4')) this.loadFrameVideo(item, frame, collection.avatar);
-          else art = this.loadImage(collection.avatar, Math.abs(index - this.position) <= C.revealRadius ? 'high' : 'auto').then((image) => image && this.inFrame(() => {
+          const movie = collection.avatar?.endsWith('.mp4') ? collection.avatar : undefined;
+          if (collection.model) this.loadFrameModel(item, collection.model, movie);
+          else if (movie) this.loadFrameVideo(frame, frame.photo.material, movie);
+          if (!movie) art = this.loadImage(collection.avatar, Math.abs(index - this.position) <= C.revealRadius ? 'high' : 'auto').then((image) => image && this.inFrame(() => {
             if (item.disposed) return;
             const texture = new THREE.CanvasTexture(makeFrameArt(image));
             texture.colorSpace = THREE.SRGBColorSpace;
@@ -1980,7 +1982,9 @@ export class GalleryScene {
     }));
   }
 
-  private loadFrameVideo(item: RowItem, frame: Frame, url: string) {
+  private loadFrameVideo(frame: Frame, material: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial, url: string) {
+    if (this.reducedMotion) return;
+    const poster = material.map;
     const video = document.createElement('video');
     video.src = new URL(url, document.baseURI).href;
     video.loop = true;
@@ -1989,13 +1993,27 @@ export class GalleryScene {
     const texture = new THREE.VideoTexture(video);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = this.shared.anisotropy;
-    frame.photo.material.map = texture;
-    frame.photo.material.color.set('#ffffff');
-    frame.photo.material.needsUpdate = true;
+    texture.flipY = poster?.flipY ?? true;
     const update = () => this.request();
+    let callback = 0;
+    const next = () => {
+      update();
+      callback = video.requestVideoFrameCallback(next);
+    };
+    const playing = () => {
+      material.map = texture;
+      material.color.set('#ffffff');
+      material.needsUpdate = true;
+      if ('requestVideoFrameCallback' in video) next();
+      update();
+    };
+    video.addEventListener('playing', playing, { once: true });
     video.addEventListener('timeupdate', update);
     video.play().catch(() => {});
-    item.group.userData.avatarVideoCleanup = () => {
+    frame.group.userData.avatarVideoCleanup = () => {
+      video.removeEventListener('playing', playing);
+      if (callback) video.cancelVideoFrameCallback(callback);
+      material.map = poster;
       video.pause();
       video.removeEventListener('timeupdate', update);
       texture.dispose();
@@ -2007,9 +2025,9 @@ export class GalleryScene {
   // The frame's .glb (collection.model), only when one is configured: it replaces the built frame, and
   // its mesh named photo, picture, image or avatar takes the picture (otherwise the built picture
   // stays, in front). Loaded on the side, so the row never waits for it.
-  private loadFrameModel(item: RowItem, url: string) {
+  private loadFrameModel(item: RowItem, url: string, movie?: string) {
     import('three/examples/jsm/loaders/GLTFLoader.js')
-      .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(url))
+      .then(({ GLTFLoader }) => new GLTFLoader().loadAsync(new URL(url, document.baseURI).href))
       .then(({ scene: model }) => {
         const frame = item.frame;
         if (item.disposed || !frame) return disposeObject(model);
@@ -2019,14 +2037,20 @@ export class GalleryScene {
         model.position.copy(box.getCenter(ZOOM_POINT)).multiplyScalar(-scale);
         let target: THREE.Mesh | null = null;
         model.traverse((node) => {
-          if (!target && node instanceof THREE.Mesh && /photo|picture|image|avatar/i.test(node.name)) target = node;
+          if (node instanceof THREE.Mesh && node.material.name === 'Retrato') target = node;
+          else if (!target && node instanceof THREE.Mesh && /photo|picture|image|avatar/i.test(node.name)) target = node;
         });
         frame.group.children.forEach((child) => { child.visible = child === frame.photo && !target; });
         if (target) {
           const picture = target as THREE.Mesh;
-          picture.material = frame.photo.material;
-          picture.add(makeGlass(picture.geometry));
+          if (picture.material instanceof THREE.MeshStandardMaterial && picture.material.name === 'Retrato' && movie) this.loadFrameVideo(frame, picture.material, movie);
+          else {
+            picture.material = frame.photo.material;
+            picture.add(makeGlass(picture.geometry));
+            if (movie) this.loadFrameVideo(frame, frame.photo.material, movie);
+          }
         }
+        if (!target && movie) this.loadFrameVideo(frame, frame.photo.material, movie);
         frame.group.add(model);
         this.request();
       })
@@ -2396,14 +2420,14 @@ export class GalleryScene {
   // bajoelencuadre: the about page opening (or closing) over the picture frame in front: the camera
   // goes toward the frame (or back). Not with reduced motion, nor when the frame isn't in front
   // (the menu's «Diego» elsewhere in the row).
-  zoomAbout(open: boolean) {
+  zoomAbout(open: boolean, landed: () => void) {
     const index = this.cases.findIndex((item) => item.frame);
     const to = open && index >= 0 && index === this.activeIndex() && !this.reducedMotion ? 1 : 0;
     if (to) this.zoomIndex = index;
     this.killTween(this.zoomTween);
     this.zoomTween = null;
-    if (this.aboutZoom === to) return;
-    this.zoomTween = this.tween(this, { aboutZoom: to }, C.frameZoomDuration * Math.abs(to - this.aboutZoom), ease.power3InOut, () => { this.zoomTween = null; });
+    if (this.aboutZoom === to) { landed(); return; }
+    this.zoomTween = this.tween(this, { aboutZoom: to }, C.frameZoomDuration * Math.abs(to - this.aboutZoom), photobookEase, () => { this.zoomTween = null; landed(); });
   }
 
   // The side of the photobook's spine the pointer is over, on pages LeafThrough would take a press on:
@@ -2517,6 +2541,18 @@ export class GalleryScene {
       if (this.read >= 1) void this.inFrame(apply);
       else this.pendingPages = apply;
     });
+  }
+
+  // The open photobook's inside page `page`, for the page zoom: its image's URL, or the canvas it was
+  // cut to; null for the covers (main.tsx has their files) and the blank side before the back cover.
+  photobookPageImage(page: number): string | HTMLCanvasElement | null {
+    const sources = this.cases[this.reading]?.photobookSources;
+    if (!sources || page <= 0 || page >= sources.length - 1) return null;
+    const entry = sources[page];
+    const source = isPageDescriptor(entry) ? entry.src : entry;
+    const image = source instanceof THREE.Texture ? source.image : source;
+    if (typeof image === 'string') return image;
+    return image instanceof HTMLCanvasElement && image.width > 2 ? image : null;
   }
 
   // Whether the photobook is read a page at a time (a phone), not in spreads.
@@ -3382,10 +3418,14 @@ export class GalleryScene {
     place.split(' ').forEach((value, n) => style.setProperty(`--letter-${['left', 'top', 'width', 'height'][n]}`, `${value}px`));
   }
 
+  // The open photobook's sides too, as --scene-left and --scene-right: the page zoom buttons sit under each page.
   private publishBottom() {
-    let bottom = -Infinity;
+    let bottom = -Infinity, left = Infinity, right = -Infinity;
     const project = (object: THREE.Object3D, x: number, y: number) => {
-      bottom = Math.max(bottom, -BOTTOM_POINT.set(x, y, 0).applyMatrix4(object.matrixWorld).project(this.camera).y);
+      BOTTOM_POINT.set(x, y, 0).applyMatrix4(object.matrixWorld).project(this.camera);
+      bottom = Math.max(bottom, -BOTTOM_POINT.y);
+      left = Math.min(left, BOTTOM_POINT.x);
+      right = Math.max(right, BOTTOM_POINT.x);
     };
     const magazine = this.reading >= 0 && this.photobookShown ? this.magazine : null;
     if (magazine) {
@@ -3399,6 +3439,11 @@ export class GalleryScene {
       const box = pick.geometry.boundingBox;
       if (!box) return;
       for (const u of [box.min.x, box.max.x]) for (const v of [box.min.y, box.max.y]) project(pick, u, v);
+    }
+    const sides = magazine ? [left, right].map((x) => `${Math.round(((x + 1) / 2) * this.element.clientWidth)}px`) : [];
+    if (sides.join() !== this.sceneSides && sides.every((side) => Number.isFinite(parseFloat(side)))) {
+      this.sceneSides = sides.join();
+      sides.forEach((side, n) => document.documentElement.style.setProperty(n ? '--scene-right' : '--scene-left', side));
     }
     const px = Math.round(((bottom + 1) / 2) * Math.max(1, this.element.clientHeight));
     if (!Number.isFinite(px) || px === this.sceneBottom) return;
@@ -3453,9 +3498,14 @@ export class GalleryScene {
     const residual = this.layout(dt);
     this.updateViewPan();
     this.updateLetter();
-    // Toward the picture frame while the about page opens over it (zoomAbout).
-    const frame = this.cases[this.zoomIndex];
-    if (this.aboutZoom > 0 && frame) this.camera.position.lerp(frame.group.getWorldPosition(ZOOM_POINT), this.aboutZoom * C.frameZoom);
+    // Express the camera-facing landing in the spin group's space; the GLB and its video fly together.
+    const item = this.cases[this.zoomIndex];
+    if (item?.frame) {
+      const portrait = item.frame.group;
+      portrait.position.copy(item.spin.worldToLocal(ZOOM_POINT.copy(this.camera.position))).multiplyScalar(this.aboutZoom * C.frameZoom);
+      item.spin.getWorldQuaternion(PHOTOBOOK_SCRATCH.restQuaternion).invert();
+      portrait.quaternion.slerpQuaternions(FACING_CAMERA, PHOTOBOOK_SCRATCH.restQuaternion, this.aboutZoom);
+    }
     for (const item of this.cases) {
       if (item.photobookModel.tick(now)) this.forceFrames = Math.max(this.forceFrames, 2);
     }

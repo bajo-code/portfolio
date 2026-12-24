@@ -1,0 +1,146 @@
+// With the dev server running: the /about page (title, credits, TIME row and Madrid clock, line
+// reveals, hero photo and its glass lens WebGL canvas) at 1440 and 390 px, with and without motion.
+// Saves a screenshot of the lens over the photo per width to the temp directory (about-lens-<width>.png).
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const URL_ABOUT = process.env.TEST_URL || 'http://127.0.0.1:5173/about';
+const madrid = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+const seconds = (hms) => hms.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+
+const profile = await mkdtemp(join(tmpdir(), 'about-page-'));
+const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const closed = once(chrome, 'exit');
+let socket;
+try {
+  let log = '';
+  for await (const chunk of chrome.stderr) { log += chunk; if (/DevTools listening on ws:\/\/[^\s]+\s/.test(log)) break; }
+  const port = new URL(log.match(/DevTools listening on (\S+)/)[1]).port;
+  const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  socket = new WebSocket(pages.find((p) => p.type === 'page').webSocketDebuggerUrl);
+  await once(socket, 'open');
+  let id = 0;
+  const pending = new Map();
+  socket.onmessage = ({ data }) => { const msg = JSON.parse(data); pending.get(msg.id)?.(msg); pending.delete(msg.id); };
+  async function send(method, params = {}) {
+    const result = new Promise((resolve) => pending.set(++id, resolve));
+    socket.send(JSON.stringify({ id, method, params }));
+    const msg = await result; assert.ok(!msg.error, JSON.stringify(msg.error)); return msg.result;
+  }
+  async function js(expression) { const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); assert.ok(!result.exceptionDetails, JSON.stringify(result.exceptionDetails)); return result.result.value; }
+  async function wait(expression, what = expression) { for (let i = 0; i < 150; i++) { if (await js(expression)) return; await sleep(100); } assert.fail(`timed out: ${what}`); }
+  // A region of the screen as a 24 × 24 grid of mean greys (grain averages out).
+  async function grid(clip) {
+    const { data } = await send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 } });
+    return js(`new Promise((resolve) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 24; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 24, 24); resolve([...g.getImageData(0, 0, 24, 24).data].filter((_, i) => i % 4 === 0)); }; img.src = 'data:image/png;base64,${data}'; })`);
+  }
+  const diff = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
+
+  for (const [width, height, mobile] of [[1440, 900, false], [390, 844, true]]) {
+    for (const reduced of [false, true]) {
+      const label = `${width}px ${reduced ? 'reduced motion' : 'motion'}`;
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
+      await send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }] });
+      await send('Page.navigate', { url: URL_ABOUT });
+      await wait(`document.querySelector('.about.is-shown .about-name')`, `${label}: about shown`);
+
+      // S3: title and credits; S4: the TIME row.
+      const text = await js(`({ name: document.querySelector('.about-name').textContent.trim(), credits: document.querySelector('.about-credits').textContent.replace(/\\s+/g, ' ').trim(), time: document.querySelector('.about-time').textContent.replace(/\\s+/g, ' ').trim() })`);
+      assert.equal(text.name, 'DIEGO BAJO', label);
+      for (const credit of ['Directed by Diego Bajo', 'Written by Diego Bajo', 'Starring Diego Bajo']) assert.ok(text.credits.includes(credit), `${label}: credits «${text.credits}» lack «${credit}»`);
+      assert.match(text.time, /^TIME ?\d\d:\d\d:\d\d$/, label);
+
+      // The clock is Madrid's time and advances.
+      const clock = () => js(`document.querySelector('.about-clock').textContent`);
+      const first = await clock();
+      assert.ok(Math.abs(seconds(first) - seconds(madrid.format(new Date()))) <= 2, `${label}: clock ${first} is not Madrid's ${madrid.format(new Date())}`);
+      await sleep(1300);
+      assert.notEqual(await clock(), first, `${label}: clock does not advance`);
+
+      // S4/S5: the rule and every line end their reveal.
+      await wait(`[...document.querySelectorAll('.about .about-line > *')].every((el) => new DOMMatrix(getComputedStyle(el).transform).m42 === 0) && new DOMMatrix(getComputedStyle(document.querySelector('.about-time'), '::before').transform).a === 1`, `${label}: reveal ends`);
+      assert.ok(await js(`document.querySelectorAll('.about .about-line').length >= 5 && [...document.querySelectorAll('.about .about-line')].every((el) => getComputedStyle(el).overflow === 'hidden')`), `${label}: masked lines`);
+
+      // S6: the hero photo and the poem; the page scrolls to reach it.
+      await wait(`document.querySelector('.about-hero img')?.naturalWidth > 0`, `${label}: hero loads`);
+      assert.ok(await js(`document.querySelector('.about-hero img').alt.length > 10 && /Andar y andar/.test(document.querySelector('.about-poem').textContent) && getComputedStyle(document.querySelector('.about-poem cite')).fontStyle === 'italic'`), `${label}: alt and poem`);
+      assert.ok(await js(`document.querySelector('.about.is-shown').scrollHeight > innerHeight`), `${label}: page scrolls`);
+      // The photo's top, with some of the page above it, so the pointer can leave it.
+      await js(`document.querySelector('.about-hero').scrollIntoView({ block: 'start', behavior: 'instant' }); document.querySelector('.about.is-shown').scrollBy({ top: -innerHeight * 0.25, behavior: 'instant' })`);
+
+      // S8: the full-resolution <img> stays untouched under the lens canvas.
+      assert.ok(await js(`(() => { const img = document.querySelector('.about-hero img'); return img.naturalWidth === 2560 && getComputedStyle(img).filter === 'none' && getComputedStyle(img).visibility === 'visible' && getComputedStyle(img).opacity === '1'; })()`), `${label}: full-resolution image, no filter`);
+      if (reduced) {
+        await sleep(400);
+        assert.ok(await js(`!document.querySelector('.about-hero canvas') && document.querySelector('.about-hero img').getBoundingClientRect().height > 100`), `${label}: plain image, no canvas`);
+      } else {
+        await wait(`document.querySelector('.about-hero canvas') && window.aboutHeroFrames > 30`, `${label}: canvas renders`);
+        assert.ok(await js(`(() => { const c = document.querySelector('.about-hero canvas'), img = document.querySelector('.about-hero img'); return getComputedStyle(c).filter === 'none' && c.width === Math.round(img.clientWidth * Math.min(devicePixelRatio, 2)); })()`), `${label}: canvas at full device pixel ratio`);
+        // The canvas's alpha, read right after the hero draws its frame: drawn pixels, and those
+        // farther than the lens radius (plus its soft edge) from the lens centre.
+        const alpha = () => js(`new Promise((resolve) => requestAnimationFrame(() => {
+          const c = document.querySelector('.about-hero canvas'), lens = window.aboutHeroLens, k = c.width / c.clientWidth;
+          const copy = document.createElement('canvas'); copy.width = c.width; copy.height = c.height;
+          const g = copy.getContext('2d'); g.drawImage(c, 0, 0); const data = g.getImageData(0, 0, c.width, c.height).data;
+          let drawn = 0, outside = 0;
+          for (let i = 3; i < data.length; i += 4) if (data[i]) { drawn++; const p = (i - 3) / 4, x = (p % c.width) / k, y = Math.floor(p / c.width) / k; if (!lens || Math.hypot(x - lens.x, y - lens.y) > lens.radius + 2) outside++; }
+          resolve({ drawn, outside, lens, area: lens ? Math.PI * (lens.radius * k) ** 2 : 0 });
+        }))`);
+        await sleep(800);
+        const idle = await alpha();
+        assert.equal(idle.drawn, 0, `${label}: lens shows before the pointer enters`);
+
+        const box = await js(`(() => { const r = document.querySelector('.about-hero img').getBoundingClientRect(); const top = Math.max(r.top, 0), left = Math.max(r.left, 0); return { x: left + (Math.min(r.right, innerWidth) - left) * 0.3, y: top + (Math.min(r.bottom, innerHeight) - top) * 0.3 }; })()`);
+        assert.ok(await js(`document.querySelector('.about-hero').contains(document.elementFromPoint(${box.x}, ${box.y}))`), `${label}: the photo is not what is under the pointer`);
+        if (mobile) await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x, y: box.y }] });
+        else {
+          await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x - 40, y: box.y });
+          await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: box.x, y: box.y });
+        }
+        await sleep(1500);
+        const on = await alpha();
+        const origin = await js(`(({ left, top }) => ({ left, top }))(document.querySelector('.about-hero canvas').getBoundingClientRect())`);
+        assert.ok(on.lens && Math.hypot(on.lens.x + origin.left - box.x, on.lens.y + origin.top - box.y) < 4, `${label}: lens follows the pointer ${JSON.stringify(on.lens)} ${JSON.stringify(box)}`);
+        assert.ok(on.drawn > on.area * 0.8 && on.outside === 0, `${label}: lens pixels ${on.drawn} (area ${Math.round(on.area)}), ${on.outside} outside the lens`);
+
+        // The lens centre is magnified: it differs from the bare <img> at the same place.
+        const size = Math.round(on.lens.radius);
+        const clip = { x: box.x - size / 2, y: box.y - size / 2, width: size, height: size };
+        const through = await grid(clip);
+        const { data: shot } = await send('Page.captureScreenshot', { format: 'png', clip: { x: Math.max(box.x - size * 2, 0), y: Math.max(box.y - size * 1.5, 0), width: Math.min(size * 4, width), height: size * 3, scale: 1 } });
+        await writeFile(join(tmpdir(), `about-lens-${width}.png`), Buffer.from(shot, 'base64'));
+        await js(`document.querySelector('.about-hero canvas').style.visibility = 'hidden'`);
+        await sleep(100);
+        const bare = await grid(clip);
+        await js(`document.querySelector('.about-hero canvas').style.visibility = ''`);
+        assert.ok(diff(through, bare) > 2, `${label}: lens centre not magnified (${diff(through, bare).toFixed(2)})`);
+
+        // Leaving (or lifting the finger) fades the lens out completely.
+        if (mobile) await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        else await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: width / 2, y: 20 });
+        await sleep(2000);
+        const off = await alpha();
+        assert.equal(off.drawn, 0, `${label}: lens still drawn after leaving`);
+      }
+
+      // Closing stops the clock and the render loop, and resets the reveal for the next opening.
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await wait(`location.pathname !== '/about' && !document.querySelector('.about.is-shown')`, `${label}: about closes`);
+      await sleep(300);
+      const after = await js(`({ clock: document.querySelector('.about-clock').textContent, frames: window.aboutHeroFrames ?? 0, canvas: !!document.querySelector('.about-hero canvas') })`);
+      await sleep(1500);
+      assert.equal(await clock(), after.clock, `${label}: clock still runs after close`);
+      assert.equal(await js(`window.aboutHeroFrames ?? 0`), after.frames, `${label}: render loop still runs after close`);
+      assert.equal(after.canvas, false, `${label}: canvas left after close`);
+      if (!reduced) assert.ok(await js(`new DOMMatrix(getComputedStyle(document.querySelector('.about .about-line > *')).transform).m42 > 0`), `${label}: reveal not reset`);
+      console.log(`${label} passed.`);
+    }
+  }
+} finally { socket?.close(); chrome.kill(); await closed; await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }

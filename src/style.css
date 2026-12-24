@@ -61,7 +61,8 @@ body { touch-action: manipulation; }
    open photobook's pages while reading), whose bottom the scene publishes as --scene-bottom (scene.ts,
    publishBottom), but never lower than 10 px above the menu bar's place (on phones while reading,
    the Artista bar's). */
-.bottom-bar { position: absolute; left: 50%; top: min(calc(var(--scene-bottom, 100vh) + 28px), calc(100% - var(--bar-inset) - var(--safe-bottom) - var(--nav-height) - 54px)); z-index: 3; width: 212px; height: 44px; translate: -50% 0; pointer-events: none; }
+.app-shell { --bar-top: min(calc(var(--scene-bottom, 100vh) + 28px), calc(100% - var(--bar-inset) - var(--safe-bottom) - var(--nav-height) - 54px)); }
+.bottom-bar { position: absolute; left: 50%; top: var(--bar-top); z-index: 3; width: 212px; height: 44px; translate: -50% 0; pointer-events: none; }
 /* The arrows are centred on the band: thin drawn arrows (neither family has the ← → glyphs), sized
    in em so the font sizes per breakpoint still set them. */
 .collection-arrow { position: absolute; top: 50%; translate: 0 -50%; display: block; padding: 4px 10px; border: 0; background: none; color: var(--ink); font: 400 30px/1 'Fenice', Georgia, serif; pointer-events: auto; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
@@ -163,7 +164,7 @@ body { touch-action: manipulation; }
 :root { --mark-size: 23px; --mark-shift: 7.5px; }
 .nav-mark { display: flex; align-items: center; gap: .3em; padding-right: 12px; color: var(--ink); font: italic 400 var(--mark-size)/1 'Fenice', Georgia, serif; text-decoration: none; translate: 0 -1px; position: relative; transition: scale .12s ease; }
 /* The isotype: a lens ring, the iris and a dot, in hairlines at the name's size. */
-.nav-logo { flex: none; width: 1.5em; height: 1em; object-fit: contain; translate: 0 1px; }
+.nav-logo { flex: none; object-fit: contain; translate: 0 1px; }
 .nav-logo-dot { fill: currentColor; stroke: none; }
 .nav-link { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 16px; border: 0; border-radius: 0; background: none; color: #666; font: inherit; text-decoration: none; transition: color .2s ease, scale .12s ease; }
 .nav-link.is-on, .nav-index > .nav-link, .site-nav .nav-link:hover { color: var(--ink); }
@@ -197,12 +198,12 @@ body { touch-action: manipulation; }
 .about-body p { margin: 0 0 .9em; }
 .about-body p:last-child { margin-bottom: 0; }
 .about-body a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.about-credit { margin: 40px 0 0; padding-bottom: calc(var(--bar-inset) + var(--safe-bottom)); font: 400 13px/1.1 'Fenice', Georgia, serif; color: color-mix(in srgb, var(--ink) 40%, var(--bg)); }
 h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; font-weight: 400; font-size: var(--title-size); letter-spacing: -.005em; line-height: 1.05; }
 .bottom-bar { transition: opacity .6s ease .3s, visibility .6s ease .3s, top .4s cubic-bezier(.32,.72,0,1); }
 .bottom-bar.is-hidden { opacity: 0; visibility: hidden; }
 /* During a jump the controls go with the view, and come back with the intro. */
 .bottom-bar.is-leaving { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
+.bottom-bar.is-leaving .collection-arrow { visibility: hidden; }
 .preloader { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; pointer-events: none; transition: opacity .5s ease, visibility .5s ease; }
 .preloader.is-done { opacity: 0; visibility: hidden; }
 /* The ring: a faint hairline rail and the ink arc over it, drawn from the top clockwise (the SVG is
@@ -239,7 +240,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
    open, the list rises 8 px above it, up to 600 px wide, «Todos» across the top, then the names in
    two columns (one on phones), 44 px rows, the one picked in inverted ink. The arrows' band already
    stops 10 px above this place (.bottom-bar). */
-.artists-tab { top: auto; right: auto; left: 50%; bottom: var(--safe-bottom); translate: -50% 0; flex-direction: row; justify-content: flex-start; width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); height: calc(var(--nav-height) + 14px); padding: 0 20px 14px; border: 0; border-radius: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); text-align: left; }
+.artists-tab { top: auto; right: auto; left: 50%; bottom: var(--safe-bottom); translate: -50% 0; flex-direction: row; justify-content: center; gap: 6px; width: min(300px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); height: calc(var(--nav-height) + 14px); padding: 0 20px 14px; border: 0; border-radius: 0; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 6px 24px rgba(0, 0, 0, .07); text-align: left; }
 .artists-tab:hover { translate: -50% 0; }
 .artists-tab-label { flex: none; writing-mode: horizontal-tb; rotate: none; font: 500 11.5px/1 'Fenice', Georgia, serif; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 65%, #fff); }
 .artists-tab-now { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 22px/1.1 'Fenice', Georgia, serif; }
@@ -257,7 +258,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 /* Open, the list as the Índice: docked on the bar at its width, unfolding upward, the names one
    per row at the menu's size in a short list (at most 320 px or half the screen) that scrolls,
    its rows 260 px wide at most and centred, 12 px clear of the scroll bar. */
-.artists { bottom: calc(var(--safe-bottom) + var(--nav-height) + 14px); width: min(360px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: none; padding: 14px 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .06); opacity: 1; translate: -50% 0; clip-path: inset(100% 0 0 0); transition: clip-path .62s cubic-bezier(.32,.72,0,1), visibility 0s linear .62s; }
+.artists { bottom: calc(var(--safe-bottom) + var(--nav-height) + 14px); width: min(300px, calc(100vw - 40px - var(--safe-left) - var(--safe-right))); max-height: none; padding: 14px 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .06); opacity: 1; translate: -50% 0; clip-path: inset(100% 0 0 0); transition: clip-path .62s cubic-bezier(.32,.72,0,1), visibility 0s linear .62s; }
 .artists.is-shown { clip-path: inset(0); transition-delay: 0s; }
 .artists-head { display: none; }
 .artists-list { display: block; flex: none; max-height: min(320px, 52vh); margin: 0 12px 0 0; }
@@ -285,13 +286,15 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .artists-item { height: auto; padding: 8px 4px; font: 400 15px/1.2 'Fenice', Georgia, serif; color: color-mix(in srgb, var(--ink) 62%, #fff); }
 .artists-item:hover { background: var(--ink); color: #fff; }
 /* The bar's name at the corner links' size (Cerrar). */
-.artists-tab-now { font-size: var(--mark-size); }
+.artists-tab-now { flex: 0 1 auto; min-width: 0; font-size: var(--mark-size); }
+.artists-list .artists-item { font-size: calc(var(--mark-size) - 5px); }
+.artists-tab-chev { width: 10px; height: 10px; }
 /* Phones, reading: the arrows leave the space under the photobook and sit at the screen's sides,
    level with the artist bar (narrowed to make room), so the photobook can centre in the free height. */
 @media (max-width: 650px) {
   .bottom-bar.is-reading { top: auto; left: calc(6px + var(--safe-left)); right: calc(6px + var(--safe-right)); bottom: var(--safe-bottom); width: auto; height: calc(var(--nav-height) + 14px); translate: none; }
   .bottom-bar.is-reading .collection-arrow { top: calc(50% - 7px); }
-  .artists-tab, .artists { width: min(320px, calc(100vw - 112px - var(--safe-left) - var(--safe-right))); }
+  .artists-tab, .artists { width: min(280px, calc(100vw - 112px - var(--safe-left) - var(--safe-right))); }
 }
 @media (prefers-reduced-motion: reduce) {
   .artists { transition: visibility 0s linear .2s; }
@@ -317,7 +320,6 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
   .info-row dd { font-size: 13px; }
   .about { padding-top: calc(var(--masthead-top) + var(--wordmark-size) + 30px + var(--safe-top)); padding-left: calc(22px + var(--safe-left)); padding-right: calc(22px + var(--safe-right)); }
   .about-body { font-size: 18.5px; }
-  .about-credit { margin-top: 32px; padding-bottom: 24px; font-size: 12px; }
   /* Links at 16 px (18 on desktop); Back and GitHub 1.1 px lower, which keeps the middle of their
      box, and so of their capitals, level with the wordmark's as measured at 18 px. */
   .corner-button { font-size: 16px; }
@@ -349,7 +351,6 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
   /* Taller than the screen here, so it scrolls: the text fades out under the top bar. */
   .about { padding-top: calc(52px + var(--safe-top)); mask-image: linear-gradient(to bottom, transparent 36px, #000 52px); }
   .about-body { font-size: 16.5px; line-height: 1.4; }
-  .about-credit { margin-top: 24px; padding-bottom: 14px; }
   .corner-button { font-size: 15px; }
   .corner-button { right: calc(16px + var(--safe-right)); top: calc(var(--masthead-top) - 4px + var(--safe-top)); }
   .masthead { left: calc(26px + var(--safe-left)); }
@@ -429,6 +430,8 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .site-nav, .site-nav:has(.nav-index.is-open) { background: transparent; box-shadow: none; }
 .site-nav::before { content: ''; position: absolute; z-index: -1; left: 50%; bottom: 0; width: 100%; height: 100%; translate: -50% 0; background: #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .08); opacity: 0; transition: width .46s cubic-bezier(.32,.72,0,1), opacity .2s ease; }
 .site-nav:has(.nav-index.is-open)::before { width: calc(100% + 42px); opacity: 1; }
+/* Over the about page (photo and text behind it) the bar keeps its white plate so its links read. */
+.app-shell:has(.about.is-shown:not(.polaroids-page)) .site-nav::before { opacity: 1; }
 .nav-dd { left: 50%; width: 100%; translate: -50% 0; transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s linear .62s; }
 .nav-index.is-open .nav-dd { width: calc(100% + 42px); transition: clip-path .62s cubic-bezier(.32,.72,0,1), width .46s cubic-bezier(.32,.72,0,1), opacity .28s cubic-bezier(.32,.72,0,1), visibility 0s; }
 .nav-dd ul { -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); padding-bottom: 16px; }
@@ -460,9 +463,39 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
    about page and Polaroids leave through the menu bar or Escape.
    shortcut: the about-link element stays hidden in the DOM because the focus hand-off still names it. */
 .corner-button.about-link { display: none; }
-.corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); right: calc(42px + var(--safe-right)); justify-content: center; width: 44px; height: 44px; padding: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 24px rgba(0, 0, 0, .08); translate: none; }
+.corner-button.back-button { top: calc(var(--masthead-top) + var(--safe-top)); right: calc(42px + var(--safe-right)); justify-content: center; width: 80px; height: 80px; padding: 0; translate: none; }
+.back-icon { display: block; width: 100%; height: 100%; }
+/* Recolour only the cursor's clipped copy, leaving the animated image filter intact. */
+.bubble-copy :is(.back-button, .collection-arrow) { filter: brightness(0) invert(1); }
+/* Cycle ink contours rather than rocking the entire control. */
+@media (prefers-reduced-motion: no-preference) {
+  .nav-logo { animation: logo-wiggle .48s steps(1, end) infinite; }
+  .page-turn-icon, .page-zoom-icon, .back-button.is-shown .back-icon { animation: ink-wiggle .48s steps(1, end) infinite; }
+}
+@keyframes ink-wiggle {
+  0%, 100% { filter: url(#ink-wiggle-1); }
+  33% { filter: url(#ink-wiggle-2); }
+  67% { filter: url(#ink-wiggle-3); }
+}
+@keyframes logo-wiggle {
+  0%, 100% { filter: url(#ink-wiggle-logo-1); }
+  33% { filter: url(#ink-wiggle-logo-2); }
+  67% { filter: url(#ink-wiggle-logo-3); }
+}
+/* The sketch arrows: 44 px wide in a 10 x 14 px padded target; wiggle (filter) runs always, the
+   nudge (transform) leans toward the reading direction on hover and further while pressed. */
+.collection-arrow:has(.page-turn-icon) { padding: 10px 14px; }
+.page-turn-icon { display: block; width: 44px; height: auto; transition: transform .35s cubic-bezier(.22, 1, .36, 1), opacity .25s ease; }
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) {
+    .collection-arrow.is-prev:hover:not(:disabled) .page-turn-icon { transform: translateX(-5px); }
+    .collection-arrow.is-next:hover:not(:disabled) .page-turn-icon { transform: translateX(5px); }
+  }
+  .collection-arrow.is-prev:active:not(:disabled) .page-turn-icon { transform: translateX(-10px) scale(.95); }
+  .collection-arrow.is-next:active:not(:disabled) .page-turn-icon { transform: translateX(10px) scale(.95); }
+}
 .close-icon { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.2px; }
-@media (max-width: 650px) { .corner-button.back-button { right: calc(10px + var(--safe-right)); } }
+@media (max-width: 650px) { .corner-button.back-button { width: 56px; height: 56px; right: calc(10px + var(--safe-right)); } }
 @media (max-height: 500px) and (orientation: landscape) { .corner-button.back-button { right: calc(26px + var(--safe-right)); } }
 @media (min-width: 992px) { .corner-button.back-button { top: calc(var(--u) * .5 + var(--safe-top)); right: calc(var(--u) * .5 + var(--safe-right)); } }
 
@@ -474,11 +507,10 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .artists-item { font-size: var(--mark-size); }
 /* The isotype alone stands for the name (still its accessible name), at every width. */
 .nav-mark-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-.nav-logo { width: 1.5em; height: 1em; }
+.nav-logo { width: 2.5em; height: 2em; }
 /* A title too long for its row ends in an ellipsis. */
 .nav-dd-name { white-space: nowrap; }
 .nav-dd-year { flex: none; white-space: nowrap; }
-.about-credit { padding-bottom: calc(var(--nav-height) + 14px + 24px + var(--safe-bottom)); }
 
 /* Desktop as A24's (a24.raviklaassens.com at 992 px and wider): sizes on one fluid unit, the window's
    width (kept between 992 and 3840 px) over 120; the title and table half
@@ -488,12 +520,20 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
   :root { --u: calc(clamp(992px, 100vw, 3840px) / 120); }
   .masthead { left: calc(var(--u) * .5 + var(--safe-left)); top: calc(var(--u) * .5 + var(--safe-top)); }
   .collection-info { width: 20.8333vw; }
-  .collection-info .collection-title { margin-bottom: calc(var(--u) * .5); font-size: calc(var(--u) * 2.5); line-height: 1.1; letter-spacing: -.04em; }
+  .collection-info .collection-title { width: 28vw; margin-bottom: calc(var(--u) * .5); font-size: calc(var(--u) * 2.5); line-height: 1.1; letter-spacing: -.04em; }
   .info-row { min-height: 0; padding: calc(var(--u) * .25) 0; }
   .info-row dt { padding-top: .3em; font-size: calc(var(--u) * .7); line-height: 1.3; letter-spacing: .12em; }
   .info-row dd { font-size: calc(var(--u) * 1.125); line-height: 1.4; letter-spacing: -.025em; }
   .site-nav { font-size: calc(var(--u) * 1.125); letter-spacing: -.025em; }
   .nav-link { padding: 0 var(--u); }
+}
+/* Tablet landscape: on the fluid unit alone the title and table read small beside the 80 px close
+   sketch, so they grow by about a quarter up to iPad Pro width. */
+@media (min-width: 992px) and (max-width: 1366px) and (orientation: landscape) {
+  .collection-info { width: 26vw; }
+  .collection-info .collection-title { width: 34vw; font-size: calc(var(--u) * 3.1); }
+  .info-row dt { font-size: calc(var(--u) * .85); }
+  .info-row dd { font-size: calc(var(--u) * 1.4); }
 }
 
 /* The info table's hairlines draw themselves left to right on every change of collection
@@ -581,3 +621,80 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 /* The Índice has more room round its list, so the scroll bar stands further in from the edge. */
 .nav-dd { padding-block: 24px; }
 .nav-dd ul { margin-right: 20px; padding-right: 20px; }
+
+/* The page zoom (main.tsx): a viewfinder under each page of the open spread, level with the arrows
+   (--scene-left and --scene-right, scene.ts publishBottom); on phones one, centred between the page
+   and the artist bar. Its dialog: the page large over a blurred veil, animated in main.tsx. */
+.page-zoom { position: absolute; top: calc(var(--bar-top) + 22px); z-index: 3; translate: -50% -50%; display: block; padding: 10px; border: 0; background: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
+.page-zoom.is-shown { opacity: 1; visibility: visible; transition: opacity .3s ease .3s, visibility 0s, scale .12s ease; }
+.page-zoom.is-left { left: calc((var(--scene-left, 25vw) * 3 + var(--scene-right, 75vw)) / 4); }
+.page-zoom.is-right { left: calc((var(--scene-left, 25vw) + var(--scene-right, 75vw) * 3) / 4); }
+.page-zoom.is-center { left: 50%; top: calc((var(--scene-bottom, 70vh) + 100% - var(--safe-bottom) - var(--nav-height) - 14px) / 2); }
+@media (max-height: 500px) and (orientation: landscape) { .page-zoom { top: calc(100% - var(--bar-inset) - var(--safe-bottom) - var(--nav-height) / 2); } }
+.page-zoom-icon { display: block; width: 24px; height: 24px; }
+.bubble-copy .page-zoom { filter: brightness(0) invert(1); }
+@media (prefers-reduced-motion: no-preference) { .page-zoom:active { scale: .97; } }
+.page-zoom-dialog { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: rgba(239, 239, 239, 0.85); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); cursor: zoom-out; outline: none; }
+.page-zoom-dialog > img { width: min(96vw, calc(94vh * var(--ratio, 1))); height: auto; aspect-ratio: var(--ratio, 1); max-width: none; max-height: none; cursor: auto; }
+.page-zoom-dialog.is-left > img { transform-origin: left center; }
+.page-zoom-dialog.is-right > img { transform-origin: right center; }
+
+/* The about page, editorial as A24's film pages: the first screen holds the name and credits in
+   the middle and the TIME row at its foot; the hero photo follows, a scroll away, edge to edge.
+   The menu bar stays over the page, so both keep clear of its band. */
+/* No bottom band (the photo runs to the bottom, under the menu's white plate) and no visible scroll
+   bar: it cut through the hairlines and took width from the photo; wheel, keys and touch still scroll. */
+.about.about-page { --bar-band: calc(var(--nav-height) + 14px + var(--safe-bottom)); display: block; padding: 0; scrollbar-width: none; }
+.about.about-page::-webkit-scrollbar { display: none; }
+.about-intro { display: flex; flex-direction: column; padding: calc(var(--safe-top) + max(56px, var(--au) * 5)) calc(max(16px, var(--au) * 1.5) + var(--safe-right)) max(32px, calc(var(--au) * 3)) calc(max(16px, var(--au) * 1.5) + var(--safe-left)); }
+/* The name in Fenice (its J sits on the line, Cormorant's descended through the rule). Cormorant's
+   heaviest face is 700, so the labels get a hairline stroke of their own colour to read heavier.
+   As A24's film page (a24.raviklaassens.com/production/…), on its fluid unit (--u, or a phone stand-in):
+   the title 6.3 units over a hairline from edge to edge, the credits under it (labels 0.625 units in
+   Cormorant 700 tracked .2em, values 1.125 units in Inter Tight), then the rows, label left and value
+   right, each under its own hairline. */
+.about-page { --au: var(--u, calc(100vw / 120)); }
+.about-head { display: flex; flex-direction: column; justify-content: flex-start; align-items: center; padding: 0 0 calc(var(--au) * 1.2); text-align: center; }
+.about-name { position: relative; align-self: stretch; margin: 0; padding: 0 calc(5px + var(--safe-right)) .12em calc(5px + var(--safe-left)); font: 400 max(58px, calc(var(--au) * 7))/1 'Fenice', Georgia, serif; letter-spacing: -.01em; text-transform: uppercase; color: var(--ink); }
+.about-name::after, .about-row::before { content: ''; position: absolute; left: 0; right: 0; height: 1px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
+.about-name::after { bottom: 0; }
+.about-credits { margin-top: max(12px, calc(var(--au) * .9)); font: 400 max(15px, calc(var(--au) * 1.25))/1.45 'Inter Tight', Arial, sans-serif; letter-spacing: -.025em; color: var(--ink); }
+.about-credits p { margin: 0; }
+.about-credits b { font-weight: 400; }
+.about-credits small { margin: 0 .35em 0 .9em; font: 700 max(10.5px, calc(var(--au) * .75))/1 'Cormorant Garamond', 'Fenice', Georgia, serif; letter-spacing: .2em; -webkit-text-stroke: .025em currentColor; text-transform: uppercase; color: var(--ink); }
+.about-credits p small:first-child { margin-left: 0; }
+.about-row { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: max(6px, calc(var(--au) * .3)) calc(5px + var(--safe-right)) max(6px, calc(var(--au) * .3)) calc(5px + var(--safe-left)); font: 400 max(15px, calc(var(--au) * 1.25))/1.4 'Inter Tight', Arial, sans-serif; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.about-row::before { top: 0; }
+.about-row > .about-line:first-child { font: 700 max(10.5px, calc(var(--au) * .75))/1.4 'Cormorant Garamond', 'Fenice', Georgia, serif; letter-spacing: .2em; -webkit-text-stroke: .025em currentColor; text-transform: uppercase; }
+/* Each line rises out of its own mask, one after another, every time the page shows; hidden, it
+   drops back at once for the next time. The padding keeps descenders inside the mask. */
+.about-line { display: block; overflow: hidden; padding-bottom: .08em; }
+.about-line > span { display: block; transform: translateY(100%); }
+.about.is-shown .about-line > span { transform: none; transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(.35s + var(--i) * .09s); }
+.about.is-shown .about-name::after, .about.is-shown .about-row::before { transform: none; transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) .6s; }
+.about.is-shown .about-row::before { transition-delay: .75s; }
+.about.is-shown .about-time::before { transition-delay: .9s; }
+@media (prefers-reduced-motion: reduce) {
+  .about-line > span, .about-name::after, .about-row::before { transform: none !important; transition: none !important; }
+}
+/* The hero photo; the transparent glass lens canvas (aboutHero.ts) lies exactly over it, the poem over both, in
+   the light sky of the upper right third, dark ink and no box. */
+.about-hero { position: relative; }
+.about-hero img { display: block; width: 100%; height: auto; }
+.about-hero-canvas { position: absolute; left: 0; top: 0; display: block; width: 100%; aspect-ratio: 4 / 3; }
+.about-poem { position: absolute; z-index: 1; top: 8%; right: 5%; width: max-content; max-width: 34%; margin: 0; color: #141414; font: 500 clamp(15px, 1.5vw, 30px)/1.4 'Cormorant Garamond', 'Fenice', Georgia, serif; pointer-events: none; }
+.about-poem p { margin: 0; }
+.about-poem footer { margin-top: .7em; font-size: .85em; text-align: right; }
+.about-poem cite { font-style: italic; }
+/* On phones the sky is too small to read six lines over: the poem follows the photo. */
+@media (max-width: 650px) {
+  /* Phones: no scroll bar, so the hairlines run edge to edge (the text keeps its inset inside each
+     row); the photo zooms to 80% of the screen's height, cropped at the sides around its centre (the
+     lens canvas shares the image's box, so it stays aligned); the poem, smaller, sits over its sky. */
+  .about-intro { padding-left: 0; padding-right: 0; }
+  .about-name, .about-row { padding-left: calc(14px + var(--safe-left)); padding-right: calc(14px + var(--safe-right)); }
+  .about-hero { height: 80svh; overflow: hidden; }
+  .about-hero img { position: relative; left: 50%; width: auto; height: 100%; max-width: none; translate: -50% 0; }
+  .about-hero-canvas { left: 50%; width: auto; height: 100%; translate: -50% 0; }
+  .about-poem { top: 5%; right: calc(14px + var(--safe-right)); max-width: 62%; font-size: 13px; line-height: 1.35; }
+}

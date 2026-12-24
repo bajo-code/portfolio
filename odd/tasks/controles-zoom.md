@@ -1,0 +1,46 @@
+# Controles sketch, zoom de páginas y ajustes visuales
+
+Flechas sketch con wiggle y nudge, zoom editorial por página con viewfinder, filtro de artistas
+estrecho en móvil y título más grande en tablet apaisado. Proyecto `portfolio-photo-main`.
+
+## Specs
+
+- S1 Flechas: «sustituye los iconos de flechas de control por estos, manten la animacion de wiggle en estos». Iconos `public/prev-arrow.svg` y `public/next-arrow.svg`. «Aumentar su tamaño visual a **`42px – 46px` de ancho** (manteniendo un área clicable cómoda mediante `padding: 10px 14px`)». Decisión del usuario (L2): «Wiggle continuo + nudge al hover/clic» y «Sí, en carrusel y fotolibro». Nudge: «En `:hover`: desplazar suavemente en la dirección de lectura (`translateX(-5px)` para anterior, `translateX(5px)` para siguiente) con `transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease`.» «En `:active` (clic o mantener pulsado): acentuar ligeramente el avance (`translateX(-10px) scale(0.95)` / `translateX(10px) scale(0.95)`).» «Mantener intacta la funcionalidad de clic simple y de **mantener pulsado para avanzar/retroceder rápido**.»
+- S2 Viewfinder: «añade al proyecto el del viewfinder» (`public/viewfinder-corners.svg`).
+- S3 Filtro en móvil: «En mobile le ancho del menú es excesivamente ancho porque barrence whitfield y mfc no se corta con clamp ellipsis, aplica esa regla para que no se vaya a mucho ancho el filtro en mobile.»
+- S4 Tablet apaisado: «En Tablet apaisado amplia un poco el tamaño del titulo y descripción de las colecciones oprque hay mucha diferencia con el tamaño de la X»
+- S5 Botones de zoom: «Usar el **SVG Viewfinder Corners** proporcionado arriba (`width: 24px`, `height: 24px`).» «**En Desktop y Tablet:** Mostrar **dos botones** debajo del fotolibro, alineados debajo de cada página (uno para ampliar la página izquierda y otro para la página derecha, junto a los controles inferiores). Si uno de los lados del libro abierto no tiene página activa (por ejemplo, cubierta/contraportada), ocultar o desactivar ese botón.» «**En Mobile:** Mostrar **un único botón** centrado debajo de la página activa (situado limpiamente entre el borde inferior de la hoja y la barra inferior con el selector de artista `Todos ^`)» «Asegurar `e.stopPropagation()` para que pulsar el icono nunca dispare el paso de página ni el arrastre del libro.»
+- S6 Modal: «abrir un overlay a pantalla completa sobre el canvas 3D con fondo translúcido desenfocado (`backdrop-filter: blur(14px); background: rgba(239, 239, 239, 0.85);`).» «Mostrar la imagen de mayor resolución disponible de esa página concreta (priorizando `.avif` / `.webp` de alta resolución o `single` si existe en `collection.json`), centrada con margen de seguridad (`max-width: 90vw; max-height: 88vh; object-fit: contain;`) y permitiendo el zoom táctil nativo (*pinch-to-zoom*) en móviles/tablets.» «Mientras el modal de zoom esté abierto, bloquear los eventos de teclado, rueda y arrastre del libro 3D de fondo para que no se pasen páginas por detrás.»
+- S7 Animación del modal: «**Entrada:** Animación fluida y orgánica (`420ms`, `cubic-bezier(0.16, 1, 0.3, 1)`) escalando desde el lado de origen (`transform-origin` izquierdo o derecho en desktop/tablet, centro en móvil) con fundido progresivo de opacidad y blur del backdrop.» «**Salida:** Al pulsar en cualquier zona fuera de la imagen (sobre el backdrop) o presionar la tecla `Escape`, ejecutar la animación inversa suave (`320ms`, `cubic-bezier(0.16, 1, 0.3, 1)`, reduciendo escala y opacidad) antes de desmontar el modal del DOM.»
+- S8 Sin regresiones: «Comprobar que el *drag & drop* de las hojas, el clic sobre los laterales del libro, los cursores guía (`Anterior` / `Siguiente` en tipografía secundaria) y el filtro de artistas siguen funcionando sin regresiones.» «Validar tipos y build de producción con `bun run typecheck` y `bun run build`.»
+- S9 Filtro: «que el nombre mas largo, el de barrence whitfield no se vea completo, ponle ... par hacer mas estrecho el contenedor de l nav»
+- S10 Visor y foto: «Añade la animacion de wiggle al icono de de ampliar foto y amplia la foto mas cuando se abra»
+- S11 «haz mas zoom a la imagen cuando se pulse el icono nuevo» → elegida «Lupa que sigue al cursor» (T7), luego «en lugar de lupa que abarque el ancho maximo de la imagen» (T8), luego «vale si quizas es demasiado, reduce a como estaba al principio» → elegido «El anterior a la lupa (96 % ancho, 94 % alto)».
+
+## Tasks
+
+- T1 S1 S2 — flechas sketch, wiggle + nudge, carrusel y fotolibro — inline — hecho (verificado en Chrome) — commit: pendiente
+- T2 S3 — ellipsis del filtro en móvil — inline — hecho (verificado a 390 px) — commit: pendiente
+- T3 S4 — título y descripción en tablet apaisado — inline — hecho (verificado a 1024 px) — commit: pendiente
+- T4 S5 S6 S7 S8 — zoom editorial por página — worker — hecho (`scripts/check-page-zoom.mjs` a 1440 y 390 px) — commit: pendiente
+- T5 S9 — filas con ellipsis y panel más estrecho — inline — hecho (verificado a 390 y 1440 px) — commit: pendiente
+- T6 S10 — wiggle del visor y foto ampliada más grande — inline — hecho (verificado a 780 px) — commit: pendiente
+- T7 S11 — lupa 2,5× — descartada por el usuario
+- T8 S11 — foto a ancho completo con scroll — descartada por el usuario (demasiado)
+- T9 S11 — vuelta al tamaño de T6 — inline — commit: pendiente
+
+## Log
+
+- L1 (petición original, literal): «sustituye los iconos de flechas de control por estos, manten la animacion de wiggle en estos y añade al proyecto el del viewfinder. En mobile le ancho del menú es excesivamente ancho porque barrence whitfield y mfc no se corta con clamp ellipsis, aplica esa regla para que no se vaya a mucho ancho el filtro en mobile. En Tablet apaisado amplia un poco el tamaño del titulo y descripción de las colecciones oprque hay mucha diferencia con el tamaño de la X» + «# Tarea de Refactorización UI/UX: Controles Sketch, Zoom de Páginas y Ajustes Visuales (`bajoelencuadre`)» (secciones 1–4, citadas en S1–S8; la sección 2.2 pedía eliminar el wiggle, contradicción resuelta en L2).
+- L2 Decisión del usuario: animación «Wiggle continuo + nudge al hover/clic»; alcance «Sí, en carrusel y fotolibro».
+- L3 SVG copiados byte a byte a `public/prev-arrow.svg`, `public/next-arrow.svg`, `public/viewfinder-corners.svg`.
+- L4 T1: no existía «mantener pulsado para avanzar rápido» (solo `onClick`); se conserva el clic simple, no se inventa la repetición. Verificado con estados forzados en Chrome: hover `translateX(±5px)`, active `translateX(±10px) scale(.95)`, reducido sin nudge ni wiggle; iconos 44 px, `padding: 10px 14px`, wiggle `ink-wiggle` en 390, 1024 y 1440 px.
+- L5 T2: causa `.artists-tab-now { flex: none }`; ahora `flex: 0 1 auto; min-width: 0`. A 390 px la barra mide 278 px sin desbordar y «MFC Chicken & Barrence Whitfield» se corta con ellipsis.
+- L6 T3: `@media (min-width: 992px) and (max-width: 1366px) and (orientation: landscape)`; a 1024 px título 21,3 → 26,5 px, valores 9,6 → 12 px, etiquetas 6 → 7,3 px.
+- L7 T4: botones bajo cada página con `--scene-left/--scene-right` (scene.ts `publishBottom`); en la portada el lado izquierdo se oculta y el derecho amplía la portada (`cover`), en la contraportada al revés (`photobookBack`, salvo `photobookBackCrop`). Imagen: la fuente exacta de la página (`photobookPageImage`); todas miden 1024 px, no hay otra mayor. Animación con Web Animations (la regla global de movimiento reducido anula las de CSS). RED: el check fallaba sin botón; GREEN: 1440, 390 y movimiento reducido.
+- L8 (usuario, literal): S9. Causa: la expansión al hover añadida antes (`.artists-list li:hover { width: max-content }` + `overflow: visible`) desbordaba hasta la barra de scroll sin «…». Quitada; panel y barra 360 → 300 px (escritorio) y 320 → 280 px (móvil). A 1440 px «MFC Chicken & Barrence Whitfield» termina en ellipsis (279 px de texto en 228 px de fila) 2 px antes de la barra; a 390 px cabe entero.
+- L9 (usuario, literal): S10. `.page-zoom-icon` usa `ink-wiggle` (misma intensidad que la X). La foto se dimensiona por su proporción (`--ratio` desde `naturalWidth/naturalHeight`): `width: min(96vw, 94vh * ratio)`, antes limitada a 88vh. A 780×740 px pasa a 596×696 px y el margen sigue siendo fondo (clic fuera cierra). Los archivos de página son de 1024 px: en pantallas grandes se ampliará por encima de su resolución.
+- L10 `check-page-zoom` falló por precisión (origen 187,195 px frente a `offsetWidth` redondeado); la comparación pasa a `getComputedStyle().width` con tolerancia de 0,5 px.
+- L11 T7 lupa implementada y verificada (2,5×, solo ratón) y retirada a petición del usuario.
+- L12 T8 ancho completo (96vw, scroll, botón de cierre propio) implementado; el usuario lo encontró excesivo y eligió volver al tamaño de T6. Retirados scroll y botón; queda `width: min(96vw, 94vh * ratio)`. `check-page-zoom` elige ahora el hueco de fondo más amplio (lateral o superior) para el clic que cierra.
+- L13 (usuario, literal): «no, quita la portada y contraportada de ampliar». `zoomSides` solo da imagen a las páginas interiores (0 < página < count − 1). `check-page-zoom` exige ahora que portada y contraportada no tengan visor; la espera de la contraportada sube a 40 s porque Fin pasa las 234 páginas una a una (~17 s).

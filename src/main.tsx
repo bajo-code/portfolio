@@ -1,8 +1,9 @@
 import { render } from 'solid-js/web';
-import { For, Index, Match, Switch, batch, createComputed, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from 'solid-js';
+import { For, Index, Match, Show, Switch, batch, createComputed, createEffect, createMemo, createSignal, on, onCleanup, onMount, untrack } from 'solid-js';
 import { Navigate, Route, Router, useLocation, useNavigate, useParams } from '@solidjs/router';
 import type { Accessor } from 'solid-js';
 import { GalleryScene, prefersReducedMotion } from './scene';
+import { mountAboutHero } from './aboutHero';
 import type { PointerState } from './scene';
 import { aboutPath, collectionPath, amoPath, collectionsPath, galleryLink, infoRows, loadCatalog, moveLegacyLinks, polaroidsPath, shownTitle, siteBase, sitePath } from './collection';
 import type { Collection, Catalog, GalleryLink, GalleryMode, Theme } from './collection';
@@ -447,7 +448,23 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   let nextArrow!: HTMLButtonElement;
   // The page about the project (/about), over the row: the gallery fades out and stays as it was.
   const [aboutOpen, setAboutOpen] = createSignal(false);
+  const [frameFlying, setFrameFlying] = createSignal(false);
+  const aboutVisible = () => aboutOpen() && !frameFlying();
   let aboutLink!: HTMLAnchorElement;
+  let aboutHero!: HTMLDivElement;
+  let aboutHeroImg!: HTMLImageElement;
+  // The TIME row's clock, Madrid's time, ticking on each second only while the page shows; the
+  // glass lens canvas over the hero photo lives just as long (none with reduced motion).
+  const madridTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  const [clock, setClock] = createSignal(madridTime.format(new Date()));
+  createEffect(() => {
+    if (!aboutVisible()) return;
+    let timer = 0;
+    const tick = () => { setClock(madridTime.format(new Date())); timer = window.setTimeout(tick, 1000 - (Date.now() % 1000)); };
+    tick();
+    const disposeHero = reducedMotion ? undefined : mountAboutHero(aboutHero, aboutHeroImg);
+    onCleanup(() => { clearTimeout(timer); disposeHero?.(); });
+  });
   // El menú de arriba (como en bajoelencuadre): Polaroids abre su página encima de la fila, y el
   // índice despliega las colecciones.
   const [polaroidsOpen, setPolaroidsOpen] = createSignal(false);
@@ -562,6 +579,62 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     return hovered < front ? 'Anterior' : 'Siguiente';
   };
   const cursor = createBubble({ label: bubbleLabel, revealed });
+
+  // The page zoom: a viewfinder button under each page of the open spread (one, centred, under a
+  // phone's single page) shows that page's image large over everything, until Escape or a press on
+  // the veil around it plays it back. The covers are their own files; the inside pages, the scene's.
+  type ZoomSide = 'left' | 'right' | 'center';
+  type ZoomEntry = { side: ZoomSide; page: number; image: string | HTMLCanvasElement | null };
+  const zoomNames: Record<ZoomSide, string> = { left: 'Ampliar página izquierda', right: 'Ampliar página derecha', center: 'Ampliar página' };
+  const zoomImage = (page: number) => {
+    if (!pageArrows() || page < 0) return null;
+    if (page === 0) return selected().cover ?? null;
+    if (page === photobookPage().count - 1) return selected().photobookBackCrop ? null : selected().photobookBack ?? null;
+    return scene?.photobookPageImage(page) ?? null;
+  };
+  // In spreads the right-hand pages are the even ones (the cover, page 0, lies on the right).
+  const zoomSides = createMemo((): ZoomEntry[] => {
+    const { first, last, count, loops } = photobookPage();
+    // The covers are not zoomed (the user's call): only the inside pages have a viewfinder.
+    const inside = (page: number) => (page > 0 && page < count - 1 ? zoomImage(page) : null);
+    if (loops) return [{ side: 'center', page: first, image: inside(first) }];
+    return (['left', 'right'] as const).map((side) => {
+      const page = [first, last].find((at) => at % 2 === (side === 'left' ? 1 : 0)) ?? -1;
+      return { side, page, image: inside(page) };
+    });
+  });
+  const [zoom, setZoom] = createSignal<{ side: ZoomSide; page: number; src: string } | null>(null);
+  let zoomFrom: HTMLButtonElement | undefined;
+  let zoomDialog!: HTMLDivElement;
+  let zoomPicture!: HTMLImageElement;
+  let zoomClosing = false;
+  // Whether the press began on the veil: a drag out of the image (pinch, pan) doesn't close it.
+  let zoomPress = false;
+  // In, or out again: the veil's fade and blur, and the page scaling from its side (not with reduced motion).
+  function playZoom(out: boolean) {
+    const order = (frames: Keyframe[]) => (out ? frames.reverse() : frames);
+    const timing = { duration: out ? 320 : 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' as const };
+    if (!reducedMotion) zoomPicture.animate(order([{ transform: 'scale(0.6)' }, { transform: 'none' }]), timing);
+    return zoomDialog.animate(order([{ opacity: 0, backdropFilter: 'blur(0px)' }, { opacity: 1, backdropFilter: 'blur(14px)' }]), timing).finished;
+  }
+  function openZoom(entry: ZoomEntry, from: HTMLButtonElement) {
+    if (!entry.image || zoom()) return;
+    zoomFrom = from;
+    zoomClosing = false;
+    cursor.hide();
+    setZoom({ side: entry.side, page: entry.page, src: typeof entry.image === 'string' ? entry.image : entry.image.toDataURL() });
+    zoomDialog.focus({ preventScroll: true });
+    void playZoom(false);
+  }
+  function closeZoom() {
+    if (!zoom() || zoomClosing) return;
+    zoomClosing = true;
+    // Cancelled when the dialog goes with the photobook (the browser's Back): nothing left to do then.
+    playZoom(true).then(() => {
+      setZoom(null);
+      zoomFrom?.focus({ preventScroll: true });
+    }, () => {});
+  }
 
   // A24's change: the caption's lines slide up out of their masks (staggered 40 ms a line), the
   // new collection swaps in parked below, and its lines slide up into place. Moves through several
@@ -797,6 +870,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   });
   createEffect(on(photobookOpen, (open) => {
     if (open) return;
+    setZoom(null);
     setArtistsOpen(false);
     if (artist() === null) return;
     setArtist(null);
@@ -819,14 +893,16 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   // Close, Escape or the wordmark. Focus follows from one to the other if it got there by keyboard.
   const aboutShown = () => revealed() && pointer().opened < 0 && !aboutOpen() && !polaroidsOpen() && !photobookOpen() && !leaving();
   // Close, over an open case or letter and over the about and Polaroids pages.
-  const closeShown = () => (pointer().opened >= 0 || aboutOpen() || polaroidsOpen()) && !leaving();
+  // Not on the about page (A24's has none): it closes with Escape, Back or the menu.
+  const closeShown = () => (pointer().opened >= 0 || polaroidsOpen()) && !leaving();
   function openAbout() {
     if (busy()) return;
     const byKeyboard = aboutLink.matches(':focus-visible');
     setPolaroidsOpen(false);
     setIndexOpen(false);
     setAboutOpen(true);
-    if (byKeyboard) requestAnimationFrame(() => backButton.focus({ preventScroll: true }));
+    // No Close on the page: focus goes to the menu's Índice, which stays on screen (as from the frame).
+    if (byKeyboard) requestAnimationFrame(() => indexButton.focus({ preventScroll: true }));
   }
   function closeAbout() {
     const byKeyboard = document.activeElement === backButton && backByKeyboard;
@@ -942,6 +1018,12 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
 
   // The scene owns the motion and reports the case in front back through setActive.
   function onKeyDown(event: KeyboardEvent) {
+    // The page zoom keeps every key from the photobook behind it; Escape plays it out, Tab stays in it.
+    if (zoom()) {
+      if (event.key === 'Escape') { event.preventDefault(); closeZoom(); }
+      if (event.key === 'Tab') event.preventDefault();
+      return;
+    }
     if (enlarged()) {
       if (event.key === 'Escape') { event.preventDefault(); shrink(); }
       return;
@@ -1048,6 +1130,8 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       // focus goes to the menu's Índice, which stays on screen.
       onAbout: () => {
         const byKeyboard = titleButton.matches(':focus-visible');
+        if (busy() || aboutOpen()) return;
+        setFrameFlying(!reducedMotion);
         openAbout();
         if (byKeyboard) requestAnimationFrame(() => indexButton.focus({ preventScroll: true }));
       },
@@ -1067,8 +1151,10 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       });
     }
   }
-  // The camera goes toward the picture frame as the about page opens over it, and back (scene.ts).
-  createEffect(on(aboutOpen, (open) => scene?.zoomAbout(open), { defer: true }));
+  createEffect(on(aboutOpen, (open) => {
+    if (!open) setFrameFlying(false);
+    scene?.zoomAbout(open && frameFlying(), () => setFrameFlying(false));
+  }, { defer: true }));
   onCleanup(() => {
     cancelAnimationFrame(sceneRaf);
     clearTimeout(sceneTimer);
@@ -1081,7 +1167,15 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
 
   return (
     <main class="app-shell">
-      <div class="stage" classList={{ 'is-hidden': !revealed() || aboutOpen() || polaroidsOpen(), 'has-bubble': canBubble }} ref={stage} role="region" aria-label="Galería interactiva de colecciones" {...cursor.surface} />
+      <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true">
+        <defs>{[1, 2, 3].flatMap(seed => [false, true].map(logo => (
+          <filter id={`ink-wiggle-${logo ? "logo-" : ""}${seed}`}>
+            <feTurbulence type="fractalNoise" baseFrequency="0.065" numOctaves="2" seed={seed} result="grain" />
+            <feDisplacementMap in="SourceGraphic" in2="grain" scale={logo ? 1.8 : 3} xChannelSelector="R" yChannelSelector="G" />
+          </filter>
+        )))}</defs>
+      </svg>
+      <div class="stage" classList={{ 'is-hidden': !revealed() || aboutVisible() || polaroidsOpen(), 'has-bubble': canBubble }} inert={aboutOpen() || undefined} ref={stage} role="region" aria-label="Galería interactiva de colecciones" {...cursor.surface} />
       <header class="masthead" classList={{ 'is-hidden': !revealed() }}>
         {/* The front photobook's info in the top left corner, as A24's film table: its title, then
             ruled rows (the site's name is in the bar below). Each line slides up out of its mask
@@ -1110,7 +1204,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
         onPointerLeave={event => { if (event.pointerType === 'mouse') setIndexOpen(false); }}>
         {/* The site's name inside the bar, as A24's logo: the home link, a plain link that reloads
             the page (target="_self" keeps the router from taking the click). */}
-        <a class="nav-mark" classList={{ 'has-bubble': canBubble }} href={siteBase} target="_self" title="bajoelencuadre — inicio" {...cursor.button}>
+        <a class="nav-mark" href={siteBase} target="_self">
           <img class="nav-logo" src={sitePath('/logo.svg')} alt="" aria-hidden="true" />
           <span class="nav-mark-text">bajoelencuadre</span>
         </a>
@@ -1160,9 +1254,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           link there stays hidden (style.css); the focus hand-off still names it. */}
       <a class="corner-button about-link" classList={{ 'is-shown': aboutShown(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} ref={aboutLink}
         tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} title="Diego" onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Diego</a>
-      <button class="corner-button back-button" classList={{ 'is-shown': closeShown(), 'has-bubble': canBubble }} type="button" ref={backButton} title="Cerrar" aria-label="Cerrar" onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
+      <button class="corner-button back-button" classList={{ 'is-shown': closeShown(), 'has-bubble': canBubble }} type="button" ref={backButton} aria-label={photobookOpen() ? 'Cerrar libro' : 'Cerrar'} onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
         tabIndex={closeShown() ? 0 : -1} aria-hidden={!closeShown()} {...cursor.button}>
-        <svg class="close-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" /></svg>
+        <img class="back-icon" src={sitePath('/cerrar-04.svg')} alt="" />
       </button>
       {cursor.view()}
       {/* A hairline ring that fills clockwise from the top, with the count inside: no word. The count
@@ -1183,11 +1277,19 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       <footer class="bottom-bar" classList={{ 'is-reading': photobookOpen(), 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }}>
         <button class="collection-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={photobookOpen() ? 'Páginas anteriores del fotolibro' : 'Colección anterior'} title={photobookOpen() ? 'Páginas anteriores del fotolibro' : 'Colección anterior'} disabled={photobookOpen() ? photobookPage().first <= 0 : active() === 0}
-          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (photobookOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 40 10" aria-hidden="true"><path d="M40 5H.5M4.5 1 .5 5l4 4" /></svg></button>
+          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (photobookOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><img class="page-turn-icon" src={sitePath('/prev-arrow.svg')} alt="" /></button>
         <button class="collection-arrow is-next" ref={nextArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={photobookOpen() ? 'Páginas siguientes del fotolibro' : 'Colección siguiente'} title={photobookOpen() ? 'Páginas siguientes del fotolibro' : 'Colección siguiente'} disabled={photobookOpen() ? !pagesAhead() : active() === collections.length - 1}
-          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (photobookOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><svg class="arrow-icon" viewBox="0 0 40 10" aria-hidden="true"><path d="M0 5h39.5M35.5 1l4 4-4 4" /></svg></button>
+          inert={browsing() || pageArrows() ? undefined : true} onClick={() => (photobookOpen() ? scene?.turnPage(1) : scene?.step(1))} {...cursor.button}><img class="page-turn-icon" src={sitePath('/next-arrow.svg')} alt="" /></button>
       </footer>
+      {/* The page zoom's viewfinders, under each page shown (hidden where a side has none). */}
+      <Index each={zoomSides()}>{(entry) => (
+        <button class="page-zoom" classList={{ [`is-${entry().side}`]: true, 'is-shown': Boolean(entry().image), 'has-bubble': canBubble }} type="button"
+          aria-label={zoomNames[entry().side]} title={zoomNames[entry().side]} inert={entry().image ? undefined : true}
+          onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); openZoom(entry(), event.currentTarget); }} {...cursor.button}>
+          <img class="page-zoom-icon" src={sitePath('/viewfinder-corners.svg')} alt="" />
+        </button>
+      )}</Index>
       {/* bajoelencuadre, the artists list of a concert collection's photobook: a white bar at the bottom
           centre, in the menu bar's place and under the arrows, «Artista · <name> ⌃», opens the list
           of its artists upward from it (and closes it again). Picking one turns the photobook back to its
@@ -1257,25 +1359,46 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           <svg class="close-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" /></svg>
         </button>
       </div>
-      {/* The about page: what the project is (no collection count, so it holds whatever the catalog
-          has), and a credit at the bottom, as on the old title screen. Over the row, which fades out meanwhile and comes back as it was. */}
-      <section class="about" classList={{ 'is-shown': aboutOpen(), 'has-bubble': canBubble }} aria-label="Diego"
-        inert={aboutOpen() ? undefined : true} {...cursor.surface}>
-        <div class="about-body">
-          <h1 class="about-title">Diego</h1>
-          <p>
-            Soy Diego Bajo, desarrollador frontend en Valladolid. bajo el encuadre es mi archivo de
-            fotografía analógica: carretes de 35 mm y medio formato, revelados y escaneados, ordenados
-            en colecciones.
-          </p>
-          <p>
-            Cada colección es un fotolibro: pasa por la fila, ábrelo y hojéalo. Las fotos verticales
-            ocupan una página y las horizontales, las dos.
-          </p>
+      <Show when={zoom()}>{(shownZoom) => (
+        <div class={`page-zoom-dialog is-${shownZoom().side}`} ref={zoomDialog} role="dialog" aria-modal="true" aria-label={`Página ${shownZoom().page + 1} del fotolibro, ampliada`} tabIndex={-1}
+          onPointerDown={(event) => { zoomPress = event.target === event.currentTarget; }} onClick={(event) => { if (zoomPress && event.target === event.currentTarget) closeZoom(); }}>
+          <img ref={zoomPicture} src={shownZoom().src} alt="" onLoad={(event) => event.currentTarget.style.setProperty('--ratio', `${event.currentTarget.naturalWidth / event.currentTarget.naturalHeight}`)} />
         </div>
-        <p class="about-credit">
-          Diego Bajo
-        </p>
+      )}</Show>
+      {/* The about page, editorial as A24's film pages: the name, the credits, the TIME row with
+          Madrid's clock, each line rising out of its mask as the page shows (style.css), then the
+          hero photo with Facundo Cabral's poem, under the glass lens canvas (aboutHero.ts).
+          Over the row, which fades out meanwhile and comes back as it was. */}
+      <section class="about about-page" classList={{ 'is-shown': aboutVisible(), 'has-bubble': canBubble }} aria-label="Diego"
+        inert={aboutVisible() ? undefined : true} {...cursor.surface}>
+        <div class="about-intro">
+          <div class="about-head">
+            <h1 class="about-name about-line" style={{ '--i': 0 }}><span>DIEGO BAJO</span></h1>
+            <div class="about-credits">
+              <p class="about-line" style={{ '--i': 1 }}><span><small>Directed by</small> <b>Diego Bajo</b> <small>Written by</small> <b>Diego Bajo</b></span></p>
+              <p class="about-line" style={{ '--i': 2 }}><span><small>Starring</small> <b>Diego Bajo</b></span></p>
+            </div>
+          </div>
+          <div class="about-row">
+            <span class="about-line" style={{ '--i': 3 }}><span>YEAR</span></span>
+            <span class="about-line" style={{ '--i': 3 }}><span>2026</span></span>
+          </div>
+          <div class="about-row about-time">
+            <span class="about-line" style={{ '--i': 4 }}><span>TIME</span></span>
+            <span class="about-line" style={{ '--i': 4 }}><span><time class="about-clock">{clock()}</time></span></span>
+          </div>
+        </div>
+        <div class="about-hero" ref={aboutHero}>
+          <picture>
+            <source srcset={sitePath('/images/about-hero.avif')} type="image/avif" />
+            <img ref={aboutHeroImg} src={sitePath('/images/about-hero.webp')} width="2560" height="1920" loading="lazy" decoding="async"
+              alt="Diego Bajo, de pie en un prado de hierba alta bajo un cielo nublado, con gafas de sol y una cámara en la mano; montañas al fondo. Fotografía en blanco y negro." />
+          </picture>
+          <blockquote class="about-poem" lang="es">
+            <p>Andar y andar, siempre andando,<br />nada más que por andar.<br />No vine a explicar al mundo,<br />solo lo vine a tocar.<br />No quiero juzgar al hombre,<br />al hombre quiero contar.</p>
+            <footer>— <cite>Facundo Cabral</cite></footer>
+          </blockquote>
+        </div>
       </section>
       <section class="about polaroids-page" classList={{ 'is-shown': polaroidsOpen(), 'has-bubble': canBubble }} aria-label="Polaroids"
         inert={polaroidsOpen() ? undefined : true} {...cursor.surface}>
