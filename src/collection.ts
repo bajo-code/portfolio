@@ -52,6 +52,10 @@ export interface CollectionConfig {
   // the site lays the photobook out from them (artistPages in main.tsx). Without one picked, it holds
   // them all.
   artists?: Artist[];
+  // bajoelencuadre: the intro spread, first after the cover in the photobook of every artist (not with one
+  // picked): the photo on the left page, the text on the right, drawn by scripts/build-photobook-pages.mjs
+  // (left, right). Until they are drawn the photobook starts with the artists.
+  intro?: Intro;
   // kind 'letter': its poem, a plain-text file (blank lines between stanzas), and the images shown
   // beside it, each enlarged on a click.
   poem?: string;
@@ -86,6 +90,18 @@ interface ArtistPhoto {
   left: string;
   right: string;
   single?: string;
+}
+
+// `photo` names its original in source/collections/<id>/, `text` is the right page's (blank lines between
+// paragraphs); caption, focus and crop as on a photo.
+interface Intro {
+  photo: string;
+  text: string;
+  caption?: string;
+  focus?: [number, number];
+  crop?: [number, number, number, number];
+  left?: string;
+  right?: string;
 }
 
 export interface CatalogConfig {
@@ -228,6 +244,7 @@ export async function loadCatalog(): Promise<Catalog> {
         letterImages: collection.letterImages?.map((path) => resolve(path)!),
         avatar: resolve(collection.avatar),
         model: resolve(collection.model),
+        intro: collection.intro && { ...collection.intro, left: resolve(collection.intro.left), right: resolve(collection.intro.right) },
         artists: collection.artists?.map((artist) => ({
           ...artist,
           photos: artist.photos.filter((photo) => !photo.hidden).map((photo) => ({ ...photo, left: resolve(photo.left)!, right: resolve(photo.right)!, single: resolve(photo.single) })),

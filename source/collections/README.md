@@ -8,6 +8,7 @@ from them with the Photoshop template (paper #F5F4F0, a 3:4 or 4:3 box, the capt
 ```
 source/collections/
   <collection id>/          the collection's id in collection.json (it must be there already)
+    intro.png               the intro spread's photo (optional; see below), any name its entry gives
     <artist id>/            one folder per artist: its name is the id the artist filter uses
       01-name.jpg           NN-name.jpg | .jpeg | .png | .tif | .tiff | .webp, NN giving the order
       02-other-name.tif
@@ -45,6 +46,24 @@ extension), and what you add to it is kept on every run:
   to show the photo again.
 
 Run the script again after editing an entry: that page alone is redrawn.
+
+## The intro spread
+
+The first spread after the cover, in the photobook of every artist («Todos»; with an artist picked it
+starts with that artist): the photo on the left page, the collection's title and a text on the right.
+Put the photo in the collection's folder (not an artist's) and give the collection, in collection.json:
+
+```json
+"intro": { "photo": "intro", "text": "First paragraph…\n\nSecond paragraph…" }
+```
+
+- `photo`: the photo's file name without the extension (`intro` for `intro.png`).
+- `text`: the right page's text, a blank line (`\n\n`) between paragraphs; the script breaks the lines
+  inside the photo's 3:4 box, in Archivo. If it does not fit, the run stops and says so: shorten it.
+- `caption`, `focus`, `crop`: as on a photo, for the photo.
+
+The pages are `public/collections/<collection>/intro-l.webp` and `intro-r.webp`; the script adds their
+paths to the entry (`left`, `right`). Remove `intro` and run the script: its pages go.
 
 ## Taking a photo out
 

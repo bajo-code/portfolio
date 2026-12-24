@@ -13,8 +13,13 @@
 // (the artist's name, and each photo's caption, focus, crop and hidden); a new artist gets a name made from its
 // folder's. An original removed from a folder takes its pages and its entry with it; an artist or collection
 // without a folder here is left alone (so a clone without the originals changes nothing). Pages whose
-// original and entry are unchanged are skipped (source/collections/.pages-cache.json). See
-// source/collections/README.md.
+// original and entry are unchanged are skipped (source/collections/.pages-cache.json).
+//
+// A collection's `intro` ({ photo, text, caption?, focus?, crop? }) is its intro spread, first after the cover:
+// the photo (source/collections/<id>/<photo>.jpg|…, beside the artists' folders) on the template as the left
+// page, intro-l.webp, and the collection's title and the text set in Archivo inside the 3:4 box as the right
+// page, intro-r.webp; the script adds their paths (left, right) to the entry. Without an `intro` its pages go.
+// See source/collections/README.md.
 import sharp from 'sharp';
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
@@ -34,6 +39,9 @@ export const TEMPLATE = {
   landscape: { left: 240, top: 570, width: 1920, height: 1440 },
   caption: { x: 1200, baseline: 2610, size: 26, tracking: 20, color: '#2B2B2B' },
 };
+// The intro's text page, in the master's pixels: the title line, then the paragraphs set ragged right from the
+// 3:4 box's top left (the photo's box on the facing page), in the caption's colour.
+export const INTRO = { title: { size: 40, tracking: 40 }, body: { size: 54, tracking: 0, leading: 84 }, gap: 2 };
 // The paper added either side to make the master square, and the page's size as drawn.
 export const SIDE = (TEMPLATE.height - TEMPLATE.width) / 2;
 export const PAGE = 1024;
@@ -198,14 +206,9 @@ export function loadFont(file) {
   });
 }
 
-// The caption as an SVG path, centred on x with its baseline at y, in px; '' when there is none.
-// shortcut: no ligatures or other GSUB substitutions (Photoshop's default 'liga' joins fi and fl); add GSUB if a caption shows the difference.
-export function captionPath(font, text, { x, baseline, size, tracking }) {
-  const glyphs = [...text.normalize('NFC')].map((char) => {
-    const glyph = font.glyphOf(char.codePointAt(0));
-    if (!glyph && char.trim()) console.warn(`  ! Archivo has no glyph for «${char}»`);
-    return glyph;
-  });
+// A line of text set in the font: its glyphs, each one's pen position and the line's width, in px.
+function setLine(font, text, size, tracking) {
+  const glyphs = [...text.normalize('NFC')].map((char) => font.glyphOf(char.codePointAt(0)));
   const scale = size / font.unitsPerEm, track = (tracking / 1000) * size;
   const at = [];
   let pen = 0;
@@ -213,7 +216,15 @@ export function captionPath(font, text, { x, baseline, size, tracking }) {
     at.push(pen);
     pen += font.advance(glyph) * scale + (i < glyphs.length - 1 ? track + font.kern(glyph, glyphs[i + 1]) * scale : 0);
   });
-  const left = x - pen / 2, n = (v) => Math.round(v * 100) / 100;
+  return { glyphs, at, width: pen, scale };
+}
+
+// The caption as an SVG path, centred on x (or starting there, align 'left') with its baseline at y, in px; '' when there is none.
+// shortcut: no ligatures or other GSUB substitutions (Photoshop's default 'liga' joins fi and fl); add GSUB if a caption shows the difference.
+export function captionPath(font, text, { x, baseline, size, tracking, align = 'center' }) {
+  for (const char of text.normalize('NFC')) if (!font.glyphOf(char.codePointAt(0)) && char.trim()) console.warn(`  ! Archivo has no glyph for «${char}»`);
+  const { glyphs, at, width, scale } = setLine(font, text, size, tracking);
+  const left = align === 'left' ? x : x - width / 2, n = (v) => Math.round(v * 100) / 100;
   let d = '';
   glyphs.forEach((glyph, i) => {
     for (const contour of font.contours(glyph)) {
@@ -275,7 +286,40 @@ export async function composePage(file, photo, font) {
   return sharp({ create: { width: TEMPLATE.height, height: TEMPLATE.height, channels: 3, background: TEMPLATE.paper } }).composite(layers).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 }
 
-// The master drawn at PAGE px as the left and right pages, each shaded along its spine edge.
+// The intro's text page: the square master (as composePage's) with the title line and the text, its paragraphs
+// split at blank lines and wrapped at spaces to the 3:4 box's width. Throws when the text does not fit the box.
+// shortcut: no hyphenation or justification; a word wider than the box runs out of it (none is, in prose).
+export function introTextPage(font, title, text) {
+  const box = TEMPLATE.portrait, x = SIDE + box.left, { body } = INTRO;
+  const lines = [];
+  let baseline = box.top + INTRO.title.size;
+  if (title?.trim()) {
+    lines.push({ text: title.trim(), baseline, ...INTRO.title });
+    baseline += body.leading * INTRO.gap;
+  } else baseline = box.top + body.size;
+  const paragraphs = String(text ?? '').trim().split(/\n\s*\n/).map((p) => p.split(/\s+/).filter(Boolean)).filter((words) => words.length);
+  for (const words of paragraphs) {
+    let line = '';
+    for (const word of words) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && setLine(font, next, body.size, body.tracking).width > box.width) {
+        lines.push({ text: line, baseline, ...body });
+        baseline += body.leading;
+        line = word;
+      } else line = next;
+    }
+    lines.push({ text: line, baseline, ...body });
+    baseline += body.leading * 1.5;
+  }
+  // The last line's descenders stay inside the box.
+  const bottom = (lines.at(-1)?.baseline ?? box.top) + body.size * 0.25;
+  if (bottom > box.top + box.height) throw new Error(`the intro text is too long for its page: ${Math.round(bottom - box.top)} of ${box.height} px; shorten it`);
+  const d = lines.map((l) => captionPath(font, l.text, { x, baseline: l.baseline, size: l.size, tracking: l.tracking, align: 'left' })).join('');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${TEMPLATE.height}" height="${TEMPLATE.height}"><path d="${d}" fill="${TEMPLATE.caption.color}"/></svg>`;
+  return sharp({ create: { width: TEMPLATE.height, height: TEMPLATE.height, channels: 3, background: TEMPLATE.paper } }).composite([{ input: Buffer.from(svg), left: 0, top: 0 }]).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+}
+
+// The master drawn at PAGE px as the left and right pages, each shaded along its spine edge (either can be left out).
 async function writePages(master, leftFile, rightFile) {
   const page = await sharp(master.data, { raw: master.info }).resize(PAGE, PAGE, { kernel: 'lanczos3' }).raw().toBuffer();
   const shade = (spineRight) => {
@@ -284,8 +328,8 @@ async function writePages(master, leftFile, rightFile) {
     return { input: strip, raw: { width: GUTTER.length, height: PAGE, channels: 4 }, left: spineRight ? PAGE - GUTTER.length : 0, top: 0 };
   };
   const raw = { raw: { width: PAGE, height: PAGE, channels: 3 } };
-  await sharp(page, raw).composite([shade(true)]).webp({ quality: 85, effort: 6, smartSubsample: true }).toFile(leftFile);
-  await sharp(page, raw).composite([shade(false)]).webp({ quality: 85, effort: 6, smartSubsample: true }).toFile(rightFile);
+  if (leftFile) await sharp(page, raw).composite([shade(true)]).webp({ quality: 85, effort: 6, smartSubsample: true }).toFile(leftFile);
+  if (rightFile) await sharp(page, raw).composite([shade(false)]).webp({ quality: 85, effort: 6, smartSubsample: true }).toFile(rightFile);
 }
 
 // --- The run ---
@@ -307,6 +351,32 @@ async function main() {
     const collection = config.collections.find((item) => item.id === collectionId);
     if (!collection) { console.warn(`! ${collectionId}: not in collection.json; add the collection there first`); continue; }
     console.log(collectionId);
+    // The intro spread: drawn when its photo or entry (or the title it prints) changed; its pages go with its entry.
+    const introKey = `${collectionId}/intro`, introPages = ['intro-l.webp', 'intro-r.webp'];
+    const introOutputs = introPages.map((page) => path.join(publicDir, collectionId, page));
+    if (collection.intro) {
+      // Its pages' paths are the script's; the rest is the owner's.
+      const { left: _left, right: _right, ...owner } = collection.intro;
+      const name = (await readdir(path.join(sourceDir, collectionId))).find((n) => /\.(jpe?g|png|tiff?|webp)$/i.test(n) && n.replace(/\.[^.]+$/, '') === owner.photo);
+      if (!name) console.warn(`  ! intro: no original «${owner.photo}» (.jpg|jpeg|png|tif|tiff|webp) in source/collections/${collectionId}/, left alone`);
+      else {
+        collection.intro = { ...owner, left: introPages[0], right: introPages[1] };
+        const original = path.join(sourceDir, collectionId, name);
+        const hash = createHash('sha1').update(`${VERSION}\n${collection.title}\n${JSON.stringify(owner)}\n`).update(await readFile(original)).digest('hex');
+        if (cache[introKey] === hash && (await Promise.all(introOutputs.map((out) => readFile(out).then(() => true, () => false)))).every(Boolean)) skipped++;
+        else {
+          await writePages(await composePage(original, owner, font), introOutputs[0], null);
+          await writePages(await introTextPage(font, collection.title, owner.text), null, introOutputs[1]);
+          cache[introKey] = hash;
+          drawn++;
+          console.log(`  ${introKey}`);
+        }
+      }
+    } else {
+      const gone = (await Promise.all(introOutputs.map((out) => unlink(out).then(() => true, () => false)))).some(Boolean);
+      delete cache[introKey];
+      if (gone) { removed++; console.log(`  - ${introKey}: no intro in collection.json, its pages removed`); }
+    }
     collection.artists ??= [];
     for (const artistId of await folders(path.join(sourceDir, collectionId))) {
       const names = (await readdir(path.join(sourceDir, collectionId, artistId))).filter((name) => !name.startsWith('.'));

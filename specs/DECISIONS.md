@@ -663,6 +663,16 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   in headless Chrome would make the script need a browser. Not done: ligatures (fi, fl stay apart).
   Font: the static Archivo-Regular.ttf from googlefonts/Archivo (Google Fonts' repository for the
   family); google/fonts holds only the variable font, whose default outlines are SemiBold.
+- The intro spread (the owner: «una vez entras a la coleccion debe ir esta foto imagen izquierda y un
+  texto imagen derecha»): a collection's `intro` ({photo, text}) is drawn by the same script as
+  `intro-l.webp`, its photo (an original in `source/collections/<id>/`) on the template like any other,
+  and `intro-r.webp`, the collection's title (Archivo 40 px, tracking 40) and the text (Archivo 54 px on
+  84 px leading, ragged right, a blank line between paragraphs) set from the 3:4 box's top left, so it
+  lines up with the facing photo; the script wraps the lines and stops on a text that does not fit the
+  box. It opens the photobook of every artist only («Todos»; `artistPages`), its two pages keeping the
+  artists on a left page; with one picked the photobook starts with that artist. On a phone the photo
+  page shows its -l file (its spine shading on the outer edge there). Entre tupés' text is lorem ipsum
+  until the owner writes it.
 - «Entre tupés, creepers y rockabilly» keeps its hand-made pages (neutral paper, about #f6f6f6, landscapes
   across spreads) until its originals are added and the script redraws them on the template's #F5F4F0.
 

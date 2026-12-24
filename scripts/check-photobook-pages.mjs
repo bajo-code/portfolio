@@ -3,7 +3,8 @@
 // `temporal` (source/collections/temporal/ and public/collections/temporal/, both removed with its
 // collection.json entry and cache keys at the end, even on failure): the template's geometry and caption
 // on the master, the -l/-r pages, collection.json's lists (names and captions kept, a new artist's
-// placeholder name), the cache, focus and crop, hidden, and a removed original. With the dev server up
+// placeholder name), the cache, focus and crop, hidden, a removed original, and the intro spread (its photo
+// and text pages, removed with its entry). With the dev server up
 // (TEST_URL, CHROME to override) it also opens the collection in headless Chrome: its pages in the
 // photobook, the hidden one left out, and the artist list. SHOT=<file.png> saves the first spread.
 import assert from 'node:assert/strict';
@@ -16,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 import sharp from 'sharp';
-import { composePage, loadFont, PAGE, SIDE, TEMPLATE } from './build-photobook-pages.mjs';
+import { composePage, introTextPage, loadFont, PAGE, SIDE, TEMPLATE } from './build-photobook-pages.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ID = 'temporal';
@@ -81,6 +82,8 @@ const originals = {
   // 3:2, its left half orange: a 3:4 crop inside it fills the portrait box with orange alone.
   'los-retratos/03-cut.jpg': solid(1500, 1000, PURPLE, [[0, 0, 750, 1000, ORANGE]]).jpeg({ quality: 95 }),
   'the_wide_band/01-wide.tif': solid(1600, 1200, GREY).tiff(),
+  // The intro's photo, 3:4: it fills the portrait box. In the collection's folder, not an artist's.
+  'intro.jpg': solid(900, 1200, ORANGE).jpeg({ quality: 95 }),
 };
 
 let chrome, closed, socket, profile;
@@ -240,6 +243,60 @@ try {
   assert.equal(entry.artists[0].name, 'Owner Name');
   assert.equal(JSON.stringify((await readJson()).collections[0]), entreBefore, 'Entre tupés untouched');
   console.log('Runs: lists, names, captions, cache, owner edits, hidden and a removed original passed.');
+
+  // The intro spread: its text set inside the template's 3:4 box, on the paper.
+  const introText = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur: cigüeña, ñandú, canción.';
+  {
+    const { data, info } = await introTextPage(font, 'Muestras temporales', introText);
+    assert.deepEqual([info.width, info.height, info.channels], [2800, 2800, 3]);
+    let minX = 2800, maxX = 0, minY = 2800, maxY = 0, darkest = 255, rows = new Set();
+    for (let y = 0; y < 2800; y++) for (let x = 0; x < 2800; x++) {
+      const o = (y * 2800 + x) * 3;
+      if ([0, 1, 2].some((i) => Math.abs(data[o + i] - paper[i]) > 30)) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); darkest = Math.min(darkest, data[o]); rows.add(y); }
+    }
+    assert.ok(minX >= SIDE + P.left && maxX < SIDE + P.left + P.width && minY >= P.top && maxY < P.top + P.height, `the text inside the 3:4 box, its ink at x ${minX - SIDE}–${maxX - SIDE}, y ${minY}–${maxY}`);
+    assert.ok(minX - SIDE - P.left <= 6, `the text set from the box's left edge, at ${minX - SIDE}`);
+    assert.ok(maxX - SIDE > P.left + P.width * 0.8, `the lines run across the box, to ${maxX - SIDE}`);
+    near([darkest, darkest, darkest], ink, 3, 'the text in #2B2B2B');
+    // Lines: runs of inked rows; the title, then the wrapped paragraphs.
+    let lines = 0;
+    for (let y = minY; y <= maxY; y++) if (rows.has(y) && !rows.has(y - 1)) lines++;
+    assert.ok(lines >= 6, `the text wrapped onto several lines (${lines})`);
+    assert.throws(() => introTextPage(font, 'Muestras temporales', `${introText}\n\n`.repeat(8)), /too long/);
+  }
+  const introFile = (side) => path.join(output, `intro-${side}.webp`);
+  let config2 = await readJson();
+  config2.collections.find((c) => c.id === ID).intro = { photo: 'intro', text: introText };
+  await writeJson(config2);
+  assert.match(run(), /^1 pages drawn, 3 unchanged, 0 removed; collection.json updated$/);
+  assert.deepEqual((await temporal()).intro, { photo: 'intro', text: introText, left: 'intro-l.webp', right: 'intro-r.webp' }, 'the intro entry names its pages');
+  {
+    const box = [SIDE + P.left, P.top, SIDE + P.left + P.width, P.top + P.height].map((v) => v * PAGE / 2800);
+    const inBox = (x, y, margin) => x >= box[0] - margin && x < box[2] + margin && y >= box[1] - margin && y < box[3] + margin;
+    const left = await pixels(introFile('l')), right = await pixels(introFile('r'));
+    for (const { info } of [left, right]) assert.deepEqual([info.width, info.height], [PAGE, PAGE], 'intro pages are 1024 × 1024');
+    const at = ({ data }, x, y) => [...data.subarray((y * PAGE + x) * 3, (y * PAGE + x) * 3 + 3)];
+    near(at(left, 5, 5), paper, 3, 'intro-l outer edge is paper');
+    assert.ok(at(left, PAGE - 1, 5)[0] < paper[0] - 25, 'intro-l shaded along its spine');
+    for (const [x, y] of [[box[0] + 4, 512], [box[2] - 5, 512], [512, box[1] + 4], [512, box[3] - 5]]) near(at(left, Math.round(x), Math.round(y)), ORANGE, 20, `intro photo fills its 3:4 box at (${x}, ${y})`);
+    for (const [x, y] of [[box[0] - 4, 512], [512, box[1] - 4], [512, box[3] + 4]]) near(at(left, Math.round(x), Math.round(y)), paper, 6, `paper round the intro photo at (${x}, ${y})`);
+    near(at(right, PAGE - 6, 5), paper, 3, 'intro-r outer edge is paper');
+    assert.ok(at(right, 0, 5)[0] < paper[0] - 25, 'intro-r shaded along its spine');
+    let inked = 0;
+    for (let y = 0; y < PAGE; y++) for (let x = 28; x < PAGE; x++) {
+      const dark = at(right, x, y)[0] < paper[0] - 60;
+      if (dark) { inked++; assert.ok(inBox(x, y, 2), `intro-r ink only inside the template's box, not at (${x}, ${y})`); }
+    }
+    assert.ok(inked > 2000, `intro-r has its text (${inked} inked pixels)`);
+  }
+  assert.match(run(), /^0 pages drawn, 4 unchanged, 0 removed$/);
+  config2 = await readJson();
+  delete config2.collections.find((c) => c.id === ID).intro;
+  await writeJson(config2);
+  assert.match(run(), /^0 pages drawn, 3 unchanged, 1 removed$/);
+  assert.ok(!existsSync(introFile('l')) && !existsSync(introFile('r')), 'without its entry, the intro pages are gone');
+  assert.equal(JSON.stringify((await readJson()).collections[0]), entreBefore, 'Entre tupés untouched');
+  console.log('Intro: text set in the 3:4 box, intro-l/-r drawn, cached, removed with its entry passed.');
 } finally {
   socket?.close();
   chrome?.kill();

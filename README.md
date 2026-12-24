@@ -95,6 +95,13 @@ Photoshop:
 
 Deleting an original removes its pages and its entry on the next run; an artist or collection with no
 folder in `source/collections/` is left alone. `source/collections/README.md` has the details.
+
+A collection's intro spread, first after the cover in the photobook of every artist («Todos»; not with
+an artist picked): put its photo in `source/collections/<id>/` (e.g. `intro.png`) and give the
+collection `"intro": { "photo": "intro", "text": "…" }` (blank lines between paragraphs; `caption`,
+`focus`, `crop` as on a photo). The script draws `public/collections/<id>/intro-l.webp` (the photo on the
+template) and `intro-r.webp` (the title and text in Archivo inside the 3:4 box), and removes them when
+`intro` goes. Too long a text stops the run with an error.
 The pages of «Entre tupés, creepers y rockabilly» were made by hand before this (`specs/DECISIONS.md`,
 The data) until its originals are added.
 
@@ -124,7 +131,7 @@ bun scripts/check-polaroids.mjs
 | `check-legacy-links.mjs` | Node only: where older links, former collection ids and paths with a trailing slash move to (`moveLegacyLinks`, collection.ts), at the root and under `/portfolio/`. |
 | `check-scrollbar.mjs` | Node only: the lists' custom scroll bar thumb (`syncScrollbar`, main.tsx) at the top, the bottom and with nothing to scroll. |
 | `check-frame-avatar.mjs` | Node only: the frame's `.glb` resolves, its `Portrait` material has its embedded JPEG, and the `avatar` is an MP4. |
-| `check-photobook-pages.mjs` | The page generator on sample originals in a temporary collection (`temporal`, removed with its entry at the end, even on failure): the template's paper, boxes and caption (centred on x 1200, baseline 2610, #2B2B2B) on the master, the 1024 px -l/-r pages and their spine shading, `collection.json`'s lists, names and captions kept, the cache, `focus`, `crop`, `hidden` and a removed original; with the dev server, the samples in the photobook and the artist list. |
+| `check-photobook-pages.mjs` | The page generator on sample originals in a temporary collection (`temporal`, removed with its entry at the end, even on failure): the template's paper, boxes and caption (centred on x 1200, baseline 2610, #2B2B2B) on the master, the 1024 px -l/-r pages and their spine shading, `collection.json`'s lists, names and captions kept, the cache, `focus`, `crop`, `hidden`, a removed original and the intro spread (the photo's box, the text's ink inside the 3:4 box, the pages removed with `intro`); with the dev server, the samples in the photobook and the artist list. |
 | `check-frame-opening.mjs` | Dev server and Chrome: the portrait's flight to `/about` by click, keyboard and reduced motion, and Escape and Back. |
 | `check-page-zoom.mjs` | Dev server and Chrome: the page zoom's buttons, dialog and exits at 1440 and 390 px, and that the photobook still turns afterwards. |
 | `check-polaroids.mjs` | Dev server and Chrome: with sample photos it copies into `public/polaroids/` (and removes, even on failure), at 1440 and 390 px: the stream's cards and their `matrix3d`, blank frames, only the corner X, the wheel, a touch drag and the arrows moving it (not the page or the gallery under it), a photo's route and back, the X home to the row as it was; reduced motion and no photos. |

@@ -375,13 +375,17 @@ function photobookPages(collection: Collection) {
 // The photobook is laid out here from each photo's pages: on a phone (single, one page at a time)
 // each photo on its own page; in spreads, which start on a left page, a vertical on the page it
 // comes to and a landscape across a spread, or, when it would start on a right page, a vertical
-// from the next few comes first, failing that the landscape goes alone on that page.
+// from the next few comes first, failing that the landscape goes alone on that page. Without one
+// picked, the collection's intro spread (photo left, text right) comes first; its two pages keep the
+// artists starting on a left page.
 function artistPages(collection: Collection, artist: string | null, single: boolean): PageSource[] {
   const artists = collection.artists ?? [];
   const chosen = artists.find((item) => item.id === artist);
   const photos = (chosen ? [chosen] : artists).flatMap((item) => item.photos);
-  if (single) return photos.map((photo) => (photo.wide ? photo.single ?? photo.right : photo.right));
-  const pages: string[] = [];
+  const { left, right } = collection.intro ?? {};
+  const intro = !chosen && left && right ? [left, right] : [];
+  if (single) return [...intro, ...photos.map((photo) => (photo.wide ? photo.single ?? photo.right : photo.right))];
+  const pages: string[] = [...intro];
   const queue = [...photos];
   while (queue.length) {
     const right = pages.length % 2 === 1;
@@ -1129,7 +1133,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       openOnReveal: linked.mode !== null && collections[startIndex]?.id === linked.collection && !collections[startIndex].soon,
       // Any view of a collection is its photobook.
       readOnReveal: linked.mode !== null && !collections[startIndex]?.soon,
-      photobookPages: (index, single) => (collections[index].artists?.length ? Promise.resolve(artistPages(collections[index], untrack(artist), single)) : photobookPages(collections[index])),
+      photobookPages: (index, single) => (collections[index].artists?.length || collections[index].intro?.left ? Promise.resolve(artistPages(collections[index], untrack(artist), single)) : photobookPages(collections[index])),
       onPage: (first, last, count, loops) => setPhotobookPage({ first, last, count, loops }),
       onProgress: (loaded, total) => setLoading({ loaded, total }),
       onPointer: setPointer,
