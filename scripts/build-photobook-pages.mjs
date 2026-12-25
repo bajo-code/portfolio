@@ -4,8 +4,8 @@
 // Makes the photobook's interior pages from the originals in source/collections/<collection id>/<artist id>/
 // (NN-name.jpg|jpeg|png|tif|tiff|webp, NN giving the order), one page a photo, in the layout measured on
 // Fred Herzog's Modern Color (Hatje Cantz 2016, 270 × 270 mm; it replaced the owner's Photoshop template):
-// a 2800 × 2800 sheet of #F5F4F0 paper, the photo in its 2:3 box (taller than wide or square) or its 3:2 box
-// (wider) set toward the spine, whole unless its entry says how to frame it, and the caption from
+// a 2800 × 2800 sheet of #F5F4F0 paper, the photo on its 2:3 box (taller than wide or square) or its 3:2 box
+// (wider) set toward the spine, whole and as long as the box's long side unless its entry says how to frame it, and the caption from
 // collection.json in Archivo Regular centred under it. The box sits toward the spine, so the left and the
 // right page are drawn each from its own sheet, mirrored, at 1024 px (-l/-r.webp, with the spine's shading
 // the other pages have) in public/collections/<id>/artists/<artist>/.
@@ -55,7 +55,7 @@ export const PAGE = 1024;
 // The spine's shading on the existing pages, measured on them: darkening from the spine edge, per pixel at 1024.
 const GUTTER = Array.from({ length: 28 }, (_, i) => 0.14 * Math.exp(-i / 10));
 // Bump when the drawing changes, so every page is drawn again.
-const VERSION = 2;
+const VERSION = 3;
 const ORIGINAL = /^(\d+)-.+\.(jpe?g|png|tiff?|webp)$/i;
 
 // --- Archivo: the caption drawn as SVG paths from the font's outlines (librsvg loads no font files). ---
@@ -257,8 +257,10 @@ export function captionPath(font, text, { x, baseline, size, tracking, align = '
 // --- The page ---
 
 // The 2800 × 2800 sheet of side 'l' or 'r' as raw RGB.
-// The photo goes whole into its box (contain), or as its entry asks: `crop` [left, top, width, height] in the
-// original's pixels (upright) cut first and fitted whole, `focus` [x, y] (0–1) filling the box, cut round that point.
+// The photo goes whole on its box's centre, its long side the box's (a landscape 2310 wide, a portrait or square
+// 2226 tall; the other side from its ratio, so it can pass the box's short sides), kept 80 px from the sheet's edges
+// and 120 px above the caption's baseline; or as its entry asks: `crop` [left, top, width, height] in the
+// original's pixels (upright) cut first and fitted whole in the box, `focus` [x, y] (0–1) filling the box, cut round that point.
 export async function composePage(file, photo, font, side) {
   const meta = await sharp(file).metadata();
   const { width, height } = meta.autoOrient ?? meta;
@@ -281,7 +283,17 @@ export async function composePage(file, photo, font, side) {
     const clamp = (v, max) => Math.min(Math.max(0, Math.round(v)), max);
     const scaled = await image.resize(sw, sh).toBuffer();
     resized = sharp(scaled).extract({ left: clamp(focus[0] * sw - box.width / 2, sw - box.width), top: clamp(focus[1] * sh - box.height / 2, sh - box.height), width: box.width, height: box.height });
-  } else resized = image.resize(box.width, box.height, { fit: 'inside' });
+  } else if (crop) resized = image.resize(box.width, box.height, { fit: 'inside' });
+  else {
+    let [pw, ph] = w > h ? [box.width, (h * box.width) / w] : [(w * box.height) / h, box.height];
+    const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+    const fit = Math.min(1, (Math.min(cx, LAYOUT.size - cx) - 80) / (pw / 2), Math.min(cy - 80, LAYOUT.caption.baseline - 120 - cy) / (ph / 2));
+    if (fit < 1) {
+      [pw, ph] = [pw * fit, ph * fit];
+      console.warn(`  ! ${path.basename(file)}: scaled to ${(fit * 100).toFixed(1)} % to keep clear of the sheet's edges and the caption`);
+    }
+    resized = image.resize(Math.round(pw), Math.round(ph), { fit: 'fill' });
+  }
   const { data, info } = await resized.toColourspace('srgb').raw().toBuffer({ resolveWithObject: true });
   const layers = [{ input: data, raw: { width: info.width, height: info.height, channels: info.channels }, left: box.left + Math.round((box.width - info.width) / 2), top: box.top + Math.round((box.height - info.height) / 2) }];
   const caption = typeof photo.caption === 'string' ? photo.caption.trim() : '';

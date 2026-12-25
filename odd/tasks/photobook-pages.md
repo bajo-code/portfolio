@@ -26,7 +26,7 @@ original photos in per-artist folders, and swap the animated avatar in the /abou
 - T4 S8 — Polaroids back to «Próximamente» + X, stream behind a manual switch — inline — commit: 90c47b7
 - T5 S10 — intro spread (photo left, text right) — worker — commit: pending
 - T7 S11 — Modern Color geometry, mirrored per side, regenerate — worker — commit: pending
-- T8 S12 — size by the long side, regenerate — worker — commit: pending
+- T8 S12 — size by the long side, regenerate — worker — done (commit pending)
 
 ## Log
 
@@ -43,3 +43,4 @@ original photos in per-artist folders, and swap the animated avatar in the /abou
 - L10 (user, verbatim): «no abarcan mas en el libro origianl (menos margen blanco en los laterales) ?» with reference spreads; measurements and decisions in S11.
 - L11 T7 (worker): build-photobook-pages draws each side from its own 2800 sheet (`LAYOUT`, `boxOn(kind, side)`; `composePage(file, photo, font, side)`, `writePage(sheet, file, side)`), VERSION 2. Regenerated: 159 pages drawn (158 + intro), 318 files changed, none added or removed, collection.json byte-identical. Measured at 1024 (sheet px): landscape -l photo x 418–2480 / -r 323–2382, y 528–2078 (box 294–2604 / 196–2506, the originals ≈ 4:3 so contain leaves paper at the box's ends); portrait -l 697–2188 / -r 613–2103 (box 700–2184 / 616–2100), y 345–2330 (3:4 in 2:3); intro-r ink x 615–2089 from y 232. check-photobook-pages RED on the old geometry, GREEN after; other checks green; CDP 1440/390 seen, no failed requests.
 - L12 (user, after screenshots asking «esta bien?»): long-side rule chosen, S12.
+- L13 T8 (worker): composePage without focus/crop sizes the photo by the box's long side (landscape 2310 wide, portrait/square 2226 tall, the other side from the ratio, integer maths so 4:3 → 1733, 3:4 → 1670), centred on the box's centre, `fit: 'fill'`; guard scales about that centre to stay ≥ 80 px from the edges and ≤ 2456 (120 above the caption baseline) with a `! … scaled to …` note (only a landscape under ≈ 1.0009:1 can trigger it; none of the 158 did). crop keeps contain-in-box, focus cover. VERSION 3. Regenerated: 159 pages drawn, 317 files changed (intro-r byte-identical, its text page unchanged), none added/removed, collection.json byte-identical. Measured at 1024 (sheet px): mfc_chicken 01 (3:4) -l x 602–2286 / -r 520–2198, y 221–2453, centre 1356/1359 from the gutter, 79.7 % of the height; mfc_chicken 03 (4:3) -l x 290–2609 / -r 191–2513, y 432–2177, 82.8 % of the width. check-photobook-pages RED on contain (4:3 left edge paper), GREEN after; other checks green; CDP 1440 spreads mfc_chicken 01|02 and 05|06 seen, no failed requests.

@@ -645,8 +645,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   artist (its name is the filter's id, NN the order), kept out of git and out of `public/`. Each photo
   is one page in the layout measured on Fred Herzog's *Modern Color* (Hatje Cantz 2016, 270 × 270 mm;
   the owner asked for less white at the sides and chose «Sí, medidas de Modern Color»), on a
-  2800 × 2800 sheet of #F5F4F0: a photo wider than tall in a 3:2 box 2310 × 1540 at top 532, 196 px from
-  the spine (outer margin 294); a taller or square one in a 2:3 box 1484 × 2226 at top 224, 616 px from
+  2800 × 2800 sheet of #F5F4F0: a photo wider than tall on a 3:2 box 2310 × 1540 at top 532, 196 px from
+  the spine (outer margin 294); a taller or square one on a 2:3 box 1484 × 2226 at top 224, 616 px from
   the spine (outer 700); the caption centred on the page (x 1400) with its baseline at 2576 (92 %), in
   Archivo Regular 26 px, tracking 20, #2B2B2B; no page numbers (the owner's «No»). The box sits toward
   the spine, so each photo's -l and -r pages are drawn from their own sheets, mirrored, at 1024 px with
@@ -654,12 +654,17 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `wide`: a landscape is one page too. It replaced the owner's Photoshop template
   (`crear_plantilla_fotolibro_interior.jsx`: a 2400 × 2800 master centred on the square sheet, 3:4 and
   4:3 boxes, caption at x 1200, baseline 2610), whose paper, font and caption type it keeps. Most of
-  the originals are about 4:3, so whole (contain) they leave paper at the box's ends (landscapes) or
-  above and below (portraits); `focus` fills the box. 1024 px like every other page (the scene's textures and the page zoom); at that size
+  the originals are about 4:3, and whole inside the box (contain) they came out smaller than the book's
+  (verticals 71 % of the height, landscapes 74 % of the width), so the owner chose «Igualar el lado
+  largo, sin recortar»: a landscape is as wide as the 3:2 box (2310, 82.5 %), a portrait or square as
+  tall as the 2:3 box (2226, 79.5 %), the other side from its ratio (a 4:3 2310 × 1733, a 3:4 1670 × 2226),
+  centred on the box's centre (y 1302; x 1358 px from the spine), whole; only the margins on the other
+  axis change. A photo that would come nearer than 80 px to a sheet edge or 120 px to the caption's
+  baseline is scaled down to fit, with a note (only an almost square landscape can). 1024 px like every other page (the scene's textures and the page zoom); at that size
   the caption is about 9.5 px, small as in a printed book; a larger copy for the zoom was not made.
-- A photo goes into its box whole (contain, paper round it) unless its entry frames it: `focus`
+- A photo is shown whole, sized by its long side as above, unless its entry frames it: `focus`
   [x, y] fills the box round that point, `crop` [left, top, width, height] cuts first and fits the cut
-  whole (the owner asked to reframe landscapes by hand). `hidden: true` keeps the original and entry
+  whole in the box (the owner asked to reframe landscapes by hand). `hidden: true` keeps the original and entry
   but the loader drops the photo (`loadCollection`). Captions are written per photo in
   `collection.json` (`caption`, the owner's choice), and the script keeps every field it does not
   write (`name`, `caption`, `focus`, `crop`, `hidden`); a new artist gets a name from its folder.

@@ -3,7 +3,7 @@
 The photos the photobook's pages are made from. They stay on this machine: git ignores everything
 here but this README (keep a backup of your own). `scripts/build-photobook-pages.mjs` draws every page
 from them in the layout measured on Fred Herzog's *Modern Color* (270 × 270 mm; it replaced the Photoshop
-template): paper #F5F4F0, a 3:2 or 2:3 box toward the spine (so the left and right pages mirror), the
+template): paper #F5F4F0, the photo on a 3:2 or 2:3 box toward the spine (so the left and right pages mirror), the
 caption centred under it in Archivo, into
 `public/collections/<collection>/artists/<artist>/`, which is what the site uses.
 
@@ -38,12 +38,14 @@ extension), and what you add to it is kept on every run:
 ```
 
 - `caption`: the text under the photo. Without one, the page has no caption.
-- The photo goes into its box whole (taller than wide or square: the 2:3 box; wider: the 3:2 box),
-  with paper round it if its shape is not the box's. To frame it yourself:
+- The photo is shown whole, its long side as long as its box's (wider than tall: as wide as the 3:2 box,
+  2310 px of the 2800 sheet; taller or square: as tall as the 2:3 box, 2226 px), centred on the box, so
+  a 4:3 or 3:4 photo is a little taller or wider than the box. One so nearly square that it would reach
+  the caption is scaled down, and the run says so. To frame it yourself:
   - `"focus": [x, y]`: fills the box, cutting off what is outside it, kept as near that point as
     fits: `[0.5, 0.5]` the centre, `[0.5, 0]` the top, `[0, 0.5]` the left (each from 0 to 1).
   - `"crop": [left, top, width, height]`: cuts that part of the photo first (in its pixels, upright as
-    it is shown), then fits it whole; its shape picks the box.
+    it is shown), then fits it whole inside the box; its shape picks the box.
 - `"hidden": true`: leaves the photo out of the photobook but keeps its original and entry; remove it
   to show the photo again.
 

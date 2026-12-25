@@ -2,7 +2,7 @@
 // The page generator (scripts/build-photobook-pages.mjs) on sample originals in a temporary collection,
 // `temporal` (source/collections/temporal/ and public/collections/temporal/, both removed with its
 // collection.json entry and cache keys at the end, even on failure): the measured Modern Color geometry
-// (boxes toward the spine, mirrored on the left and right sheets) and caption, the -l/-r pages, collection.json's lists (names and captions kept, a new artist's
+// (boxes toward the spine, mirrored on the left and right sheets; a photo sized by its long side, whole) and caption, the -l/-r pages, collection.json's lists (names and captions kept, a new artist's
 // placeholder name), the cache, focus and crop, hidden, a removed original, and the intro spread (its photo
 // and text pages, removed with its entry). With the dev server up
 // (TEST_URL, CHROME to override) it also opens the collection in headless Chrome: its pages in the
@@ -84,6 +84,10 @@ const originals = {
   'the_wide_band/01-wide.tif': solid(1800, 1200, GREY).tiff(),
   // The intro's photo, 2:3: it fills the portrait box. In the collection's folder, not an artist's.
   'intro.jpg': solid(1000, 1500, ORANGE).jpeg({ quality: 95 }),
+  // Sheet-only samples, beside the intro (the runs draw artists' folders and the intro alone): a 4:3, and a
+  // landscape so nearly square that its long side would reach the caption's zone.
+  'four-three.png': solid(1200, 900, GREY).png(),
+  'near-square.png': solid(2001, 2000, GREEN).png(),
 };
 
 let chrome, closed, socket, profile;
@@ -114,6 +118,15 @@ try {
   // Modern Color's boxes on the 2800 sheet, [left, top, right, bottom]: landscape 3:2 196 px and portrait 2:3
   // 616 px from the spine (the -l sheet's right edge, the -r sheet's left), so the two sides mirror.
   const BOX = { landscape: { l: [294, 532, 2604, 2072], r: [196, 532, 2506, 2072] }, portrait: { l: [700, 224, 2184, 2450], r: [616, 224, 2100, 2450] } };
+  // A photo's own size (S12): a landscape as wide as the 3:2 box (2310) centred on y 1302, a portrait or square
+  // as tall as the 2:3 box (2226) centred 1358 px from the spine; the other side from its ratio.
+  const PHOTO = {
+    portrait: { l: [607, 224, 2277, 2450], r: [523, 224, 2193, 2450] }, // 3:4: 1670 × 2226
+    landscape: { l: [294, 436, 2604, 2169], r: [196, 436, 2506, 2169] }, // 4:3: 2310 × 1733
+    square: { l: [329, 224, 2555, 2450], r: [245, 224, 2471, 2450] }, // 2226 × 2226
+  };
+  for (const [l, r] of Object.values(PHOTO).map((p) => [p.l, p.r])) assert.deepEqual([2800 - l[2], l[1], 2800 - l[0], l[3]], r, 'the photo mirrors on -l/-r');
+  assert.deepEqual([PHOTO.portrait.r, PHOTO.square.r].map(([a, , b]) => (a + b) / 2), [1358, 1358], 'portraits centred 1358 px from the spine');
   // The edges of a box filled from (left, top) to (right, bottom): inside is `rgb`, a pixel out is paper.
   const edges = ({ at }, [left, top, right, bottom], rgb, what) => {
     const midX = Math.round((left + right) / 2), midY = Math.round((top + bottom) / 2);
@@ -135,23 +148,37 @@ try {
     assert.ok(maxY - minY >= 15 && maxY - minY <= 22, `caption cap height ${maxY - minY + 1} px for 26 px type`);
     near([darkest, darkest, darkest], ink, 3, 'caption colour #2B2B2B');
 
-    const [left, top, right, bottom] = BOX.portrait[side], midX = Math.round((left + right) / 2), midY = Math.round((top + bottom) / 2);
+    edges(await master('four-three.png', {}, side), PHOTO.landscape[side], GREY, `-${side}: 4:3 is 2310 wide, centred on y 1302`);
+    {
+      // The guard: kept 120 px above the caption's baseline (y 2456) and 80 px from the edges, with a note.
+      const notes = [], warn = console.warn;
+      console.warn = (...args) => notes.push(args.join(' '));
+      let guarded;
+      try { guarded = await master('near-square.png', {}, side); } finally { console.warn = warn; }
+      for (const [y, rgb] of [[147, paper], [148, GREEN], [2455, GREEN], [2456, paper]]) near(guarded.at(1400, y), rgb, 6, `-${side}: a nearly square landscape scaled down to y 148–2456, at y ${y}`);
+      assert.ok(notes.some((n) => /near-square\.png.*scaled/.test(n)), `-${side}: the run says it scaled the photo (${notes})`);
+    }
+
+    const [left, top, right, bottom] = BOX.portrait[side], midY = Math.round((top + bottom) / 2);
     const portrait = await master('los-retratos/01-portrait.jpg', {}, side);
-    // Whole (the default): 1484 × 1979 centred in the 2:3 box, its red bands showing, paper above and below.
-    for (const [x, y, rgb] of [[left, midY, RED], [left - 1, midY, paper], [left + 60, midY, BLUE], [right - 1, midY, RED], [right, midY, paper], [midX, top + 100, paper], [midX, top + 140, BLUE], [midX, bottom - 100, paper], [midX, bottom - 140, BLUE]]) near(portrait.at(x, y), rgb, 12, `-${side}: 3:4 fits whole in the 2:3 box, its bands showing, at (${x}, ${y})`);
+    // Whole (the default): 1670 × 2226, its red bands (56 px) showing, past the 2:3 box's sides.
+    {
+      const [pl, pt, pr, pb] = PHOTO.portrait[side], px = Math.round((pl + pr) / 2);
+      for (const [x, y, rgb] of [[pl, midY, RED], [pl - 1, midY, paper], [pl + 80, midY, BLUE], [pr - 1, midY, RED], [pr, midY, paper], [px, pt, BLUE], [px, pt - 1, paper], [px, pb - 1, BLUE], [px, pb, paper]]) near(portrait.at(x, y), rgb, 12, `-${side}: 3:4 is 2226 tall, whole, its bands showing, at (${x}, ${y})`);
+    }
     for (let y = 2460; y < 2800; y += 2) for (let x = 0; x < 2800; x += 2) assert.deepEqual(portrait.at(x, y), paper, 'no caption, no ink');
     const filled = await master('los-retratos/01-portrait.jpg', { focus: [0.5, 0.5] }, side);
     edges(filled, BOX.portrait[side], BLUE, `-${side}: focus fills the 2:3 box, its bands cut away`);
     const leftmost = await master('los-retratos/01-portrait.jpg', { focus: [0, 0.5] }, side);
     near(leftmost.at(left + 10, midY), RED, 12, `-${side}: focus at the left keeps the left band`);
-    edges(await master('los-retratos/02-square.png', {}, side), [left, 595, right, 2079], GREEN, `-${side}: a square fits whole in the 2:3 box`);
+    edges(await master('los-retratos/02-square.png', {}, side), PHOTO.square[side], GREEN, `-${side}: a square is 2226 × 2226, placed like a portrait`);
     const cut = await master('los-retratos/03-cut.jpg', { crop: [100, 100, 600, 900] }, side);
     edges(cut, BOX.portrait[side], ORANGE, `-${side}: a 2:3 crop fills the 2:3 box`);
     near(cut.at(right - 4, midY), ORANGE, 12, 'the crop leaves the purple half out');
   }
   await assert.rejects(composePage(path.join(source, 'los-retratos/03-cut.jpg'), { crop: [1000, 0, 600, 800] }, font, 'r'), /"crop" must be/);
   await assert.rejects(composePage(path.join(source, 'los-retratos/03-cut.jpg'), { focus: [2, 0] }, font, 'r'), /"focus" must be/);
-  console.log('Sheets: paper, 3:2 and 2:3 boxes toward the spine mirrored -l/-r, whole, focus and crop, caption centred on 1400 on its baseline 2576 in #2B2B2B passed.');
+  console.log('Sheets: paper, 3:2 and 2:3 boxes toward the spine mirrored -l/-r, photos by their long side (3:2, 4:3, 3:4, square, the guard), focus and crop filling the box, caption centred on 1400 on its baseline 2576 in #2B2B2B passed.');
 
   // First run: every page drawn, the lists from the folders.
   assert.match(run(), /^4 pages drawn, 0 unchanged, 0 removed; collection.json updated$/);
@@ -193,10 +220,11 @@ try {
   entry = await temporal();
   assert.deepEqual(entry.artists[1].photos.map(({ file: f, caption, focus, crop }) => [f, caption, focus, crop]), [['01-portrait', undefined, [0.5, 0.5], undefined], ['02-square', 'Título de la fotografía, 2026', undefined, undefined], ['03-cut', undefined, undefined, [100, 100, 600, 900]]]);
   {
-    // The page drawn with the focus: at 1024, just inside the -r box's left edge (sheet x 626) is blue, not the red band.
+    // The page drawn with the focus: at 1024, sheet x 560 (the whole photo's red band) is paper, left of the -r box.
     const { data } = await pixels(file('los-retratos', '01-portrait', 'r'));
     const at = (x, y) => [...data.subarray((y * PAGE + x) * 3, (y * PAGE + x) * 3 + 3)];
-    near(at(Math.round(626 * PAGE / 2800), 489), BLUE, 20, 'the focus reached the drawn page');
+    near(at(Math.round(560 * PAGE / 2800), 489), paper, 8, 'the focus reached the drawn page');
+    near(at(Math.round(640 * PAGE / 2800), 489), BLUE, 20, 'the focus filled the -r box');
   }
 
   // Hidden: kept in collection.json, left out of the site.
