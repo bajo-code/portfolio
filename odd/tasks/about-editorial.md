@@ -37,7 +37,7 @@ apaisada con poema de Facundo Cabral y efecto WebGL «Revelado de Cuarto Oscuro�
 - T10 S13 — padding del texto, foto a todo el ancho, sin banda inferior — inline — hecho (Chrome a 937 px) — commit: pendiente
 - T12 S14 — firma alineada a la derecha del verso más largo — inline — hecho (481 px: 467 = 467 px)
 - T13 S15 — móvil: rayas al 100 %, foto con zoom, poema sobre la foto — inline — hecho (captura a 481 px)
-- T11 S17 — four switchable mask effects for comparison — worker — commit: pending
+- T11 S17 — four switchable mask effects for comparison — worker — done (CDP screenshots at 1440 and 390 px) — commit: pending
 
 ## Log
 
@@ -58,3 +58,4 @@ apaisada con poema de Facundo Cabral y efecto WebGL «Revelado de Cuarto Oscuro�
 - L15 S16 medido sobre la foto: cielo bajo el poema gris 188 (escritorio) / 194 (móvil). `#141414` da 9,7:1 / 10,4:1 de contraste medio; blanco 1,9:1 / 1,8:1 (1,2:1 en las nubes claras). Se mantiene oscuro.
 - L16 (user, verbatim): «en el /about usa el formato de tiempo de 12 horas con pm y am». `en-US`, `hour12: true` → `05:48:47 PM`; `check-about-page` exige `/^TIME ?\d\d:\d\d:\d\d [AP]M$/`.
 - L17 (user, verbatim): S17 request; options table shown; owner selected 1, 2, 3 and 4.
+- L18 T11: `aboutHero.ts` now holds one shared setup (full decoded texture, mipmaps, anisotropy, DPR ≤ 2, loop only while visible, dispose on close or context loss) and one fragment shader per effect over a common chunk (simplex noise, negative, blob). `ABOUT_EFFECT = 'lens'`; `?effect=` and the Shift+E selector (`devEffect.ts`, `data-dev-effect`) exist only under `import.meta.env.DEV` (dist has neither). First grain try used square cells whose size followed the development: blocky, with moiré rings at the mask's edge; replaced by noise clumps at a fixed scale. The plain screen blend washed the leak to pink over the bright sky; it is tinted as well now. `check-about-page` gained a pass per effect at 1440 (mouse) and 390 px (touch), reduced motion per effect and the selector; no RED run was captured (the checks were written with the effects).

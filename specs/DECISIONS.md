@@ -382,6 +382,22 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `scripts/check-about-page.mjs` drives it. The darkroom developer it replaced (a washed photo
   developed under a simplex-noise mask) was rejected: the photo lost resolution, from the global
   wash and softening, the texture shrunk to the canvas and a 1.5 ratio cap.
+- Four more mask effects wait for the owner's pick beside the lens, which stays the shipped one
+  (`ABOUT_EFFECT` in `src/aboutHero.ts`). They share the lens's texture, loop, pointer, visibility
+  and disposal and differ only in their fragment shader. On the dev server `?effect=` picks one
+  (`lens`, `negative`, `negative-invert`, `burn`, `leak`, `grain`) and Shift+E shows a selector that
+  switches live (`src/devEffect.ts`, hidden by default, absent from the build).
+  `negative`: the photo as a B&W negative (inverted greys on a faint warm base) with a simplex-noise
+  blob under the pointer showing the positive; it grows while the pointer moves and shrinks over
+  about 3 s once it rests or leaves. `negative-invert` swaps the roles. `burn`: the pointer burns a
+  noise-edged hole along its path, glowing white-orange-red inside a brown scorch, with the negative
+  behind; it heals in 1.5 s away from the pointer. `leak`: red-orange light (screen-blended and
+  tinted, with grain) enters from the nearest visible edge toward the pointer, and sweeps across
+  once each time the photo scrolls in; the photo stays B&W. `grain`: rounded silver grain
+  (two noise octaves against the photo's grey) that develops to the photo under the pointer and
+  as the photo scrolls up, gone once its top reaches the screen's. Where an effect is at rest the
+  canvas is transparent (or, for `negative` and `grain`, draws the full-resolution texture with its
+  own look). Over the negative the dark poem reads poorly; that would need settling if it is picked.
 - Placeholders, the owner's material still to come (no poem was invented): `letter/poem.txt`
   reads «Texto pendiente», the letter's images are four photos of collection 01, Diego's frame uses
   `about/frame.glb`: its Portrait material keeps the embedded portrait until `portrait.mp4` plays,

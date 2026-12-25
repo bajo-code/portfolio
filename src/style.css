@@ -663,7 +663,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 @media (prefers-reduced-motion: reduce) {
   .about-line > span, .about-name::after, .about-row::before { transform: none !important; transition: none !important; }
 }
-/* The hero photo; the transparent glass lens canvas (aboutHero.ts) lies exactly over it, the poem over both, in
+/* The hero photo; the mask effect canvas (aboutHero.ts) lies exactly over it, the poem over both, in
    the light sky of the upper right third, dark ink and no box. */
 .about-hero { position: relative; }
 .about-hero img { display: block; width: 100%; height: auto; }
@@ -676,7 +676,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 @media (max-width: 650px) {
   /* Phones: no scroll bar, so the hairlines run edge to edge (the text keeps its inset inside each
      row); the photo zooms to 80% of the screen's height, cropped at the sides around its centre (the
-     lens canvas shares the image's box, so it stays aligned); the poem, smaller, sits over its sky. */
+     effect canvas shares the image's box, so it stays aligned); the poem, smaller, sits over its sky. */
   .about-intro { padding-left: 0; padding-right: 0; }
   .about-name, .about-row { padding-left: calc(14px + var(--safe-left)); padding-right: calc(14px + var(--safe-right)); }
   .about-hero { height: 80svh; overflow: hidden; }

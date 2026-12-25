@@ -3,7 +3,7 @@ import { For, Index, Match, Show, Switch, batch, createComputed, createEffect, c
 import { Navigate, Route, Router, useLocation, useNavigate, useParams } from '@solidjs/router';
 import type { Accessor } from 'solid-js';
 import { GalleryScene, prefersReducedMotion } from './scene';
-import { mountAboutHero } from './aboutHero';
+import { ABOUT_EFFECT, isAboutEffect, mountAboutHero } from './aboutHero';
 import { Polaroids } from './polaroids';
 import polaroidPhotos from 'virtual:polaroids';
 import type { PointerState } from './scene';
@@ -460,7 +460,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   let aboutHero!: HTMLDivElement;
   let aboutHeroImg!: HTMLImageElement;
   // The TIME row's clock, Madrid's time, ticking on each second only while the page shows; the
-  // glass lens canvas over the hero photo lives just as long (none with reduced motion).
+  // mask effect canvas over the hero photo lives just as long (none with reduced motion).
   const madridTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
   const [clock, setClock] = createSignal(madridTime.format(new Date()));
   createEffect(() => {
@@ -468,8 +468,20 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     let timer = 0;
     const tick = () => { setClock(madridTime.format(new Date())); timer = window.setTimeout(tick, 1000 - (Date.now() % 1000)); };
     tick();
-    const disposeHero = reducedMotion ? undefined : mountAboutHero(aboutHero, aboutHeroImg);
-    onCleanup(() => { clearTimeout(timer); disposeHero?.(); });
+    onCleanup(() => clearTimeout(timer));
+  });
+  // The hero's effect: the shipped one, or on the dev server `?effect=` and the Shift+E selector.
+  const [heroEffect, setHeroEffect] = createSignal(ABOUT_EFFECT);
+  if (import.meta.env.DEV) {
+    const asked = new URLSearchParams(location.search).get('effect');
+    if (isAboutEffect(asked)) setHeroEffect(asked);
+    let removeDevEffect: (() => void) | undefined, gone = false;
+    import('./devEffect').then(({ mountDevEffect }) => { if (!gone) removeDevEffect = mountDevEffect(heroEffect, setHeroEffect); });
+    onCleanup(() => { gone = true; removeDevEffect?.(); });
+  }
+  createEffect(() => {
+    if (!aboutVisible() || reducedMotion) return;
+    onCleanup(mountAboutHero(aboutHero, aboutHeroImg, heroEffect()));
   });
   // The menu bar: Polaroids opens its page over the row, and the Índice unfolds the collections.
   const [polaroidsOpen, setPolaroidsOpen] = createSignal(false);
@@ -1461,7 +1473,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       )}</Show>
       {/* The about page, editorial as A24's film pages: the name, the credits, the TIME row with
           Madrid's clock, each line rising out of its mask as the page shows (style.css), then the
-          hero photo with Facundo Cabral's poem, under the glass lens canvas (aboutHero.ts).
+          hero photo with Facundo Cabral's poem, under the mask effect canvas (aboutHero.ts).
           Over the row, which fades out meanwhile and comes back as it was. */}
       <section class="about about-page" classList={{ 'is-shown': aboutVisible(), 'has-bubble': canBubble }} aria-label="Sobre mí"
         inert={aboutVisible() ? undefined : true} {...cursor.surface}>
