@@ -1346,7 +1346,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       {/* The right corner: Close, in the open item and the photobook, on the masthead's grid. The About
           link there stays hidden (style.css); the focus hand-off still names it. */}
       <a class="corner-button about-link" classList={{ 'is-shown': aboutShown(), 'has-bubble': canBubble }} href={sitePath(aboutPath)} ref={aboutLink}
-        tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} title="Diego" onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Diego</a>
+        tabIndex={aboutShown() ? 0 : -1} aria-hidden={!aboutShown()} title="Sobre mí" onClick={(event) => { event.preventDefault(); openAbout(); }} {...cursor.button}>Sobre mí</a>
       <button class="corner-button back-button" classList={{ 'is-shown': closeShown(), 'has-bubble': canBubble }} type="button" ref={backButton} aria-label={photobookOpen() ? 'Cerrar libro' : polaroidsOpen() ? 'Cerrar polaroids' : 'Cerrar'} onFocus={() => { backByKeyboard = backButton.matches(':focus-visible'); }} onClick={back}
         tabIndex={closeShown() ? 0 : -1} aria-hidden={!closeShown()} {...cursor.button}>
         <img class="back-icon" src={sitePath('/close.svg')} alt="" />
@@ -1463,7 +1463,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           Madrid's clock, each line rising out of its mask as the page shows (style.css), then the
           hero photo with Facundo Cabral's poem, under the glass lens canvas (aboutHero.ts).
           Over the row, which fades out meanwhile and comes back as it was. */}
-      <section class="about about-page" classList={{ 'is-shown': aboutVisible(), 'has-bubble': canBubble }} aria-label="Diego"
+      <section class="about about-page" classList={{ 'is-shown': aboutVisible(), 'has-bubble': canBubble }} aria-label="Sobre mí"
         inert={aboutVisible() ? undefined : true} {...cursor.surface}>
         <div class="about-intro">
           <div class="about-head">
