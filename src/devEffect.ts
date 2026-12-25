@@ -1,5 +1,5 @@
 // Dev server only: a selector for the /about hero's mask effect, so the candidates (S17) can be
-// compared live (S17, S18). Loaded from main.tsx behind import.meta.env.DEV. Shift+E shows and hides it,
+// compared live (S17–S19). Loaded from main.tsx behind import.meta.env.DEV. Shift+E shows and hides it,
 // remembered in this browser; hidden by default, it stays out of the scripted checks' way.
 import type { Accessor } from 'solid-js';
 import { EFFECTS, type AboutEffect } from './aboutHero';

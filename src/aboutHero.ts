@@ -1,4 +1,4 @@
-// The about page's hero photo under a WebGL mask effect. The lens and the film effects of S17 and S18
+// The about page's hero photo under a WebGL mask effect. The lens and the effects of S17–S19
 // share everything (the full-resolution texture, the render loop, the pointer, visibility, disposal)
 // and differ only in their fragment shader. Each draws nothing (alpha 0) or the photo itself where it
 // is at rest, so the full-resolution <img> underneath shows untouched; the <img> is also the fallback
@@ -13,8 +13,12 @@
 //   dust             negative dust, hairs and scratches the pointer blows away for good (and scrolling in)
 //   halftone         an ink dot screen on the paper; dots melt to the photo under the pointer
 //   ripple           liquid ripples born under the pointer displace the photo, gone in about 2 s
+//   wind             a cinemagraph: only the grass sways in the wind; the pointer and scrolling in send gusts
+//   enlarger         a dim, flat print under safelight; the pointer is the enlarger light restoring it (S19)
+// The poem's box (plus a margin) is protected: the wind never reaches it and the enlarger keeps it
+// dodged, lighter than the photo, so the poem always reads (S19).
 
-export const EFFECTS = ['lens', 'negative', 'negative-invert', 'burn', 'leak', 'grain', 'cyanotype', 'dust', 'halftone', 'ripple'] as const;
+export const EFFECTS = ['lens', 'negative', 'negative-invert', 'burn', 'leak', 'grain', 'cyanotype', 'dust', 'halftone', 'ripple', 'wind', 'enlarger'] as const;
 export type AboutEffect = (typeof EFFECTS)[number];
 /** The effect the site ships with; the dev server can switch it (`?effect=`, Shift+E). */
 export const ABOUT_EFFECT: AboutEffect = 'lens';
@@ -40,12 +44,15 @@ uniform float sweep;    // 0..1 while the scroll-in light sweep runs
 uniform vec2 source;    // the leak's entry point on the nearest edge, device pixels
 uniform vec3 trail[${TRAIL}]; // the burn's points (device pixels and heat), the ripples' (and age in s)
 uniform sampler2D cleared; // the dust: where the pointer has blown it away (alpha 1)
+uniform vec4 protect;   // the poem's box plus a margin, device pixels from the bottom left (x0, y0, x1, y1)
 
 vec3 photoAt(vec2 frag) { return texture2D(photo, frag / size).rgb; }
 float grey(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 // A B&W negative: inverted greys on a faint, slightly warm film base.
 vec3 negative(vec3 c) { return mix(vec3(0.09, 0.085, 0.075), vec3(0.93, 0.915, 0.885), 1.0 - grey(c)); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Device pixels from the protected poem box, 0 inside it.
+float poemDistance(vec2 f) { return length(max(max(protect.xy - f, f - protect.zw), 0.0)); }
 
 // 3D simplex noise, Stefan Gustavson / Ashima Arts (MIT).
 vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -300,6 +307,65 @@ void main() {
   float a = clamp(env * 20.0, 0.0, 1.0);
   gl_FragColor = vec4(photoAt(f + offset * 10.0 * dpr) * (1.0 + shade * 0.15) * a, a);
 }`,
+  // Only the grass moves. Its mask: below the horizon (the dark band 62–66 % down the photo), minus
+  // a soft column around the figure's legs and the poem's box. Inside it the photo is displaced by
+  // gusts sweeping sideways (noise in ground coordinates, so perspective shrinks them toward the
+  // horizon) times a per-blade flutter, a few pixels at 1440 px, more near the camera; the pointer's
+  // gusts (trail pairs: origin and age, direction and width) travel across the field and fade by 2.5 s.
+  wind: `void main() {
+  vec2 f = gl_FragCoord.xy, uv = f / size;
+  float v = 1.0 - uv.y;
+  float m = smoothstep(0.635, 0.7, v);
+  vec2 fig = vec2((uv.x - 0.476) / 0.05, v);
+  m *= 1.0 - (1.0 - smoothstep(1.0, 1.6, abs(fig.x))) * (1.0 - smoothstep(0.73, 0.78, fig.y));
+  m *= smoothstep(0.0, 40.0 * dpr, poemDistance(f));
+  if (m <= 0.0) { gl_FragColor = vec4(0.0); return; }
+  float k = size.x / 1440.0, near = smoothstep(0.63, 1.0, v);
+  float d = max(v - 0.6, 0.03);
+  vec2 ground = vec2((uv.x - 0.5) * size.x / size.y / d, 1.0 / d);
+  float gust = snoise(vec3(ground.x * 0.22 - time * 0.45, ground.y * 0.3, time * 0.12)) * 0.5 + 0.5;
+  float bladeW = mix(2.5, 14.0, near) * k;
+  float blade = snoise(vec3(f.x / bladeW, f.y / (bladeW * 4.0), time * 1.1));
+  vec2 push = vec2(0.0);
+  float front = radius * 0.7;
+  for (int i = 0; i < ${TRAIL / 2}; i++) {
+    vec3 g = trail[i * 2], dir = trail[i * 2 + 1];
+    if (g.z >= 2.5) continue;
+    vec2 r = f - g.xy;
+    float along = dot(r, dir.xy) - g.z * size.x * 0.42, across = dot(r, vec2(-dir.y, dir.x));
+    push += dir.xy * exp(-along * along / (front * front * (along < 0.0 ? 4.0 : 1.0)) - across * across / (dir.z * dir.z)) * pow(1.0 - g.z / 2.5, 2.0) * smoothstep(0.0, 0.2, g.z);
+  }
+  float amp = mix(0.8, 3.5, near) * k;
+  vec2 offset = vec2(amp * (0.25 + 0.75 * gust) * (0.75 + 0.35 * blade), 0.0);
+  offset += push * mix(1.5, 6.0, near) * k * (0.8 + 0.3 * blade);
+  offset.y -= abs(offset.x) * 0.2;
+  float a = clamp(m * 3.0, 0.0, 1.0);
+  gl_FragColor = vec4(photoAt(f - offset * m) * a, a);
+}`,
+  // The print under safelight: flatter and darker, neutral grey. The light pool (trail points, each
+  // fading over 2 s once the pointer moves on, with one noise edge like a dodging hand) and the
+  // scroll-in exposure restore the photo itself; where fully lit the canvas is clear and the
+  // full-resolution <img> shows. The poem's box stays dodged, a little lighter than the photo.
+  enlarger: `void main() {
+  vec2 f = gl_FragCoord.xy;
+  vec3 c = photoAt(f);
+  float light = sin(3.14159 * clamp(sweep, 0.0, 1.0)) * 0.9;
+  float n = snoise(vec3(f / radius * 1.4, time * 0.3)) * 0.6 + snoise(vec3(f / radius * 3.5, time * 0.45 + 4.0)) * 0.25;
+  for (int i = 0; i < ${TRAIL}; i++) {
+    if (trail[i].z <= 0.001) continue;
+    float r = length(f - trail[i].xy) / (radius * 1.3) + n * 0.16;
+    light = max(light, trail[i].z * (1.0 - smoothstep(0.35, 1.0, r)));
+  }
+  light = clamp(light, 0.0, 1.0);
+  float dist = poemDistance(f);
+  // Its edge wobbles slowly, like the hand holding back the light.
+  float wobble = snoise(vec3(f / radius * 0.8, time * 0.1));
+  float zone = 1.0 - smoothstep(0.0, 120.0 * dpr, max(dist + wobble * 40.0 * dpr * min(dist / (20.0 * dpr), 1.0), 0.0));
+  vec3 target = mix(mix(0.07 + c * 0.66, c, light), c + (1.0 - c) * 0.1, zone);
+  float a = 1.0 - light * (1.0 - zone);
+  // Premultiplied over the <img>: target = colour + img * (1 - a), and the texture stands for the img.
+  gl_FragColor = vec4(max(target - c * (1.0 - a), 0.0), a);
+}`,
 };
 
 /** Starts `effect` over `img` inside `hero`; returns the function that stops it and frees every GL
@@ -336,16 +402,19 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
   const at = (name: string) => gl.getUniformLocation(program, name);
   const u = {
     size: at('size'), center: at('center'), radius: at('radius'), fade: at('fade'), activity: at('activity'), time: at('time'),
-    dpr: at('dpr'), invert: at('invert'), scroll: at('scroll'), sweep: at('sweep'), source: at('source'), trail: at('trail'),
+    dpr: at('dpr'), invert: at('invert'), scroll: at('scroll'), sweep: at('sweep'), source: at('source'), trail: at('trail'), protect: at('protect'),
   };
+  const poem = hero.querySelector('.about-poem');
   gl.uniform1i(at('cleared'), 1);
   // The dust's blown-away mask: soft white strokes painted on a small 2D canvas, sampled on unit 1.
   const blown = effect === 'dust' ? document.createElement('canvas').getContext('2d') : null;
   const blownTexture = blown && gl.createTexture();
   let blownFrom: { x: number; y: number } | null = null, blownDirty = true, peak = 0;
-  // The ripples: CSS pixels and birth time; a new one each time the pointer travels far enough.
+  // The ripples: CSS pixels and birth time; a new one (or a wind gust) each time the pointer travels far enough.
   const ripples: { x: number; y: number; t: number }[] = [];
   let rippleFrom: { x: number; y: number } | null = null;
+  // The wind's gusts: origin and direction in CSS pixels, birth time, width across their path.
+  const gusts: { x: number; y: number; dx: number; dy: number; t: number; width: number }[] = [];
 
   // The pointer, in CSS pixels over the image, eases toward the target on a damped spring.
   const pos = { x: 0, y: 0, vx: 0, vy: 0, fade: 0, activity: 0 };
@@ -393,17 +462,33 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
     const radius = Math.max(64, Math.min(w, h) * 0.18);
     const rect = img.getBoundingClientRect();
     let reach: number | null = null;
-    if (effect === 'burn') {
-      // The newest point heats up while the pointer is on the photo; the rest heal in 1.5 s.
+    if (effect === 'burn' || effect === 'enlarger') {
+      // The newest point heats up while the pointer is on the photo; the rest heal in 1.5 s (the
+      // burn) or fade back under the safelight in 2 s (the enlarger's light).
       const newest = trail[trail.length - 1];
       if (target.shown && (!newest || Math.hypot(pos.x - newest.x, pos.y - newest.y) > radius * 0.2)) {
         if (trail.length === TRAIL) trail.splice(trail.indexOf(trail.reduce((a, b) => (b.heat < a.heat ? b : a))), 1);
         trail.push({ x: pos.x, y: pos.y, heat: 0.4 });
       }
-      trail.forEach((point, n) => { point.heat = n === trail.length - 1 && target.shown ? Math.min(1, point.heat + 0.03 * dt) : Math.max(0, point.heat - dt / 90); });
+      const heal = effect === 'burn' ? 90 : 120;
+      trail.forEach((point, n) => { point.heat = n === trail.length - 1 && target.shown ? Math.min(1, point.heat + 0.03 * dt) : Math.max(0, point.heat - dt / heal); });
       trailData.fill(0);
       trail.forEach((point, n) => trailData.set([point.x * dpr, canvas.height - point.y * dpr, point.heat], n * 3));
-      reach = trail.reduce((far, point) => (point.heat > 0 ? Math.max(far, Math.hypot(point.x - pos.x, point.y - pos.y) + radius * 1.2) : far), 0);
+      if (effect === 'burn') reach = trail.reduce((far, point) => (point.heat > 0 ? Math.max(far, Math.hypot(point.x - pos.x, point.y - pos.y) + radius * 1.2) : far), 0);
+      // Scrolling in raises a short exposure over the whole print.
+      else if (armed && rect.top < innerHeight * 0.7) { armed = false; sweepStart = now; }
+    } else if (effect === 'wind') {
+      // A gust each time the pointer travels far enough, heading its way; one from the left on scrolling in.
+      if (target.shown && rippleFrom) {
+        const dx = target.x - rippleFrom.x, dy = target.y - rippleFrom.y, l = Math.hypot(dx, dy);
+        if (l > radius * 0.3) { gusts.push({ x: target.x, y: target.y, dx: dx / l, dy: dy / l, t: now, width: radius * 1.5 }); rippleFrom = { x: target.x, y: target.y }; }
+      } else if (target.shown) rippleFrom = { x: target.x, y: target.y };
+      if (armed && rect.top < innerHeight * 0.7) { armed = false; gusts.push({ x: 0, y: h * 0.82, dx: 1, dy: 0, t: now, width: h }); }
+      while (gusts.length > TRAIL / 2 || (gusts.length && now - gusts[0].t > 2500)) gusts.shift();
+      for (let n = 0; n < TRAIL / 2; n++) {
+        const g = gusts[n];
+        trailData.set(g ? [g.x * dpr, canvas.height - g.y * dpr, (now - g.t) / 1000, g.dx, -g.dy, g.width * dpr] : [0, 0, 99, 1, 0, 1], n * 6);
+      }
     } else if (effect === 'leak') {
       // The nearest edge of the part of the photo on screen (phones crop it).
       const box = hero.getBoundingClientRect();
@@ -447,6 +532,10 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
     } else if (effect === 'lens') reach = radius;
     else if (effect === 'negative-invert') reach = radius * pos.activity * 1.4;
     const sweep = sweepStart < 0 ? 0 : Math.min(1, (now - sweepStart) / 1800);
+    // The poem's box (its attribution included) on the canvas, with a 24 px margin.
+    const box = canvas.getBoundingClientRect(), text = poem?.getBoundingClientRect(), kx = canvas.width / (box.width || 1);
+    if (text) gl.uniform4f(u.protect, (text.left - box.left - 24) * kx, canvas.height - (text.bottom - box.top + 24) * kx, (text.right - box.left + 24) * kx, canvas.height - (text.top - box.top - 24) * kx);
+    else gl.uniform4f(u.protect, -1, -1, -1, -1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.uniform2f(u.size, canvas.width, canvas.height);
     gl.uniform2f(u.center, pos.x * dpr, canvas.height - pos.y * dpr);
@@ -465,7 +554,7 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     // For the scripted checks: the mask's centre and how far from it anything can be drawn (none
     // when the effect draws over the whole photo).
-    if (import.meta.env.DEV) Object.assign(window, { aboutHeroFrames: ((window as { aboutHeroFrames?: number }).aboutHeroFrames ?? 0) + 1, aboutHeroLens: pos.fade || pos.activity || reach ? { x: pos.x, y: pos.y, radius, reach } : null, aboutHeroSweep: sweep, aboutHeroEffect: effect });
+    if (import.meta.env.DEV) Object.assign(window, { aboutHeroFrames: ((window as { aboutHeroFrames?: number }).aboutHeroFrames ?? 0) + 1, aboutHeroLens: pos.fade || pos.activity || reach ? { x: pos.x, y: pos.y, radius, reach } : null, aboutHeroSweep: sweep, aboutHeroEffect: effect, aboutHeroGusts: gusts.length });
   };
   // Only drawn while on screen; the leak's sweep plays again each time the photo scrolls back in.
   const run = () => {

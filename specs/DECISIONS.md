@@ -382,13 +382,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `scripts/check-about-page.mjs` drives it. The darkroom developer it replaced (a washed photo
   developed under a simplex-noise mask) was rejected: the photo lost resolution, from the global
   wash and softening, the texture shrunk to the canvas and a 1.5 ratio cap.
-- Eight more mask effects wait for the owner's pick beside the lens, which stays the shipped one
+- Ten more mask effects wait for the owner's pick beside the lens, which stays the shipped one
   (`ABOUT_EFFECT` in `src/aboutHero.ts`). They share the lens's texture, loop, pointer, visibility
   and disposal and differ only in their fragment shader. On the dev server `?effect=` picks one
   (`lens`, `negative`, `negative-invert`, `burn`, `leak`, `grain`, `cyanotype`, `dust`, `halftone`,
-  `ripple`) and Shift+E shows a selector that switches live (`src/devEffect.ts`, hidden by default,
-  absent from the build). An effect whose shader does not compile (a weak WebGL 1 device) falls
-  back to the lens; all ten compile on WebGL 1.
+  `ripple`, `wind`, `enlarger`) and Shift+E shows a selector that switches live (`src/devEffect.ts`,
+  hidden by default, absent from the build). An effect whose shader does not compile (a weak WebGL 1
+  device) falls back to the lens; the first ten were verified on WebGL 1.
   `negative`: the photo as a B&W negative (inverted greys on a faint warm base) with a simplex-noise
   blob under the pointer showing the positive; it grows while the pointer moves and shrinks over
   about 3 s once it rests or leaves. `negative-invert` swaps the roles. `burn`: the pointer burns a
@@ -413,6 +413,26 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   born under the pointer (a new one every 30% of the mask's size of travel, one per touch) push the
   photo along their radius by up to 10 px and shade their slopes, fading out over 2 s; at rest
   the canvas is transparent.
+  The poem must read over the photo (S19): every frame the hero passes the poem's box (its
+  attribution included) plus 24 px to the shader as `protect`. `wind` («Viento en la hierba»): a
+  cinemagraph where only the grass moves. Its mask is analytic in the photo's coordinates: below the
+  horizon (a soft ramp from 63.5 % to 70 % down), minus a soft column around the figure's legs (to
+  just below his shoes) and the poem's box; outside it the canvas is transparent, so sky, figure
+  and poem are the bare `<img>`. Inside it the photo is pushed sideways by gusts (simplex noise in
+  ground coordinates sweeping across, so perspective shrinks them toward the horizon) times a
+  per-blade flutter stretched vertically, 0.8 px at the horizon to 3.5 px at the bottom at 1440 px
+  wide; each 30 % of the mask's size of pointer (or finger) travel sends a gust heading its way
+  across the field, up to 6 px, gone in 2.5 s, and scrolling in sends one from the left. `enlarger`
+  («Luz de ampliadora»): the print under safelight, flatter and darker but neutral
+  (0.07 + 0.66 × grey); the pointer is the enlarger light, a noise-edged pool on the eased pointer's
+  trail (the burn's) that restores the photo itself (where fully lit the canvas is clear) and fades
+  back over 2 s once it moves on; scrolling in raises a 1.8 s exposure over the whole print. The
+  poem's box stays dodged (the photo lifted 10 % toward white, 120 px soft edge wobbling slowly).
+  `check-about-page` measures the poem's contrast over every effect (#141414 against the darkest
+  5 % under its box, poem hidden) at rest and with the pointer on it, at 1440 and 390 px; both
+  new effects must reach 4.5:1 (measured 7.1–8.0:1 at 1440, 9.5–10.3:1 at 390). Below it,
+  reported only: `negative` (1.7–2.5:1), `negative-invert` and `burn` under the pointer (1.4–1.8:1),
+  `cyanotype` and `halftone` at rest (1.2–2.9:1).
 - Placeholders, the owner's material still to come (no poem was invented): `letter/poem.txt`
   reads «Texto pendiente», the letter's images are four photos of collection 01, Diego's frame uses
   `about/frame.glb`: its Portrait material keeps the embedded portrait until `portrait.mp4` plays,

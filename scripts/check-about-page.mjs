@@ -1,9 +1,11 @@
 // With the dev server running: the /about page (title, credits, TIME row and Madrid clock, line
 // reveals, hero photo and its glass lens WebGL canvas) at 1440 and 390 px, with and without motion.
 // Saves a screenshot of the lens over the photo per width to the temp directory (about-lens-<width>.png).
-// Then the candidate effects of S17 and S18 (?effect=<name>, dev server only), each at 1440 px with the mouse and
+// Then the candidate effects of S17, S18 and S19 (?effect=<name>, dev server only), each at 1440 px with the mouse and
 // 390 px with touch, saving about-<effect>-<width>[-figure].png; EFFECTS=burn,leak runs only those, without
-// the lens pass.
+// the lens pass. Last, the poem's legibility (S19) over every effect, at rest and with the pointer on it:
+// the WCAG contrast of its #141414 against the darkest 5 % of what is under its box, reported for
+// each and required (4.5:1) of the wind and the enlarger.
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -155,16 +157,16 @@ try {
   // at rest, is transparent (the bare <img>) or covers the photo with its own look: the negative,
   // the grain, the cyanotype, the halftone. The dust draws only its specks, and what the pointer
   // blows away stays gone. Where an effect reports how far from the pointer it can draw, nothing is drawn beyond.
-  const covers = { negative: true, grain: true, cyanotype: true, halftone: true };
+  const covers = { negative: true, grain: true, cyanotype: true, halftone: true, enlarger: true };
   const heals = { 'negative-invert': true, burn: true, leak: true, ripple: true };
   // The canvas's alpha, read right after the hero draws its frame.
   const stats = () => js(`new Promise((resolve) => requestAnimationFrame(() => {
     const c = document.querySelector('.about-hero canvas'), lens = window.aboutHeroLens, k = c.width / c.clientWidth;
     const copy = document.createElement('canvas'); copy.width = c.width; copy.height = c.height;
     const g = copy.getContext('2d'); g.drawImage(c, 0, 0); const data = g.getImageData(0, 0, c.width, c.height).data;
-    let drawn = 0, outside = 0;
-    for (let i = 3; i < data.length; i += 4) if (data[i]) { drawn++; if (lens?.reach != null) { const p = (i - 3) / 4; if (Math.hypot((p % c.width) / k - lens.x, Math.floor(p / c.width) / k - lens.y) > lens.reach + 2) outside++; } }
-    resolve({ drawn, outside, total: data.length / 4, reach: lens?.reach });
+    let drawn = 0, outside = 0, sky = 0;
+    for (let i = 3; i < data.length; i += 4) if (data[i]) { drawn++; if ((i - 3) / 4 < c.width * Math.floor(c.height * 0.55)) sky++; if (lens?.reach != null) { const p = (i - 3) / 4; if (Math.hypot((p % c.width) / k - lens.x, Math.floor(p / c.width) / k - lens.y) > lens.reach + 2) outside++; } }
+    resolve({ drawn, outside, sky, total: data.length / 4, reach: lens?.reach });
   }))`);
   // A point on the photo, as fractions of it, in viewport pixels.
   const at = (fx, fy) => js(`(() => { const r = document.querySelector('.about-hero img').getBoundingClientRect(); return { x: Math.round(r.left + r.width * ${fx}), y: Math.round(r.top + r.height * ${fy}) }; })()`);
@@ -172,7 +174,7 @@ try {
     const { data } = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 1 } });
     await writeFile(join(tmpdir(), `${name}.png`), Buffer.from(data, 'base64'));
   };
-  for (const effect of only ?? ['negative', 'negative-invert', 'burn', 'leak', 'grain', 'cyanotype', 'dust', 'halftone', 'ripple']) {
+  for (const effect of only ?? ['negative', 'negative-invert', 'burn', 'leak', 'grain', 'cyanotype', 'dust', 'halftone', 'ripple', 'wind', 'enlarger']) {
     for (const [width, height, mobile] of [[1440, 900, false], [390, 844, true]]) {
       const label = `${effect} ${width}px`;
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
@@ -180,11 +182,17 @@ try {
       await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
       await send('Page.navigate', { url: `${URL_ABOUT}?effect=${effect}` });
       await wait(`document.querySelector('.about.is-shown .about-name') && document.querySelector('.about-hero img')?.naturalWidth > 0`, `${label}: about shown`);
-      await js(`document.querySelector('.about-hero').scrollIntoView({ block: 'start', behavior: 'instant' }); document.querySelector('.about.is-shown').scrollBy({ top: -innerHeight * 0.25, behavior: 'instant' })`);
+      // The wind's grass is the photo's lower third: the photo's top goes to the screen's.
+      await js(`document.querySelector('.about-hero').scrollIntoView({ block: 'start', behavior: 'instant' }); document.querySelector('.about.is-shown').scrollBy({ top: ${effect === 'wind' ? 0 : '-innerHeight * 0.25'}, behavior: 'instant' })`);
       await wait(`document.querySelector('.about-hero canvas') && window.aboutHeroFrames > 30 && window.aboutHeroEffect === '${effect}'`, `${label}: canvas renders`);
+      if (effect === 'wind') {
+        // Scrolling in sends a gust across the field; it is gone by 2.5 s.
+        assert.ok(await js(`window.aboutHeroGusts > 0`), `${label}: no gust on scrolling in`);
+        await wait(`window.aboutHeroGusts === 0`, `${label}: the scroll-in gust ends`);
+      }
       assert.ok(await js(`(() => { const c = document.querySelector('.about-hero canvas'), img = document.querySelector('.about-hero img'); return getComputedStyle(c).filter === 'none' && getComputedStyle(img).filter === 'none' && c.width === Math.round(img.clientWidth * Math.min(devicePixelRatio, 2)); })()`), `${label}: canvas at full device pixel ratio, image untouched`);
-      if (effect === 'leak') {
-        // The sweep as the photo scrolls in draws light, then leaves the photo bare.
+      if (effect === 'leak' || effect === 'enlarger') {
+        // The sweep as the photo scrolls in draws light (the enlarger: a short exposure), then ends.
         await wait(`window.aboutHeroSweep > 0.3`, `${label}: sweep starts`);
         assert.ok((await stats()).drawn > 0, `${label}: sweep draws nothing`);
         await wait(`window.aboutHeroSweep === 1`, `${label}: sweep ends`);
@@ -193,8 +201,11 @@ try {
       const rest = await stats();
       if (covers[effect]) assert.equal(rest.drawn, rest.total, `${label}: covers the photo at rest`);
       else if (effect === 'dust') assert.ok(rest.drawn > rest.total * 0.002 && rest.drawn < rest.total * 0.2, `${label}: dust covers ${rest.drawn} of ${rest.total} pixels`);
+      // The wind draws the grass only, never the sky (nor the poem in it), at rest and moving.
+      else if (effect === 'wind') assert.ok(rest.drawn > rest.total * 0.15 && rest.drawn < rest.total * 0.5 && rest.sky === 0, `${label}: wind draws ${rest.drawn} of ${rest.total} pixels, ${rest.sky} in the sky`);
       else assert.equal(rest.drawn, 0, `${label}: draws before the pointer enters`);
-      const point = mobile ? await at(0.62, 0.22) : await at(0.3, 0.2);
+      // On a phone the poem covers the photo's top right, kept dodged by the enlarger: it goes below it.
+      const point = effect === 'wind' ? await at(mobile ? 0.62 : 0.3, mobile ? 0.78 : 0.75) : mobile ? await at(effect === 'enlarger' ? 0.4 : 0.62, effect === 'enlarger' ? 0.5 : 0.22) : await at(0.3, 0.2);
       assert.ok(await js(`document.querySelector('.about-hero').contains(document.elementFromPoint(${point.x}, ${point.y}))`), `${label}: the photo is not under the pointer`);
       const clip = { x: point.x - 60, y: point.y - 60, width: 120, height: 120 };
       const before = await grid(clip);
@@ -218,7 +229,8 @@ try {
       await shot(`about-${effect}-${width}`, width, height);
       // The dust changes only its specks' few pixels; its drawn count is checked below.
       assert.ok(diff(before, after) > (effect === 'dust' ? 0.2 : 2), `${label}: nothing changes around the pointer (${diff(before, after).toFixed(2)})`);
-      assert.notEqual(on.drawn, rest.drawn, `${label}: the canvas did not change`);
+      if (effect === 'wind') assert.ok(on.sky === 0 && await js(`window.aboutHeroGusts > 0`), `${label}: no gust from the pointer, or ${on.sky} pixels in the sky`);
+      else assert.notEqual(on.drawn, rest.drawn, `${label}: the canvas did not change`);
       if (effect === 'dust') assert.ok(on.drawn < rest.drawn, `${label}: no dust blown away (${rest.drawn} → ${on.drawn})`);
       if (on.reach != null) assert.equal(on.outside, 0, `${label}: ${on.outside} pixels drawn beyond ${Math.round(on.reach)} px of the pointer`);
       if (!mobile) {
@@ -230,6 +242,7 @@ try {
       // Away from the photo the effect heals back to the bare <img> (or to its cover).
       if (mobile) await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       else await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: width / 2, y: 20 });
+      if (effect === 'wind') await wait(`window.aboutHeroGusts === 0`, `${label}: the pointer's gusts end`);
       if (heals[effect]) {
         let left;
         for (let i = 0; i < 30 && (left = await stats()).drawn; i++) await sleep(200);
@@ -257,6 +270,53 @@ try {
     assert.ok(await js(`!document.querySelector('.about-hero canvas')`), `${effect} reduced motion: canvas shown`);
     console.log(`${effect} reduced motion passed.`);
   }
+
+  // S19: the poem reads over every effect. Under its box (the poem hidden, so only the canvas and the
+  // photo show), the darkest 5 % of the pixels set the background's luminance; the WCAG contrast of
+  // #141414 against it, at rest and with the pointer moving onto the poem.
+  const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const ink = linear(0x14 / 255);
+  const legibility = async () => {
+    const box = await js(`(() => { const p = document.querySelector('.about-poem'); p.style.visibility = 'hidden'; const r = p.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; })()`);
+    await js(`new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+    const { data } = await send('Page.captureScreenshot', { format: 'png', clip: { ...box, scale: 1 } });
+    await js(`document.querySelector('.about-poem').style.visibility = ''`);
+    const dark = await js(`new Promise((resolve) => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, lum = [];
+      const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      for (let i = 0; i < d.length; i += 4) lum.push(0.2126 * lin(d[i] / 255) + 0.7152 * lin(d[i + 1] / 255) + 0.0722 * lin(d[i + 2] / 255));
+      lum.sort((a, b) => a - b); resolve(lum[Math.floor(lum.length * 0.05)]); }; img.src = 'data:image/png;base64,${data}'; })`);
+    return (dark + 0.05) / (ink + 0.05);
+  };
+  const required = { wind: true, enlarger: true };
+  const unreadable = [];
+  for (const effect of only ?? ['lens', 'negative', 'negative-invert', 'burn', 'leak', 'grain', 'cyanotype', 'dust', 'halftone', 'ripple', 'wind', 'enlarger']) {
+    for (const [width, height, mobile] of [[1440, 900, false], [390, 844, true]]) {
+      const label = `${effect} ${width}px legibility`;
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
+      await send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+      await send('Page.navigate', { url: `${URL_ABOUT}?effect=${effect}` });
+      await wait(`document.querySelector('.about.is-shown .about-name') && document.querySelector('.about-hero img')?.naturalWidth > 0`, `${label}: about shown`);
+      await js(`document.querySelector('.about-poem').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+      await wait(`document.querySelector('.about-hero canvas') && window.aboutHeroFrames > 30 && window.aboutHeroEffect === '${effect}'`, `${label}: canvas renders`);
+      // Past any scroll-in sweep or gust.
+      await sleep(2200);
+      const rest = await legibility();
+      const poem = await js(`(() => { const r = document.querySelector('.about-poem').getBoundingClientRect(); return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }; })()`);
+      const strokes = [-90, -60, -30, 0];
+      if (mobile) {
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: poem.x + strokes[0], y: poem.y }] });
+        for (const dx of strokes) { await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: poem.x + dx, y: poem.y }] }); await sleep(80); }
+      } else for (const dx of strokes) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: poem.x + dx, y: poem.y }); await sleep(80); }
+      await sleep(500);
+      const pointer = await legibility();
+      if (mobile) await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      console.log(`${label}: ${rest.toFixed(2)}:1 at rest, ${pointer.toFixed(2)}:1 with the pointer on the poem.`);
+      if (Math.min(rest, pointer) < 4.5) unreadable.push(`${effect} ${width}px (${rest.toFixed(2)}, ${pointer.toFixed(2)})`);
+      if (required[effect]) assert.ok(rest >= 4.5 && pointer >= 4.5, `${label}: the poem's contrast ${rest.toFixed(2)}:1 at rest, ${pointer.toFixed(2)}:1 with the pointer, below 4.5:1`);
+    }
+  }
+  if (unreadable.length) console.log(`Below 4.5:1 (reported, not required): ${unreadable.join(', ')}.`);
 
   // The dev selector: hidden until Shift+E, and switching on it swaps the effect live.
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
