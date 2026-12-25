@@ -382,11 +382,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `scripts/check-about-page.mjs` drives it. The darkroom developer it replaced (a washed photo
   developed under a simplex-noise mask) was rejected: the photo lost resolution, from the global
   wash and softening, the texture shrunk to the canvas and a 1.5 ratio cap.
-- Four more mask effects wait for the owner's pick beside the lens, which stays the shipped one
+- Eight more mask effects wait for the owner's pick beside the lens, which stays the shipped one
   (`ABOUT_EFFECT` in `src/aboutHero.ts`). They share the lens's texture, loop, pointer, visibility
   and disposal and differ only in their fragment shader. On the dev server `?effect=` picks one
-  (`lens`, `negative`, `negative-invert`, `burn`, `leak`, `grain`) and Shift+E shows a selector that
-  switches live (`src/devEffect.ts`, hidden by default, absent from the build).
+  (`lens`, `negative`, `negative-invert`, `burn`, `leak`, `grain`, `cyanotype`, `dust`, `halftone`,
+  `ripple`) and Shift+E shows a selector that switches live (`src/devEffect.ts`, hidden by default,
+  absent from the build). An effect whose shader does not compile (a weak WebGL 1 device) falls
+  back to the lens; all ten compile on WebGL 1.
   `negative`: the photo as a B&W negative (inverted greys on a faint warm base) with a simplex-noise
   blob under the pointer showing the positive; it grows while the pointer moves and shrinks over
   about 3 s once it rests or leaves. `negative-invert` swaps the roles. `burn`: the pointer burns a
@@ -398,6 +400,19 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   as the photo scrolls up, gone once its top reaches the screen's. Where an effect is at rest the
   canvas is transparent (or, for `negative` and `grain`, draws the full-resolution texture with its
   own look). Over the negative the dark poem reads poorly; that would need settling if it is picked.
+  `cyanotype`: the photo toned Prussian blue (deep blue shadows, saturated mid-tones, highlights near
+  white); under the pointer a mask with a fibrous, slanted brush edge and a darker pooled rim shows
+  the B&W, growing while the pointer moves and shrinking over about 3 s at rest. `dust`: specks
+  (white and dark, two cell sizes), curled hairs and four vertical scratches drawn over the bare
+  `<img>`, like a dirty negative; the pointer blows them away in a noise-edged radius (a small 2D
+  canvas mask, uploaded as a second texture) and they stay gone until the page reopens; scrolling
+  in clears up to half of them, by each one's hash. `halftone`: a 45° dot screen in ink #111 on the
+  paper #efefef, dot area following the photo's grey, coarse (16 px) as the photo enters and fine
+  (5 px) scrolled in, finer on a phone's smaller photo; under the pointer the dots blur into the
+  photo. Over the darker sky's dots the poem reads poorly, as over the negative. `ripple`: rings
+  born under the pointer (a new one every 30% of the mask's size of travel, one per touch) push the
+  photo along their radius by up to 10 px and shade their slopes, fading out over 2 s; at rest
+  the canvas is transparent.
 - Placeholders, the owner's material still to come (no poem was invented): `letter/poem.txt`
   reads «Texto pendiente», the letter's images are four photos of collection 01, Diego's frame uses
   `about/frame.glb`: its Portrait material keeps the embedded portrait until `portrait.mp4` plays,

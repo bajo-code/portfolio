@@ -1,5 +1,5 @@
 // Dev server only: a selector for the /about hero's mask effect, so the candidates (S17) can be
-// compared live. Loaded from main.tsx behind import.meta.env.DEV. Shift+E shows and hides it,
+// compared live (S17, S18). Loaded from main.tsx behind import.meta.env.DEV. Shift+E shows and hides it,
 // remembered in this browser; hidden by default, it stays out of the scripted checks' way.
 import type { Accessor } from 'solid-js';
 import { EFFECTS, type AboutEffect } from './aboutHero';
@@ -7,7 +7,7 @@ import { EFFECTS, type AboutEffect } from './aboutHero';
 export function mountDevEffect(effect: Accessor<AboutEffect>, setEffect: (effect: AboutEffect) => void) {
   const panel = document.createElement('div');
   panel.dataset.devEffect = '';
-  panel.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:10000;display:flex;gap:4px;align-items:center;'
+  panel.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:10000;display:flex;flex-wrap:wrap;max-width:calc(100vw - 16px);gap:4px;align-items:center;'
     + 'padding:6px 8px;border-radius:6px;background:rgba(0,0,0,0.75);color:#fff;font:12px/1.3 ui-monospace,Menlo,monospace';
   panel.append('effect');
   const buttons = EFFECTS.map((name) => {

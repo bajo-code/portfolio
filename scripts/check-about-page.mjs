@@ -1,7 +1,7 @@
 // With the dev server running: the /about page (title, credits, TIME row and Madrid clock, line
 // reveals, hero photo and its glass lens WebGL canvas) at 1440 and 390 px, with and without motion.
 // Saves a screenshot of the lens over the photo per width to the temp directory (about-lens-<width>.png).
-// Then the candidate effects of S17 (?effect=<name>, dev server only), each at 1440 px with the mouse and
+// Then the candidate effects of S17 and S18 (?effect=<name>, dev server only), each at 1440 px with the mouse and
 // 390 px with touch, saving about-<effect>-<width>[-figure].png; EFFECTS=burn,leak runs only those, without
 // the lens pass.
 
@@ -151,11 +151,12 @@ try {
     }
   }
 
-  // S17: the candidate effects. Each renders, changes the photo around the pointer after a move and,
+  // S17, S18: the candidate effects. Each renders, changes the photo around the pointer after a move and,
   // at rest, is transparent (the bare <img>) or covers the photo with its own look: the negative,
-  // the grain. Where an effect reports how far from the pointer it can draw, nothing is drawn beyond.
-  const covers = { negative: true, grain: true };
-  const heals = { 'negative-invert': true, burn: true, leak: true };
+  // the grain, the cyanotype, the halftone. The dust draws only its specks, and what the pointer
+  // blows away stays gone. Where an effect reports how far from the pointer it can draw, nothing is drawn beyond.
+  const covers = { negative: true, grain: true, cyanotype: true, halftone: true };
+  const heals = { 'negative-invert': true, burn: true, leak: true, ripple: true };
   // The canvas's alpha, read right after the hero draws its frame.
   const stats = () => js(`new Promise((resolve) => requestAnimationFrame(() => {
     const c = document.querySelector('.about-hero canvas'), lens = window.aboutHeroLens, k = c.width / c.clientWidth;
@@ -171,7 +172,7 @@ try {
     const { data } = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 1 } });
     await writeFile(join(tmpdir(), `${name}.png`), Buffer.from(data, 'base64'));
   };
-  for (const effect of only ?? ['negative', 'negative-invert', 'burn', 'leak', 'grain']) {
+  for (const effect of only ?? ['negative', 'negative-invert', 'burn', 'leak', 'grain', 'cyanotype', 'dust', 'halftone', 'ripple']) {
     for (const [width, height, mobile] of [[1440, 900, false], [390, 844, true]]) {
       const label = `${effect} ${width}px`;
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
@@ -191,6 +192,7 @@ try {
       await sleep(800);
       const rest = await stats();
       if (covers[effect]) assert.equal(rest.drawn, rest.total, `${label}: covers the photo at rest`);
+      else if (effect === 'dust') assert.ok(rest.drawn > rest.total * 0.002 && rest.drawn < rest.total * 0.2, `${label}: dust covers ${rest.drawn} of ${rest.total} pixels`);
       else assert.equal(rest.drawn, 0, `${label}: draws before the pointer enters`);
       const point = mobile ? await at(0.62, 0.22) : await at(0.3, 0.2);
       assert.ok(await js(`document.querySelector('.about-hero').contains(document.elementFromPoint(${point.x}, ${point.y}))`), `${label}: the photo is not under the pointer`);
@@ -213,10 +215,12 @@ try {
       await sleep(500);
       const after = await grid(clip);
       const on = await stats();
-      assert.ok(diff(before, after) > 2, `${label}: nothing changes around the pointer (${diff(before, after).toFixed(2)})`);
-      assert.notEqual(on.drawn, rest.drawn, `${label}: the canvas did not change`);
-      if (on.reach != null) assert.equal(on.outside, 0, `${label}: ${on.outside} pixels drawn beyond ${Math.round(on.reach)} px of the pointer`);
       await shot(`about-${effect}-${width}`, width, height);
+      // The dust changes only its specks' few pixels; its drawn count is checked below.
+      assert.ok(diff(before, after) > (effect === 'dust' ? 0.2 : 2), `${label}: nothing changes around the pointer (${diff(before, after).toFixed(2)})`);
+      assert.notEqual(on.drawn, rest.drawn, `${label}: the canvas did not change`);
+      if (effect === 'dust') assert.ok(on.drawn < rest.drawn, `${label}: no dust blown away (${rest.drawn} → ${on.drawn})`);
+      if (on.reach != null) assert.equal(on.outside, 0, `${label}: ${on.outside} pixels drawn beyond ${Math.round(on.reach)} px of the pointer`);
       if (!mobile) {
         const body = await at(0.48, 0.4);
         for (const dy of [-60, -40, -20, 0]) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: body.x, y: body.y + dy }); await sleep(80); }
@@ -230,6 +234,13 @@ try {
         let left;
         for (let i = 0; i < 30 && (left = await stats()).drawn; i++) await sleep(200);
         assert.equal(left.drawn, 0, `${label}: still drawn after leaving`);
+      }
+      if (effect === 'dust') {
+        await sleep(1500);
+        const gone = await stats();
+        await sleep(1500);
+        const later = await stats();
+        assert.ok(gone.drawn <= on.drawn && later.drawn === gone.drawn, `${label}: blown dust comes back (${on.drawn} → ${gone.drawn} → ${later.drawn})`);
       }
       await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
       await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });

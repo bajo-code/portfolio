@@ -1,4 +1,4 @@
-// The about page's hero photo under a WebGL mask effect. The lens and the four film effects of S17
+// The about page's hero photo under a WebGL mask effect. The lens and the film effects of S17 and S18
 // share everything (the full-resolution texture, the render loop, the pointer, visibility, disposal)
 // and differ only in their fragment shader. Each draws nothing (alpha 0) or the photo itself where it
 // is at rest, so the full-resolution <img> underneath shows untouched; the <img> is also the fallback
@@ -9,8 +9,12 @@
 //   burn             the pointer burns a glowing hole showing the negative; it heals in about 1.5 s
 //   leak             warm light leaks from the nearest edge toward the pointer, and a sweep on scrolling in
 //   grain            coarse silver grain that develops to the photo under the pointer and with scroll
+//   cyanotype        the photo in Prussian blue; a brush-edged mask under the pointer shows the B&W
+//   dust             negative dust, hairs and scratches the pointer blows away for good (and scrolling in)
+//   halftone         an ink dot screen on the paper; dots melt to the photo under the pointer
+//   ripple           liquid ripples born under the pointer displace the photo, gone in about 2 s
 
-export const EFFECTS = ['lens', 'negative', 'negative-invert', 'burn', 'leak', 'grain'] as const;
+export const EFFECTS = ['lens', 'negative', 'negative-invert', 'burn', 'leak', 'grain', 'cyanotype', 'dust', 'halftone', 'ripple'] as const;
 export type AboutEffect = (typeof EFFECTS)[number];
 /** The effect the site ships with; the dev server can switch it (`?effect=`, Shift+E). */
 export const ABOUT_EFFECT: AboutEffect = 'lens';
@@ -34,7 +38,8 @@ uniform float invert;
 uniform float scroll;   // 0 photo just entering the screen, 1 fully scrolled in
 uniform float sweep;    // 0..1 while the scroll-in light sweep runs
 uniform vec2 source;    // the leak's entry point on the nearest edge, device pixels
-uniform vec3 trail[${TRAIL}]; // the burn's points: device pixels and heat
+uniform vec3 trail[${TRAIL}]; // the burn's points (device pixels and heat), the ripples' (and age in s)
+uniform sampler2D cleared; // the dust: where the pointer has blown it away (alpha 1)
 
 vec3 photoAt(vec2 frag) { return texture2D(photo, frag / size).rgb; }
 float grey(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
@@ -191,6 +196,110 @@ const FRAGMENTS: Record<Exclude<AboutEffect, 'negative-invert'>, string> = {
   vec3 grainy = mix(p, vec3(mix(0.06, 0.94, silver)), 0.85);
   gl_FragColor = vec4(mix(p, grainy, g) * a, a);
 }`,
+  // Prussian blue toning; the mask's edge is noise stretched along a slant, fibrous like a brush
+  // stroke, with a darker rim where the chemistry pools.
+  cyanotype: `void main() {
+  vec2 f = gl_FragCoord.xy;
+  float v = 2.0;
+  if (activity > 0.001) {
+    vec2 d = f - center;
+    vec2 s = mat2(0.8, -0.6, 0.6, 0.8) * d / radius;
+    float n = snoise(vec3(s * 1.2, time * 0.25)) * 0.5 + snoise(vec3(s * vec2(1.2, 5.0), 3.0)) * 0.18 + snoise(vec3(s * vec2(3.0, 14.0), 9.0)) * 0.07;
+    v = length(d) / (radius * 1.15 * activity) + n * 0.35;
+  }
+  float a = smoothstep(0.9, 0.97, v);
+  if (a <= 0.0) { gl_FragColor = vec4(0.0); return; }
+  // Deep blue shadows, saturated mid-tones, highlights near the paper white.
+  float g = grey(photoAt(f));
+  g *= g;
+  vec3 c = g < 0.5 ? mix(vec3(0.03, 0.09, 0.24), vec3(0.12, 0.33, 0.6), g * 2.0) : mix(vec3(0.12, 0.33, 0.6), vec3(0.92, 0.94, 0.94), g * 2.0 - 1.0);
+  c *= 1.0 - 0.45 * smoothstep(0.9, 0.97, v) * (1.0 - smoothstep(0.97, 1.1, v));
+  gl_FragColor = vec4(c * a, a);
+}`,
+  // Specks (two cell sizes, one per cell at most), hairs and vertical scratches, in CSS pixels; each
+  // has a hash, and scrolling in clears those under half the furthest scroll yet.
+  dust: `float darkA = 0.0, whiteA = 0.0;
+void add(float cover, float white, float share) {
+  cover *= step(scroll * 0.5, share);
+  if (white > 0.5) whiteA = max(whiteA, cover); else darkA = max(darkA, cover);
+}
+void specks(vec2 q, float cell, float chance, float seed) {
+  vec2 id = floor(q / cell) + seed;
+  if (hash(id) > chance) return;
+  float r = mix(0.6, 2.6, pow(hash(id + 1.3), 2.0)) * (hash(id + 4.1) > 0.92 ? 2.2 : 1.0);
+  vec2 c = (floor(q / cell) + 0.5) * cell + (vec2(hash(id + 2.7), hash(id + 3.9)) - 0.5) * (cell - 2.0 * r - 6.0);
+  vec2 d = q - c;
+  if (length(d) > r * 1.6 + 1.0) return;
+  float edge = r * (1.0 + 0.4 * snoise(vec3(d / max(r, 1.0) * 0.9, hash(id) * 40.0)));
+  add(1.0 - smoothstep(edge - 0.5, edge + 0.5, length(d)), step(0.35, hash(id + 5.3)), hash(id + 6.1));
+}
+void hair(vec2 q, float cell, float seed) {
+  vec2 id = floor(q / cell) + seed;
+  if (hash(id) > 0.5) return;
+  float t = hash(id + 1.7) * 6.2832;
+  vec2 d = mat2(cos(t), -sin(t), sin(t), cos(t)) * (q - (floor(q / cell) + 0.5) * cell);
+  float len = mix(35.0, cell * 0.4, hash(id + 2.3));
+  float y = (hash(id + 3.1) - 0.5) * 0.006 * d.x * d.x + 5.0 * sin(d.x * 0.06 + hash(id) * 20.0);
+  float w = mix(0.2, 0.45, hash(id + 5.0));
+  add((1.0 - smoothstep(w, w + 0.7, abs(d.y - y))) * (1.0 - smoothstep(len * 0.8, len, abs(d.x))), step(0.5, hash(id + 6.0)), hash(id + 7.7));
+}
+void main() {
+  vec2 f = gl_FragCoord.xy, q = f / dpr;
+  specks(q, 19.0, 0.45, 0.0);
+  specks(q, 47.0, 0.75, 17.0);
+  hair(q, 220.0, 31.0);
+  for (int i = 0; i < 4; i++) {
+    float k = float(i);
+    float x = hash(vec2(k, 9.1)) * size.x / dpr + 6.0 * snoise(vec3(q.y / 240.0, k, 1.0));
+    add((1.0 - smoothstep(0.3, 1.0, abs(q.x - x))) * smoothstep(0.0, 0.3, snoise(vec3(q.y / 380.0, k * 3.7, 2.0)) + 0.1), step(0.4, hash(vec2(k, 2.2))), hash(vec2(k, 4.4)));
+  }
+  float a = max(darkA, whiteA);
+  if (a <= 0.0) { gl_FragColor = vec4(0.0); return; }
+  // Gone where the pointer has blown, past a noisy edge.
+  a *= 0.92 * (1.0 - smoothstep(0.25, 0.5, texture2D(cleared, f / size).a + snoise(vec3(f / radius * 2.0, 0.0)) * 0.22));
+  gl_FragColor = vec4((whiteA >= darkA ? vec3(0.96) : vec3(0.04)) * a, a);
+}`,
+  // A 45° dot screen in ink (#111) on the paper (#efefef): each cell's dot sized by the photo's grey
+  // at its centre, coarse (16 CSS px on a 1200 px tall photo) as the photo enters and fine (5 px)
+  // scrolled in. Under the
+  // pointer's blob the dots blur and fade into the photo.
+  halftone: `void main() {
+  vec2 f = gl_FragCoord.xy;
+  float m = blob(f, fade * 1.15);
+  float a = 1.0 - m;
+  if (a <= 0.0) { gl_FragColor = vec4(0.0); return; }
+  // Finer on a phone's smaller photo, so the figure still reads.
+  float cell = mix(16.0, 5.0, scroll) * clamp(min(size.x, size.y) / dpr / 1200.0, 0.45, 1.0) * dpr;
+  mat2 rot = mat2(0.7071, 0.7071, -0.7071, 0.7071);
+  vec2 g = rot * f / cell;
+  float ink = 1.0 - grey(photoAt((floor(g) + 0.5) * rot * cell));
+  // Dot area follows the ink until neighbours touch (r 0.5), then the white corners close.
+  float r = ink < 0.785 ? sqrt(ink / 3.1416) : mix(0.5, 0.71, (ink - 0.785) / 0.215), aa = 1.0 / cell + m * 0.5;
+  float cover = (1.0 - smoothstep(r - aa, r + aa, length(fract(g) - 0.5))) * (0.9 + 0.1 * snoise(vec3(f / dpr / 2.5, 1.0)));
+  gl_FragColor = vec4(mix(vec3(0.937), vec3(0.067), cover) * a, a);
+}`,
+  // Each ripple is a ring group travelling out from where it was born, pushing the photo along the
+  // radius and shading its slopes, fading to nothing by 2 s.
+  ripple: `void main() {
+  vec2 f = gl_FragCoord.xy;
+  vec2 offset = vec2(0.0);
+  float env = 0.0, shade = 0.0, wave = radius * 0.22;
+  for (int i = 0; i < ${TRAIL}; i++) {
+    float age = trail[i].z;
+    if (age >= 2.0) continue;
+    vec2 d = f - trail[i].xy;
+    float l = length(d) + 0.001;
+    float x = l - age * radius * 1.1;
+    // A sharp leading ring and a longer train of rings behind it, back to the centre.
+    float k = exp(-x * x / (wave * wave * (x < 0.0 ? 5.0 : 1.0))) * pow(1.0 - age / 2.0, 2.0);
+    offset += d / l * sin(x / wave * 6.2832) * k;
+    shade += cos(x / wave * 6.2832) * k;
+    env += k;
+  }
+  if (env < 0.003) { gl_FragColor = vec4(0.0); return; }
+  float a = clamp(env * 20.0, 0.0, 1.0);
+  gl_FragColor = vec4(photoAt(f + offset * 10.0 * dpr) * (1.0 + shade * 0.15) * a, a);
+}`,
 };
 
 /** Starts `effect` over `img` inside `hero`; returns the function that stops it and frees every GL
@@ -212,7 +321,8 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     if (import.meta.env.DEV) console.error(gl.getShaderInfoLog(fs));
     gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return () => {};
+    // A device that can't compile an effect gets the lens instead.
+    return effect === 'lens' ? () => {} : mountAboutHero(hero, img, 'lens');
   }
   gl.useProgram(program);
   const buffer = gl.createBuffer();
@@ -228,6 +338,14 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
     size: at('size'), center: at('center'), radius: at('radius'), fade: at('fade'), activity: at('activity'), time: at('time'),
     dpr: at('dpr'), invert: at('invert'), scroll: at('scroll'), sweep: at('sweep'), source: at('source'), trail: at('trail'),
   };
+  gl.uniform1i(at('cleared'), 1);
+  // The dust's blown-away mask: soft white strokes painted on a small 2D canvas, sampled on unit 1.
+  const blown = effect === 'dust' ? document.createElement('canvas').getContext('2d') : null;
+  const blownTexture = blown && gl.createTexture();
+  let blownFrom: { x: number; y: number } | null = null, blownDirty = true, peak = 0;
+  // The ripples: CSS pixels and birth time; a new one each time the pointer travels far enough.
+  const ripples: { x: number; y: number; t: number }[] = [];
+  let rippleFrom: { x: number; y: number } | null = null;
 
   // The pointer, in CSS pixels over the image, eases toward the target on a damped spring.
   const pos = { x: 0, y: 0, vx: 0, vy: 0, fade: 0, activity: 0 };
@@ -250,8 +368,8 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
   const onPointer = (event: PointerEvent) => setTarget(event.clientX, event.clientY);
   // Touch keeps moving the mask while the page scrolls under the finger (pointer events stop then).
   const onTouch = (event: TouchEvent) => { const t = event.touches[0]; if (t) setTarget(t.clientX, t.clientY); };
-  const onLeave = (event: PointerEvent) => { if (event.pointerType !== 'touch') target.shown = 0; };
-  const onRelease = () => { target.shown = 0; };
+  const onLeave = (event: PointerEvent) => { if (event.pointerType !== 'touch') { target.shown = 0; blownFrom = rippleFrom = null; } };
+  const onRelease = () => { target.shown = 0; blownFrom = rippleFrom = null; };
 
   const resize = () => {
     dpr = Math.min(devicePixelRatio || 1, 2);
@@ -296,6 +414,36 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
       const k = pos.fade < 0.05 ? 1 : 0.06 * dt;
       source.x += (sx - source.x) * k; source.y += (sy - source.y) * k;
       if (armed && rect.top < innerHeight * 0.7) { armed = false; sweepStart = now; }
+    } else if (effect === 'dust' && blown) {
+      // Paint the eased pointer's path since the last frame in steps, so fast moves leave no gaps.
+      const k = blown.canvas.width / w;
+      if (target.shown && pos.fade > 0.5) {
+        const from = blownFrom ?? pos, steps = Math.max(1, Math.ceil(Math.hypot(pos.x - from.x, pos.y - from.y) / (radius * 0.15)));
+        for (let i = 1; i <= steps; i++) {
+          const x = (from.x + (pos.x - from.x) * i / steps) * k, y = (from.y + (pos.y - from.y) * i / steps) * k;
+          const brush = blown.createRadialGradient(x, y, 0, x, y, radius * 0.75 * k);
+          brush.addColorStop(0, 'rgba(255,255,255,0.35)'); brush.addColorStop(1, 'rgba(255,255,255,0)');
+          blown.fillStyle = brush; blown.fillRect(x - radius * k, y - radius * k, radius * 2 * k, radius * 2 * k);
+        }
+        blownFrom = { x: pos.x, y: pos.y }; blownDirty = true;
+      }
+      if (blownDirty) {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, blown.canvas);
+        gl.activeTexture(gl.TEXTURE0);
+        blownDirty = false;
+      }
+    } else if (effect === 'ripple') {
+      if (target.shown && (!rippleFrom || Math.hypot(target.x - rippleFrom.x, target.y - rippleFrom.y) > radius * 0.3)) {
+        rippleFrom = { x: target.x, y: target.y };
+        if (ripples.length === TRAIL) ripples.shift();
+        ripples.push({ x: target.x, y: target.y, t: now });
+      }
+      while (ripples.length && now - ripples[0].t > 2000) ripples.shift();
+      for (let n = 0; n < TRAIL; n++) {
+        const ripple = ripples[n];
+        trailData.set(ripple ? [ripple.x * dpr, canvas.height - ripple.y * dpr, (now - ripple.t) / 1000] : [0, 0, 99], n * 3);
+      }
     } else if (effect === 'lens') reach = radius;
     else if (effect === 'negative-invert') reach = radius * pos.activity * 1.4;
     const sweep = sweepStart < 0 ? 0 : Math.min(1, (now - sweepStart) / 1800);
@@ -308,7 +456,9 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
     gl.uniform1f(u.time, (now - start) / 1000);
     gl.uniform1f(u.dpr, dpr);
     gl.uniform1f(u.invert, effect === 'negative-invert' ? 1 : 0);
-    gl.uniform1f(u.scroll, Math.min(1, Math.max(0, 1 - rect.top / (innerHeight * 0.85))));
+    const scrolled = Math.min(1, Math.max(0, 1 - rect.top / (innerHeight * 0.85)));
+    peak = Math.max(peak, scrolled);
+    gl.uniform1f(u.scroll, effect === 'dust' ? peak : scrolled);
     gl.uniform1f(u.sweep, sweep);
     gl.uniform2f(u.source, source.x * dpr, canvas.height - source.y * dpr);
     gl.uniform3fv(u.trail, trailData);
@@ -333,7 +483,7 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
     observer.disconnect(); sizer.disconnect();
     for (const [type, listener] of listeners) hero.removeEventListener(type, listener as EventListener);
     canvas.removeEventListener('webglcontextlost', dispose);
-    gl.deleteTexture(texture); gl.deleteBuffer(buffer); gl.deleteProgram(program); gl.deleteShader(vs); gl.deleteShader(fs);
+    gl.deleteTexture(texture); gl.deleteTexture(blownTexture); gl.deleteBuffer(buffer); gl.deleteProgram(program); gl.deleteShader(vs); gl.deleteShader(fs);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     canvas.remove();
   };
@@ -351,6 +501,13 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
     for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     const anisotropy = gl.getExtension('EXT_texture_filter_anisotropic');
     if (anisotropy && gl2) gl.texParameterf(gl.TEXTURE_2D, anisotropy.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    if (blown) {
+      blown.canvas.width = 320; blown.canvas.height = Math.round(320 * img.naturalHeight / img.naturalWidth);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, blownTexture);
+      for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      gl.activeTexture(gl.TEXTURE0);
+    }
     // Over the photo, under the poem.
     img.parentElement!.after(canvas);
     for (const [type, listener] of listeners) hero.addEventListener(type, listener as EventListener, { passive: true });
