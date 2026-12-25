@@ -495,12 +495,21 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `--scene-bottom`); a side with no inside page hides its button: the cover and the back cover are not zoomed (the user's call), so neither shows one. On
   phones (single layout) one button, centred between the page's bottom and the Artista bar. It opens
   a modal over everything: the page's own file (the artists' `-l`/`-r`/`-s` page; a scan's cut canvas for scanned photobooks; all are 1024 px, the largest kept) sized from its own ratio to
-  min(96vw, 94vh × ratio) (a loupe and a full-width scrolling view were tried and dropped), on the page's grey at 85% with a 14 px blur, the browser's pinch-zoom left on.
+  min(96vw, 94vh × ratio) (a loupe and a full-width scrolling view were tried and dropped), on near-black at 86% with a 5 px blur. It zooms the photo itself, 1× to 4×: a pinch (about the
+  fingers), a double tap or click (2.5× about that point, or back to 1×, in 300 ms; at once with reduced motion), the wheel and
+  ctrl+wheel (a trackpad's pinch) about the pointer, and one finger or the mouse pans while zoomed, never past the
+  photo's edges (an edge smaller than the screen stays centred). The browser's own pinch zoom is kept
+  out (`touch-action: none` on the dialog and the photo): left on, as it first was, a pinch zoomed the
+  whole page on phones and stayed after closing, over a photobook (`touch-action: none`) that can't
+  pinch it back. Should the page be zoomed anyway as it closes, it goes back to 1× (the viewport
+  meta's initial-scale nudged for a frame, then restored: Chrome resets to a changed initial-scale
+  but doesn't clamp to a new maximum-scale), the page zoomable as before.
   It scales in from its side (centre on phones) with the veil's fade and blur in 420 ms on
   `cubic-bezier(.16,1,.3,1)`, and plays back in 320 ms before unmounting, at Escape or a press that
-  starts and ends on the veil (a drag out of the image keeps it); reduced motion fades only. While
+  starts and ends on the veil (a drag out of the image, a pinch or a pan keeps it); reduced motion fades only. While
   open, keys stay in it (Tab included) and the veil takes the wheel and drags, so nothing turns
-  behind it; focus goes to the dialog and back to its button. Checked by `scripts/check-page-zoom.mjs`.
+  behind it; focus goes to the dialog and back to its button. Checked by `scripts/check-page-zoom.mjs`
+  and, for the zoom's gestures and the page's scale, `scripts/check-zoom-gestures.mjs`.
 - Routes and history: the path (`/collections`, `/collections/<id>`, `/amo`; see Routes above), one route with
   `matchFilters`, so views never rebuild the scene. Browsing replaces the entry; each view adds one
   and records its parent, so Close and Escape go back through the history. A path change the

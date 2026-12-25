@@ -619,6 +619,84 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   let zoomClosing = false;
   // Whether the press began on the veil: a drag out of the image (pinch, pan) doesn't close it.
   let zoomPress = false;
+  // The dialog's own zoom, 1× to 4×: a pinch, a double tap or click, the wheel (a trackpad's pinch
+  // too), and a drag to pan while zoomed. The page's pinch zoom stays out of it (touch-action: none):
+  // left on, it stayed after closing, over a photobook (touch-action: none too) that can't pinch it back.
+  // x, y: the photo's centre from the veil's, in px.
+  let zoomView = { scale: 1, x: 0, y: 0 };
+  const zoomPointers = new Map<number, { x: number; y: number }>();
+  let zoomStart = { x: 0, y: 0 };
+  // A pinch or a drag: the release that ends it neither closes the dialog nor counts as a tap.
+  let zoomMoved = false;
+  let zoomTap = { time: 0, x: 0, y: 0 };
+  function setZoomView(scale: number, x: number, y: number, animate = false) {
+    const width = zoomPicture.offsetWidth, height = zoomPicture.offsetHeight;
+    const freeX = Math.max(0, (width * scale - zoomDialog.clientWidth) / 2), freeY = Math.max(0, (height * scale - zoomDialog.clientHeight) / 2);
+    zoomView = { scale, x: Math.min(freeX, Math.max(-freeX, x)), y: Math.min(freeY, Math.max(-freeY, y)) };
+    // translate and scale (not transform), so the opening's transform composes with them; that scales
+    // from the photo's side (transform-origin), so the translate makes up where its centre goes.
+    const [originX, originY] = getComputedStyle(zoomPicture).transformOrigin.split(' ').map(parseFloat);
+    zoomPicture.style.transition = animate && !reducedMotion ? 'scale .3s cubic-bezier(.16,1,.3,1), translate .3s cubic-bezier(.16,1,.3,1)' : '';
+    zoomPicture.style.translate = `${zoomView.x + (width / 2 - originX) * (1 - scale)}px ${zoomView.y + (height / 2 - originY) * (1 - scale)}px`;
+    zoomPicture.style.scale = `${scale}`;
+  }
+  // Zoom to scale keeping the photo's point under (x, y) (from the veil's centre) where it is.
+  function zoomAt(scale: number, x: number, y: number, animate = false) {
+    const to = Math.min(4, Math.max(1, scale)), ratio = to / zoomView.scale;
+    setZoomView(to, x - (x - zoomView.x) * ratio, y - (y - zoomView.y) * ratio, animate);
+  }
+  const fromCentre = (event: { clientX: number; clientY: number }) => ({ x: event.clientX - zoomDialog.clientWidth / 2, y: event.clientY - zoomDialog.clientHeight / 2 });
+  function zoomPointerDown(event: PointerEvent & { currentTarget: HTMLDivElement }) {
+    if (event.button !== 0) return;
+    if (!zoomPointers.size) { zoomPress = event.target === event.currentTarget; zoomMoved = false; zoomStart = { x: event.clientX, y: event.clientY }; }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    zoomPointers.set(event.pointerId, fromCentre(event));
+    if (zoomPointers.size > 1) zoomMoved = true;
+  }
+  function zoomPointerMove(event: PointerEvent) {
+    const last = zoomPointers.get(event.pointerId);
+    if (!last) return;
+    const point = fromCentre(event);
+    if (Math.hypot(event.clientX - zoomStart.x, event.clientY - zoomStart.y) > 8) zoomMoved = true;
+    const other = [...zoomPointers].find(([id]) => id !== event.pointerId)?.[1];
+    zoomPointers.set(event.pointerId, point);
+    if (other) {
+      // The pinch: scale by the fingers' spread, about their midpoint, which also pans as it moves.
+      const spread = Math.hypot(point.x - other.x, point.y - other.y) / (Math.hypot(last.x - other.x, last.y - other.y) || 1);
+      const to = Math.min(4, Math.max(1, zoomView.scale * spread)), ratio = to / zoomView.scale;
+      const was = { x: (last.x + other.x) / 2, y: (last.y + other.y) / 2 }, now = { x: (point.x + other.x) / 2, y: (point.y + other.y) / 2 };
+      setZoomView(to, now.x - (was.x - zoomView.x) * ratio, now.y - (was.y - zoomView.y) * ratio);
+    } else if (zoomView.scale > 1) setZoomView(zoomView.scale, zoomView.x + point.x - last.x, zoomView.y + point.y - last.y);
+  }
+  function zoomPointerUp(event: PointerEvent) {
+    if (!zoomPointers.delete(event.pointerId) || zoomPointers.size || zoomMoved || event.type === 'pointercancel') return;
+    // A second tap (or click) within 300 ms near the first: zoom in 2.5× there, or back out to 1×.
+    const tap = { time: event.timeStamp, x: event.clientX, y: event.clientY };
+    if (tap.time - zoomTap.time < 300 && Math.hypot(tap.x - zoomTap.x, tap.y - zoomTap.y) < 30) {
+      const at = fromCentre(event);
+      if (zoomView.scale > 1) setZoomView(1, 0, 0, true); else zoomAt(2.5, at.x, at.y, true);
+      tap.time = -Infinity;
+    }
+    zoomTap = tap;
+  }
+  function zoomWheel(event: WheelEvent) {
+    // ctrl: a trackpad's pinch (or ctrl and the wheel), which would otherwise zoom the browser.
+    event.preventDefault();
+    const delta = event.deltaY * (event.deltaMode === 1 ? 16 : 1);
+    const at = fromCentre(event);
+    zoomAt(zoomView.scale * Math.exp(-delta * (event.ctrlKey ? 0.01 : 0.002)), at.x, at.y);
+  }
+  // Should the page's own zoom have got in anyway (a browser without touch-action), put it back to 1
+  // as the dialog goes. Chrome resets the scale when initial-scale changes (a maximum-scale alone
+  // doesn't clamp it); the meta is restored a frame later, so the page stays zoomable.
+  function resetPageScale() {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name=viewport]');
+    if (!meta || !(window.visualViewport && window.visualViewport.scale > 1)) return;
+    const content = meta.content;
+    meta.content = content.replace(/initial-scale=[\d.]+/, 'initial-scale=1.0001, maximum-scale=1.0001');
+    requestAnimationFrame(() => { meta.content = content; });
+  }
+  createEffect(on(zoom, (shown) => { if (!shown) resetPageScale(); }, { defer: true }));
   // In, or out again: the veil's fade and blur, and the page scaling from its side (not with reduced motion).
   function playZoom(out: boolean) {
     const order = (frames: Keyframe[]) => (out ? frames.reverse() : frames);
@@ -630,6 +708,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     if (!entry.image || zoom()) return;
     zoomFrom = from;
     zoomClosing = false;
+    zoomView = { scale: 1, x: 0, y: 0 };
+    zoomPointers.clear();
+    zoomTap = { time: 0, x: 0, y: 0 };
     cursor.hide();
     setZoom({ side: entry.side, page: entry.page, src: typeof entry.image === 'string' ? entry.image : entry.image.toDataURL() });
     zoomDialog.focus({ preventScroll: true });
@@ -1373,8 +1454,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       </div>
       <Show when={zoom()}>{(shownZoom) => (
         <div class={`page-zoom-dialog is-${shownZoom().side}`} ref={zoomDialog} role="dialog" aria-modal="true" aria-label={`Página ${shownZoom().page + 1} del fotolibro, ampliada`} tabIndex={-1}
-          onPointerDown={(event) => { zoomPress = event.target === event.currentTarget; }} onClick={(event) => { if (zoomPress && event.target === event.currentTarget) closeZoom(); }}>
-          <img ref={zoomPicture} src={shownZoom().src} alt="" onLoad={(event) => event.currentTarget.style.setProperty('--ratio', `${event.currentTarget.naturalWidth / event.currentTarget.naturalHeight}`)} />
+          onPointerDown={zoomPointerDown} onPointerMove={zoomPointerMove} onPointerUp={zoomPointerUp} onPointerCancel={zoomPointerUp} onWheel={zoomWheel}
+          onClick={(event) => { if (zoomPress && !zoomMoved && event.target === event.currentTarget) closeZoom(); }}>
+          <img ref={zoomPicture} src={shownZoom().src} alt="" draggable={false} onLoad={(event) => event.currentTarget.style.setProperty('--ratio', `${event.currentTarget.naturalWidth / event.currentTarget.naturalHeight}`)} />
         </div>
       )}</Show>
       {/* The about page, editorial as A24's film pages: the name, the credits, the TIME row with

@@ -609,7 +609,8 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 
 /* The page zoom (main.tsx): a viewfinder under each page of the open spread, level with the arrows
    (--scene-left and --scene-right, scene.ts publishBottom); on phones one, centred between the page
-   and the artist bar. Its dialog: the page large over a blurred veil, animated in main.tsx. */
+   and the artist bar. Its dialog: the page large over a blurred veil, animated in main.tsx, which
+   zooms the photo itself: the browser's pinch zoom kept out (touch-action: none). */
 .page-zoom { position: absolute; top: calc(var(--bar-top) + 22px); z-index: 3; translate: -50% -50%; display: block; padding: 10px; border: 0; background: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s, scale .12s ease; }
 .page-zoom.is-shown { opacity: 1; visibility: visible; transition: opacity .3s ease .3s, visibility 0s, scale .12s ease; }
 .page-zoom.is-left { left: calc((var(--scene-left, 25vw) * 3 + var(--scene-right, 75vw)) / 4); }
@@ -619,8 +620,8 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .page-zoom-icon { display: block; width: 24px; height: 24px; }
 .bubble-copy .page-zoom { filter: brightness(0) invert(1); }
 @media (prefers-reduced-motion: no-preference) { .page-zoom:active { scale: .97; } }
-.page-zoom-dialog { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: rgba(8, 8, 8, 0.86); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); cursor: zoom-out; outline: none; }
-.page-zoom-dialog > img { width: min(96vw, calc(94vh * var(--ratio, 1))); height: auto; aspect-ratio: var(--ratio, 1); max-width: none; max-height: none; cursor: auto; }
+.page-zoom-dialog { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: rgba(8, 8, 8, 0.86); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); cursor: zoom-out; outline: none; touch-action: none; }
+.page-zoom-dialog > img { width: min(96vw, calc(94vh * var(--ratio, 1))); height: auto; aspect-ratio: var(--ratio, 1); max-width: none; max-height: none; cursor: auto; touch-action: none; }
 .page-zoom-dialog.is-left > img { transform-origin: left center; }
 .page-zoom-dialog.is-right > img { transform-origin: right center; }
 

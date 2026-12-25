@@ -117,6 +117,8 @@ bun scripts/check-legacy-links.mjs
 bun scripts/check-scrollbar.mjs
 bun scripts/check-frame-avatar.mjs
 bun scripts/check-photobook-pages.mjs  # with the dev server running it also opens the samples in Chrome
+bun scripts/check-artist-filter.mjs   # with the dev server running
+bun scripts/check-zoom-gestures.mjs   # with the dev server running
 # the next four start headless Chrome over CDP against the dev server (CHROME, TEST_URL to override)
 bun scripts/check-frame-opening.mjs
 bun scripts/check-page-zoom.mjs
@@ -132,6 +134,8 @@ bun scripts/check-polaroids.mjs
 | `check-scrollbar.mjs` | Node only: the lists' custom scroll bar thumb (`syncScrollbar`, main.tsx) at the top, the bottom and with nothing to scroll. |
 | `check-frame-avatar.mjs` | Node only: the frame's `.glb` resolves, its `Portrait` material has its embedded JPEG, and the `avatar` is an MP4. |
 | `check-photobook-pages.mjs` | The page generator on sample originals in a temporary collection (`temporal`, removed with its entry at the end, even on failure): the paper, the 3:2 and 2:3 boxes toward the spine mirrored on the -l and -r sheets, photos sized by their long side (3:2, 4:3, 3:4, square, the guard near the caption), and the caption (centred on x 1400, baseline 2576, #2B2B2B), the 1024 px -l/-r pages and their spine shading, `collection.json`'s lists, names and captions kept, the cache, `focus`, `crop`, `hidden`, a removed original and the intro spread (the photo's box, the text's ink inside the right page's 2:3 box, the pages removed with `intro`); with the dev server, the samples in the photobook and the artist list. |
+| `check-artist-filter.mjs` | The artist list stays open while the pointer leaves it and closes only on a pick, a press outside, the bar or Escape (real mouse events at 1440 px, touch at 390 px). |
+| `check-zoom-gestures.mjs` | The page zoom's own pinch, double tap, drag and wheel zoom the photo while the page stays at scale 1, and closing resets a zoomed page (touch at 390 px, mouse at 1440 px). |
 | `check-frame-opening.mjs` | Dev server and Chrome: the portrait's flight to `/about` by click, keyboard and reduced motion, and Escape and Back. |
 | `check-page-zoom.mjs` | Dev server and Chrome: the page zoom's buttons, dialog and exits at 1440 and 390 px, and that the photobook still turns afterwards. |
 | `check-polaroids.mjs` | Dev server and Chrome: with sample photos it copies into `public/polaroids/` (and removes, even on failure), at 1440 and 390 px: the stream's cards and their `matrix3d`, blank frames, only the corner X, the wheel, a touch drag and the arrows moving it (not the page or the gallery under it), a photo's route and back, the X home to the row as it was; reduced motion and no photos. |
