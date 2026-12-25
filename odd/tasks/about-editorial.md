@@ -22,6 +22,7 @@ apaisada con poema de Facundo Cabral y efecto WebGL «Revelado de Cuarto Oscuro�
 - S15 «En vista movil que las lineas de los bordes de descripcion y titulos llegen al 100% ancho porque no hay scrollbar, haz que la imagen haga zoom hasta ocupa solo este ancho y haz mas pequeño el poema y superponlo igual que en tamaño desktop conm la imagen»
 - S16 «se veria mejor en blanco la letral poema?» (pregunta, sin cambio)
 - S17 New effects (L17): «Dame mas efectos webgl tipo mascara o algo para la imagen del /about. El efecto negativo de los carretes de invertir no me disgusta pero dame ese y mas opciones que no sea el actual de la lupa». Chosen to compare: «1 · Negativo de carrete» (the photo as a film negative — inverted greys, faint base — with an organic noise blob under the pointer revealing the positive; option to invert the roles), «2 · Película quemada» (the pointer burns a hole with glowing orange edges showing the negative behind; it heals away from the pointer), «3 · Fuga de luz» (warm red-orange leaks entering from the edge and following the pointer, the photo stays B&W; also on scrolling into view), «4 · Grano de plata» (the photo starts as coarse silver grain; it refines to the sharp photo under the pointer, and scrolling refines it overall). All as masks: outside the effect the full-resolution photo stays untouched. Switchable locally for comparison; production keeps the lens until the owner picks.
+- S18 More effects (L19, «mas opciones?»): add to the comparison selector «7 · Cianotipia» (the photo in Prussian blue; under the pointer it turns back to the original B&W with an irregular brush-edged mask), «8 · Polvo y arañazos» (the photo covered in negative dust, hairs and scratches; the pointer blows them away leaving a clean print; scrolling in clears some), «9 · Trama de imprenta» (the photo as a halftone/riso dot screen; under the pointer the dots melt into the continuous photo; scroll changes the screen size), «10 · Cubeta de revelado» (soft liquid ripples born under the pointer slightly displacing the photo, like a print under the fixer; a ripple on touch). Same rules as S17 (masks, full resolution at rest, B&W except the cyanotype blue, reduced motion → plain img, lens stays the default).
 
 ## Tasks
 
@@ -38,6 +39,7 @@ apaisada con poema de Facundo Cabral y efecto WebGL «Revelado de Cuarto Oscuro�
 - T12 S14 — firma alineada a la derecha del verso más largo — inline — hecho (481 px: 467 = 467 px)
 - T13 S15 — móvil: rayas al 100 %, foto con zoom, poema sobre la foto — inline — hecho (captura a 481 px)
 - T11 S17 — four switchable mask effects for comparison — worker — done (CDP screenshots at 1440 and 390 px) — commit: pending
+- T12 S18 — four more switchable effects — worker — commit: pending
 
 ## Log
 
@@ -59,3 +61,4 @@ apaisada con poema de Facundo Cabral y efecto WebGL «Revelado de Cuarto Oscuro�
 - L16 (user, verbatim): «en el /about usa el formato de tiempo de 12 horas con pm y am». `en-US`, `hour12: true` → `05:48:47 PM`; `check-about-page` exige `/^TIME ?\d\d:\d\d:\d\d [AP]M$/`.
 - L17 (user, verbatim): S17 request; options table shown; owner selected 1, 2, 3 and 4.
 - L18 T11: `aboutHero.ts` now holds one shared setup (full decoded texture, mipmaps, anisotropy, DPR ≤ 2, loop only while visible, dispose on close or context loss) and one fragment shader per effect over a common chunk (simplex noise, negative, blob). `ABOUT_EFFECT = 'lens'`; `?effect=` and the Shift+E selector (`devEffect.ts`, `data-dev-effect`) exist only under `import.meta.env.DEV` (dist has neither). First grain try used square cells whose size followed the development: blocky, with moiré rings at the mask's edge; replaced by noise clumps at a fixed scale. The plain screen blend washed the leak to pink over the bright sky; it is tinted as well now. `check-about-page` gained a pass per effect at 1440 (mouse) and 390 px (touch), reduced motion per effect and the selector; no RED run was captured (the checks were written with the effects).
+- L19 (user): «mas opciones?»; six more options added to the table; owner selected 7, 8, 9 and 10.
