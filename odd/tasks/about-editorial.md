@@ -21,6 +21,7 @@ apaisada con poema de Facundo Cabral y efecto WebGL «Revelado de Cuarto Oscuro�
 - S14 «mueve el nombre del autor del poema mas a la derecha»
 - S15 «En vista movil que las lineas de los bordes de descripcion y titulos llegen al 100% ancho porque no hay scrollbar, haz que la imagen haga zoom hasta ocupa solo este ancho y haz mas pequeño el poema y superponlo igual que en tamaño desktop conm la imagen»
 - S16 «se veria mejor en blanco la letral poema?» (pregunta, sin cambio)
+- S17 New effects (L17): «Dame mas efectos webgl tipo mascara o algo para la imagen del /about. El efecto negativo de los carretes de invertir no me disgusta pero dame ese y mas opciones que no sea el actual de la lupa». Chosen to compare: «1 · Negativo de carrete» (the photo as a film negative — inverted greys, faint base — with an organic noise blob under the pointer revealing the positive; option to invert the roles), «2 · Película quemada» (the pointer burns a hole with glowing orange edges showing the negative behind; it heals away from the pointer), «3 · Fuga de luz» (warm red-orange leaks entering from the edge and following the pointer, the photo stays B&W; also on scrolling into view), «4 · Grano de plata» (the photo starts as coarse silver grain; it refines to the sharp photo under the pointer, and scrolling refines it overall). All as masks: outside the effect the full-resolution photo stays untouched. Switchable locally for comparison; production keeps the lens until the owner picks.
 
 ## Tasks
 
@@ -36,6 +37,7 @@ apaisada con poema de Facundo Cabral y efecto WebGL «Revelado de Cuarto Oscuro�
 - T10 S13 — padding del texto, foto a todo el ancho, sin banda inferior — inline — hecho (Chrome a 937 px) — commit: pendiente
 - T12 S14 — firma alineada a la derecha del verso más largo — inline — hecho (481 px: 467 = 467 px)
 - T13 S15 — móvil: rayas al 100 %, foto con zoom, poema sobre la foto — inline — hecho (captura a 481 px)
+- T11 S17 — four switchable mask effects for comparison — worker — commit: pending
 
 ## Log
 
@@ -55,3 +57,4 @@ apaisada con poema de Facundo Cabral y efecto WebGL «Revelado de Cuarto Oscuro�
 - L14 T13 (≤650 px): `.about-intro` sin padding lateral, filas y nombre con 14 px dentro; `.about-hero` 80svh con `overflow: hidden`, `<img>` y canvas de la lente con la misma caja (alto 100 %, centrados con `left: 50%; translate: -50%`); poema absoluto arriba a la derecha a 13 px. El margen inferior móvil de T11 se retiró: el poema ya no es lo último. `check-about-page` sondea ahora la parte visible de la foto (la imagen móvil es más ancha que la pantalla).
 - L15 S16 medido sobre la foto: cielo bajo el poema gris 188 (escritorio) / 194 (móvil). `#141414` da 9,7:1 / 10,4:1 de contraste medio; blanco 1,9:1 / 1,8:1 (1,2:1 en las nubes claras). Se mantiene oscuro.
 - L16 (user, verbatim): «en el /about usa el formato de tiempo de 12 horas con pm y am». `en-US`, `hour12: true` → `05:48:47 PM`; `check-about-page` exige `/^TIME ?\d\d:\d\d:\d\d [AP]M$/`.
+- L17 (user, verbatim): S17 request; options table shown; owner selected 1, 2, 3 and 4.
