@@ -14,7 +14,7 @@ import './cms.css';
 type Photo = { file: string | null; caption: string; hidden: boolean; focus: number[] | null; crop: number[] | null; thumb: string | null };
 type Artist = { id: string; name: string; photos: Photo[] };
 type Collection = { id: string; title: string; year: string; kind: string; soon: boolean; hasSource: boolean; cover: string | null; photobookBack: string | null; poem: string | null; intro: { text: string; thumb: string | null } | null; artists: Artist[] };
-type About = { directedBy: string; writtenBy: string; starring: string; poem: string[]; poemAuthor: string };
+type About = { poem: string[]; poemAuthor: string };
 type Polaroid = { id: string; year: number; name: string; file: string; hidden: boolean; thumb: string | null };
 type State = {
   pagesUrl: string; maxUpload: number; pending: string[]; collections: Collection[];
@@ -22,7 +22,7 @@ type State = {
 };
 // The about page's fields as the panel edits them: the poem as one text, a verse a line.
 type AboutEdit = Partial<Omit<About, 'poem'> & { poem: string }>;
-const CREDITS: [keyof Omit<About, 'poem'>, string][] = [['directedBy', 'Directed by'], ['writtenBy', 'Written by'], ['starring', 'Starring'], ['poemAuthor', 'Autor del poema']];
+const ABOUT_FIELDS: [keyof Omit<About, 'poem'>, string][] = [['poemAuthor', 'Autor del poema']];
 const poemLines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 const isPhotobook = (c: Collection) => c.kind !== 'letter' && c.kind !== 'about-frame';
 type Upload = { key: number; collection: string; artistId: string | null; newArtist: string | null; confirmNew: boolean; file: File; preview: string | null };
@@ -133,7 +133,7 @@ function App() {
     if (Object.keys(polaroids).length) body.polaroids = polaroids;
     if (d.about) {
       const about: Partial<About> = {};
-      for (const [field] of CREDITS) if (edits.about[field] !== undefined && edits.about[field]!.trim() !== d.about[field]) about[field] = edits.about[field]!.trim();
+      for (const [field] of ABOUT_FIELDS) if (edits.about[field] !== undefined && edits.about[field]!.trim() !== d.about[field]) about[field] = edits.about[field]!.trim();
       if (edits.about.poem !== undefined && !same(poemLines(edits.about.poem), d.about.poem)) about.poem = poemLines(edits.about.poem);
       if (Object.keys(about).length) body.about = about;
     }
@@ -227,7 +227,7 @@ function App() {
   const count = createMemo(() => changes().reduce((n, c) => n + (c.title !== undefined ? 1 : 0) + (c.year !== undefined ? 1 : 0) + (c.soon !== undefined ? 1 : 0) + (c.intro ? 1 : 0) + (c.photos?.length ?? 0) + (c.artistOrder ? 1 : 0) + (c.photoOrder?.length ?? 0), 0) + edits.uploads.length + (data()?.pending.length ?? 0) + siteCount());
   const invalid = createMemo(() => [
     ...(data()?.collections ?? []).filter((c) => !titleOf(c).trim()).map((c) => c.id),
-    ...(data()?.about ? CREDITS.filter(([field]) => !aboutOf(field).trim()).map(([field]) => field) : []),
+    ...(data()?.about ? ABOUT_FIELDS.filter(([field]) => !aboutOf(field).trim()).map(([field]) => field) : []),
     ...(data()?.about && !poemLines(aboutOf('poem')).length ? ['poem'] : []),
   ]);
 
@@ -703,7 +703,7 @@ function App() {
               <Show when={data()!.about} fallback={<p class="error">collection.json no tiene «about».</p>}>
                 <div class="about-edit">
                   <div>
-                    <For each={CREDITS}>{([field, label]) => (
+                    <For each={ABOUT_FIELDS}>{([field, label]) => (
                       <label class="field">
                         <span>{label}</span>
                         <input value={aboutOf(field)} maxLength={80} required aria-invalid={!aboutOf(field).trim()} onInput={(e) => { setEdits('about', field, e.currentTarget.value); setNotice(''); }} />

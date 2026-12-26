@@ -106,15 +106,12 @@ interface Intro {
 
 // The rest of the site's content, edited by the CMS (README, CMS): the Polaroids page's switch (closed until
 // the owner opens it; ?stream opens it on the dev server) and the photos it leaves out (ids, YYYY-name;
-// vite.config.ts, polaroids), and the about page's credits and poem.
+// vite.config.ts, polaroids), and the about page's poem.
 export interface PolaroidsConfig {
   open?: boolean;
   hidden?: string[];
 }
 export interface AboutConfig {
-  directedBy: string;
-  writtenBy: string;
-  starring: string;
   poem: string[];
   poemAuthor: string;
 }
@@ -140,9 +137,9 @@ export interface Catalog extends Omit<CatalogConfig, 'theme' | 'collections'> {
 
 // The name the page shows: a collection still to come keeps its own hidden, as «Próximamente».
 export const shownTitle = (collection: Pick<CollectionConfig, 'title' | 'soon'>) => (collection.soon ? 'Próximamente' : collection.title);
-// A collection's dates as the page shows them: «Próximamente» while it is still to come.
+// A collection's dates as the page shows them: none while it is still to come (its title says «Próximamente»).
 export function datesOf(collection: Pick<CollectionConfig, 'year' | 'soon'>) {
-  return collection.soon ? 'Próximamente' : collection.year;
+  return collection.soon ? '' : collection.year;
 }
 // The info table's rows (label, value) under the front collection's title: its dates and, only
 // while its photobook is read, the artist picked (ARTISTA) or every artist (ARTISTAS «Todos»).

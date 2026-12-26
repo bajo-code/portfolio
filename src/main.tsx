@@ -415,7 +415,7 @@ function warmPages(pages: PageSource[]) {
 }
 
 function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLink | null; onPath: (path: string) => void }) {
-  // about: the about page's credits and poem (collection.json, edited in the CMS).
+  // about: the about page's poem (collection.json, edited in the CMS).
   const { collections, theme, about } = props.catalog;
   let stage!: HTMLDivElement;
   let scene: GalleryScene | undefined;
@@ -1477,7 +1477,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           <img ref={zoomPicture} src={shownZoom().src} alt="" draggable={false} onLoad={(event) => event.currentTarget.style.setProperty('--ratio', `${event.currentTarget.naturalWidth / event.currentTarget.naturalHeight}`)} />
         </dialog>
       )}</Show>
-      {/* The about page, editorial as A24's film pages: the name, the credits, the TIME row with
+      {/* The about page, editorial as A24's film pages: the name, the YEAR and TIME rows with
           Madrid's clock, each line rising out of its mask as the page shows (style.css), then the
           hero photo with Facundo Cabral's poem, which the fluid canvas stirs (aboutHero.ts).
           Over the row, which fades out meanwhile and comes back as it was. */}
@@ -1486,18 +1486,14 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
         <div class="about-intro">
           <div class="about-head">
             <h1 class="about-name about-line" style={{ '--i': 0 }}><span>DIEGO BAJO</span></h1>
-            <div class="about-credits">
-              <p class="about-line" style={{ '--i': 1 }}><span><small>Directed by</small> <b>{about?.directedBy}</b> <small>Written by</small> <b>{about?.writtenBy}</b></span></p>
-              <p class="about-line" style={{ '--i': 2 }}><span><small>Starring</small> <b>{about?.starring}</b></span></p>
-            </div>
           </div>
           <div class="about-row">
-            <span class="about-line" style={{ '--i': 3 }}><span>YEAR</span></span>
-            <span class="about-line" style={{ '--i': 3 }}><span>2026</span></span>
+            <span class="about-line" style={{ '--i': 1 }}><span>YEAR</span></span>
+            <span class="about-line" style={{ '--i': 1 }}><span>2026</span></span>
           </div>
           <div class="about-row about-time">
-            <span class="about-line" style={{ '--i': 4 }}><span>TIME</span></span>
-            <span class="about-line" style={{ '--i': 4 }}><span><time class="about-clock">{clock()}</time></span></span>
+            <span class="about-line" style={{ '--i': 2 }}><span>TIME</span></span>
+            <span class="about-line" style={{ '--i': 2 }}><span><time class="about-clock">{clock()}</time></span></span>
           </div>
         </div>
         <div class="about-hero" ref={aboutHero}>

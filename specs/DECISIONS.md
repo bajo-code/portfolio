@@ -49,7 +49,7 @@ update the section it belongs to rather than appending a dated entry.
   drop-in folder `public/polaroids/`, with blank frames filling it and a route per photo; see "The
   Polaroids page" below.
 - **The data**: `public/collections/collection.json` (with the Polaroids page's switch and hidden photos,
-  `polaroids`, and the about page's credits and poem, `about`, moved there from the code in T4 of
+  `polaroids`, and the about page's poem and its author, `about`, moved there from the code in T4 of
   odd/tasks/cms.md so the CMS edits them; the page renders as before) and `public/collections/<id>/`: the collections, each
   with its title, dates, artists and their photos, its cover and photobook pages recorded in
   `sources`; the upcoming ones (`soon`) have neutral ids (`collection-02` …). The photobook pages are
@@ -98,7 +98,7 @@ update the section it belongs to rather than appending a dated entry.
   (`polaroids.hidden`, which the site's scan and the build leave out, and whose files Publicar leaves
   local), removed to `source/.cms-rejected/polaroids/`, opened (`polaroids.open`); Guardar checks only the
   ids being hidden against the folder and drops stored ones whose file is gone. The letter's `poem.txt` and
-  lock; the about page's credits, poem and photo (sharp, 2560 × 1920 AVIF and WebP). Publicar's allowlist is
+  lock; the about page's poem, its author and photo (sharp, 2560 × 1920 AVIF and WebP). Publicar's allowlist is
   `public/collections/`, the Polaroids' images (not their README) and `about-hero.*`; it reads
   `git status --porcelain=v1 -z` (names unquoted, renames with both names) and hands `git add` and
   `git commit` the changed paths themselves on stdin (`--pathspec-from-file=- --pathspec-file-nul`, each
@@ -239,7 +239,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   shown whole, never wiped or drawn.
 - A collection that is out shows its dates at the right of its Índice row, the title ending in an ellipsis
   before them, as A24's. Both lists' scroll bar is A24's, drawn by the page (`attachCustomScrollbar`, the native one hidden): 8 px across, inset about 22 px from the panel edge and centred vertically over 46% of its height. The square-cornered black thumb travels within the pale #d6d3d1 track; both hide when the list fits. These replace «no date» and the 20 px bar below.
-- Índice rows: no date; a collection not out is named «Próximamente» everywhere (title; its year too in the info table), rows at the menu links'
+- Índice rows: no date; a collection not out is named «Próximamente» everywhere (title; no year row under it in the info table, «quita el subtítulo del año»), rows at the menu links'
   size. The open Índice is as wide as the open bar, whose white grows 42 px. It and the artist list inset their rows, and so
   the hover plate, about 40 px from each side, as A24's; their scroll bar (20 px, 1.25 units on wide
   desktops) has no track, also under the pointer. This replaces the sizes in the note below.
@@ -354,7 +354,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   removed: "quita la linea negra debajo de fecha"), the label
   left in Fenice 11.5 px capitals spaced .12em at 65% ink (about 5.5:1), the value
   right in Fenice 15 px (13 on phones), several names stacking right-aligned in their
-  row as A24's STARRING; in the top left corner, level with Diego: AÑO (`year`, or «Próximamente»; FECHA, and FECHAS before: "cambia fechas a fecha"),
+  row as A24's STARRING; in the top left corner, level with Diego: AÑO (`year`; none for a collection still to come, whose title already says «Próximamente», "en las que pone próximamente ocultar el subtítulo del año"; FECHA, and FECHAS before: "cambia fechas a fecha"),
   and, only while the photobook is read, ARTISTA with the artist picked, or ARTISTA «Todos» for
   every artist (`infoRows`, collection.ts, checked by `scripts/check-info-rows.mjs`); the
   ARTISTAS row with their names or count on the row was removed ("elimina la etiqueta del numero de
@@ -420,10 +420,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   page. Closing returns the frame to its row pose. Direct links and reduced motion skip the flight. From the keyboard, focus goes to the menu's
   Índice, which stays on screen.
 - The about page (`/about`) is editorial, after A24's film pages (`/production/backrooms`); it
-  replaced the old biography. The credits' names, the poem's verses and its author are `about` in
+  replaced the old biography. The poem's verses and its author are `about` in
   collection.json (edited in the CMS), drawn as the markup was. The first screen: `DIEGO BAJO` centred in Cormorant Garamond capitals
-  (13vw), the credits under it (label in small spaced Fenice capitals, name in Cormorant 600:
-  Directed by · Written by / Starring, all Diego Bajo), and at its foot, clear of the menu bar's
+  (13vw) alone (the credits under it, Directed by · Written by / Starring, all Diego Bajo, were
+  removed with their data and CMS fields: "quita esta sección del /about"), and at its foot, clear of the menu bar's
   band, the TIME row: `TIME` left, Madrid's clock (`Intl.DateTimeFormat`, `Europe/Madrid`, 12-hour `hh:mm:ss AM/PM`,
   ticking on each second only while the page shows) and `2026` right, under a 1 px ink hairline
   drawn left to right (scaleX). Each line rises out of its own mask (translateY 100% → 0,

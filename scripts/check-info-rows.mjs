@@ -33,7 +33,9 @@ const infoRows = new Function(`${js.replace(/^export /gm, '')}\nreturn infoRows;
 const artists = [{ id: 'a', name: 'Ana', photos: [] }, { id: 'b', name: 'Bea', photos: [] }];
 const cases = [
   ['dates on the row', { year: '2024 – 2026' }, false, null, [['Año', '2024 – 2026']]],
-  ['a collection to come says Próximamente', { year: '2027', soon: true }, false, null, [['Año', 'Próximamente']]],
+  // The title already says «Próximamente»: no year row under it, even with a year set.
+  ['a collection to come has no year row', { year: '2027', soon: true }, false, null, []],
+  ['nor while read', { year: '2027', soon: true, artists }, true, null, [['Artista', 'Todos']]],
   ['no dates, no row', { year: '' }, false, null, []],
   ['no artists row on the row', { year: '2024', artists }, false, 'a', [['Año', '2024']]],
   ['reading, every artist', { year: '2024', artists }, true, null, [['Año', '2024'], ['Artista', 'Todos']]],

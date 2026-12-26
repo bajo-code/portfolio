@@ -164,7 +164,7 @@ await sample(600, 400, '#a04030').jpeg().toFile(path.join(root, 'source/collecti
 await sample(400, 600, '#3050a0').jpeg().toFile(path.join(root, 'source/collections/muestra/ana_perez/02-dos.jpg'));
 // The intro's photo carries GPS and an Artist, for «Salud».
 writeFileSync(path.join(root, 'source/collections/muestra/intro.jpg'), await sample(400, 600, '#556b2f').jpeg().withExif({ IFD0: { Artist: 'Diego Bajo' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '40/1 25/1 0/1' } }).toBuffer());
-const about = { directedBy: 'Diego Bajo', writtenBy: 'Diego Bajo', starring: 'Diego Bajo', poem: ['Andar y andar,', 'nada más.'], poemAuthor: 'Facundo Cabral' };
+const about = { poem: ['Andar y andar,', 'nada más.'], poemAuthor: 'Facundo Cabral' };
 const catalog = {
   name: 'prueba',
   polaroids: { open: false, hidden: [] },
@@ -659,12 +659,13 @@ setInterval(() => console.log('generando'), 50);
   assert.equal((await api('GET', 'state')).body.collections.find((c) => c.id === 'letter').poem, 'Verso uno\nverso dos\n\nOtra estrofa');
   ok('the letter: its poem file written (plain text, stanzas kept), locked by default and unlockable');
 
-  await rejects('about with an empty credit', api('POST', 'save', { collections: [], about: { starring: ' ' } }), 400, /vacío/);
+  await rejects('about with an empty author', api('POST', 'save', { collections: [], about: { poemAuthor: ' ' } }), 400, /vacío/);
+  await rejects('about with the removed credits', api('POST', 'save', { collections: [], about: { starring: 'X' } }), 400, /no permitidos/);
   await rejects('about poem too long', api('POST', 'save', { collections: [], about: { poem: Array(21).fill('v') } }), 400, /de 1 a 20 versos/);
   await rejects('about poem line with a newline', api('POST', 'save', { collections: [], about: { poem: ['a\nb'] } }), 400, /texto plano/);
   await rejects('about with another field', api('POST', 'save', { collections: [], about: { photo: 'x' } }), 400, /no permitidos/);
-  await save([], { about: { directedBy: 'Otra Persona', poem: ['Un verso,', 'otro verso.'], poemAuthor: 'Alguien' } });
-  assert.deepEqual(json().about, { ...about, directedBy: 'Otra Persona', poem: ['Un verso,', 'otro verso.'], poemAuthor: 'Alguien' });
+  await save([], { about: { poem: ['Un verso,', 'otro verso.'], poemAuthor: 'Alguien' } });
+  assert.deepEqual(json().about, { ...about, poem: ['Un verso,', 'otro verso.'], poemAuthor: 'Alguien' });
   const heroUpload = (filename, bytes) => api('POST', `about-photo?${new URLSearchParams({ filename })}`, bytes, { 'Content-Type': 'application/octet-stream' });
   await rejects('about photo in another format', heroUpload('a.gif', scan), 400, /Formato/);
   await rejects('about photo whose content is not its format', heroUpload('a.png', scan), 400, /contenido/);
@@ -676,7 +677,7 @@ setInterval(() => console.log('generando'), 50);
     assert.deepEqual([meta.width, meta.height, meta.format === 'heif' ? 'avif' : meta.format], [2560, 1920, format]);
   }
   assert.ok(!readdirSync(path.join(root, 'source')).some((name) => name.endsWith('.tmp')), 'no temporary file left');
-  ok('/about: credits, poem and author validated and saved; the photo cut to 2560 × 1920 as AVIF and WebP');
+  ok('/about: poem and author validated and saved; the photo cut to 2560 × 1920 as AVIF and WebP');
 
   // --- Publicar. ---
   // R4-001: a Polaroid with accents (git C-quotes it in porcelain); R4-005: hundreds of paths (past Windows'

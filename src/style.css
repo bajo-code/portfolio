@@ -622,8 +622,8 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .page-zoom-dialog.is-left > img { transform-origin: left center; }
 .page-zoom-dialog.is-right > img { transform-origin: right center; }
 
-/* The about page, editorial as A24's film pages: the first screen holds the name and credits in
-   the middle and the TIME row at its foot; the hero photo follows, a scroll away, edge to edge.
+/* The about page, editorial as A24's film pages: the first screen holds the name at
+   the top and the TIME row at its foot; the hero photo follows, a scroll away, edge to edge.
    The menu bar stays over the page, so both keep clear of its band. */
 /* No bottom band (the photo runs to the bottom, under the menu's white plate) and no visible scroll
    bar: it cut through the hairlines and took width from the photo; wheel, keys and touch still scroll. */
@@ -633,19 +633,14 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 /* The name in Fenice (its J sits on the line, Cormorant's descended through the rule). Cormorant's
    heaviest face is 700, so the labels get a hairline stroke of their own colour to read heavier.
    As A24's film page (a24.raviklaassens.com/production/…), on its fluid unit (--u, or a phone stand-in):
-   the title 6.3 units over a hairline from edge to edge, the credits under it (labels 0.625 units in
-   Cormorant 700 tracked .2em, values 1.125 units in Inter Tight), then the rows, label left and value
-   right, each under its own hairline. */
+   the title 6.3 units over a hairline from edge to edge, then the rows (labels 0.625 units in
+   Cormorant 700 tracked .2em, values 1.125 units in Inter Tight), label left and value right, each
+   under its own hairline. */
 .about-page { --au: var(--u, calc(100vw / 120)); }
 .about-head { display: flex; flex-direction: column; justify-content: flex-start; align-items: center; padding: 0 0 calc(var(--au) * 1.2); text-align: center; }
 .about-name { position: relative; align-self: stretch; margin: 0; padding: 0 calc(5px + var(--safe-right)) .12em calc(5px + var(--safe-left)); font: 400 max(58px, calc(var(--au) * 7))/1 'Fenice', Georgia, serif; letter-spacing: -.01em; text-transform: uppercase; color: var(--ink); }
 .about-name::after, .about-row::before { content: ''; position: absolute; left: 0; right: 0; height: 1px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
 .about-name::after { bottom: 0; }
-.about-credits { margin-top: max(12px, calc(var(--au) * .9)); font: 400 max(15px, calc(var(--au) * 1.25))/1.45 'Inter Tight', Arial, sans-serif; letter-spacing: -.025em; color: var(--ink); }
-.about-credits p { margin: 0; }
-.about-credits b { font-weight: 400; }
-.about-credits small { margin: 0 .35em 0 .9em; font: 700 max(10.5px, calc(var(--au) * .75))/1 'Cormorant Garamond', 'Fenice', Georgia, serif; letter-spacing: .2em; -webkit-text-stroke: .025em currentColor; text-transform: uppercase; color: var(--ink); }
-.about-credits p small:first-child { margin-left: 0; }
 .about-row { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: max(6px, calc(var(--au) * .3)) calc(5px + var(--safe-right)) max(6px, calc(var(--au) * .3)) calc(5px + var(--safe-left)); font: 400 max(15px, calc(var(--au) * 1.25))/1.4 'Inter Tight', Arial, sans-serif; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
 .about-row::before { top: 0; }
 .about-row > .about-line:first-child { font: 700 max(10.5px, calc(var(--au) * .75))/1.4 'Cormorant Garamond', 'Fenice', Georgia, serif; letter-spacing: .2em; -webkit-text-stroke: .025em currentColor; text-transform: uppercase; }
@@ -655,8 +650,8 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .about-line > span { display: block; transform: translateY(100%); }
 .about.is-shown .about-line > span { transform: none; transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(.35s + var(--i) * .09s); }
 .about.is-shown .about-name::after, .about.is-shown .about-row::before { transform: none; transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) .6s; }
-.about.is-shown .about-row::before { transition-delay: .75s; }
-.about.is-shown .about-time::before { transition-delay: .9s; }
+.about.is-shown .about-row::before { transition-delay: .65s; }
+.about.is-shown .about-time::before { transition-delay: .8s; }
 @media (prefers-reduced-motion: reduce) {
   .about-line > span, .about-name::after, .about-row::before { transform: none !important; transition: none !important; }
 }

@@ -1,4 +1,4 @@
-// With the dev server running: the /about page (title, credits, TIME row and Madrid clock, line
+// With the dev server running: the /about page (title, no credits, YEAR and TIME rows and Madrid clock, line
 // reveals, hero photo and poem under the fluid simulation, S21) at 1440 px with the mouse and 390 px
 // with touch, with and without motion. First, the gallery under the page takes no input.
 // The fluid: hidden at rest (the <img> and DOM poem show); a stroke over the figure and one over the
@@ -145,10 +145,11 @@ try {
       await send('Page.navigate', { url: URL_ABOUT });
       await wait(`document.querySelector('.about.is-shown .about-name')`, `${label}: about shown`);
 
-      // S3: title and credits; S4: the TIME row.
-      const text = await js(`({ name: document.querySelector('.about-name').textContent.trim(), credits: document.querySelector('.about-credits').textContent.replace(/\\s+/g, ' ').trim(), time: document.querySelector('.about-time').textContent.replace(/\\s+/g, ' ').trim() })`);
+      // S3: the title alone, the credits gone; S4: the TIME row.
+      const text = await js(`({ name: document.querySelector('.about-name').textContent.trim(), head: document.querySelector('.about-head').textContent.replace(/\\s+/g, ' ').trim(), credits: Boolean(document.querySelector('.about-credits')), time: document.querySelector('.about-time').textContent.replace(/\\s+/g, ' ').trim() })`);
       assert.equal(text.name, 'DIEGO BAJO', label);
-      for (const credit of ['Directed by Diego Bajo', 'Written by Diego Bajo', 'Starring Diego Bajo']) assert.ok(text.credits.includes(credit), `${label}: credits «${text.credits}» lack «${credit}»`);
+      assert.equal(text.head, 'DIEGO BAJO', `${label}: only the title above the rows`);
+      assert.equal(text.credits, false, `${label}: credits removed`);
       assert.match(text.time, /^TIME ?\d\d:\d\d:\d\d [AP]M$/, label);
 
       // The clock is Madrid's time and advances.
@@ -160,7 +161,7 @@ try {
 
       // S4/S5: the rule and every line end their reveal.
       await wait(`[...document.querySelectorAll('.about .about-line > *')].every((el) => new DOMMatrix(getComputedStyle(el).transform).m42 === 0) && new DOMMatrix(getComputedStyle(document.querySelector('.about-time'), '::before').transform).a === 1`, `${label}: reveal ends`);
-      assert.ok(await js(`document.querySelectorAll('.about .about-line').length >= 5 && [...document.querySelectorAll('.about .about-line')].every((el) => getComputedStyle(el).overflow === 'hidden')`), `${label}: masked lines`);
+      assert.ok(await js(`document.querySelectorAll('.about .about-line').length === 5 && [...document.querySelectorAll('.about .about-line')].every((el) => getComputedStyle(el).overflow === 'hidden')`), `${label}: masked lines`);
 
       // S6: the hero photo and the poem; the page scrolls to reach it.
       await wait(`document.querySelector('.about-hero img')?.naturalWidth > 0`, `${label}: hero loads`);

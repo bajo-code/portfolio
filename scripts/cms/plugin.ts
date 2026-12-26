@@ -30,7 +30,7 @@ const ID = /^[a-z0-9][a-z0-9_-]{0,79}$/;
 const ORIGINAL = /^(\d+)-.+\.(jpe?g|png|tiff?|webp)$/i;
 const UPLOAD_EXT = /^(jpe?g|png|tiff?|webp)$/;
 export const MAX_UPLOAD = 100 * 1024 * 1024;
-const LIMITS = { title: 120, year: 60, caption: 120, artist: 80, summary: 100, intro: 3000, poem: 5000, credit: 80, poemLine: 120, poemLines: 20 };
+const LIMITS = { title: 120, year: 60, caption: 120, artist: 80, summary: 100, intro: 3000, poem: 5000, poemAuthor: 80, poemLine: 120, poemLines: 20 };
 // «Salud»: files this big are worth a look (the generated pages are ~100–200 KB, the scans up to ~30 MB).
 export const HEALTH = { original: 50 * 1024 * 1024, page: 400 * 1024 };
 const LOOPBACK = /^(127(\.\d{1,3}){3}|localhost|\[::1\])$/;
@@ -49,7 +49,7 @@ type Photo = { file?: string; caption?: string; hidden?: boolean; focus?: number
 type Artist = { id: string; name: string; photos: Photo[] };
 type Intro = { photo?: string; text?: string; left?: string; right?: string; [key: string]: unknown };
 type Collection = { id: string; title: string; year?: string; kind?: string; soon?: boolean; intro?: Intro; artists?: Artist[]; cover?: string; coverSmall?: string; photobookBack?: string; poem?: string; [key: string]: unknown };
-type About = { directedBy: string; writtenBy: string; starring: string; poem: string[]; poemAuthor: string };
+type About = { poem: string[]; poemAuthor: string };
 type Catalog = { collections: Collection[]; polaroids?: { open?: boolean; hidden?: string[] }; about?: About; [key: string]: unknown };
 type PolaroidFile = { id: string; year: number; name: string; file: string };
 const rank = (collection: Collection) => ({ letter: 1, 'about-frame': 2 } as Record<string, number>)[collection.kind ?? ''] ?? 0;
@@ -133,7 +133,7 @@ const keysOnly = (value: unknown, allowed: string[], field: string) => {
 // shortcut: photos are named by `file`, so hand-made entries without one can't be edited here; add a key if one ever needs it.
 // S16-S17: `order` is the photobooks' order in the row (the letter and the frame stay last), `soon` a
 // collection's «Próximamente» lock, `polaroids` the Polaroids page's switch and hidden photos (ids; checked
-// against the folder by save), `about` the about page's credits and poem, `letter.poem` the letter's text
+// against the folder by save), `about` the about page's poem and its author, `letter.poem` the letter's text
 // (its file, written by save).
 export function applyChanges(catalog: Catalog, body: unknown): { touched: string[]; reorders: Reorder[]; letterPoem: { collection: string; text: string } | null } {
   const top = keysOnly(body, ['collections', 'order', 'polaroids', 'about', 'letter'], 'cambios');
@@ -161,11 +161,9 @@ export function applyChanges(catalog: Catalog, body: unknown): { touched: string
     }
   }
   if ('about' in top) {
-    const change = keysOnly(top.about, ['directedBy', 'writtenBy', 'starring', 'poem', 'poemAuthor'], 'sobre mí');
+    const change = keysOnly(top.about, ['poem', 'poemAuthor'], 'sobre mí');
     const about = catalog.about ?? fail('collection.json: no tiene la página «sobre mí» (about)', 500);
-    for (const [field, label] of [['directedBy', 'Directed by'], ['writtenBy', 'Written by'], ['starring', 'Starring'], ['poemAuthor', 'autor del poema']] as const) {
-      if (field in change) about[field] = plain(change[field], label, LIMITS.credit, true);
-    }
+    if ('poemAuthor' in change) about.poemAuthor = plain(change.poemAuthor, 'autor del poema', LIMITS.poemAuthor, true);
     if ('poem' in change) {
       const lines = change.poem;
       if (!Array.isArray(lines) || !lines.length || lines.length > LIMITS.poemLines) fail(`poema: de 1 a ${LIMITS.poemLines} versos`);
