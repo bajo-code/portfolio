@@ -515,7 +515,11 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     lightbox.showModal();
   }
   createEffect(on(() => pointer().letter, (shown) => {
-    if (!shown) return lightbox.close();
+    // Going with the letter: no focus back onto its image, which is leaving too.
+    if (!shown) {
+      enlargedFrom = null;
+      return lightbox.close();
+    }
     const url = selected().poem;
     setPoem('');
     // A missing file comes back as the page itself from a server with a single-page fallback.
@@ -717,8 +721,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     zoomView = { scale: 1, x: 0, y: 0 };
     zoomPointers.clear();
     zoomTap = { time: 0, x: 0, y: 0 };
-    cursor.hide();
+    // Hidden only once it shows: a canvas page's blob may come back after the photobook closed.
     const show = (src: string) => {
+      cursor.hide();
       setZoom({ side: entry.side, page: entry.page, src });
       zoomDialog.showModal();
       void playZoom(false);
