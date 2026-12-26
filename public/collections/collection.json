@@ -42,31 +42,136 @@
       "intro": {
         "photo": "intro",
         "text": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.\n\nExcepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Curabitur pretium tincidunt lacus, nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris. Integer in mauris eu nibh euismod gravida.\n\nDuis ac tellus et risus vulputate vehicula. Donec lobortis risus a elit. Etiam tempor, ut ullamcorper ligula eu tempor congue, eros est euismod turpis, id tincidunt sapien risus a quam. Maecenas fermentum consequat mi. Donec fermentum, pellentesque malesuada nulla a mi.",
+        "crop": [
+          111,
+          9,
+          922,
+          1436
+        ],
+        "caption": "Yo, 2025",
         "left": "intro-l.webp",
         "right": "intro-r.webp"
       },
       "artists": [
         {
+          "id": "claudio_roosters",
+          "name": "Claudio & The Roosters",
+          "photos": [
+            {
+              "file": "01-25_06Jun_Kentmere-400_01",
+              "caption": "Claudio & The Roosters, 2024",
+              "left": "artists/claudio_roosters/01-25_06Jun_Kentmere-400_01-l.webp",
+              "right": "artists/claudio_roosters/01-25_06Jun_Kentmere-400_01-r.webp"
+            },
+            {
+              "file": "02-25_06Jun_Kentmere-400_02",
+              "left": "artists/claudio_roosters/02-25_06Jun_Kentmere-400_02-l.webp",
+              "right": "artists/claudio_roosters/02-25_06Jun_Kentmere-400_02-r.webp"
+            },
+            {
+              "file": "03-25_06Jun_Kentmere-400_03",
+              "caption": "Mol a la batería, 2024",
+              "left": "artists/claudio_roosters/03-25_06Jun_Kentmere-400_03-l.webp",
+              "right": "artists/claudio_roosters/03-25_06Jun_Kentmere-400_03-r.webp"
+            },
+            {
+              "file": "04-26_02Feb_03Mar_Kentmere-400_19",
+              "caption": "Claudio Gómez, 2026",
+              "left": "artists/claudio_roosters/04-26_02Feb_03Mar_Kentmere-400_19-l.webp",
+              "right": "artists/claudio_roosters/04-26_02Feb_03Mar_Kentmere-400_19-r.webp"
+            },
+            {
+              "file": "05-26_02Feb_03Mar_Kentmere-400_21",
+              "caption": "Jafo, Fabio Vz y Claudio Gómez, 2026",
+              "left": "artists/claudio_roosters/05-26_02Feb_03Mar_Kentmere-400_21-l.webp",
+              "right": "artists/claudio_roosters/05-26_02Feb_03Mar_Kentmere-400_21-r.webp"
+            },
+            {
+              "file": "06-26_02Feb_03Mar_Kentmere-400_22",
+              "left": "artists/claudio_roosters/06-26_02Feb_03Mar_Kentmere-400_22-l.webp",
+              "right": "artists/claudio_roosters/06-26_02Feb_03Mar_Kentmere-400_22-r.webp"
+            },
+            {
+              "file": "07-26_02Feb_03Mar_Kentmere-400_24",
+              "caption": "Charlie Duke, 2026",
+              "left": "artists/claudio_roosters/07-26_02Feb_03Mar_Kentmere-400_24-l.webp",
+              "right": "artists/claudio_roosters/07-26_02Feb_03Mar_Kentmere-400_24-r.webp"
+            },
+            {
+              "file": "08-26_02Feb_03Mar_Kentmere-400_25",
+              "left": "artists/claudio_roosters/08-26_02Feb_03Mar_Kentmere-400_25-l.webp",
+              "right": "artists/claudio_roosters/08-26_02Feb_03Mar_Kentmere-400_25-r.webp"
+            },
+            {
+              "file": "09-26_02Feb_03Mar_Kentmere-400_26",
+              "left": "artists/claudio_roosters/09-26_02Feb_03Mar_Kentmere-400_26-l.webp",
+              "right": "artists/claudio_roosters/09-26_02Feb_03Mar_Kentmere-400_26-r.webp"
+            },
+            {
+              "file": "10-26_02Feb_03Mar_Kentmere-400_29",
+              "caption": "Fabio Vz, Claudio y Charlie Duke, 2026",
+              "left": "artists/claudio_roosters/10-26_02Feb_03Mar_Kentmere-400_29-l.webp",
+              "right": "artists/claudio_roosters/10-26_02Feb_03Mar_Kentmere-400_29-r.webp"
+            },
+            {
+              "file": "11-26_02Feb_03Mar_Kentmere-400_31",
+              "caption": "Jorge Otero \"Jafo\", 2026",
+              "left": "artists/claudio_roosters/11-26_02Feb_03Mar_Kentmere-400_31-l.webp",
+              "right": "artists/claudio_roosters/11-26_02Feb_03Mar_Kentmere-400_31-r.webp"
+            },
+            {
+              "file": "12-26_02Feb_03Mar_Kentmere-400_32",
+              "left": "artists/claudio_roosters/12-26_02Feb_03Mar_Kentmere-400_32-l.webp",
+              "right": "artists/claudio_roosters/12-26_02Feb_03Mar_Kentmere-400_32-r.webp"
+            },
+            {
+              "file": "13-26_02Feb_03Mar_Kentmere-400_33",
+              "left": "artists/claudio_roosters/13-26_02Feb_03Mar_Kentmere-400_33-l.webp",
+              "right": "artists/claudio_roosters/13-26_02Feb_03Mar_Kentmere-400_33-r.webp"
+            },
+            {
+              "file": "14-26_02Feb_03Mar_Kentmere-400_34",
+              "left": "artists/claudio_roosters/14-26_02Feb_03Mar_Kentmere-400_34-l.webp",
+              "right": "artists/claudio_roosters/14-26_02Feb_03Mar_Kentmere-400_34-r.webp"
+            },
+            {
+              "file": "15-26_02Feb_03Mar_Kentmere-400_35",
+              "left": "artists/claudio_roosters/15-26_02Feb_03Mar_Kentmere-400_35-l.webp",
+              "right": "artists/claudio_roosters/15-26_02Feb_03Mar_Kentmere-400_35-r.webp"
+            },
+            {
+              "file": "16-26_03Mar_Ilford-Delta-3200_0027",
+              "caption": "El Cafetín, 2026",
+              "left": "artists/claudio_roosters/16-26_03Mar_Ilford-Delta-3200_0027-l.webp",
+              "right": "artists/claudio_roosters/16-26_03Mar_Ilford-Delta-3200_0027-r.webp"
+            }
+          ]
+        },
+        {
           "id": "mfc_chicken",
           "name": "MFC Chicken",
           "photos": [
             {
-              "file": "01-25_06Jun_Eastman-Double-XX_09",
-              "left": "artists/mfc_chicken/01-25_06Jun_Eastman-Double-XX_09-l.webp",
-              "right": "artists/mfc_chicken/01-25_06Jun_Eastman-Double-XX_09-r.webp"
+              "file": "01-25_06Jun_Eastman-Double-XX_11",
+              "caption": "MFC Chicken, 2025",
+              "left": "artists/mfc_chicken/01-25_06Jun_Eastman-Double-XX_11-l.webp",
+              "right": "artists/mfc_chicken/01-25_06Jun_Eastman-Double-XX_11-r.webp"
             },
             {
-              "file": "02-25_06Jun_Eastman-Double-XX_10",
-              "left": "artists/mfc_chicken/02-25_06Jun_Eastman-Double-XX_10-l.webp",
-              "right": "artists/mfc_chicken/02-25_06Jun_Eastman-Double-XX_10-r.webp"
+              "file": "02-25_06Jun_Eastman-Double-XX_09",
+              "caption": "Dan Criscuolo, 2025",
+              "left": "artists/mfc_chicken/02-25_06Jun_Eastman-Double-XX_09-l.webp",
+              "right": "artists/mfc_chicken/02-25_06Jun_Eastman-Double-XX_09-r.webp"
             },
             {
-              "file": "03-25_06Jun_Eastman-Double-XX_11",
-              "left": "artists/mfc_chicken/03-25_06Jun_Eastman-Double-XX_11-l.webp",
-              "right": "artists/mfc_chicken/03-25_06Jun_Eastman-Double-XX_11-r.webp"
+              "file": "03-25_06Jun_Eastman-Double-XX_10",
+              "caption": "Spencer Evoy, 2025",
+              "left": "artists/mfc_chicken/03-25_06Jun_Eastman-Double-XX_10-l.webp",
+              "right": "artists/mfc_chicken/03-25_06Jun_Eastman-Double-XX_10-r.webp"
             },
             {
               "file": "04-25_06Jun_Eastman-Double-XX_17",
+              "hidden": true,
               "left": "artists/mfc_chicken/04-25_06Jun_Eastman-Double-XX_17-l.webp",
               "right": "artists/mfc_chicken/04-25_06Jun_Eastman-Double-XX_17-r.webp"
             },
@@ -112,11 +217,13 @@
             },
             {
               "file": "13-25_06Jun_Eastman-Double-XX_33",
+              "caption": "Ravi Low-Beer a los platillos, 2025",
               "left": "artists/mfc_chicken/13-25_06Jun_Eastman-Double-XX_33-l.webp",
               "right": "artists/mfc_chicken/13-25_06Jun_Eastman-Double-XX_33-r.webp"
             },
             {
               "file": "14-25_06Jun_Eastman-Double-XX_34",
+              "caption": "Spencer Evoy y Zig Criscuolo, 2025",
               "left": "artists/mfc_chicken/14-25_06Jun_Eastman-Double-XX_34-l.webp",
               "right": "artists/mfc_chicken/14-25_06Jun_Eastman-Double-XX_34-r.webp"
             },
@@ -138,97 +245,12 @@
           ]
         },
         {
-          "id": "claudio_roosters",
-          "name": "Claudio & The Roosters",
-          "photos": [
-            {
-              "file": "01-25_06Jun_Kentmere-400_01",
-              "left": "artists/claudio_roosters/01-25_06Jun_Kentmere-400_01-l.webp",
-              "right": "artists/claudio_roosters/01-25_06Jun_Kentmere-400_01-r.webp"
-            },
-            {
-              "file": "02-25_06Jun_Kentmere-400_02",
-              "left": "artists/claudio_roosters/02-25_06Jun_Kentmere-400_02-l.webp",
-              "right": "artists/claudio_roosters/02-25_06Jun_Kentmere-400_02-r.webp"
-            },
-            {
-              "file": "03-25_06Jun_Kentmere-400_03",
-              "left": "artists/claudio_roosters/03-25_06Jun_Kentmere-400_03-l.webp",
-              "right": "artists/claudio_roosters/03-25_06Jun_Kentmere-400_03-r.webp"
-            },
-            {
-              "file": "04-26_02Feb_03Mar_Kentmere-400_19",
-              "left": "artists/claudio_roosters/04-26_02Feb_03Mar_Kentmere-400_19-l.webp",
-              "right": "artists/claudio_roosters/04-26_02Feb_03Mar_Kentmere-400_19-r.webp"
-            },
-            {
-              "file": "05-26_02Feb_03Mar_Kentmere-400_21",
-              "left": "artists/claudio_roosters/05-26_02Feb_03Mar_Kentmere-400_21-l.webp",
-              "right": "artists/claudio_roosters/05-26_02Feb_03Mar_Kentmere-400_21-r.webp"
-            },
-            {
-              "file": "06-26_02Feb_03Mar_Kentmere-400_22",
-              "left": "artists/claudio_roosters/06-26_02Feb_03Mar_Kentmere-400_22-l.webp",
-              "right": "artists/claudio_roosters/06-26_02Feb_03Mar_Kentmere-400_22-r.webp"
-            },
-            {
-              "file": "07-26_02Feb_03Mar_Kentmere-400_24",
-              "left": "artists/claudio_roosters/07-26_02Feb_03Mar_Kentmere-400_24-l.webp",
-              "right": "artists/claudio_roosters/07-26_02Feb_03Mar_Kentmere-400_24-r.webp"
-            },
-            {
-              "file": "08-26_02Feb_03Mar_Kentmere-400_25",
-              "left": "artists/claudio_roosters/08-26_02Feb_03Mar_Kentmere-400_25-l.webp",
-              "right": "artists/claudio_roosters/08-26_02Feb_03Mar_Kentmere-400_25-r.webp"
-            },
-            {
-              "file": "09-26_02Feb_03Mar_Kentmere-400_26",
-              "left": "artists/claudio_roosters/09-26_02Feb_03Mar_Kentmere-400_26-l.webp",
-              "right": "artists/claudio_roosters/09-26_02Feb_03Mar_Kentmere-400_26-r.webp"
-            },
-            {
-              "file": "10-26_02Feb_03Mar_Kentmere-400_29",
-              "left": "artists/claudio_roosters/10-26_02Feb_03Mar_Kentmere-400_29-l.webp",
-              "right": "artists/claudio_roosters/10-26_02Feb_03Mar_Kentmere-400_29-r.webp"
-            },
-            {
-              "file": "11-26_02Feb_03Mar_Kentmere-400_31",
-              "left": "artists/claudio_roosters/11-26_02Feb_03Mar_Kentmere-400_31-l.webp",
-              "right": "artists/claudio_roosters/11-26_02Feb_03Mar_Kentmere-400_31-r.webp"
-            },
-            {
-              "file": "12-26_02Feb_03Mar_Kentmere-400_32",
-              "left": "artists/claudio_roosters/12-26_02Feb_03Mar_Kentmere-400_32-l.webp",
-              "right": "artists/claudio_roosters/12-26_02Feb_03Mar_Kentmere-400_32-r.webp"
-            },
-            {
-              "file": "13-26_02Feb_03Mar_Kentmere-400_33",
-              "left": "artists/claudio_roosters/13-26_02Feb_03Mar_Kentmere-400_33-l.webp",
-              "right": "artists/claudio_roosters/13-26_02Feb_03Mar_Kentmere-400_33-r.webp"
-            },
-            {
-              "file": "14-26_02Feb_03Mar_Kentmere-400_34",
-              "left": "artists/claudio_roosters/14-26_02Feb_03Mar_Kentmere-400_34-l.webp",
-              "right": "artists/claudio_roosters/14-26_02Feb_03Mar_Kentmere-400_34-r.webp"
-            },
-            {
-              "file": "15-26_02Feb_03Mar_Kentmere-400_35",
-              "left": "artists/claudio_roosters/15-26_02Feb_03Mar_Kentmere-400_35-l.webp",
-              "right": "artists/claudio_roosters/15-26_02Feb_03Mar_Kentmere-400_35-r.webp"
-            },
-            {
-              "file": "16-26_03Mar_Ilford-Delta-3200_0027",
-              "left": "artists/claudio_roosters/16-26_03Mar_Ilford-Delta-3200_0027-l.webp",
-              "right": "artists/claudio_roosters/16-26_03Mar_Ilford-Delta-3200_0027-r.webp"
-            }
-          ]
-        },
-        {
           "id": "los_volidos",
           "name": "Los Vólidos",
           "photos": [
             {
               "file": "01-25_06Jun_Kentmere-400_06",
+              "caption": "Los Vólidos, 2025",
               "left": "artists/los_volidos/01-25_06Jun_Kentmere-400_06-l.webp",
               "right": "artists/los_volidos/01-25_06Jun_Kentmere-400_06-r.webp"
             }
@@ -240,6 +262,7 @@
           "photos": [
             {
               "file": "01-25_06Jun_Kentmere-400_08",
+              "caption": "Charlie Hightone and the Rock-It's, 2025",
               "left": "artists/charlie_hightone/01-25_06Jun_Kentmere-400_08-l.webp",
               "right": "artists/charlie_hightone/01-25_06Jun_Kentmere-400_08-r.webp"
             }
@@ -250,37 +273,43 @@
           "name": "La Perra Blanco",
           "photos": [
             {
-              "file": "01-25_07Jul_R2_Kentmere-400_03",
-              "left": "artists/la_perra_blanco/01-25_07Jul_R2_Kentmere-400_03-l.webp",
-              "right": "artists/la_perra_blanco/01-25_07Jul_R2_Kentmere-400_03-r.webp"
+              "file": "01-25_07Jul_R2_Kentmere-400_08",
+              "caption": "La Perra Blanco, 2025",
+              "left": "artists/la_perra_blanco/01-25_07Jul_R2_Kentmere-400_08-l.webp",
+              "right": "artists/la_perra_blanco/01-25_07Jul_R2_Kentmere-400_08-r.webp"
             },
             {
-              "file": "02-25_07Jul_R2_Kentmere-400_06",
-              "left": "artists/la_perra_blanco/02-25_07Jul_R2_Kentmere-400_06-l.webp",
-              "right": "artists/la_perra_blanco/02-25_07Jul_R2_Kentmere-400_06-r.webp"
+              "file": "02-25_07Jul_R2_Kentmere-400_03",
+              "caption": "Alba Blanco y Gerard Vercher, 2025",
+              "left": "artists/la_perra_blanco/02-25_07Jul_R2_Kentmere-400_03-l.webp",
+              "right": "artists/la_perra_blanco/02-25_07Jul_R2_Kentmere-400_03-r.webp"
             },
             {
-              "file": "03-25_07Jul_R2_Kentmere-400_08",
-              "left": "artists/la_perra_blanco/03-25_07Jul_R2_Kentmere-400_08-l.webp",
-              "right": "artists/la_perra_blanco/03-25_07Jul_R2_Kentmere-400_08-r.webp"
+              "file": "03-25_07Jul_R2_Kentmere-400_06",
+              "left": "artists/la_perra_blanco/03-25_07Jul_R2_Kentmere-400_06-l.webp",
+              "right": "artists/la_perra_blanco/03-25_07Jul_R2_Kentmere-400_06-r.webp"
             },
             {
               "file": "04-26_04Apr_Ilford-Delta-3200_09",
+              "caption": "Jeús López, 2026",
               "left": "artists/la_perra_blanco/04-26_04Apr_Ilford-Delta-3200_09-l.webp",
               "right": "artists/la_perra_blanco/04-26_04Apr_Ilford-Delta-3200_09-r.webp"
             },
             {
               "file": "05-26_04Apr_Ilford-Delta-3200_10",
+              "caption": "Guillermo DoubleBass y Nelo, 2026",
               "left": "artists/la_perra_blanco/05-26_04Apr_Ilford-Delta-3200_10-l.webp",
               "right": "artists/la_perra_blanco/05-26_04Apr_Ilford-Delta-3200_10-r.webp"
             },
             {
               "file": "06-26_04Apr_Ilford-Delta-3200_11",
+              "caption": "Gerdar Vercher y Jeús López, 2026",
               "left": "artists/la_perra_blanco/06-26_04Apr_Ilford-Delta-3200_11-l.webp",
               "right": "artists/la_perra_blanco/06-26_04Apr_Ilford-Delta-3200_11-r.webp"
             },
             {
               "file": "07-26_04Apr_Ilford-Delta-3200_12",
+              "caption": "Alba Blanco, 2026",
               "left": "artists/la_perra_blanco/07-26_04Apr_Ilford-Delta-3200_12-l.webp",
               "right": "artists/la_perra_blanco/07-26_04Apr_Ilford-Delta-3200_12-r.webp"
             },
@@ -327,6 +356,7 @@
             },
             {
               "file": "16-26_04Apr_Ilford-Delta-3200_35",
+              "hidden": true,
               "left": "artists/la_perra_blanco/16-26_04Apr_Ilford-Delta-3200_35-l.webp",
               "right": "artists/la_perra_blanco/16-26_04Apr_Ilford-Delta-3200_35-r.webp"
             },
@@ -337,6 +367,7 @@
             },
             {
               "file": "18-26938-4-scan-2",
+              "caption": "Guillermo DoubleBass, 2025",
               "left": "artists/la_perra_blanco/18-26938-4-scan-2-l.webp",
               "right": "artists/la_perra_blanco/18-26938-4-scan-2-r.webp"
             },
@@ -352,22 +383,25 @@
           "name": "The Howlin Ramblers",
           "photos": [
             {
-              "file": "01-25_08Aug_09Sep_Eastman-Double-XX_25",
-              "left": "artists/los_howlin_ramblers/01-25_08Aug_09Sep_Eastman-Double-XX_25-l.webp",
-              "right": "artists/los_howlin_ramblers/01-25_08Aug_09Sep_Eastman-Double-XX_25-r.webp"
+              "file": "01-25_08Aug_09Sep_Eastman-Double-XX_28",
+              "caption": "Los Howlin' Ramblers, 2025",
+              "left": "artists/los_howlin_ramblers/01-25_08Aug_09Sep_Eastman-Double-XX_28-l.webp",
+              "right": "artists/los_howlin_ramblers/01-25_08Aug_09Sep_Eastman-Double-XX_28-r.webp"
             },
             {
-              "file": "02-25_08Aug_09Sep_Eastman-Double-XX_28",
-              "left": "artists/los_howlin_ramblers/02-25_08Aug_09Sep_Eastman-Double-XX_28-l.webp",
-              "right": "artists/los_howlin_ramblers/02-25_08Aug_09Sep_Eastman-Double-XX_28-r.webp"
+              "file": "02-25_08Aug_09Sep_Eastman-Double-XX_25",
+              "left": "artists/los_howlin_ramblers/02-25_08Aug_09Sep_Eastman-Double-XX_25-l.webp",
+              "right": "artists/los_howlin_ramblers/02-25_08Aug_09Sep_Eastman-Double-XX_25-r.webp"
             },
             {
               "file": "03-25_08Aug_09Sep_Eastman-Double-XX_39",
+              "caption": "Jesús Teddy y Matt, 2025",
               "left": "artists/los_howlin_ramblers/03-25_08Aug_09Sep_Eastman-Double-XX_39-l.webp",
               "right": "artists/los_howlin_ramblers/03-25_08Aug_09Sep_Eastman-Double-XX_39-r.webp"
             },
             {
               "file": "04-25_08Aug_09Sep_Eastman-Double-XX_40",
+              "caption": "Pepe Badrriles y Salva Matt, 2025",
               "left": "artists/los_howlin_ramblers/04-25_08Aug_09Sep_Eastman-Double-XX_40-l.webp",
               "right": "artists/los_howlin_ramblers/04-25_08Aug_09Sep_Eastman-Double-XX_40-r.webp"
             }
@@ -378,22 +412,26 @@
           "name": "MFC Chicken & Barrence Whitfield",
           "photos": [
             {
-              "file": "01-25_08Aug_09Sep_R3_Kentmere-400_01",
-              "left": "artists/mfc_chicken_barrence_whitfield/01-25_08Aug_09Sep_R3_Kentmere-400_01-l.webp",
-              "right": "artists/mfc_chicken_barrence_whitfield/01-25_08Aug_09Sep_R3_Kentmere-400_01-r.webp"
+              "file": "01-25_08Aug_09Sep_R3_Kentmere-400_05",
+              "caption": "B. Whitfield & MFC Chicken, 2025",
+              "left": "artists/mfc_chicken_barrence_whitfield/01-25_08Aug_09Sep_R3_Kentmere-400_05-l.webp",
+              "right": "artists/mfc_chicken_barrence_whitfield/01-25_08Aug_09Sep_R3_Kentmere-400_05-r.webp"
             },
             {
-              "file": "02-25_08Aug_09Sep_R3_Kentmere-400_05",
-              "left": "artists/mfc_chicken_barrence_whitfield/02-25_08Aug_09Sep_R3_Kentmere-400_05-l.webp",
-              "right": "artists/mfc_chicken_barrence_whitfield/02-25_08Aug_09Sep_R3_Kentmere-400_05-r.webp"
+              "file": "02-25_08Aug_09Sep_R3_Kentmere-400_01",
+              "caption": "Zig Criscuolo, 2025",
+              "left": "artists/mfc_chicken_barrence_whitfield/02-25_08Aug_09Sep_R3_Kentmere-400_01-l.webp",
+              "right": "artists/mfc_chicken_barrence_whitfield/02-25_08Aug_09Sep_R3_Kentmere-400_01-r.webp"
             },
             {
               "file": "03-25_08Aug_09Sep_R3_Kentmere-400_06",
+              "caption": "Ravi Low-Beer a la batería, 2025",
               "left": "artists/mfc_chicken_barrence_whitfield/03-25_08Aug_09Sep_R3_Kentmere-400_06-l.webp",
               "right": "artists/mfc_chicken_barrence_whitfield/03-25_08Aug_09Sep_R3_Kentmere-400_06-r.webp"
             },
             {
               "file": "04-25_08Aug_09Sep_R3_Kentmere-400_08",
+              "caption": "Dan Criscuolo, 2025",
               "left": "artists/mfc_chicken_barrence_whitfield/04-25_08Aug_09Sep_R3_Kentmere-400_08-l.webp",
               "right": "artists/mfc_chicken_barrence_whitfield/04-25_08Aug_09Sep_R3_Kentmere-400_08-r.webp"
             }
@@ -405,16 +443,19 @@
           "photos": [
             {
               "file": "01-25_10Oct_R1_Ilford-Delta-3200_03",
+              "caption": "The Five Cannons, 2025",
               "left": "artists/the_five_cannons/01-25_10Oct_R1_Ilford-Delta-3200_03-l.webp",
               "right": "artists/the_five_cannons/01-25_10Oct_R1_Ilford-Delta-3200_03-r.webp"
             },
             {
               "file": "02-25_10Oct_R1_Ilford-Delta-3200_05",
+              "caption": "David Lorenzo y Don Otto, 2025",
               "left": "artists/the_five_cannons/02-25_10Oct_R1_Ilford-Delta-3200_05-l.webp",
               "right": "artists/the_five_cannons/02-25_10Oct_R1_Ilford-Delta-3200_05-r.webp"
             },
             {
               "file": "03-25_10Oct_R1_Ilford-Delta-3200_08",
+              "caption": "Javi Hunka-Hunka al saxofón, 2025",
               "left": "artists/the_five_cannons/03-25_10Oct_R1_Ilford-Delta-3200_08-l.webp",
               "right": "artists/the_five_cannons/03-25_10Oct_R1_Ilford-Delta-3200_08-r.webp"
             }
@@ -426,16 +467,19 @@
           "photos": [
             {
               "file": "01-25_10Oct_R1_Ilford-Delta-3200_16",
+              "caption": "Xavi Cortés y Legacaster, 2025",
               "left": "artists/legacaster_friends/01-25_10Oct_R1_Ilford-Delta-3200_16-l.webp",
               "right": "artists/legacaster_friends/01-25_10Oct_R1_Ilford-Delta-3200_16-r.webp"
             },
             {
               "file": "02-25_10Oct_R1_Ilford-Delta-3200_18",
+              "caption": "Xavi Cortés al contrabajo, 2025",
               "left": "artists/legacaster_friends/02-25_10Oct_R1_Ilford-Delta-3200_18-l.webp",
               "right": "artists/legacaster_friends/02-25_10Oct_R1_Ilford-Delta-3200_18-r.webp"
             },
             {
               "file": "03-25_10Oct_R1_Ilford-Delta-3200_19",
+              "caption": "Legacaster, 2025",
               "left": "artists/legacaster_friends/03-25_10Oct_R1_Ilford-Delta-3200_19-l.webp",
               "right": "artists/legacaster_friends/03-25_10Oct_R1_Ilford-Delta-3200_19-r.webp"
             },
@@ -446,16 +490,19 @@
             },
             {
               "file": "05-25_10Oct_R1_Ilford-Delta-3200_22",
+              "caption": "Agustín Burriel de invitado, 2025",
               "left": "artists/legacaster_friends/05-25_10Oct_R1_Ilford-Delta-3200_22-l.webp",
               "right": "artists/legacaster_friends/05-25_10Oct_R1_Ilford-Delta-3200_22-r.webp"
             },
             {
               "file": "06-25_10Oct_R1_Ilford-Delta-3200_23",
+              "caption": "Legacaster & Friends, 2025",
               "left": "artists/legacaster_friends/06-25_10Oct_R1_Ilford-Delta-3200_23-l.webp",
               "right": "artists/legacaster_friends/06-25_10Oct_R1_Ilford-Delta-3200_23-r.webp"
             },
             {
               "file": "07-25_10Oct_R1_Ilford-Delta-3200_25",
+              "caption": "Spencer Evoy y Lega, 2025",
               "left": "artists/legacaster_friends/07-25_10Oct_R1_Ilford-Delta-3200_25-l.webp",
               "right": "artists/legacaster_friends/07-25_10Oct_R1_Ilford-Delta-3200_25-r.webp"
             },
@@ -492,26 +539,31 @@
           "photos": [
             {
               "file": "01-25_10Oct_R1_Kodak-Cine-500T_07",
+              "caption": "The Nite Howlers, 2025",
               "left": "artists/nite_howlers/01-25_10Oct_R1_Kodak-Cine-500T_07-l.webp",
               "right": "artists/nite_howlers/01-25_10Oct_R1_Kodak-Cine-500T_07-r.webp"
             },
             {
               "file": "02-25_10Oct_R1_Kodak-Cine-500T_08",
+              "hidden": true,
               "left": "artists/nite_howlers/02-25_10Oct_R1_Kodak-Cine-500T_08-l.webp",
               "right": "artists/nite_howlers/02-25_10Oct_R1_Kodak-Cine-500T_08-r.webp"
             },
             {
               "file": "03-25_10Oct_R1_Kodak-Cine-500T_10",
+              "caption": "Olivier Laporte voz principal, 2025",
               "left": "artists/nite_howlers/03-25_10Oct_R1_Kodak-Cine-500T_10-l.webp",
               "right": "artists/nite_howlers/03-25_10Oct_R1_Kodak-Cine-500T_10-r.webp"
             },
             {
               "file": "04-25_10Oct_R1_Kodak-Cine-500T_12",
+              "caption": "Pepe Lee al contra, 2025",
               "left": "artists/nite_howlers/04-25_10Oct_R1_Kodak-Cine-500T_12-l.webp",
               "right": "artists/nite_howlers/04-25_10Oct_R1_Kodak-Cine-500T_12-r.webp"
             },
             {
               "file": "05-25_10Oct_R1_Kodak-Cine-500T_18",
+              "caption": "Olivier Laporte y Jules Chabard, 2025",
               "left": "artists/nite_howlers/05-25_10Oct_R1_Kodak-Cine-500T_18-l.webp",
               "right": "artists/nite_howlers/05-25_10Oct_R1_Kodak-Cine-500T_18-r.webp"
             },
@@ -538,16 +590,30 @@
           ]
         },
         {
+          "id": "jose_insaciable",
+          "name": "José Insaciable",
+          "photos": [
+            {
+              "file": "01-25_10Oct_Ektachrome-E100_21",
+              "caption": "José Insaciable, 2025",
+              "left": "artists/jose_insaciable/01-25_10Oct_Ektachrome-E100_21-l.webp",
+              "right": "artists/jose_insaciable/01-25_10Oct_Ektachrome-E100_21-r.webp"
+            }
+          ]
+        },
+        {
           "id": "strike_rockabilly",
           "name": "Strike Rockabilly",
           "photos": [
             {
               "file": "01-25_10Oct_R1_Kodak-Cine-500T_29",
+              "caption": "Strike Rockabilly, 2025",
               "left": "artists/strike_rockabilly/01-25_10Oct_R1_Kodak-Cine-500T_29-l.webp",
               "right": "artists/strike_rockabilly/01-25_10Oct_R1_Kodak-Cine-500T_29-r.webp"
             },
             {
               "file": "02-25_10Oct_R1_Kodak-Cine-500T_30",
+              "caption": "Emilio Perconti, 2025",
               "left": "artists/strike_rockabilly/02-25_10Oct_R1_Kodak-Cine-500T_30-l.webp",
               "right": "artists/strike_rockabilly/02-25_10Oct_R1_Kodak-Cine-500T_30-r.webp"
             },
@@ -563,13 +629,97 @@
             },
             {
               "file": "05-25_10Oct_R1_Kodak-Cine-500T_38",
+              "caption": "Rocco Boccadifuoco y Salvatore, 2025",
               "left": "artists/strike_rockabilly/05-25_10Oct_R1_Kodak-Cine-500T_38-l.webp",
               "right": "artists/strike_rockabilly/05-25_10Oct_R1_Kodak-Cine-500T_38-r.webp"
             },
             {
               "file": "06-25_10Oct_R1_Kodak-Cine-500T_39",
+              "caption": "Salvatore \"Salvo\" Lissandrello, 2025",
               "left": "artists/strike_rockabilly/06-25_10Oct_R1_Kodak-Cine-500T_39-l.webp",
               "right": "artists/strike_rockabilly/06-25_10Oct_R1_Kodak-Cine-500T_39-r.webp"
+            }
+          ]
+        },
+        {
+          "id": "the_radions",
+          "name": "The Radions",
+          "photos": [
+            {
+              "file": "01-25_10Oct_R2_Kodak-Cine-500T_11",
+              "caption": "The Radions, 2025",
+              "left": "artists/the_radions/01-25_10Oct_R2_Kodak-Cine-500T_11-l.webp",
+              "right": "artists/the_radions/01-25_10Oct_R2_Kodak-Cine-500T_11-r.webp"
+            },
+            {
+              "file": "02-25_10Oct_R2_Kodak-Cine-500T_14",
+              "hidden": true,
+              "left": "artists/the_radions/02-25_10Oct_R2_Kodak-Cine-500T_14-l.webp",
+              "right": "artists/the_radions/02-25_10Oct_R2_Kodak-Cine-500T_14-r.webp"
+            },
+            {
+              "file": "03-25_10Oct_R2_Kodak-Cine-500T_15",
+              "left": "artists/the_radions/03-25_10Oct_R2_Kodak-Cine-500T_15-l.webp",
+              "right": "artists/the_radions/03-25_10Oct_R2_Kodak-Cine-500T_15-r.webp"
+            },
+            {
+              "file": "04-25_10Oct_R2_Kodak-Cine-500T_16",
+              "caption": "Vicente Antón a la guitarra, 2025",
+              "left": "artists/the_radions/04-25_10Oct_R2_Kodak-Cine-500T_16-l.webp",
+              "right": "artists/the_radions/04-25_10Oct_R2_Kodak-Cine-500T_16-r.webp"
+            },
+            {
+              "file": "05-25_10Oct_R2_Kodak-Cine-500T_24",
+              "left": "artists/the_radions/05-25_10Oct_R2_Kodak-Cine-500T_24-l.webp",
+              "right": "artists/the_radions/05-25_10Oct_R2_Kodak-Cine-500T_24-r.webp"
+            },
+            {
+              "file": "06-25_10Oct_R2_Kodak-Cine-500T_27",
+              "left": "artists/the_radions/06-25_10Oct_R2_Kodak-Cine-500T_27-l.webp",
+              "right": "artists/the_radions/06-25_10Oct_R2_Kodak-Cine-500T_27-r.webp"
+            },
+            {
+              "file": "07-25_10Oct_R2_Kodak-Cine-500T_28",
+              "left": "artists/the_radions/07-25_10Oct_R2_Kodak-Cine-500T_28-l.webp",
+              "right": "artists/the_radions/07-25_10Oct_R2_Kodak-Cine-500T_28-r.webp"
+            },
+            {
+              "file": "08-25_10Oct_R2_Kodak-Cine-500T_29",
+              "caption": "Javi G. Salcedo al contra, 2025",
+              "left": "artists/the_radions/08-25_10Oct_R2_Kodak-Cine-500T_29-l.webp",
+              "right": "artists/the_radions/08-25_10Oct_R2_Kodak-Cine-500T_29-r.webp"
+            },
+            {
+              "file": "09-25_10Oct_R2_Kodak-Cine-500T_30",
+              "left": "artists/the_radions/09-25_10Oct_R2_Kodak-Cine-500T_30-l.webp",
+              "right": "artists/the_radions/09-25_10Oct_R2_Kodak-Cine-500T_30-r.webp"
+            },
+            {
+              "file": "10-25_10Oct_R2_Kodak-Cine-500T_35",
+              "left": "artists/the_radions/10-25_10Oct_R2_Kodak-Cine-500T_35-l.webp",
+              "right": "artists/the_radions/10-25_10Oct_R2_Kodak-Cine-500T_35-r.webp"
+            },
+            {
+              "file": "11-25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x",
+              "caption": "J. Carlos Montoro voz principal, 2025",
+              "left": "artists/the_radions/11-25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x-l.webp",
+              "right": "artists/the_radions/11-25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x-r.webp"
+            },
+            {
+              "file": "12-25_10Oct_R2_Kodak-Cine-500T_37",
+              "caption": "José Manuel Aguilar Yélamo a la batería, 2025",
+              "left": "artists/the_radions/12-25_10Oct_R2_Kodak-Cine-500T_37-l.webp",
+              "right": "artists/the_radions/12-25_10Oct_R2_Kodak-Cine-500T_37-r.webp"
+            },
+            {
+              "file": "13-25_10Oct_R2_Kodak-Cine-500T_38",
+              "left": "artists/the_radions/13-25_10Oct_R2_Kodak-Cine-500T_38-l.webp",
+              "right": "artists/the_radions/13-25_10Oct_R2_Kodak-Cine-500T_38-r.webp"
+            },
+            {
+              "file": "14-25_10Oct_R2_Kodak-Cine-500T_39_upscayl_3x_ultramix-balanced-4x",
+              "left": "artists/the_radions/14-25_10Oct_R2_Kodak-Cine-500T_39_upscayl_3x_ultramix-balanced-4x-l.webp",
+              "right": "artists/the_radions/14-25_10Oct_R2_Kodak-Cine-500T_39_upscayl_3x_ultramix-balanced-4x-r.webp"
             }
           ]
         },
@@ -579,16 +729,19 @@
           "photos": [
             {
               "file": "01-25_10Oct_R2_Ilford-Delta-3200_10",
+              "caption": "Los Torontos, 2025",
               "left": "artists/los_torontos/01-25_10Oct_R2_Ilford-Delta-3200_10-l.webp",
               "right": "artists/los_torontos/01-25_10Oct_R2_Ilford-Delta-3200_10-r.webp"
             },
             {
               "file": "02-25_10Oct_R2_Ilford-Delta-3200_14",
+              "caption": "Lega a la guitarra, 2025",
               "left": "artists/los_torontos/02-25_10Oct_R2_Ilford-Delta-3200_14-l.webp",
               "right": "artists/los_torontos/02-25_10Oct_R2_Ilford-Delta-3200_14-r.webp"
             },
             {
               "file": "03-25_10Oct_R2_Ilford-Delta-3200_20",
+              "caption": "Spencer al saxofón, 2025",
               "left": "artists/los_torontos/03-25_10Oct_R2_Ilford-Delta-3200_20-l.webp",
               "right": "artists/los_torontos/03-25_10Oct_R2_Ilford-Delta-3200_20-r.webp"
             },
@@ -604,6 +757,7 @@
             },
             {
               "file": "06-25_10Oct_R2_Ilford-Delta-3200_25",
+              "caption": "Agustín Burriel voz y maracas, Xavi Cortés al bajo, 2025",
               "left": "artists/los_torontos/06-25_10Oct_R2_Ilford-Delta-3200_25-l.webp",
               "right": "artists/los_torontos/06-25_10Oct_R2_Ilford-Delta-3200_25-r.webp"
             },
@@ -645,159 +799,88 @@
           ]
         },
         {
-          "id": "the_radions",
-          "name": "The Radions",
-          "photos": [
-            {
-              "file": "01-25_10Oct_R2_Kodak-Cine-500T_11",
-              "left": "artists/the_radions/01-25_10Oct_R2_Kodak-Cine-500T_11-l.webp",
-              "right": "artists/the_radions/01-25_10Oct_R2_Kodak-Cine-500T_11-r.webp"
-            },
-            {
-              "file": "02-25_10Oct_R2_Kodak-Cine-500T_14",
-              "left": "artists/the_radions/02-25_10Oct_R2_Kodak-Cine-500T_14-l.webp",
-              "right": "artists/the_radions/02-25_10Oct_R2_Kodak-Cine-500T_14-r.webp"
-            },
-            {
-              "file": "03-25_10Oct_R2_Kodak-Cine-500T_15",
-              "left": "artists/the_radions/03-25_10Oct_R2_Kodak-Cine-500T_15-l.webp",
-              "right": "artists/the_radions/03-25_10Oct_R2_Kodak-Cine-500T_15-r.webp"
-            },
-            {
-              "file": "04-25_10Oct_R2_Kodak-Cine-500T_16",
-              "left": "artists/the_radions/04-25_10Oct_R2_Kodak-Cine-500T_16-l.webp",
-              "right": "artists/the_radions/04-25_10Oct_R2_Kodak-Cine-500T_16-r.webp"
-            },
-            {
-              "file": "05-25_10Oct_R2_Kodak-Cine-500T_24",
-              "left": "artists/the_radions/05-25_10Oct_R2_Kodak-Cine-500T_24-l.webp",
-              "right": "artists/the_radions/05-25_10Oct_R2_Kodak-Cine-500T_24-r.webp"
-            },
-            {
-              "file": "06-25_10Oct_R2_Kodak-Cine-500T_27",
-              "left": "artists/the_radions/06-25_10Oct_R2_Kodak-Cine-500T_27-l.webp",
-              "right": "artists/the_radions/06-25_10Oct_R2_Kodak-Cine-500T_27-r.webp"
-            },
-            {
-              "file": "07-25_10Oct_R2_Kodak-Cine-500T_28",
-              "left": "artists/the_radions/07-25_10Oct_R2_Kodak-Cine-500T_28-l.webp",
-              "right": "artists/the_radions/07-25_10Oct_R2_Kodak-Cine-500T_28-r.webp"
-            },
-            {
-              "file": "08-25_10Oct_R2_Kodak-Cine-500T_29",
-              "left": "artists/the_radions/08-25_10Oct_R2_Kodak-Cine-500T_29-l.webp",
-              "right": "artists/the_radions/08-25_10Oct_R2_Kodak-Cine-500T_29-r.webp"
-            },
-            {
-              "file": "09-25_10Oct_R2_Kodak-Cine-500T_30",
-              "left": "artists/the_radions/09-25_10Oct_R2_Kodak-Cine-500T_30-l.webp",
-              "right": "artists/the_radions/09-25_10Oct_R2_Kodak-Cine-500T_30-r.webp"
-            },
-            {
-              "file": "10-25_10Oct_R2_Kodak-Cine-500T_35",
-              "left": "artists/the_radions/10-25_10Oct_R2_Kodak-Cine-500T_35-l.webp",
-              "right": "artists/the_radions/10-25_10Oct_R2_Kodak-Cine-500T_35-r.webp"
-            },
-            {
-              "file": "11-25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x",
-              "left": "artists/the_radions/11-25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x-l.webp",
-              "right": "artists/the_radions/11-25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x-r.webp"
-            },
-            {
-              "file": "12-25_10Oct_R2_Kodak-Cine-500T_37",
-              "left": "artists/the_radions/12-25_10Oct_R2_Kodak-Cine-500T_37-l.webp",
-              "right": "artists/the_radions/12-25_10Oct_R2_Kodak-Cine-500T_37-r.webp"
-            },
-            {
-              "file": "13-25_10Oct_R2_Kodak-Cine-500T_38",
-              "left": "artists/the_radions/13-25_10Oct_R2_Kodak-Cine-500T_38-l.webp",
-              "right": "artists/the_radions/13-25_10Oct_R2_Kodak-Cine-500T_38-r.webp"
-            },
-            {
-              "file": "14-25_10Oct_R2_Kodak-Cine-500T_39_upscayl_3x_ultramix-balanced-4x",
-              "left": "artists/the_radions/14-25_10Oct_R2_Kodak-Cine-500T_39_upscayl_3x_ultramix-balanced-4x-l.webp",
-              "right": "artists/the_radions/14-25_10Oct_R2_Kodak-Cine-500T_39_upscayl_3x_ultramix-balanced-4x-r.webp"
-            }
-          ]
-        },
-        {
           "id": "the_kabooms",
           "name": "The Kabooms",
           "photos": [
             {
-              "file": "01-25_11Nov_Ilford-Delta-3200_06",
-              "left": "artists/the_kabooms/01-25_11Nov_Ilford-Delta-3200_06-l.webp",
-              "right": "artists/the_kabooms/01-25_11Nov_Ilford-Delta-3200_06-r.webp"
+              "file": "01-25_11Nov_Ilford-Delta-3200_37",
+              "caption": "The Kabooms, 2025",
+              "left": "artists/the_kabooms/01-25_11Nov_Ilford-Delta-3200_37-l.webp",
+              "right": "artists/the_kabooms/01-25_11Nov_Ilford-Delta-3200_37-r.webp"
             },
             {
-              "file": "02-25_11Nov_Ilford-Delta-3200_07",
-              "left": "artists/the_kabooms/02-25_11Nov_Ilford-Delta-3200_07-l.webp",
-              "right": "artists/the_kabooms/02-25_11Nov_Ilford-Delta-3200_07-r.webp"
+              "file": "02-25_11Nov_Ilford-Delta-3200_31",
+              "caption": "El Lega y Matt Olivera, 2025",
+              "left": "artists/the_kabooms/02-25_11Nov_Ilford-Delta-3200_31-l.webp",
+              "right": "artists/the_kabooms/02-25_11Nov_Ilford-Delta-3200_31-r.webp"
             },
             {
-              "file": "03-25_11Nov_Ilford-Delta-3200_08",
-              "left": "artists/the_kabooms/03-25_11Nov_Ilford-Delta-3200_08-l.webp",
-              "right": "artists/the_kabooms/03-25_11Nov_Ilford-Delta-3200_08-r.webp"
+              "file": "03-25_11Nov_Ilford-Delta-3200_06",
+              "left": "artists/the_kabooms/03-25_11Nov_Ilford-Delta-3200_06-l.webp",
+              "right": "artists/the_kabooms/03-25_11Nov_Ilford-Delta-3200_06-r.webp"
             },
             {
-              "file": "04-25_11Nov_Ilford-Delta-3200_13",
-              "left": "artists/the_kabooms/04-25_11Nov_Ilford-Delta-3200_13-l.webp",
-              "right": "artists/the_kabooms/04-25_11Nov_Ilford-Delta-3200_13-r.webp"
+              "file": "04-25_11Nov_Ilford-Delta-3200_07",
+              "caption": "Matt Olivera y Wally Hersom, 2025",
+              "left": "artists/the_kabooms/04-25_11Nov_Ilford-Delta-3200_07-l.webp",
+              "right": "artists/the_kabooms/04-25_11Nov_Ilford-Delta-3200_07-r.webp"
             },
             {
-              "file": "05-25_11Nov_Ilford-Delta-3200_15",
-              "left": "artists/the_kabooms/05-25_11Nov_Ilford-Delta-3200_15-l.webp",
-              "right": "artists/the_kabooms/05-25_11Nov_Ilford-Delta-3200_15-r.webp"
+              "file": "05-25_11Nov_Ilford-Delta-3200_08",
+              "left": "artists/the_kabooms/05-25_11Nov_Ilford-Delta-3200_08-l.webp",
+              "right": "artists/the_kabooms/05-25_11Nov_Ilford-Delta-3200_08-r.webp"
             },
             {
-              "file": "06-25_11Nov_Ilford-Delta-3200_20",
-              "left": "artists/the_kabooms/06-25_11Nov_Ilford-Delta-3200_20-l.webp",
-              "right": "artists/the_kabooms/06-25_11Nov_Ilford-Delta-3200_20-r.webp"
+              "file": "06-25_11Nov_Ilford-Delta-3200_13",
+              "left": "artists/the_kabooms/06-25_11Nov_Ilford-Delta-3200_13-l.webp",
+              "right": "artists/the_kabooms/06-25_11Nov_Ilford-Delta-3200_13-r.webp"
             },
             {
-              "file": "07-25_11Nov_Ilford-Delta-3200_21",
-              "left": "artists/the_kabooms/07-25_11Nov_Ilford-Delta-3200_21-l.webp",
-              "right": "artists/the_kabooms/07-25_11Nov_Ilford-Delta-3200_21-r.webp"
+              "file": "07-25_11Nov_Ilford-Delta-3200_15",
+              "left": "artists/the_kabooms/07-25_11Nov_Ilford-Delta-3200_15-l.webp",
+              "right": "artists/the_kabooms/07-25_11Nov_Ilford-Delta-3200_15-r.webp"
             },
             {
-              "file": "08-25_11Nov_Ilford-Delta-3200_23",
-              "left": "artists/the_kabooms/08-25_11Nov_Ilford-Delta-3200_23-l.webp",
-              "right": "artists/the_kabooms/08-25_11Nov_Ilford-Delta-3200_23-r.webp"
+              "file": "08-25_11Nov_Ilford-Delta-3200_20",
+              "left": "artists/the_kabooms/08-25_11Nov_Ilford-Delta-3200_20-l.webp",
+              "right": "artists/the_kabooms/08-25_11Nov_Ilford-Delta-3200_20-r.webp"
             },
             {
-              "file": "09-25_11Nov_Ilford-Delta-3200_24",
-              "left": "artists/the_kabooms/09-25_11Nov_Ilford-Delta-3200_24-l.webp",
-              "right": "artists/the_kabooms/09-25_11Nov_Ilford-Delta-3200_24-r.webp"
+              "file": "09-25_11Nov_Ilford-Delta-3200_21",
+              "left": "artists/the_kabooms/09-25_11Nov_Ilford-Delta-3200_21-l.webp",
+              "right": "artists/the_kabooms/09-25_11Nov_Ilford-Delta-3200_21-r.webp"
             },
             {
-              "file": "10-25_11Nov_Ilford-Delta-3200_27",
-              "left": "artists/the_kabooms/10-25_11Nov_Ilford-Delta-3200_27-l.webp",
-              "right": "artists/the_kabooms/10-25_11Nov_Ilford-Delta-3200_27-r.webp"
+              "file": "10-25_11Nov_Ilford-Delta-3200_23",
+              "caption": "Wally Hersom, 2025",
+              "left": "artists/the_kabooms/10-25_11Nov_Ilford-Delta-3200_23-l.webp",
+              "right": "artists/the_kabooms/10-25_11Nov_Ilford-Delta-3200_23-r.webp"
             },
             {
-              "file": "11-25_11Nov_Ilford-Delta-3200_29",
-              "left": "artists/the_kabooms/11-25_11Nov_Ilford-Delta-3200_29-l.webp",
-              "right": "artists/the_kabooms/11-25_11Nov_Ilford-Delta-3200_29-r.webp"
+              "file": "11-25_11Nov_Ilford-Delta-3200_24",
+              "left": "artists/the_kabooms/11-25_11Nov_Ilford-Delta-3200_24-l.webp",
+              "right": "artists/the_kabooms/11-25_11Nov_Ilford-Delta-3200_24-r.webp"
             },
             {
-              "file": "12-25_11Nov_Ilford-Delta-3200_31",
-              "left": "artists/the_kabooms/12-25_11Nov_Ilford-Delta-3200_31-l.webp",
-              "right": "artists/the_kabooms/12-25_11Nov_Ilford-Delta-3200_31-r.webp"
+              "file": "12-25_11Nov_Ilford-Delta-3200_27",
+              "left": "artists/the_kabooms/12-25_11Nov_Ilford-Delta-3200_27-l.webp",
+              "right": "artists/the_kabooms/12-25_11Nov_Ilford-Delta-3200_27-r.webp"
             },
             {
-              "file": "13-25_11Nov_Ilford-Delta-3200_32",
-              "left": "artists/the_kabooms/13-25_11Nov_Ilford-Delta-3200_32-l.webp",
-              "right": "artists/the_kabooms/13-25_11Nov_Ilford-Delta-3200_32-r.webp"
+              "file": "13-25_11Nov_Ilford-Delta-3200_29",
+              "left": "artists/the_kabooms/13-25_11Nov_Ilford-Delta-3200_29-l.webp",
+              "right": "artists/the_kabooms/13-25_11Nov_Ilford-Delta-3200_29-r.webp"
             },
             {
-              "file": "14-25_11Nov_Ilford-Delta-3200_36",
-              "left": "artists/the_kabooms/14-25_11Nov_Ilford-Delta-3200_36-l.webp",
-              "right": "artists/the_kabooms/14-25_11Nov_Ilford-Delta-3200_36-r.webp"
+              "file": "14-25_11Nov_Ilford-Delta-3200_32",
+              "left": "artists/the_kabooms/14-25_11Nov_Ilford-Delta-3200_32-l.webp",
+              "right": "artists/the_kabooms/14-25_11Nov_Ilford-Delta-3200_32-r.webp"
             },
             {
-              "file": "15-25_11Nov_Ilford-Delta-3200_37",
-              "left": "artists/the_kabooms/15-25_11Nov_Ilford-Delta-3200_37-l.webp",
-              "right": "artists/the_kabooms/15-25_11Nov_Ilford-Delta-3200_37-r.webp"
+              "file": "15-25_11Nov_Ilford-Delta-3200_36",
+              "caption": "Berto martínez a la batería, 2025",
+              "left": "artists/the_kabooms/15-25_11Nov_Ilford-Delta-3200_36-l.webp",
+              "right": "artists/the_kabooms/15-25_11Nov_Ilford-Delta-3200_36-r.webp"
             },
             {
               "file": "16-25_11Nov_Ilford-Delta-3200_38",
@@ -817,11 +900,13 @@
           "photos": [
             {
               "file": "01-25_11Nov_Kodak-Cine-500T_04",
+              "caption": "The Jot Jivers, 2025",
               "left": "artists/the_hot_jivers/01-25_11Nov_Kodak-Cine-500T_04-l.webp",
               "right": "artists/the_hot_jivers/01-25_11Nov_Kodak-Cine-500T_04-r.webp"
             },
             {
               "file": "02-25_11Nov_Kodak-Cine-500T_07",
+              "caption": "J. Jurado, 2025",
               "left": "artists/the_hot_jivers/02-25_11Nov_Kodak-Cine-500T_07-l.webp",
               "right": "artists/the_hot_jivers/02-25_11Nov_Kodak-Cine-500T_07-r.webp"
             },
@@ -837,6 +922,7 @@
             },
             {
               "file": "05-25_11Nov_Kodak-Cine-500T_17",
+              "caption": "José León (\"Zurdo\") a la guitarra, 2025",
               "left": "artists/the_hot_jivers/05-25_11Nov_Kodak-Cine-500T_17-l.webp",
               "right": "artists/the_hot_jivers/05-25_11Nov_Kodak-Cine-500T_17-r.webp"
             },
@@ -847,11 +933,13 @@
             },
             {
               "file": "07-25_11Nov_Kodak-Cine-500T_23",
+              "caption": "Terry Miller a la batería, 2025",
               "left": "artists/the_hot_jivers/07-25_11Nov_Kodak-Cine-500T_23-l.webp",
               "right": "artists/the_hot_jivers/07-25_11Nov_Kodak-Cine-500T_23-r.webp"
             },
             {
               "file": "08-25_11Nov_Kodak-Cine-500T_25",
+              "caption": "Manuel Rodríguez y Antonio \"Smiley\" Álvarez, 2025",
               "left": "artists/the_hot_jivers/08-25_11Nov_Kodak-Cine-500T_25-l.webp",
               "right": "artists/the_hot_jivers/08-25_11Nov_Kodak-Cine-500T_25-r.webp"
             },
@@ -877,65 +965,59 @@
           "name": "The Rhythm Aces",
           "photos": [
             {
-              "file": "01-26_03Mar_Ilford-Delta-3200_0002",
-              "left": "artists/the_rythm_aces/01-26_03Mar_Ilford-Delta-3200_0002-l.webp",
-              "right": "artists/the_rythm_aces/01-26_03Mar_Ilford-Delta-3200_0002-r.webp"
+              "file": "01-26_03Mar_Ilford-Delta-3200_0014",
+              "caption": "The Rythm Aces, 2026",
+              "left": "artists/the_rythm_aces/01-26_03Mar_Ilford-Delta-3200_0014-l.webp",
+              "right": "artists/the_rythm_aces/01-26_03Mar_Ilford-Delta-3200_0014-r.webp"
             },
             {
-              "file": "02-26_03Mar_Ilford-Delta-3200_0004",
-              "left": "artists/the_rythm_aces/02-26_03Mar_Ilford-Delta-3200_0004-l.webp",
-              "right": "artists/the_rythm_aces/02-26_03Mar_Ilford-Delta-3200_0004-r.webp"
+              "file": "02-26_03Mar_Ilford-Delta-3200_0002",
+              "caption": "Chevy Coles y Pete Lyth, 2026",
+              "left": "artists/the_rythm_aces/02-26_03Mar_Ilford-Delta-3200_0002-l.webp",
+              "right": "artists/the_rythm_aces/02-26_03Mar_Ilford-Delta-3200_0002-r.webp"
             },
             {
-              "file": "03-26_03Mar_Ilford-Delta-3200_0005",
-              "left": "artists/the_rythm_aces/03-26_03Mar_Ilford-Delta-3200_0005-l.webp",
-              "right": "artists/the_rythm_aces/03-26_03Mar_Ilford-Delta-3200_0005-r.webp"
+              "file": "03-26_03Mar_Ilford-Delta-3200_0004",
+              "caption": "Chevy Coles, 2026",
+              "left": "artists/the_rythm_aces/03-26_03Mar_Ilford-Delta-3200_0004-l.webp",
+              "right": "artists/the_rythm_aces/03-26_03Mar_Ilford-Delta-3200_0004-r.webp"
             },
             {
-              "file": "04-26_03Mar_Ilford-Delta-3200_0006",
-              "left": "artists/the_rythm_aces/04-26_03Mar_Ilford-Delta-3200_0006-l.webp",
-              "right": "artists/the_rythm_aces/04-26_03Mar_Ilford-Delta-3200_0006-r.webp"
+              "file": "04-26_03Mar_Ilford-Delta-3200_0005",
+              "left": "artists/the_rythm_aces/04-26_03Mar_Ilford-Delta-3200_0005-l.webp",
+              "right": "artists/the_rythm_aces/04-26_03Mar_Ilford-Delta-3200_0005-r.webp"
             },
             {
-              "file": "05-26_03Mar_Ilford-Delta-3200_0007",
-              "left": "artists/the_rythm_aces/05-26_03Mar_Ilford-Delta-3200_0007-l.webp",
-              "right": "artists/the_rythm_aces/05-26_03Mar_Ilford-Delta-3200_0007-r.webp"
+              "file": "05-26_03Mar_Ilford-Delta-3200_0006",
+              "left": "artists/the_rythm_aces/05-26_03Mar_Ilford-Delta-3200_0006-l.webp",
+              "right": "artists/the_rythm_aces/05-26_03Mar_Ilford-Delta-3200_0006-r.webp"
             },
             {
-              "file": "06-26_03Mar_Ilford-Delta-3200_0009",
-              "left": "artists/the_rythm_aces/06-26_03Mar_Ilford-Delta-3200_0009-l.webp",
-              "right": "artists/the_rythm_aces/06-26_03Mar_Ilford-Delta-3200_0009-r.webp"
+              "file": "06-26_03Mar_Ilford-Delta-3200_0007",
+              "left": "artists/the_rythm_aces/06-26_03Mar_Ilford-Delta-3200_0007-l.webp",
+              "right": "artists/the_rythm_aces/06-26_03Mar_Ilford-Delta-3200_0007-r.webp"
             },
             {
-              "file": "07-26_03Mar_Ilford-Delta-3200_0010",
-              "left": "artists/the_rythm_aces/07-26_03Mar_Ilford-Delta-3200_0010-l.webp",
-              "right": "artists/the_rythm_aces/07-26_03Mar_Ilford-Delta-3200_0010-r.webp"
+              "file": "07-26_03Mar_Ilford-Delta-3200_0009",
+              "caption": "Luke Twyford a la batería, 2026",
+              "left": "artists/the_rythm_aces/07-26_03Mar_Ilford-Delta-3200_0009-l.webp",
+              "right": "artists/the_rythm_aces/07-26_03Mar_Ilford-Delta-3200_0009-r.webp"
             },
             {
-              "file": "08-26_03Mar_Ilford-Delta-3200_0012",
-              "left": "artists/the_rythm_aces/08-26_03Mar_Ilford-Delta-3200_0012-l.webp",
-              "right": "artists/the_rythm_aces/08-26_03Mar_Ilford-Delta-3200_0012-r.webp"
+              "file": "08-26_03Mar_Ilford-Delta-3200_0010",
+              "left": "artists/the_rythm_aces/08-26_03Mar_Ilford-Delta-3200_0010-l.webp",
+              "right": "artists/the_rythm_aces/08-26_03Mar_Ilford-Delta-3200_0010-r.webp"
             },
             {
-              "file": "09-26_03Mar_Ilford-Delta-3200_0014",
-              "left": "artists/the_rythm_aces/09-26_03Mar_Ilford-Delta-3200_0014-l.webp",
-              "right": "artists/the_rythm_aces/09-26_03Mar_Ilford-Delta-3200_0014-r.webp"
+              "file": "09-26_03Mar_Ilford-Delta-3200_0012",
+              "left": "artists/the_rythm_aces/09-26_03Mar_Ilford-Delta-3200_0012-l.webp",
+              "right": "artists/the_rythm_aces/09-26_03Mar_Ilford-Delta-3200_0012-r.webp"
             },
             {
               "file": "10-26_03Mar_Ilford-Delta-3200_1069",
+              "caption": "Pete Lyth, 2026",
               "left": "artists/the_rythm_aces/10-26_03Mar_Ilford-Delta-3200_1069-l.webp",
               "right": "artists/the_rythm_aces/10-26_03Mar_Ilford-Delta-3200_1069-r.webp"
-            }
-          ]
-        },
-        {
-          "id": "jose_insaciable",
-          "name": "José Insaciable",
-          "photos": [
-            {
-              "file": "01-25_10Oct_Ektachrome-E100_21",
-              "left": "artists/jose_insaciable/01-25_10Oct_Ektachrome-E100_21-l.webp",
-              "right": "artists/jose_insaciable/01-25_10Oct_Ektachrome-E100_21-r.webp"
             }
           ]
         }
