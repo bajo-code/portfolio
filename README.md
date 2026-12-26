@@ -153,9 +153,11 @@ bun scripts/check-frame-avatar.mjs
 bun scripts/check-photobook-pages.mjs  # with the dev server running it also opens the samples in Chrome
 bun scripts/check-artist-filter.mjs   # with the dev server running
 bun scripts/check-zoom-gestures.mjs   # with the dev server running
-# the next five start headless Chrome over CDP against the dev server (CHROME, TEST_URL to override)
+# the next seven start headless Chrome over CDP against the dev server (CHROME, TEST_URL to override)
 bun scripts/check-frame-opening.mjs
 bun scripts/check-page-zoom.mjs
+bun scripts/check-separators.mjs
+bun scripts/check-glassine.mjs
 bun scripts/check-letter-dialog.mjs
 bun scripts/check-about-page.mjs
 bun scripts/check-polaroids.mjs
@@ -173,11 +175,13 @@ bun scripts/check-polaroids.mjs
 | `check-artist-filter.mjs` | The artist list stays open while the pointer leaves it and closes only on a pick, a press outside, the bar or Escape (real mouse events at 1440 px, touch at 390 px). |
 | `check-zoom-gestures.mjs` | The page zoom's own pinch, double tap, drag and wheel zoom the photo while the page stays at scale 1, and closing resets a zoomed page (touch at 390 px, mouse at 1440 px). |
 | `check-frame-opening.mjs` | Dev server and Chrome: the portrait's flight to `/about` by click, keyboard and reduced motion, and Escape and Back. |
+| `check-separators.mjs` | Dev server and Chrome: in the concert collection's photobook of every artist, laid out in spreads (1440 and 820 px), one blank page of paper after each artist but the last (each artist's pages together), the pages' paper and spine shading on its spine edge, no zoom button on it; none on a phone's single pages (390 px) nor with one artist picked. Screenshots `separator-<width>.png` in the temp directory. |
+| `check-glassine.mjs` | Dev server and Chrome: only the photobooks and the letter still to come wear the glassine jacket, each round what it holds; the letter has no padlock or locked shade; «Próximamente» in front has no year row. |
 | `check-page-zoom.mjs` | Dev server and Chrome: the page zoom's buttons, native modal `<dialog>` (Tab not blocked and never into the page behind, Escape's exit played before it closes) and exits at 1440 and 390 px, a canvas page shown as a `blob:` URL revoked on close, and that the photobook still turns afterwards. |
 | `check-letter-dialog.mjs` | Dev server and Chrome: the letter's enlarged image as a native modal `<dialog>` (collection.json served with the letter out): focus on its close button, Tab cycling in it, Escape and the close button closing the image but not the letter, focus back on the image. |
 | `check-csp.mjs` | After `bun run build`, with `bun run preview` running (port 4173; TEST_URL to override): the built page's Content-Security-Policy meta, no diagnostics (`?diag`, `&log=`) in the bundle, and no CSP violation, in the page or its workers, over home, the Índice, a collection and its page zoom, a `blob:` image, the letter's enlarged image and /about with the fluid stirred. The preview serves `dist/` from disk, so a new build needs no restart. |
 | `check-polaroids.mjs` | Dev server and Chrome: closed by default, and opened by `polaroids.open` in the served `collection.json` (changed in the browser only, through CDP); with sample photos it copies into `public/polaroids/` (and removes, even on failure), at 1440 and 390 px: the stream's cards and their `matrix3d`, blank frames, only the corner X, the wheel, a touch drag and the arrows moving it (not the page or the gallery under it), a photo's route and back, the X home to the row as it was; reduced motion and no photos. |
-| `check-about-page.mjs` | Dev server and Chrome: the about page's title (no credits), clock, line reveals, hero photo and fluid at 1440 and 390 px (strokes over the poem and the figure move them, back in place by 3 s, `<img>` again by 4 s), the poem's contrast at rest, the gallery inert under the page, and no canvas with reduced motion or without half floats. Screenshots `about-fluid-<width>-poem/-figure/-rest.png` in the temp directory. |
+| `check-about-page.mjs` | Dev server and Chrome: the about page's title alone (no credits, YEAR or TIME rows, no hairline), its reveal, the photo running to the page's end, the poem typing out (caret, no reflow, the attribution after; at once with reduced motion), hero photo and fluid at 1440 and 390 px (strokes over the poem and the figure move them, back in place by 3 s, `<img>` again by 4 s), the poem's contrast at rest, the gallery inert under the page, and no canvas with reduced motion or without half floats. Screenshots `about-fluid-<width>-poem/-figure/-rest.png` in the temp directory. |
 
 Run them after a change to the photobook or the data; `bun run build` type-checks.
 

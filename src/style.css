@@ -622,61 +622,56 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .page-zoom-dialog.is-left > img { transform-origin: left center; }
 .page-zoom-dialog.is-right > img { transform-origin: right center; }
 
-/* The about page, editorial as A24's film pages: the first screen holds the name at
-   the top and the TIME row at its foot; the hero photo follows, a scroll away, edge to edge.
-   The menu bar stays over the page, so both keep clear of its band. */
+/* The about page, editorial as A24's film pages: the name at the top, no rows or hairlines under
+   it (the owner removed them); the hero photo follows, edge to edge. The menu bar stays over the page. */
 /* No bottom band (the photo runs to the bottom, under the menu's white plate) and no visible scroll
    bar: it cut through the hairlines and took width from the photo; wheel, keys and touch still scroll. */
-.about.about-page { display: block; padding: 0; scrollbar-width: none; }
+/* The photo also runs to the page's end on a screen taller than the name and the photo at full width
+   («haz que ocupe hasta final de pagina la imagen»): it grows to fill the rest, cropped at the sides. */
+.about.about-page { display: flex; flex-direction: column; align-items: stretch; padding: 0; scrollbar-width: none; }
 .about.about-page::-webkit-scrollbar { display: none; }
-.about-intro { display: flex; flex-direction: column; padding: calc(var(--safe-top) + max(56px, var(--au) * 5)) calc(max(16px, var(--au) * 1.5) + var(--safe-right)) max(32px, calc(var(--au) * 3)) calc(max(16px, var(--au) * 1.5) + var(--safe-left)); }
-/* The name in Fenice (its J sits on the line, Cormorant's descended through the rule). Cormorant's
-   heaviest face is 700, so the labels get a hairline stroke of their own colour to read heavier.
-   As A24's film page (a24.raviklaassens.com/production/…), on its fluid unit (--u, or a phone stand-in):
-   the title 6.3 units over a hairline from edge to edge, then the rows (labels 0.625 units in
-   Cormorant 700 tracked .2em, values 1.125 units in Inter Tight), label left and value right, each
-   under its own hairline. */
+.about-intro { flex: none; display: flex; flex-direction: column; padding: calc(var(--safe-top) + max(56px, var(--au) * 5)) calc(max(16px, var(--au) * 1.5) + var(--safe-right)) max(32px, calc(var(--au) * 3)) calc(max(16px, var(--au) * 1.5) + var(--safe-left)); }
+/* The name in Fenice, as A24's film page (a24.raviklaassens.com/production/…), on its fluid unit
+   (--u, or a phone stand-in). */
 .about-page { --au: var(--u, calc(100vw / 120)); }
 .about-head { display: flex; flex-direction: column; justify-content: flex-start; align-items: center; padding: 0 0 calc(var(--au) * 1.2); text-align: center; }
-.about-name { position: relative; align-self: stretch; margin: 0; padding: 0 calc(5px + var(--safe-right)) .12em calc(5px + var(--safe-left)); font: 400 max(58px, calc(var(--au) * 7))/1 'Fenice', Georgia, serif; letter-spacing: -.01em; text-transform: uppercase; color: var(--ink); }
-.about-name::after, .about-row::before { content: ''; position: absolute; left: 0; right: 0; height: 1px; background: var(--ink); transform: scaleX(0); transform-origin: left; }
-.about-name::after { bottom: 0; }
-.about-row { position: relative; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: max(6px, calc(var(--au) * .3)) calc(5px + var(--safe-right)) max(6px, calc(var(--au) * .3)) calc(5px + var(--safe-left)); font: 400 max(15px, calc(var(--au) * 1.25))/1.4 'Inter Tight', Arial, sans-serif; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
-.about-row::before { top: 0; }
-.about-row > .about-line:first-child { font: 700 max(10.5px, calc(var(--au) * .75))/1.4 'Cormorant Garamond', 'Fenice', Georgia, serif; letter-spacing: .2em; -webkit-text-stroke: .025em currentColor; text-transform: uppercase; }
+.about-name { position: relative; align-self: stretch; margin: 0; padding: 0 calc(5px + var(--safe-right)) .12em calc(5px + var(--safe-left)); font: 400 max(65px, calc(var(--au) * 7.9))/1 'Fenice', Georgia, serif; letter-spacing: -.01em; text-transform: uppercase; color: var(--ink); }
 /* Each line rises out of its own mask, one after another, every time the page shows; hidden, it
    drops back at once for the next time. The padding keeps descenders inside the mask. */
 .about-line { display: block; overflow: hidden; padding-bottom: .08em; }
 .about-line > span { display: block; transform: translateY(100%); }
 .about.is-shown .about-line > span { transform: none; transition: transform 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(.35s + var(--i) * .09s); }
-.about.is-shown .about-name::after, .about.is-shown .about-row::before { transform: none; transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) .6s; }
-.about.is-shown .about-row::before { transition-delay: .65s; }
-.about.is-shown .about-time::before { transition-delay: .8s; }
 @media (prefers-reduced-motion: reduce) {
-  .about-line > span, .about-name::after, .about-row::before { transform: none !important; transition: none !important; }
+  .about-line > span { transform: none !important; transition: none !important; }
 }
 /* The hero photo; the fluid canvas (aboutHero.ts) lies exactly over it, the poem over both, in
    the light sky of the upper right third, dark ink and no box. At rest the canvas is hidden; while it
    stirs (.is-fluid) it draws the poem too, and the DOM poem is only made transparent, so it stays
-   in the accessibility tree. */
-.about-hero { position: relative; }
-.about-hero img { display: block; width: 100%; height: auto; }
-.about-hero-canvas { position: absolute; left: 0; top: 0; display: block; width: 100%; aspect-ratio: 4 / 3; }
+   in the accessibility tree. The hero is at least the photo's 4:3 at full width and grows to the page's
+   end; the photo (and the canvas, which shares its box) fills its height, centred, cropped at the sides. */
+.about-hero { position: relative; flex: 1 0 auto; height: 75vw; overflow: hidden; }
+.about-hero img { position: absolute; top: 0; left: 50%; display: block; width: auto; height: 100%; max-width: none; translate: -50% 0; }
+.about-hero-canvas { position: absolute; left: 50%; top: 0; display: block; width: auto; height: 100%; aspect-ratio: 4 / 3; translate: -50% 0; }
 .about-hero:not(.is-fluid) .about-hero-canvas { visibility: hidden; }
 .about-hero.is-fluid .about-poem { opacity: 0; }
 .about-poem { position: absolute; z-index: 1; top: 8%; right: 5%; width: max-content; max-width: 34%; margin: 0; color: #141414; font: 500 clamp(15px, 1.5vw, 30px)/1.4 'Cormorant Garamond', 'Fenice', Georgia, serif; pointer-events: none; }
 .about-poem p { margin: 0; }
 .about-poem footer { margin-top: .7em; font-size: .85em; text-align: right; }
 .about-poem cite { font-style: italic; }
+/* The typewriter (main.tsx): until typed a character is only transparent, so the layout is final from
+   the start; the caret, on the last one typed, blinks; the attribution fades in once the verses are out. */
+.about-poem.is-pending .poem-char:not(.is-on) { opacity: 0; }
+.about-poem footer { transition: opacity .6s ease; }
+.about-poem.is-pending footer { opacity: 0; transition: none; }
+.poem-char.is-caret { position: relative; }
+.poem-char.is-caret::after { content: ''; position: absolute; top: .18em; bottom: .12em; left: 100%; margin-left: .06em; border-left: 1px solid currentColor; animation: poem-caret .9s steps(1) infinite; }
+@keyframes poem-caret { 50% { opacity: 0; } }
 /* On phones the sky is too small to read six lines over: the poem follows the photo. */
 @media (max-width: 650px) {
-  /* Phones: no scroll bar, so the hairlines run edge to edge (the text keeps its inset inside each
-     row); the photo zooms to 80% of the screen's height, cropped at the sides around its centre (the
-     fluid canvas shares the image's box, so it stays aligned); the poem, smaller, sits over its sky. */
+  /* Phones: the name keeps its inset; the photo is at least 80% of the screen's height (and to the
+     page's end), cropped at the sides around its centre; the poem, smaller, sits over its sky. */
   .about-intro { padding-left: 0; padding-right: 0; }
-  .about-name, .about-row { padding-left: calc(14px + var(--safe-left)); padding-right: calc(14px + var(--safe-right)); }
-  .about-hero { height: 80svh; overflow: hidden; }
-  .about-hero img { position: relative; left: 50%; width: auto; height: 100%; max-width: none; translate: -50% 0; }
-  .about-hero-canvas { left: 50%; width: auto; height: 100%; translate: -50% 0; }
+  .about-name { padding-left: calc(14px + var(--safe-left)); padding-right: calc(14px + var(--safe-right)); }
+  .about-hero { height: 80svh; }
   .about-poem { top: 5%; right: calc(14px + var(--safe-right)); max-width: 62%; font-size: 13px; line-height: 1.35; }
 }

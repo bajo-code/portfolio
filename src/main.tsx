@@ -375,18 +375,26 @@ function photobookPages(collection: Collection) {
 // The photobook is laid out here from each photo's pages: on a phone (single, one page at a time)
 // each photo on its own page; in spreads, which start on a left page, a vertical on the page it
 // comes to and a landscape across a spread, or, when it would start on a right page, a vertical
-// from the next few comes first, failing that the landscape goes alone on that page. Without one
-// picked, the collection's intro spread (photo left, text right) comes first; its two pages keep the
-// artists starting on a left page.
+// from the next few of that artist comes first, failing that the landscape goes alone on that page.
+// Without one picked, the collection's intro spread (photo left, text right) comes first; its two
+// pages keep the artists starting on a left page; and in spreads a blank page of paper (blankPaper)
+// follows each artist but the last, to set them apart (a phone's single pages go without).
 function artistPages(collection: Collection, artist: string | null, single: boolean): PageSource[] {
   const artists = collection.artists ?? [];
   const chosen = artists.find((item) => item.id === artist);
-  const photos = (chosen ? [chosen] : artists).flatMap((item) => item.photos);
+  const groups = (chosen ? [chosen] : artists).map((item) => item.photos).filter((photos) => photos.length);
   const { left, right } = collection.intro ?? {};
   const intro = !chosen && left && right ? [left, right] : [];
-  if (single) return [...intro, ...photos.map((photo) => (photo.wide ? photo.single ?? photo.right : photo.right))];
-  const pages: string[] = [...intro];
-  const queue = [...photos];
+  if (single) return [...intro, ...groups.flat().map((photo) => (photo.wide ? photo.single ?? photo.right : photo.right))];
+  const pages: PageSource[] = [...intro];
+  groups.forEach((photos, i) => {
+    if (i) pages.push(blankPaper(pages.length % 2 === 1));
+    layOut(pages, [...photos]);
+  });
+  return pages;
+}
+// One artist's photos onto the spreads, after `pages`.
+function layOut(pages: PageSource[], queue: NonNullable<Collection['artists']>[number]['photos']) {
   while (queue.length) {
     const right = pages.length % 2 === 1;
     const photo = queue[0];
@@ -402,7 +410,25 @@ function artistPages(collection: Collection, artist: string | null, single: bool
     }
     queue.shift();
   }
-  return pages;
+}
+// A blank page as the generated pages' paper (#F6F4F0, scripts/build-photobook-pages.mjs) with their
+// spine shading (0.14 · e^(−i/10) over 28 of 1024 px) on its spine edge: a right page's left edge, a
+// left page's right. One canvas for each side, shared; marked blank, so it has no zoom button.
+const blankPapers: HTMLCanvasElement[] = [];
+function blankPaper(right: boolean) {
+  const side = Number(right);
+  if (blankPapers[side]) return blankPapers[side];
+  const size = 512, scale = 1024 / size;
+  const canvas = Object.assign(document.createElement('canvas'), { width: size, height: size });
+  canvas.dataset.blank = '';
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#f6f4f0';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 28 / scale; i++) {
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.14 * Math.exp(-(i * scale) / 10)})`;
+    ctx.fillRect(right ? i : size - 1 - i, 0, 1, size);
+  }
+  return (blankPapers[side] = canvas);
 }
 // The first pages of a pick, fetched and decoded ahead, so they are ready as the photobook opens on them.
 function warmPages(pages: PageSource[]) {
@@ -460,20 +486,47 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   let aboutLink!: HTMLAnchorElement;
   let aboutHero!: HTMLDivElement;
   let aboutHeroImg!: HTMLImageElement;
-  // The TIME row's clock, Madrid's time, ticking on each second only while the page shows; the
-  // fluid canvas over the hero photo and poem lives just as long (none with reduced motion).
-  const madridTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-  const [clock, setClock] = createSignal(madridTime.format(new Date()));
-  createEffect(() => {
-    if (!aboutVisible()) return;
-    let timer = 0;
-    const tick = () => { setClock(madridTime.format(new Date())); timer = window.setTimeout(tick, 1000 - (Date.now() % 1000)); };
-    tick();
-    onCleanup(() => clearTimeout(timer));
-  });
+  // The fluid canvas over the hero photo and poem lives only while the page shows (none with reduced motion).
   createEffect(() => {
     if (!aboutVisible() || reducedMotion) return;
     onCleanup(mountAboutHero(aboutHero, aboutHeroImg));
+  });
+  // The poem types itself out («métele al poema un efecto máquina de escribir») the first time it
+  // comes into view each time the page shows: its characters, laid out from the start and only
+  // transparent until typed (so nothing reflows, screen readers and the fluid canvas have the whole
+  // text), one every TYPEWRITER.char ms and TYPEWRITER.lineEnd ms at a line's end, after
+  // TYPEWRITER.start ms in view, a caret on the last; then the attribution. None with reduced motion.
+  // Slowed at the owner's request («bájale la velocidad … que sea más lento»; it was 34 and 420 ms).
+  const TYPEWRITER = { start: 400, char: 80, lineEnd: 900 };
+  let aboutPoem!: HTMLQuoteElement;
+  createEffect(() => {
+    if (!aboutVisible() || reducedMotion) return;
+    const chars = [...aboutPoem.querySelectorAll<HTMLElement>('.poem-char')];
+    aboutPoem.classList.add('is-pending');
+    let timer = 0, at = 0;
+    const type = () => {
+      chars[at - 1]?.classList.remove('is-caret');
+      if (at === chars.length) {
+        aboutPoem.classList.remove('is-pending', 'is-typing');
+        return;
+      }
+      const char = chars[at++];
+      char.classList.add('is-on', 'is-caret');
+      timer = window.setTimeout(type, 'end' in char.dataset ? TYPEWRITER.lineEnd : TYPEWRITER.char);
+    };
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return;
+      seen.disconnect();
+      aboutPoem.classList.add('is-typing');
+      timer = window.setTimeout(type, TYPEWRITER.start);
+    }, { threshold: 0.6 });
+    seen.observe(aboutPoem);
+    onCleanup(() => {
+      seen.disconnect();
+      clearTimeout(timer);
+      aboutPoem.classList.remove('is-pending', 'is-typing');
+      for (const char of chars) char.classList.remove('is-on', 'is-caret');
+    });
   });
   // The menu bar: Polaroids opens its page over the row, and the Índice unfolds the collections.
   const [polaroidsOpen, setPolaroidsOpen] = createSignal(false);
@@ -1477,23 +1530,14 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           <img ref={zoomPicture} src={shownZoom().src} alt="" draggable={false} onLoad={(event) => event.currentTarget.style.setProperty('--ratio', `${event.currentTarget.naturalWidth / event.currentTarget.naturalHeight}`)} />
         </dialog>
       )}</Show>
-      {/* The about page, editorial as A24's film pages: the name, the YEAR and TIME rows with
-          Madrid's clock, each line rising out of its mask as the page shows (style.css), then the
-          hero photo with Facundo Cabral's poem, which the fluid canvas stirs (aboutHero.ts).
+      {/* The about page, editorial as A24's film pages: the name, rising out of its mask as the
+          page shows (style.css), then the hero photo with Facundo Cabral's poem, which the fluid canvas stirs (aboutHero.ts).
           Over the row, which fades out meanwhile and comes back as it was. */}
       <section class="about about-page" classList={{ 'is-shown': aboutVisible(), 'has-bubble': canBubble }} aria-label="Sobre mí"
         inert={aboutVisible() ? undefined : true} {...cursor.surface}>
         <div class="about-intro">
           <div class="about-head">
             <h1 class="about-name about-line" style={{ '--i': 0 }}><span>DIEGO BAJO</span></h1>
-          </div>
-          <div class="about-row">
-            <span class="about-line" style={{ '--i': 1 }}><span>YEAR</span></span>
-            <span class="about-line" style={{ '--i': 1 }}><span>2026</span></span>
-          </div>
-          <div class="about-row about-time">
-            <span class="about-line" style={{ '--i': 2 }}><span>TIME</span></span>
-            <span class="about-line" style={{ '--i': 2 }}><span><time class="about-clock">{clock()}</time></span></span>
           </div>
         </div>
         <div class="about-hero" ref={aboutHero}>
@@ -1502,8 +1546,8 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
             <img ref={aboutHeroImg} src={sitePath('/images/about-hero.webp')} width="2560" height="1920" loading="lazy" decoding="async"
               alt="Diego Bajo, de pie en un prado de hierba alta bajo un cielo nublado, con gafas de sol y una cámara en la mano; montañas al fondo. Fotografía en blanco y negro." />
           </picture>
-          <blockquote class="about-poem" lang="es">
-            <p><For each={about?.poem ?? []}>{(line, i) => <>{i() ? <br /> : null}{line}</>}</For></p>
+          <blockquote class="about-poem" lang="es" ref={aboutPoem}>
+            <p><For each={about?.poem ?? []}>{(line, i) => <>{i() ? <br /> : null}<For each={[...line]}>{(char, j) => <span class="poem-char" data-end={j() === [...line].length - 1 ? '' : undefined}>{char}</span>}</For></>}</For></p>
             <footer>— <cite>{about?.poemAuthor}</cite></footer>
           </blockquote>
         </div>

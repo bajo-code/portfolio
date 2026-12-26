@@ -396,8 +396,12 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   (`veilPrint`: halved down to 32 px and doubled back up, colour toned down; no canvas filter, which
   Safari lacks, and no blur pass per frame), so their colours and big shapes read through and the
   title doesn't. One extra transparent mesh and one shared 384 × 192 crinkle map (drawn once, about 25 ms on desktop), so phones are
-  unaffected; reduced motion changes nothing. The letter keeps its own lock (padlock, shade). Checked by
-  `scripts/check-glassine.mjs` (only the `soon` photobooks wear it). Their ids are neutral (`collection-02` …
+  unaffected; reduced motion changes nothing. The letter («AMO»), while `soon`, wears the same jacket
+  round its folded sheet (66 × 140 mm, the crinkles at the photobooks' scale across): the owner asked
+  for it and then for its padlock and locked shade (`C.lockedShade`, `drawLock`) to go («a esta seccion
+  no puedes quitale el candado y añadirle el papel cristal?»), so its outside is plain paper with no
+  title, the glassine alone saying it is to come; it still doesn't open. Checked by
+  `scripts/check-glassine.mjs` (only the `soon` photobooks and letter wear it; no padlock on the letter). Their ids are neutral (`collection-02` …
   `collection-06`, renamed with their folders under public/collections/; links with the former `coleccion-0N` ids move to them, `moveLegacyLinks`) so the address and the Índice
   links don't reveal them; still revealing the name: the `title` in the public collection.json
   and the image files themselves. A collection keeps its neutral id once it has content.
@@ -433,17 +437,25 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   Índice, which stays on screen.
 - The about page (`/about`) is editorial, after A24's film pages (`/production/backrooms`); it
   replaced the old biography. The poem's verses and its author are `about` in
-  collection.json (edited in the CMS), drawn as the markup was. The first screen: `DIEGO BAJO` centred in Cormorant Garamond capitals
-  (13vw) alone (the credits under it, Directed by · Written by / Starring, all Diego Bajo, were
-  removed with their data and CMS fields: "quita esta sección del /about"), and at its foot, clear of the menu bar's
-  band, the TIME row: `TIME` left, Madrid's clock (`Intl.DateTimeFormat`, `Europe/Madrid`, 12-hour `hh:mm:ss AM/PM`,
-  ticking on each second only while the page shows) and `2026` right, under a 1 px ink hairline
-  drawn left to right (scaleX). Each line rises out of its own mask (translateY 100% → 0,
-  cubic-bezier(0.16, 1, 0.3, 1), 90 ms apart from .35 s) every time the page shows, and drops back at
-  once when it hides; none with reduced motion. A scroll below, the hero photo edge to edge
-  (`public/images/about-hero.avif`, `.webp` fallback, 2560 × 1920, loaded lazily) with Facundo
+  collection.json (edited in the CMS), drawn as the markup was. The first screen: `DIEGO BAJO` centred in Fenice
+  capitals (7.9 units, at least 65 px; raised from 7 and 58 px, «sube un poco la fuente de Diego de
+  tamaño») alone: the credits under it (Directed by · Written by / Starring, all Diego Bajo) were
+  removed with their data and CMS fields ("quita esta sección del /about"), then the YEAR and TIME rows
+  (Madrid's clock) and every hairline, the title's included («quita los subtitulos con el año, el tiempo y
+  el borde negro del subtittulo que se quedo»). The title rises out of its mask (translateY 100% → 0,
+  cubic-bezier(0.16, 1, 0.3, 1), from .35 s) every time the page shows, and drops back at once when it
+  hides; none with reduced motion. Under it the hero photo edge to edge
+  (`public/images/about-hero.avif`, `.webp` fallback, 2560 × 1920, loaded lazily), at least its 4:3 at
+  full width (80svh on phones) and running to the page's end on a taller screen, cropped at the sides
+  («haz que ocupe hasta final de pagina la imagen»: a paper strip showed under it), with Facundo
   Cabral's poem in #141414, no box, in the sky of its upper right third, the attribution in italics;
-  on phones (650 px and narrower) the sky is too small, so the poem follows the photo.
+  on phones (650 px and narrower) the poem sits smaller over the sky. The poem types itself out the
+  first time it comes into view each time the page shows («métele al poema un efecto máquina de
+  escribir»; slowed by the owner, «bájale la velocidad … que sea más lento»): one character every 80 ms,
+  900 ms at a line's end, after 400 ms (`TYPEWRITER`, main.tsx), a blinking caret on the last one, then the
+  attribution fades in. Each character is laid out from the start and only transparent until typed, so
+  nothing reflows, screen readers have the whole text, and the fluid canvas, which copies the DOM poem's
+  glyphs, draws it whole (a stir during the typing shows the full poem). None with reduced motion.
   While the page shows, the gallery under it takes no input, as under the Polaroids page: the stage,
   masthead and arrows are inert (the masthead sits above the page and its title caught the pointer
   over `DIEGO BAJO` with its «Abrir …» bubble); the menu bar keeps working, and closing restores them
@@ -472,7 +484,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   and the canvas go when the page closes or the context is lost. No canvas (the plain image and DOM
   poem) with reduced motion, without WebGL 2 or without renderable half floats
   (`EXT_color_buffer_half_float` or `EXT_color_buffer_float`); WebGL 1 is not supported.
-  `scripts/check-about-page.mjs` strokes the poem and the figure at 1440 px (mouse) and 390 px (touch)
+  `scripts/check-about-page.mjs` waits for the poem's typing, then strokes the poem and the figure at 1440 px (mouse) and 390 px (touch)
   and checks that the pixels move, that at 3 s the canvas lines up with the frame before the strokes
   and that by 4 s the `<img>` is back; the poem's contrast at rest (#141414 against the darkest 5 %
   under its box: 7.2:1 at 1440, 9.5:1 at 390, at least 4.5:1); and both fallbacks.
@@ -829,6 +841,14 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   artists on a left page; with one picked the photobook starts with that artist. On a phone the photo
   page shows its -l file (its spine shading on the outer edge there). Entre tupés' text is lorem ipsum
   until the owner writes it.
+- Artist separators (the owner: «cuando se acaben las imagenes de los artistas, añadas una pagina en
+  blanco para separar los artistas»): in the photobook of every artist («Todos») laid out in spreads
+  (desktop and tablet), a blank page follows each artist's last page, none after the last artist; each
+  artist is laid out on its own, so a vertical is no longer pulled ahead from the next artist. Not on a
+  phone's single pages, nor with one artist picked. The page is drawn by the site (`blankPaper`,
+  main.tsx): the generated pages' paper (#F6F4F0) with their spine shading on its spine edge, one 512 px
+  canvas per side, marked `data-blank` so it has no zoom button (`photobookPageImage`). Checked by
+  `scripts/check-separators.mjs`.
 
 ### Licensing
 
@@ -843,8 +863,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - The lift from the row to the reader keeps the paper alive (the owner found the flat lift dull
   next to the old case opening): midway it arches, swings and leaps toward the camera
   (`C.photobookBow`, `photobookSwing`, `photobookLeap`). A page riffle on opening was not what was asked.
-- The letter is not out at launch (`soon`): no title anywhere, shaded as a locked item in a game with a
-  padlock on its outside (`C.lockedShade`), and it can't be opened. The frame shows Diego's portrait.
+- The letter is not out at launch (`soon`): no title anywhere, in its glassine (no padlock or shade
+  since the owner's call), and it can't be opened. The frame shows Diego's portrait.
 - Índice and artist list rows: A24's hover, a shivering black plate spanning up to the scroll bar.
 - A light reflection as on A24's lacquered discs (the user's call): a soft strip and a fainter one on
   the reflected ray (`withGlare`, strength `C.glare`), on the photobooks' pages, the letter and the

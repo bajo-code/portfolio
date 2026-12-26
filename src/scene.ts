@@ -62,8 +62,8 @@ const C = {
   photobookEdgeRelief: 0.6, photobookEdgeStagger: 0.02, photobookEdgeSignature: 8, photobookEdgeSignatureStagger: 0.03,
   photobookEdgeGroove: 0.03, photobookEdgeGrooveWidth: 0.2, photobookEdgeSignatureGroove: 1.6, photobookEdgeSignatureShade: 0.08,
   photobookEdgeBow: 0.25, photobookEdgeCorner: 1,
-  printRough: 0.5, glare: 0.22, lockedShade: 0.42, itemScale: 0.78,
-  // A photobook still to come (soon) sits in the row in a glassine jacket (makeGlassine,
+  printRough: 0.5, glare: 0.22, itemScale: 0.78,
+  // A photobook still to come (soon), and the letter still to come, sits in the row in a glassine jacket (makeGlassine,
   // design/proximamente/02-papel-cristal.html): a milky sheet glassineGap mm off its covers, wrapped
   // round the spine and the fore-edge (glassineFore mm past the covers' edge) and glassineHead mm
   // past their head and foot, glassineColour at glassineOpacity, glowing glassineGlow in its own
@@ -323,7 +323,8 @@ interface RowItem extends Push {
   // group; the photobook is then hidden and never opens.
   letter: Letter | null;
   frame: Frame | null;
-  // The glassine jacket round a photobook still to come (makeGlassine), on its bounds; null otherwise.
+  // The glassine jacket round a photobook still to come (makeGlassine), on its bounds, or round the
+  // letter still to come, on its sheet; null otherwise.
   glassine: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null;
 }
 
@@ -1068,9 +1069,10 @@ function makeGlassineMaps() {
 // A glassine jacket round a closed photobook `depth` mm deep, in its bounds' frame (centred, the
 // spine at the left, the cover to +z): one sheet round the covers' outsides, the spine and the
 // fore-edge, open at the head and foot, its folds rounded. `variant` (0 to 3) mirrors the crinkles,
-// so neighbours don't share them.
-function makeGlassine(depth: number, variant: number, anisotropy: number) {
-  const half = C.photobookSize / 2, z = depth / 2 + C.glassineGap;
+// so neighbours don't share them. `width` × `height` mm is what it holds: the photobook, or the
+// letter folded (its crinkles kept at the photobook's scale across).
+function makeGlassine(depth: number, variant: number, anisotropy: number, width: number = C.photobookSize, height: number = C.photobookSize) {
+  const half = width / 2, z = depth / 2 + C.glassineGap;
   const [left, right] = [-half - C.glassineGap, half + C.glassineFore];
   // The folds' radius: small enough that the covers' spine corners stay inside the round.
   const r = Math.min(z, C.glassineGap * Math.SQRT2 / (Math.SQRT2 - 1) * 0.9);
@@ -1094,14 +1096,14 @@ function makeGlassine(depth: number, variant: number, anisotropy: number) {
   path.push(path[0]);
   const lengths = path.map((_, i) => (i ? Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]) : 0));
   const total = lengths.reduce((sum, value) => sum + value, 0);
-  const y = half + C.glassineHead;
+  const y = height / 2 + C.glassineHead, uSpan = Math.min(1, width / C.photobookSize);
   const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
   let along = 0;
   path.forEach(([x, pz, nx, nz], i) => {
     along += lengths[i];
     position.push(x * MM, -y * MM, pz * MM, x * MM, y * MM, pz * MM);
     normal.push(nx, 0, nz, nx, 0, nz);
-    uv.push(along / total, 0, along / total, 1);
+    uv.push((along / total) * uSpan, 0, (along / total) * uSpan, 1);
     if (i) index.push(2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 2, 2 * i + 1, 2 * i - 1);
   });
   const geometry = new THREE.BufferGeometry();
@@ -1350,10 +1352,6 @@ function makeLetter(collection: Collection): Letter {
   // Lit, so the folds read as they open, and glowing a little in its own tone (letterGlow) so it is
   // as white as the photobooks' paper, which shows as the files are.
   const paper = new THREE.MeshStandardMaterial({ color: C.letterPaper, roughness: 0.92, side: THREE.DoubleSide, emissive: C.letterPaper, emissiveIntensity: C.letterGlow });
-  // Not out yet (soon): shaded like a locked item in a game, with a padlock on its outside.
-  const shade = collection.soon ? C.lockedShade : 1;
-  paper.color.multiplyScalar(shade);
-  paper.emissive.multiplyScalar(shade);
   paper.onBeforeCompile = withGlare;
   const hinge = (side: 1 | -1, depth: number) => {
     const group = new THREE.Group();
@@ -1365,6 +1363,8 @@ function makeLetter(collection: Collection): Letter {
   };
   const right = hinge(1, gap), left = hinge(-1, 2 * gap);
   // The outside of the folded letter: its title on the paper, drawn again once the page's type is in.
+  // Not out yet (soon), plain paper: its name is hidden and its glassine says it is to come (the
+  // owner took the padlock and the locked shade off for it).
   const canvas = Object.assign(document.createElement('canvas'), { width: 256, height: Math.round((256 * C.letterHeight * 3) / C.letterWidth) });
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -1372,7 +1372,10 @@ function makeLetter(collection: Collection): Letter {
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = C.letterPaper;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if (collection.soon) return drawLock(ctx, canvas.width, canvas.height, texture);
+    if (collection.soon) {
+      texture.needsUpdate = true;
+      return;
+    }
     ctx.fillStyle = '#26231f';
     ctx.textAlign = 'center';
     ctx.font = `italic 400 ${fitText(ctx, shownTitle(collection), 200, 44, 20)}px 'Cormorant Garamond', Georgia, serif`;
@@ -1392,28 +1395,6 @@ function makeLetter(collection: Collection): Letter {
   const letter = { sheet, left, right };
   foldLetter(letter, 0);
   return letter;
-}
-
-// The locked letter's outside: a shade over the paper and a padlock.
-function drawLock(ctx: CanvasRenderingContext2D, width: number, height: number, texture: THREE.CanvasTexture) {
-  ctx.fillStyle = `rgba(0, 0, 0, ${1 - C.lockedShade})`;
-  ctx.fillRect(0, 0, width, height);
-  const x = width / 2, y = height / 2;
-  ctx.fillStyle = ctx.strokeStyle = '#f2f0ec';
-  ctx.lineWidth = 9;
-  ctx.beginPath();
-  ctx.moveTo(x - 24, y);
-  ctx.lineTo(x - 24, y - 20);
-  ctx.arc(x, y - 20, 24, Math.PI, 0);
-  ctx.lineTo(x + 24, y);
-  ctx.stroke();
-  ctx.fillRect(x - 38, y - 4, 76, 58);
-  ctx.fillStyle = '#26231f';
-  ctx.beginPath();
-  ctx.arc(x, y + 19, 8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(x - 3, y + 22, 6, 17);
-  texture.needsUpdate = true;
 }
 
 // Unfolds the letter, 0 folded to 1 flat: the outer panel (left) first, the inner one after it, and
@@ -2014,6 +1995,14 @@ export class GalleryScene {
         if (collection.kind === 'letter') {
           item.letter = makeLetter(collection);
           item.spin.add(item.letter.sheet);
+          // Still to come, the letter folded wears the photobooks' glassine («AMO», the owner's call):
+          // round its three panels (z 0 to two fold gaps) and its outside's label 0.15 mm beyond.
+          if (collection.soon) {
+            const depth = 2 * C.letterFoldGap + 0.15;
+            item.glassine = makeGlassine(depth, Math.floor(seed * 4), this.shared.anisotropy, C.letterWidth / 3, C.letterHeight);
+            item.glassine.position.z = (depth / 2) * MM;
+            item.letter.sheet.add(item.glassine);
+          }
         } else {
           const frame = (item.frame = makeFrame());
           item.spin.add(frame.group);
@@ -2660,7 +2649,8 @@ export class GalleryScene {
   }
 
   // The open photobook's inside page `page`, for the page zoom: its image's URL, or the canvas it was
-  // cut to; null for the covers (main.tsx has their files) and the blank side before the back cover.
+  // cut to; null for the covers (main.tsx has their files), the blank side before the back cover and a
+  // blank page of paper (a canvas marked data-blank: the artists' separators, main.tsx).
   photobookPageImage(page: number): string | HTMLCanvasElement | null {
     const sources = this.items[this.reading]?.photobookSources;
     if (!sources || page <= 0 || page >= sources.length - 1) return null;
@@ -2668,7 +2658,7 @@ export class GalleryScene {
     const source = isPageDescriptor(entry) ? entry.src : entry;
     const image = source instanceof THREE.Texture ? source.image : source;
     if (typeof image === 'string') return image;
-    return image instanceof HTMLCanvasElement && image.width > 2 ? image : null;
+    return image instanceof HTMLCanvasElement && image.width > 2 && !('blank' in image.dataset) ? image : null;
   }
 
   // Whether the photobook is read a page at a time (a phone), not in spreads.

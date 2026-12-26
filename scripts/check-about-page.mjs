@@ -1,5 +1,5 @@
-// With the dev server running: the /about page (title, no credits, YEAR and TIME rows and Madrid clock, line
-// reveals, hero photo and poem under the fluid simulation, S21) at 1440 px with the mouse and 390 px
+// With the dev server running: the /about page (the title alone: no credits, no YEAR or TIME rows, no
+// clock and no hairline left on the first screen; its reveal, hero photo and poem under the fluid simulation, S21) at 1440 px with the mouse and 390 px
 // with touch, with and without motion. First, the gallery under the page takes no input.
 // The fluid: hidden at rest (the <img> and DOM poem show); a stroke over the figure and one over the
 // poem move the pixels around the pointer, the DOM poem goes transparent but stays in the
@@ -18,10 +18,6 @@ import { once } from 'node:events';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 const URL_ABOUT = process.env.TEST_URL || 'http://127.0.0.1:5173/about';
-// The page shows Madrid's time on a 12-hour clock (hh:mm:ss AM/PM), the reference too.
-const madrid = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
-// Seconds since midnight, so 12:00:05 AM is 5 and 01:00:00 PM is 46,800.
-const seconds = (text) => { const [hms, half] = text.split(' '); const [h, m, sec] = hms.split(':').map(Number); return ((h % 12) + (half === 'PM' ? 12 : 0)) * 3600 + m * 60 + sec; };
 
 const profile = await mkdtemp(join(tmpdir(), 'about-page-'));
 const chrome = spawn(process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--window-size=1440,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -43,7 +39,7 @@ try {
     const msg = await result; assert.ok(!msg.error, JSON.stringify(msg.error)); return msg.result;
   }
   async function js(expression) { const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); assert.ok(!result.exceptionDetails, JSON.stringify(result.exceptionDetails)); return result.result.value; }
-  async function wait(expression, what = expression) { for (let i = 0; i < 150; i++) { if (await js(expression)) return; await sleep(100); } assert.fail(`timed out: ${what}`); }
+  async function wait(expression, what = expression, tries = 150) { for (let i = 0; i < tries; i++) { if (await js(expression)) return; await sleep(100); } assert.fail(`timed out: ${what}`); }
   // A region of the screen as an n × n grid of mean greys (grain averages out).
   async function grid(clip, n = 24) {
     const { data } = await send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 } });
@@ -145,28 +141,42 @@ try {
       await send('Page.navigate', { url: URL_ABOUT });
       await wait(`document.querySelector('.about.is-shown .about-name')`, `${label}: about shown`);
 
-      // S3: the title alone, the credits gone; S4: the TIME row.
-      const text = await js(`({ name: document.querySelector('.about-name').textContent.trim(), head: document.querySelector('.about-head').textContent.replace(/\\s+/g, ' ').trim(), credits: Boolean(document.querySelector('.about-credits')), time: document.querySelector('.about-time').textContent.replace(/\\s+/g, ' ').trim() })`);
+      // The title alone: the credits, the YEAR and TIME rows (and Madrid's clock) gone, and no
+      // hairline left on the first screen (no ::before/::after drawn, no border).
+      const text = await js(`({ name: document.querySelector('.about-name').textContent.trim(), intro: document.querySelector('.about-intro').textContent.replace(/\\s+/g, ' ').trim(), rows: document.querySelectorAll('.about-credits, .about-row, .about-time, .about-clock, .about time').length })`);
       assert.equal(text.name, 'DIEGO BAJO', label);
-      assert.equal(text.head, 'DIEGO BAJO', `${label}: only the title above the rows`);
-      assert.equal(text.credits, false, `${label}: credits removed`);
-      assert.match(text.time, /^TIME ?\d\d:\d\d:\d\d [AP]M$/, label);
+      assert.equal(text.intro, 'DIEGO BAJO', `${label}: only the title on the first screen`);
+      assert.equal(text.rows, 0, `${label}: credits, YEAR and TIME rows removed`);
+      const lines = await js(`[document.querySelector('.about-intro'), ...document.querySelectorAll('.about-intro *')].flatMap((el) => [getComputedStyle(el), getComputedStyle(el, '::before'), getComputedStyle(el, '::after')].map((s, i) => ({ el: el.className || el.tagName, i, s })))
+        .filter(({ s, i }) => (i && s.content !== 'none' && s.content !== 'normal') || ['Top', 'Right', 'Bottom', 'Left'].some((side) => s['border' + side + 'Style'] !== 'none' && parseFloat(s['border' + side + 'Width']) > 0)).map(({ el, i }) => el + ['', '::before', '::after'][i])`);
+      assert.deepEqual(lines, [], `${label}: a hairline left on the first screen`);
 
-      // The clock is Madrid's time and advances.
-      const clock = () => js(`document.querySelector('.about-clock').textContent`);
-      const first = await clock();
-      assert.ok(Math.abs(seconds(first) - seconds(madrid.format(new Date()))) <= 2, `${label}: clock ${first} is not Madrid's ${madrid.format(new Date())}`);
-      await sleep(1300);
-      assert.notEqual(await clock(), first, `${label}: clock does not advance`);
-
-      // S4/S5: the rule and every line end their reveal.
-      await wait(`[...document.querySelectorAll('.about .about-line > *')].every((el) => new DOMMatrix(getComputedStyle(el).transform).m42 === 0) && new DOMMatrix(getComputedStyle(document.querySelector('.about-time'), '::before').transform).a === 1`, `${label}: reveal ends`);
-      assert.ok(await js(`document.querySelectorAll('.about .about-line').length === 5 && [...document.querySelectorAll('.about .about-line')].every((el) => getComputedStyle(el).overflow === 'hidden')`), `${label}: masked lines`);
+      // The title ends its reveal, out of its mask.
+      await wait(`[...document.querySelectorAll('.about .about-line > *')].every((el) => new DOMMatrix(getComputedStyle(el).transform).m42 === 0)`, `${label}: reveal ends`);
+      assert.ok(await js(`document.querySelectorAll('.about .about-line').length === 1 && [...document.querySelectorAll('.about .about-line')].every((el) => getComputedStyle(el).overflow === 'hidden')`), `${label}: masked title`);
 
       // S6: the hero photo and the poem; the page scrolls to reach it.
       await wait(`document.querySelector('.about-hero img')?.naturalWidth > 0`, `${label}: hero loads`);
       assert.ok(await js(`document.querySelector('.about-hero img').alt.length > 10 && /Andar y andar/.test(document.querySelector('.about-poem').textContent) && getComputedStyle(document.querySelector('.about-poem cite')).fontStyle === 'italic'`), `${label}: alt and poem`);
-      assert.ok(await js(`document.querySelector('.about.is-shown').scrollHeight > innerHeight`), `${label}: page scrolls`);
+      // The photo runs to the page's end: scrolled to the bottom, no paper under it.
+      const end = await js(`(() => { const a = document.querySelector('.about.is-shown'); a.scrollTop = a.scrollHeight; const r = { photo: document.querySelector('.about-hero img').getBoundingClientRect().bottom, hero: document.querySelector('.about-hero').getBoundingClientRect().bottom, page: a.getBoundingClientRect().bottom }; a.scrollTop = 0; return r; })()`);
+      assert.ok(Math.abs(end.hero - end.page) < 1 && end.photo >= end.hero - 1, `${label}: paper under the photo ${JSON.stringify(end)}`);
+
+      // The typewriter: the whole text in the DOM all along; in view the verses type out with a
+      // caret, characters transparent until typed (laid out already), the attribution after; at the
+      // end every character shows and no caret. With reduced motion all of it at once.
+      const poemState = `(() => { const q = document.querySelector('.about-poem'), chars = [...q.querySelectorAll('.poem-char')]; return { text: q.querySelector('p').textContent, hidden: chars.filter((c) => getComputedStyle(c).opacity === '0').length, chars: chars.length, carets: q.querySelectorAll('.poem-char.is-caret').length, footer: getComputedStyle(q.querySelector('footer')).opacity, pending: q.classList.contains('is-pending'), box: q.getBoundingClientRect().height }; })()`;
+      await js(`document.querySelector('.about-poem').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+      if (!reduced) {
+        await wait(`document.querySelector('.about-poem.is-typing .poem-char.is-caret')`, `${label}: the poem types with a caret`);
+        const typing = await js(poemState);
+        assert.ok(typing.hidden > 0 && typing.hidden < typing.chars && typing.carets === 1 && typing.footer === '0', `${label}: not typing ${JSON.stringify(typing)}`);
+        await wait(`!document.querySelector('.about-poem.is-pending') && getComputedStyle(document.querySelector('.about-poem footer')).opacity === '1'`, `${label}: the poem finishes typing`, 450);
+        const done = await js(poemState);
+        assert.equal(done.box, typing.box, `${label}: the poem reflowed while typing`);
+      }
+      const typed = await js(poemState);
+      assert.ok(typed.text.startsWith('Andar y andar, siempre andando,') && typed.hidden === 0 && typed.carets === 0 && typed.footer === '1' && !typed.pending, `${label}: the poem not all shown ${JSON.stringify(typed)}`);
       // The photo's top, with some of the page above it: the poem and the figure both on screen.
       await js(`document.querySelector('.about-hero').scrollIntoView({ block: 'start', behavior: 'instant' }); document.querySelector('.about.is-shown').scrollBy({ top: -innerHeight * 0.25, behavior: 'instant' })`);
       assert.ok(await js(`(() => { const img = document.querySelector('.about-hero img'); return img.naturalWidth === 2560 && getComputedStyle(img).filter === 'none' && getComputedStyle(img).visibility === 'visible' && getComputedStyle(img).opacity === '1'; })()`), `${label}: full-resolution image, no filter`);
@@ -174,7 +184,8 @@ try {
 
       if (reduced) {
         await sleep(600);
-        assert.ok(await js(`!document.querySelector('.about-hero canvas') && document.querySelector('.about-hero img').getBoundingClientRect().height > 100 && ${poemShown}`), `${label}: plain image and DOM poem, no canvas`);
+        const plain = await js(`({ canvas: !!document.querySelector('.about-hero canvas'), height: document.querySelector('.about-hero img').getBoundingClientRect().height, poem: ${poemShown} })`);
+        assert.ok(!plain.canvas && plain.height > 100 && plain.poem, `${label}: plain image and DOM poem, no canvas ${JSON.stringify(plain)}`);
       } else {
         await wait(`document.querySelector('.about-hero canvas')`, `${label}: canvas mounted`);
         await sleep(300);
@@ -228,13 +239,12 @@ try {
         await shot(`about-fluid-${width}-rest`, width, height);
       }
 
-      // Closing stops the clock and the render loop, removes the canvas and resets the reveal.
+      // Closing stops the render loop, removes the canvas and resets the reveal.
       await escape();
       await wait(`location.pathname !== '/about' && !document.querySelector('.about.is-shown')`, `${label}: about closes`);
       await sleep(300);
-      const after = await js(`({ clock: document.querySelector('.about-clock').textContent, frames: window.aboutHeroFrames ?? 0, canvas: !!document.querySelector('.about-hero canvas') })`);
+      const after = await js(`({ frames: window.aboutHeroFrames ?? 0, canvas: !!document.querySelector('.about-hero canvas') })`);
       await sleep(1500);
-      assert.equal(await clock(), after.clock, `${label}: clock still runs after close`);
       assert.equal(await js(`window.aboutHeroFrames ?? 0`), after.frames, `${label}: render loop still runs after close`);
       assert.equal(after.canvas, false, `${label}: canvas left after close`);
       if (!reduced) assert.ok(await js(`new DOMMatrix(getComputedStyle(document.querySelector('.about .about-line > *')).transform).m42 > 0`), `${label}: reveal not reset`);
