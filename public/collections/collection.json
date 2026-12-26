@@ -969,34 +969,6 @@
       "photobookPageCount": 4
     },
     {
-      "id": "collection-05",
-      "artist": "Colección 05",
-      "title": "Días en la capital",
-      "year": "",
-      "kind": "photobook",
-      "cover": "cover.avif",
-      "coverSmall": "cover-small.avif",
-      "photobookBack": "photobook-back.avif",
-      "color": "#efece5",
-      "accent": "#26231f",
-      "soon": true,
-      "photobookPageCount": 4
-    },
-    {
-      "id": "collection-06",
-      "artist": "Colección 06",
-      "title": "AMO",
-      "year": "",
-      "kind": "photobook",
-      "cover": "cover.avif",
-      "coverSmall": "cover-small.avif",
-      "photobookBack": "photobook-back.avif",
-      "color": "#efece5",
-      "accent": "#26231f",
-      "soon": true,
-      "photobookPageCount": 4
-    },
-    {
       "id": "letter",
       "artist": "Colección especial",
       "title": "Carta",
