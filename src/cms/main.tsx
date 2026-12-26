@@ -1,20 +1,25 @@
 // The local CMS panel (admin/index.html, served at /admin/ by the dev server only; scripts/cms/plugin.ts
 // is its API). Edits are kept here until Guardar, which uploads the new images, writes collection.json
 // and regenerates the pages; Publicar commits public/collections and pushes it to main, then follows the
-// deploy on GitHub Actions. ?vista=tabla opens the table view.
-import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
+// deploy on GitHub Actions. ?vista=tabla opens the table view; ?encuadre=<collection>/<artist>/<file> opens
+// that photo's framing (scripts/check-cms.mjs screenshots it).
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount, untrack } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import { render } from 'solid-js/web';
 import { planPaste, suggestCaption } from '../../scripts/cms/caption';
 import { matchArtist, slug, type ArtistRef } from '../../scripts/cms/match';
 import './cms.css';
 
-type Photo = { file: string | null; caption: string; hidden: boolean; thumb: string | null };
+type Photo = { file: string | null; caption: string; hidden: boolean; focus: number[] | null; crop: number[] | null; thumb: string | null };
 type Artist = { id: string; name: string; photos: Photo[] };
 type Collection = { id: string; title: string; year: string; kind: string; soon: boolean; hasSource: boolean; intro: { text: string; thumb: string | null } | null; artists: Artist[] };
 type State = { pagesUrl: string; maxUpload: number; pending: string[]; collections: Collection[] };
 type Upload = { key: number; collection: string; artistId: string | null; newArtist: string | null; confirmNew: boolean; file: File; preview: string | null };
-type PhotoEdit = { hidden?: boolean; caption?: string };
+type Framing = { focus: number[] | null; crop: number[] | null };
+type PhotoEdit = { hidden?: boolean; caption?: string; focus?: number[] | null; crop?: number[] | null };
+type PhotoChange = { artist: string; file: string; hidden?: boolean; caption?: string; focus?: number[] | null; crop?: number[] | null };
+type FramePreview = { width: number; height: number; boxes: { landscape: number[]; portrait: number[] }; pages: { l: string; r: string } };
+type Commit = { sha: string; short: string; date: string; subject: string; files: number; pushed: boolean; revertible: boolean };
 type PublishStatus = { files: { status: string; path: string }[]; stagedOther: string[]; aheadOther: string[]; ahead: string[]; branch: string; pagesUrl: string };
 type Failed = { collection: string; reason: string; uploads: { file: string; unreadable: boolean }[] };
 type Health = { items: { kind: 'caption' | 'pages' | 'size' | 'metadata'; text: string; block?: boolean }[]; blocking: number };
@@ -34,6 +39,23 @@ const DEPLOY_TEXT: Record<Deploy['state'], string> = {
   waiting: 'Esperando a que GitHub empiece el despliegue…', queued: 'Despliegue en cola…', in_progress: 'Desplegando…', success: 'La web ya está al día.', failure: 'El despliegue falló.',
 };
 const JSON_POST = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const moveIn = <T,>(list: T[], from: number, to: number) => { const next = list.slice(); next.splice(to, 0, ...next.splice(from, 1)); return next; };
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+
+// The part of the original the page shows, in its pixels, as the generator's composePage draws it: the crop
+// (or the whole photo) in the 3:2 box if wider, else the 2:3 one; filling the box round the focus, or whole
+// (a crop fitted inside the box, a whole photo by its long side, so it can pass the box's short sides).
+function pageBox(width: number, height: number, frame: Framing, boxes: FramePreview['boxes']) {
+  const [rx, ry, rw, rh] = frame.crop ?? [0, 0, width, height];
+  const [bw, bh] = rw > rh ? boxes.landscape : boxes.portrait;
+  const f = frame.focus;
+  const scale = f ? Math.max(bw / rw, bh / rh) : frame.crop ? Math.min(bw / rw, bh / rh) : rw > rh ? bw / rw : bh / rh;
+  const w = bw / scale, h = bh / scale;
+  const x = rx + (f ? clamp(f[0] * rw - w / 2, 0, rw - w) : (rw - w) / 2);
+  const y = ry + (f ? clamp(f[1] * rh - h / 2, 0, rh - h) : (rh - h) / 2);
+  return { box: [x, y, w, h], region: [rx, ry, rw, rh], visible: f ? [x, y, w, h] : [rx, ry, rw, rh] };
+}
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/__cms/${path}`, init);
@@ -44,7 +66,8 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 function App() {
   const [data, setData] = createSignal<State | null>(null);
-  const [edits, setEdits] = createStore<{ titles: Record<string, string>; years: Record<string, string>; intros: Record<string, string>; photos: Record<string, PhotoEdit>; uploads: Upload[] }>({ titles: {}, years: {}, intros: {}, photos: {}, uploads: [] });
+  const [edits, setEdits] = createStore<{ titles: Record<string, string>; years: Record<string, string>; intros: Record<string, string>; photos: Record<string, PhotoEdit>; uploads: Upload[]; artistOrder: Record<string, string[]>; photoOrder: Record<string, string[]> }>({ titles: {}, years: {}, intros: {}, photos: {}, uploads: [], artistOrder: {}, photoOrder: {} });
+  const [announce, setAnnounce] = createSignal('');
   const [busy, setBusy] = createSignal(false);
   const [log, setLog] = createSignal('');
   const [error, setError] = createSignal('');
@@ -57,7 +80,13 @@ function App() {
   let uploadKey = 0;
 
   const load = async () => setData(await api<State>('state'));
-  onMount(() => load().catch((e: Error) => setError(`No se pudo cargar: ${e.message}`)));
+  onMount(() => load().then(() => {
+    const [cid, aid, file] = (new URLSearchParams(location.search).get('encuadre') ?? '').split('/');
+    const c = data()?.collections.find((item) => item.id === cid);
+    const a = c?.artists.find((item) => item.id === aid);
+    const p = a?.photos.find((item) => item.file === file);
+    if (c && a && p) openFrame(c, a, p);
+  }, (e: Error) => setError(`No se pudo cargar: ${e.message}`)));
 
   const titleOf = (c: Collection) => edits.titles[c.id] ?? c.title;
   const yearOf = (c: Collection) => edits.years[c.id] ?? c.year;
@@ -65,13 +94,42 @@ function App() {
   const editOf = (c: Collection, a: Artist, p: Photo): PhotoEdit | undefined => (p.file ? edits.photos[photoKey(c.id, a.id, p.file)] : undefined);
   const hiddenOf = (c: Collection, a: Artist, p: Photo) => editOf(c, a, p)?.hidden ?? p.hidden;
   const captionOf = (c: Collection, a: Artist, p: Photo) => editOf(c, a, p)?.caption ?? p.caption;
+  const frameOf = (c: Collection, a: Artist, p: Photo): Framing => {
+    const edit = editOf(c, a, p);
+    return { focus: edit?.focus !== undefined ? edit.focus : p.focus, crop: edit?.crop !== undefined ? edit.crop : p.crop };
+  };
+  // The order shown: the saved one, or the one being edited (S15; Guardar renumbers the originals).
+  const artistsOf = (c: Collection) => edits.artistOrder[c.id]?.map((aid) => c.artists.find((a) => a.id === aid)!).filter(Boolean) ?? c.artists;
+  const photosOf = (c: Collection, a: Artist) => edits.photoOrder[`${c.id}|${a.id}`]?.map((file) => a.photos.find((p) => p.file === file)!).filter(Boolean) ?? a.photos;
+  const canReorder = (c: Collection, a: Artist) => c.hasSource && a.photos.length > 1 && a.photos.every((p) => p.file);
+  const movePhoto = (c: Collection, a: Artist, from: number, to: number) => {
+    const list = photosOf(c, a).map((p) => p.file!);
+    if (!canReorder(c, a) || from === to || to < 0 || to >= list.length) return;
+    setEdits('photoOrder', `${c.id}|${a.id}`, moveIn(list, from, to));
+    setNotice(''); setAnnounce(`${list[from]}: posición ${to + 1} de ${list.length}`);
+  };
+  const moveArtist = (c: Collection, from: number, to: number) => {
+    const list = artistsOf(c).map((a) => a.id);
+    if (from === to || to < 0 || to >= list.length) return;
+    setEdits('artistOrder', c.id, moveIn(list, from, to));
+    setNotice(''); setAnnounce(`${artistsOf(c)[to].name}: posición ${to + 1} de ${list.length}`);
+  };
+  // Alt+↑/↓ moves; the element that had the focus gets it back once the list is redrawn.
+  const altMove = (event: KeyboardEvent, move: (step: number) => void) => {
+    if (!event.altKey || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    event.preventDefault();
+    const active = document.activeElement as HTMLElement | null;
+    move(event.key === 'ArrowUp' ? -1 : 1);
+    requestAnimationFrame(() => active?.focus());
+  };
+  let dragging: { c: string; a?: string; index: number } | null = null;
   const editPhoto = (c: Collection, a: Artist, p: Photo, change: PhotoEdit) => {
     if (!p.file) return;
     const key = photoKey(c.id, a.id, p.file);
     setEdits('photos', key, (before) => ({ ...before, ...change }));
     setNotice('');
   };
-  const rowsOf = (c: Collection): Row[] => c.artists.flatMap((a) => a.photos.map((p) => ({ a, p })));
+  const rowsOf = (c: Collection): Row[] => artistsOf(c).flatMap((a) => photosOf(c, a).map((p) => ({ a, p })));
   // Filtered on the saved values, so a row does not vanish while its caption is being typed.
   const filtered = (c: Collection) => {
     const filter = filters[c.id] ?? 'all';
@@ -85,23 +143,32 @@ function App() {
 
   // The changes as the API takes them: only what differs from the saved data.
   const changes = createMemo(() => (data()?.collections ?? []).flatMap((c) => {
-    const entry: { id: string; title?: string; year?: string; intro?: { text: string }; photos?: { artist: string; file: string; hidden?: boolean; caption?: string }[] } = { id: c.id };
+    const entry: { id: string; title?: string; year?: string; intro?: { text: string }; photos?: PhotoChange[]; artistOrder?: string[]; photoOrder?: { artist: string; files: string[] }[] } = { id: c.id };
     if (edits.titles[c.id] !== undefined && edits.titles[c.id].trim() !== c.title) entry.title = edits.titles[c.id];
     if (edits.years[c.id] !== undefined && edits.years[c.id].trim() !== c.year) entry.year = edits.years[c.id];
     if (c.intro && edits.intros[c.id] !== undefined && normalIntro(edits.intros[c.id]) !== c.intro.text) entry.intro = { text: edits.intros[c.id] };
     const photos = c.artists.flatMap((a) => a.photos.flatMap((p) => {
       const edit = p.file ? edits.photos[photoKey(c.id, a.id, p.file)] : undefined;
       if (!edit || !p.file) return [];
-      const change: { artist: string; file: string; hidden?: boolean; caption?: string } = { artist: a.id, file: p.file };
+      const change: PhotoChange = { artist: a.id, file: p.file };
       if (edit.hidden !== undefined && edit.hidden !== p.hidden) change.hidden = edit.hidden;
       if (edit.caption !== undefined && edit.caption.trim() !== p.caption) change.caption = edit.caption.trim();
+      if (edit.focus !== undefined && !same(edit.focus, p.focus)) change.focus = edit.focus;
+      if (edit.crop !== undefined && !same(edit.crop, p.crop)) change.crop = edit.crop;
       return Object.keys(change).length > 2 ? [change] : [];
     }));
     if (photos.length) entry.photos = photos;
+    const artistOrder = edits.artistOrder[c.id];
+    if (artistOrder && !same(artistOrder, c.artists.map((a) => a.id))) entry.artistOrder = [...artistOrder];
+    const photoOrder = c.artists.flatMap((a) => {
+      const files = edits.photoOrder[`${c.id}|${a.id}`];
+      return files && !same(files, a.photos.map((p) => p.file)) ? [{ artist: a.id, files: [...files] }] : [];
+    });
+    if (photoOrder.length) entry.photoOrder = photoOrder;
     return Object.keys(entry).length > 1 ? [entry] : [];
   }));
   // Uploads already saved but not regenerated yet (a batch that failed halfway) count too, so Guardar can finish them.
-  const count = createMemo(() => changes().reduce((n, c) => n + (c.title !== undefined ? 1 : 0) + (c.year !== undefined ? 1 : 0) + (c.intro ? 1 : 0) + (c.photos?.length ?? 0), 0) + edits.uploads.length + (data()?.pending.length ?? 0));
+  const count = createMemo(() => changes().reduce((n, c) => n + (c.title !== undefined ? 1 : 0) + (c.year !== undefined ? 1 : 0) + (c.intro ? 1 : 0) + (c.photos?.length ?? 0) + (c.artistOrder ? 1 : 0) + (c.photoOrder?.length ?? 0), 0) + edits.uploads.length + (data()?.pending.length ?? 0));
   const invalid = createMemo(() => (data()?.collections ?? []).filter((c) => !titleOf(c).trim()).map((c) => c.id));
 
   // A one-line description of what is about to be saved, the publish commit's default summary.
@@ -111,6 +178,8 @@ function App() {
       [photos.filter((p) => p.hidden === true).length, 'foto oculta', 'fotos ocultas'],
       [photos.filter((p) => p.hidden === false).length, 'foto visible', 'fotos visibles'],
       [photos.filter((p) => p.caption !== undefined).length, 'pie de foto', 'pies de foto'],
+      [photos.filter((p) => p.focus !== undefined || p.crop !== undefined).length, 'encuadre', 'encuadres'],
+      [changes().reduce((n, c) => n + (c.artistOrder ? 1 : 0) + (c.photoOrder?.length ?? 0), 0), 'orden', 'órdenes'],
       [changes().filter((c) => c.title !== undefined || c.year !== undefined).length, 'título', 'títulos'],
       [changes().filter((c) => c.intro).length, 'texto de entrada', 'textos de entrada'],
       [edits.uploads.length, 'imagen nueva', 'imágenes nuevas'],
@@ -152,6 +221,7 @@ function App() {
       }
       // collection.json is written by now, whatever the generator did.
       setEdits('titles', reconcile({})); setEdits('years', reconcile({})); setEdits('intros', reconcile({})); setEdits('photos', reconcile({}));
+      setEdits('artistOrder', reconcile({})); setEdits('photoOrder', reconcile({}));
       setSummary(description);
       await load();
       if (done?.failed) {
@@ -188,6 +258,34 @@ function App() {
     setEdits('uploads', (list) => list.filter((item) => item.key !== key));
   }
   const addUploads = (items: Omit<Upload, 'key'>[]) => { setEdits('uploads', (list) => [...list, ...items.map((item) => ({ ...item, key: ++uploadKey }))]); setNotice(''); };
+
+  // S14 «Encuadre»: one photo's framing in a dialog; Aplicar keeps it as an edit until Guardar.
+  let frameDialog!: HTMLDialogElement;
+  const [framing, setFraming] = createSignal<{ c: Collection; a: Artist; p: Photo } | null>(null);
+  function openFrame(c: Collection, a: Artist, p: Photo) { setFraming({ c, a, p }); frameDialog.showModal(); }
+
+  // S20 «Historial»: the content's commits, and «Deshacer» (git revert as a new local commit).
+  let historyDialog!: HTMLDialogElement;
+  const [commits, setCommits] = createSignal<Commit[] | null>(null);
+  const [historyError, setHistoryError] = createSignal('');
+  const [historyNotice, setHistoryNotice] = createSignal('');
+  const fetchHistory = async () => {
+    setHistoryError('');
+    try { setCommits((await api<{ commits: Commit[] }>('history')).commits); } catch (e) { setHistoryError((e as Error).message); }
+  };
+  const openHistory = () => { setCommits(null); setHistoryNotice(''); historyDialog.showModal(); void fetchHistory(); };
+  async function undo(commit: Commit) {
+    if (busy() || !confirm(`¿Deshacer ${commit.short} «${commit.subject}»?\nSe crea un commit nuevo que lo revierte, en local; Publicar lo sube.`)) return;
+    setBusy(true); setHistoryError(''); setHistoryNotice('');
+    try {
+      const result = await api<{ commit: string; message: string }>('revert', JSON_POST({ sha: commit.sha }));
+      setHistoryNotice(`Creado ${result.commit} «${result.message}», sin subir: pulsa Publicar para subirlo.`);
+      await Promise.all([fetchHistory(), load()]);
+    } catch (e) {
+      const body = (e as { body?: { log?: string } }).body;
+      setHistoryError(`${(e as Error).message}${body?.log ? `\n\n${body.log}` : ''}`);
+    } finally { setBusy(false); }
+  }
 
   // «Salud»
   let healthDialog!: HTMLDialogElement;
@@ -304,6 +402,7 @@ function App() {
           <button type="button" aria-pressed={view() === 'table'} onClick={() => setView('table')}>Tabla</button>
         </div>
         <div class="actions">
+          <button type="button" onClick={openHistory} title="Publicaciones de contenido y deshacer">Historial</button>
           <button type="button" onClick={openHealth} title="Avisos antes de publicar">Salud</button>
           <button type="button" class="primary" onClick={save} disabled={busy() || !count() || invalid().length > 0} aria-keyshortcuts="Control+S" title="Guardar (Ctrl+S)">Guardar</button>
           <button type="button" onClick={openPublish} disabled={busy() || count() > 0} title={count() ? 'Guarda antes de publicar' : 'Subir el contenido a GitHub'}>Publicar</button>
@@ -356,17 +455,31 @@ function App() {
                   <IntroEditor id={c.id} title={titleOf(c)} value={introOf(c)} saved={intro()} onInput={(text) => { setEdits('intros', c.id, text); setNotice(''); }} />
                 )}</Show>
                 <Show when={view() === 'table'} fallback={
-                  <For each={c.artists}>{(a) => (
-                    <div class="artist">
-                      <h3>{a.name} <span class="muted">{a.id} · {a.photos.length} {a.photos.length === 1 ? 'foto' : 'fotos'}</span></h3>
+                  <For each={artistsOf(c)}>{(a, ai) => (
+                    <div class="artist"
+                      onDragOver={(e) => { if (dragging && dragging.c === c.id && !dragging.a) e.preventDefault(); }}
+                      onDrop={(e) => { if (dragging && dragging.c === c.id && !dragging.a) { e.preventDefault(); moveArtist(c, dragging.index, ai()); dragging = null; } }}>
+                      <h3 class="artist-head" tabIndex={artistsOf(c).length > 1 ? 0 : undefined} draggable={artistsOf(c).length > 1}
+                        title={artistsOf(c).length > 1 ? 'Arrastra o pulsa Alt+↑/↓ para cambiar el orden de los artistas' : undefined}
+                        onDragStart={(e) => { dragging = { c: c.id, index: ai() }; e.dataTransfer!.effectAllowed = 'move'; e.dataTransfer!.setData('text/plain', a.id); }}
+                        onDragEnd={() => { dragging = null; }}
+                        onKeyDown={(e) => altMove(e, (step) => moveArtist(c, ai(), ai() + step))}>
+                        <Show when={artistsOf(c).length > 1}><span class="handle" aria-hidden="true">⠿</span></Show>{a.name} <span class="muted">{a.id} · {a.photos.length} {a.photos.length === 1 ? 'foto' : 'fotos'}{canReorder(c, a) ? ' · arrastra las fotos o Alt+↑/↓ para ordenarlas' : ''}</span>
+                      </h3>
                       <ul class="grid">
-                        <For each={a.photos}>{(p) => (
-                          <li class="card" classList={{ 'is-hidden': hiddenOf(c, a, p), 'is-changed': isChanged(c, a, p) }}>
-                            <div class="thumb">
+                        <For each={photosOf(c, a)}>{(p, pi) => (
+                          <li class="card" classList={{ 'is-hidden': hiddenOf(c, a, p), 'is-changed': isChanged(c, a, p) }}
+                            onDragOver={(e) => { if (dragging && dragging.c === c.id && dragging.a === a.id) { e.preventDefault(); e.stopPropagation(); } }}
+                            onDrop={(e) => { if (dragging && dragging.c === c.id && dragging.a === a.id) { e.preventDefault(); e.stopPropagation(); movePhoto(c, a, dragging.index, pi()); dragging = null; } }}
+                            onKeyDown={(e) => { if (canReorder(c, a)) altMove(e, (step) => movePhoto(c, a, pi(), pi() + step)); }}>
+                            <div class="thumb" draggable={canReorder(c, a)} classList={{ 'is-draggable': canReorder(c, a) }}
+                              onDragStart={(e) => { e.stopPropagation(); dragging = { c: c.id, a: a.id, index: pi() }; e.dataTransfer!.effectAllowed = 'move'; e.dataTransfer!.setData('text/plain', p.file ?? ''); }}
+                              onDragEnd={() => { dragging = null; }}>
                               <Show when={p.thumb} fallback={<span class="muted">sin página</span>}>
-                                <img src={p.thumb!} alt={`${a.name}, ${p.file ?? ''}`} loading="lazy" decoding="async" width="160" height="160" />
+                                <img src={p.thumb!} alt={`${a.name}, ${p.file ?? ''}`} loading="lazy" decoding="async" width="160" height="160" draggable={false} />
                               </Show>
                               <Show when={hiddenOf(c, a, p)}><span class="badge">Oculta</span></Show>
+                              <Show when={frameOf(c, a, p).focus || frameOf(c, a, p).crop}><span class="badge badge-right">Encuadre</span></Show>
                             </div>
                             <p class="file" title={p.file ?? 'página hecha a mano'}>{p.file ?? 'hecha a mano'}</p>
                             <CaptionInput value={captionOf(c, a, p)} file={p.file} onChange={(caption) => editPhoto(c, a, p, { caption })} />
@@ -378,6 +491,7 @@ function App() {
                                 <button type="button" disabled={!p.file} onClick={() => editPhoto(c, a, p, { hidden: false })}>Mostrar</button>
                               </Show>
                             </div>
+                            <button type="button" class="quiet frame-open" disabled={!p.file || !c.hasSource} title={c.hasSource ? 'Encuadrar: punto de interés o recorte' : 'Sin originales en este equipo'} onClick={() => openFrame(c, a, p)}>Encuadre…</button>
                           </li>
                         )}</For>
                       </ul>
@@ -417,6 +531,42 @@ function App() {
           </Show>
         </main>
       </div>
+
+      <p class="visually-hidden" aria-live="polite">{announce()}</p>
+
+      <dialog ref={frameDialog} class="dialog frame-dialog" aria-labelledby="frame-title" onClose={() => setFraming(null)}>
+        <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
+        <Show when={framing()}>{(f) => (
+          <FrameEditor c={f().c} a={f().a} p={f().p} frame={frameOf(f().c, f().a, f().p)} caption={captionOf(f().c, f().a, f().p)}
+            onApply={(frame) => { editPhoto(f().c, f().a, f().p, frame); frameDialog.close(); }} onCancel={() => frameDialog.close()} />
+        )}</Show>
+      </dialog>
+
+      <dialog ref={historyDialog} class="dialog history-dialog" aria-labelledby="history-title">
+        <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
+        <h2 id="history-title">Historial del contenido</h2>
+        <p class="muted">Los últimos 30 commits que tocan <code>public/collections/</code> en esta rama. Deshacer crea un commit nuevo que revierte uno (<code>git revert</code>; nunca se borra historia) y queda en local hasta que pulses Publicar. Solo se deshacen los commits que tocan únicamente el contenido. Los originales de <code>source/</code> no están en git: si el commit renumeró o añadió fotos, el siguiente Guardar vuelve a generar sus páginas desde los originales.</p>
+        <Show when={historyNotice()}><p class="notice" role="status">{historyNotice()}</p></Show>
+        <Show when={commits()} fallback={<p class="muted">{historyError() ? '' : 'Leyendo git…'}</p>}>{(list) => (
+          <Show when={list().length} fallback={<p class="muted">Sin commits de contenido.</p>}>
+            <table class="table history">
+              <thead><tr><th scope="col">Fecha</th><th scope="col">Commit</th><th scope="col">Archivos</th><th scope="col">Estado</th><th scope="col"><span class="visually-hidden">Acción</span></th></tr></thead>
+              <tbody>
+                <For each={list()}>{(commit) => (
+                  <tr>
+                    <td class="t-date">{new Date(commit.date).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+                    <td><code>{commit.short}</code> {commit.subject}</td>
+                    <td>{commit.files}</td>
+                    <td>{commit.pushed ? 'subido' : <strong>sin subir</strong>}</td>
+                    <td><button type="button" disabled={busy() || count() > 0 || !commit.revertible} title={commit.revertible ? (count() ? 'Guarda antes de deshacer' : 'Crear un commit que lo revierte') : 'Toca otros archivos o es un merge: no se deshace desde aquí'} onClick={() => undo(commit)}>Deshacer</button></td>
+                  </tr>
+                )}</For>
+              </tbody>
+            </table>
+          </Show>
+        )}</Show>
+        <Show when={historyError()}><pre class="error" role="alert">{historyError()}</pre></Show>
+      </dialog>
 
       <dialog ref={healthDialog} class="dialog" aria-labelledby="health-title">
         <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
@@ -534,6 +684,106 @@ function IntroEditor(props: { id: string; title: string; value: string; saved: {
         </Show>
         <figcaption class="muted">{edited() ? 'Vista previa sin guardar (la dibuja el generador)' : 'Página generada (intro-r)'}</figcaption>
       </figure>
+    </div>
+  );
+}
+
+// «Encuadre»: the original with the page's box over it (what the page shows; the rest dimmed). A click sets
+// the focus (in the crop, if there is one), a drag draws the crop (in the original's pixels, upright),
+// the arrows move the focus. Both pages are drawn by the server with the generator's own composePage.
+function FrameEditor(props: { c: Collection; a: Artist; p: Photo; frame: Framing; caption: string; onApply: (frame: Framing) => void; onCancel: () => void }) {
+  const [frame, setFrame] = createSignal<Framing>({ focus: props.frame.focus, crop: props.frame.crop });
+  const [preview, setPreview] = createSignal<FramePreview | null>(null);
+  const [draft, setDraft] = createSignal<number[] | null>(null);
+  const [previewError, setPreviewError] = createSignal('');
+  const query = new URLSearchParams({ collection: props.c.id, artist: props.a.id, file: props.p.file ?? '' });
+  let image!: HTMLImageElement;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  createEffect(() => {
+    const body = { collection: props.c.id, artist: props.a.id, file: props.p.file, caption: props.caption, ...frame() };
+    clearTimeout(timer);
+    timer = setTimeout(() => api<FramePreview>('frame-preview', JSON_POST(body)).then((result) => { setPreview(result); setPreviewError(''); }, (e: Error) => setPreviewError(e.message)), untrack(preview) ? 300 : 0);
+  });
+  onCleanup(() => clearTimeout(timer));
+  const geometry = () => { const p = preview(); return p && pageBox(p.width, p.height, draft() ? { focus: null, crop: draft() } : frame(), p.boxes); };
+  // A pointer position in the original's pixels.
+  const toPixels = (event: PointerEvent) => {
+    const p = preview()!, rect = image.getBoundingClientRect();
+    return [clamp(((event.clientX - rect.left) / rect.width) * p.width, 0, p.width), clamp(((event.clientY - rect.top) / rect.height) * p.height, 0, p.height)];
+  };
+  let start: { at: number[]; x: number; y: number } | null = null;
+  const setFocusAt = ([x, y]: number[]) => {
+    const p = preview()!;
+    const [rx, ry, rw, rh] = frame().crop ?? [0, 0, p.width, p.height];
+    setFrame((f) => ({ ...f, focus: [clamp((x - rx) / rw, 0, 1), clamp((y - ry) / rh, 0, 1)].map((v) => Math.round(v * 1e4) / 1e4) }));
+  };
+  const onDown = (event: PointerEvent) => {
+    if (!preview() || event.button !== 0) return;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    start = { at: toPixels(event), x: event.clientX, y: event.clientY };
+  };
+  const onMove = (event: PointerEvent) => {
+    if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) < 6) return;
+    const p = preview()!, [x1, y1] = toPixels(event), [x0, y0] = start.at;
+    const left = Math.floor(Math.min(x0, x1)), top = Math.floor(Math.min(y0, y1));
+    setDraft([left, top, clamp(Math.round(Math.max(x0, x1)) - left, 1, p.width - left), clamp(Math.round(Math.max(y0, y1)) - top, 1, p.height - top)]);
+  };
+  const onUp = () => {
+    if (!start) return;
+    const crop = draft();
+    if (crop) setFrame({ focus: null, crop }); else setFocusAt(start.at);
+    start = null; setDraft(null);
+  };
+  const onKey = (event: KeyboardEvent) => {
+    const step = event.shiftKey ? 0.1 : 0.02, moves: Record<string, number[]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+    const move = moves[event.key];
+    if (!move) return;
+    event.preventDefault();
+    const [fx, fy] = frame().focus ?? [0.5, 0.5];
+    setFrame((f) => ({ ...f, focus: [clamp(fx + move[0], 0, 1), clamp(fy + move[1], 0, 1)].map((v) => Math.round(v * 1e4) / 1e4) }));
+  };
+  const rect = (r: number[]) => `M${r[0]} ${r[1]}h${r[2]}v${r[3]}h${-r[2]}Z`;
+  const changed = () => !same(frame().focus, props.frame.focus) || !same(frame().crop, props.frame.crop);
+  return (
+    <div>
+      <h2 id="frame-title">Encuadre <span class="muted frame-file">{props.a.name} · {props.p.file}</span></h2>
+      <div class="frame">
+        <div class="frame-stage-wrap">
+          <div class="frame-stage" tabIndex={0} role="application" aria-label="Original: clic para el punto de interés, arrastra para recortar, flechas para mover el punto"
+            style={preview() ? { 'aspect-ratio': `${preview()!.width} / ${preview()!.height}`, width: `min(100%, calc(62vh * ${preview()!.width / preview()!.height}))` } : undefined}
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => { start = null; setDraft(null); }} onKeyDown={onKey}>
+            <img ref={image} src={`/__cms/original?${query}`} alt={`Original de ${props.p.file}`} draggable={false} />
+            <Show when={geometry()}>{(g) => (
+              <svg viewBox={`0 0 ${preview()!.width} ${preview()!.height}`} preserveAspectRatio="none" aria-hidden="true">
+                <path d={`M0 0H${preview()!.width}V${preview()!.height}H0Z${rect(g().visible)}`} fill-rule="evenodd" class="frame-dim" />
+                <path d={rect(g().box)} class="frame-box" />
+                <Show when={draft() ?? frame().crop}>{(crop) => <path d={rect(crop())} class="frame-crop" />}</Show>
+                <Show when={!draft() && frame().focus}>{(focus) => (
+                  <circle cx={g().region[0] + focus()[0] * g().region[2]} cy={g().region[1] + focus()[1] * g().region[3]} r={Math.max(preview()!.width, preview()!.height) / 90} class="frame-focus" />
+                )}</Show>
+              </svg>
+            )}</Show>
+          </div>
+          <p class="muted frame-help">Clic: punto de interés (la foto llena la caja alrededor de él). Arrastrar: recorte (se encaja entero en la caja; su forma elige 3:2 o 2:3). Flechas: mover el punto (Mayús, más).
+            La línea discontinua es la caja de la página; lo oscurecido no sale.</p>
+          <p class="frame-values"><code>focus: {frame().focus ? `[${frame().focus!.join(', ')}]` : '—'}</code>{' · '}<code>crop: {frame().crop ? `[${frame().crop!.join(', ')}]` : '—'}</code><Show when={preview()}> <span class="muted">original {preview()!.width} × {preview()!.height} px</span></Show></p>
+        </div>
+        <figure class="frame-spread">
+          <div class="frame-pages">
+            <Show when={preview()} fallback={<span class="muted">{previewError() ? '' : 'Dibujando…'}</span>}>{(p) => <>
+              <img src={p().pages.l} alt="Página izquierda con este encuadre" width="240" height="240" />
+              <img src={p().pages.r} alt="Página derecha con este encuadre" width="240" height="240" />
+            </>}</Show>
+          </div>
+          <figcaption class="muted">Izquierda y derecha, como las dibuja el generador (la caja va hacia el lomo). Vista previa: no se escribe nada hasta Guardar.</figcaption>
+          <Show when={previewError()}><p class="error">{previewError()}</p></Show>
+        </figure>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="primary" disabled={!changed()} onClick={() => props.onApply(frame())}>Aplicar</button>
+        <button type="button" disabled={!frame().focus && !frame().crop} onClick={() => setFrame({ focus: null, crop: null })}>Quitar encuadre</button>
+        <button type="button" onClick={props.onCancel}>Cancelar</button>
+      </div>
     </div>
   );
 }

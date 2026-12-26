@@ -46,8 +46,8 @@ extension), and what you add to it is kept on every run:
     fits: `[0.5, 0.5]` the centre, `[0.5, 0]` the top, `[0, 0.5]` the left (each from 0 to 1).
   - `"crop": [left, top, width, height]`: cuts that part of the photo first (in its pixels, upright as
     it is shown), then fits it whole inside the box; its shape picks the box.
-- `"hidden": true`: leaves the photo out of the photobook but keeps its original and entry; remove it
-  to show the photo again.
+- `"hidden": true`: leaves the photo out of the photobook but keeps its original and entry; its pages
+  are not drawn (any it has are left alone). Remove it to show the photo again: the next run draws them.
 
 Run the script again after editing an entry: that page alone is redrawn.
 
@@ -72,7 +72,8 @@ paths to the entry (`left`, `right`). Remove `intro` and run the script: its pag
 ## Taking a photo out
 
 Delete its original from the artist's folder and run the script: its pages and its entry go. An
-artist whose folder is empty goes too. A collection or artist with no folder here is left as it is,
+artist whose folder is empty goes too. An entry moved to a renamed original (the CMS's «Reordenar»
+renumbers the NN and moves each entry, its old page paths still on it) has the old pages removed. A collection or artist with no folder here is left as it is,
 so a copy of the project without the originals changes nothing.
 
 ## The font

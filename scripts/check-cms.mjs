@@ -14,7 +14,12 @@
 // for (S10), a failing regeneration naming its collection and «Descartar subida», a merge commit's
 // changes in the publish guard, the intro text with its fit and preview (S11), the suggested captions
 // and «Pegar pies» parsers (S12, S13), «Salud» (S18) and the deploy status against a mocked GitHub (S19).
-// Screenshots of /admin/ (grid and table) at 1440 × 900 go to the system temp directory (Chrome; CHROME to override).
+// Then T3: the history and «Deshacer» (S20: refusing a commit touching other files, unpublished content
+// changes and a revert that conflicts, which is aborted; a clean one published), hidden photos' pages not
+// drawn again, the framing (S14: the original, a preview drawn by the generator without writing, focus and
+// crop validated, saved and cleared) and the reorder (S15: originals renumbered, a failure halfway rolled
+// back, captions and framing following their photo, the old pages removed, the artists' order).
+// Screenshots of /admin/ (grid, table and framing) at 1440 × 900 go to the system temp directory (Chrome; CHROME to override).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -25,7 +30,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { planPaste, suggestCaption } from './cms/caption.ts';
 import { matchArtist, slug } from './cms/match.ts';
-import { deployState, isLoopback, privateMetadata } from './cms/plugin.ts';
+import { deployState, isLoopback, privateMetadata, renumberPlan } from './cms/plugin.ts';
 
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = mkdtempSync(path.join(tmpdir(), 'cms-'));
@@ -89,6 +94,14 @@ assert.deepEqual(deployState([run('in_progress'), run('completed', 'failure', 'h
 assert.equal(deployState([run('completed', 'cancelled')]).state, 'failure');
 ok('deployState: waiting, queued, in progress, success (skipped counts) and failure (a failed run wins)');
 
+// S15: the renumbering plan: NN from 01 in the new order, the rest of each name kept; only the folder's originals.
+assert.deepEqual(renumberPlan(['01-a.jpg', '02-b.png', 'notes.txt', '.cms-x.tmp'], ['02-b', '01-a']), [{ file: '02-b', from: '02-b.png', to: '01-b.png', stem: '01-b' }, { file: '01-a', from: '01-a.jpg', to: '02-a.jpg', stem: '02-a' }]);
+assert.equal(renumberPlan(['01-a.jpg', '02-b.png'], ['01-a']), null, 'an original left out');
+assert.equal(renumberPlan(['01-a.jpg'], ['01-a', '02-b']), null, 'a file with no original');
+assert.equal(renumberPlan(['01-a.jpg', '01-a.png'], ['01-a', '01-a']), null, 'two originals with one stem');
+assert.equal(renumberPlan(Array.from({ length: 100 }, (_, i) => `${i + 1}-x${i}.jpg`), Array.from({ length: 100 }, (_, i) => `${i + 1}-x${i}`))[0].to, '001-x0.jpg');
+ok('renumberPlan: new NN in the given order, names kept, a folder that does not match refused, 3 digits from 100 photos');
+
 // S18: GPS and personal EXIF fields, read from what sharp writes.
 const tagged = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#777' } }).jpeg()
   .withExif({ IFD0: { Artist: 'Diego Bajo', Make: 'Nikon' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '40/1 25/1 0/1' } }).toBuffer();
@@ -136,7 +149,9 @@ git(root, 'fetch', '-q', 'origin');
 
 process.env.CMS_ROOT = root;
 const { createServer } = await import('vite');
-const server = await createServer({ configFile: path.join(project, 'vite.config.ts'), root: project, logLevel: 'warn', optimizeDeps: { noDiscovery: true, entries: [] }, server: { host: '127.0.0.1', port: 5190, open: false } });
+// Its own dependency cache: the shared node_modules/.vite would be rewritten without the site's deps
+// (noDiscovery), and a dev server already running on the project would answer 504 for them.
+const server = await createServer({ configFile: path.join(project, 'vite.config.ts'), root: project, cacheDir: path.join(tmp, 'vite-cache'), logLevel: 'warn', optimizeDeps: { noDiscovery: true, entries: [] }, server: { host: '127.0.0.1', port: 5190, open: false } });
 await server.listen();
 const base = server.resolvedUrls.local[0].replace(/\/$/, '');
 const { port } = new URL(base);
@@ -436,6 +451,10 @@ setInterval(() => console.log('generando'), 50);
     assert.equal(health.blocking, 1);
     assert.deepEqual(texts('pages'), ['muestra/ana_perez/01-uno: falta artists/ana_perez/01-uno-l.webp']);
     await rejects('publish with a page missing', api('POST', 'publish', { summary: 'x' }), 409, /Faltan páginas generadas \(1\): muestra\/ana_perez\/01-uno/);
+    // Guardar redraws the visible photo's missing page, not the hidden one's (L7: la_perra_blanco).
+    await save([{ id: 'muestra' }]);
+    assert.ok(existsSync(missingPage), 'the visible photo\'s page is drawn again');
+    assert.ok(!existsSync(hiddenPage), 'the hidden photo\'s deleted page is not drawn again');
   } finally { copyFileSync(path.join(tmp, 'page.webp'), missingPage); copyFileSync(path.join(tmp, 'hidden.webp'), hiddenPage); }
   assert.ok(existsSync(path.join(root, 'source/collections/muestra/intro.jpg')), 'Salud changes no file');
   ok('Salud: captions missing, big originals and pages, GPS/Artist metadata as warnings; a visible photo\'s missing page blocks Publicar, a hidden one\'s not');
@@ -485,6 +504,52 @@ setInterval(() => console.log('generando'), 50);
 
   await rejects('nothing to publish', api('POST', 'publish', { summary: 'x' }), 409, /nada que publicar/i);
   ok('Publicar with nothing to commit refuses');
+
+  // --- S20: history and «Deshacer». ---
+  let history = (await api('GET', 'history')).body.commits;
+  assert.deepEqual([history[0].subject, history[0].pushed, history[0].revertible], ['content: prueba del CMS', true, true]);
+  assert.equal(history[0].files, git(root, 'show', '--name-only', '--format=', 'HEAD').split('\n').length);
+  assert.ok(!Number.isNaN(Date.parse(history[0].date)));
+  const startCommit = history.at(-1);
+  assert.deepEqual([startCommit.subject, startCommit.revertible], ['start', false]);
+  await rejects('revert a commit touching other files', api('POST', 'revert', { sha: startCommit.sha }), 409, /otros archivos \(.*README\.md/);
+  await rejects('revert by a bad sha', api('POST', 'revert', { sha: 'HEAD~1' }), 400, /sha/);
+  await rejects('revert an unknown commit', api('POST', 'revert', { sha: '0'.repeat(40) }), 404);
+  await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '01-uno', caption: 'A' }] }]);
+  await rejects('revert with unpublished content changes', api('POST', 'revert', { sha: history[0].sha }), 409, /cambios sin publicar/);
+  git(root, 'add', '--', 'public/collections');
+  git(root, 'commit', '-q', '-m', 'content: a');
+  const commitA = git(root, 'rev-parse', 'HEAD');
+  await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '01-uno', caption: 'B' }] }]);
+  git(root, 'add', '--', 'public/collections');
+  git(root, 'commit', '-q', '-m', 'content: b');
+  const commitB = git(root, 'rev-parse', 'HEAD');
+  history = (await api('GET', 'history')).body.commits;
+  assert.deepEqual(history.slice(0, 3).map((c) => [c.subject, c.pushed]), [['content: b', false], ['content: a', false], ['content: prueba del CMS', true]]);
+  // Compared without line endings: with core.autocrlf (Windows) the abort checks the file out again as CRLF, the same content to git.
+  const beforeConflict = jsonText().replace(/\r\n/g, '\n');
+  result = await api('POST', 'revert', { sha: commitA });
+  assert.equal(result.status, 409, JSON.stringify(result.body));
+  assert.match(result.body.error, /No se puede deshacer .* limpiamente.*nada ha cambiado/);
+  assert.equal(jsonText().replace(/\r\n/g, '\n'), beforeConflict, 'collection.json as it was');
+  assert.equal(git(root, 'rev-parse', 'HEAD'), commitB, 'no commit made');
+  assert.equal(git(root, 'status', '--porcelain', '--', 'public/collections'), '', 'the revert was aborted, nothing left');
+  assert.ok(!existsSync(path.join(root, '.git', 'REVERT_HEAD')), 'no revert in progress');
+  result = await api('POST', 'revert', { sha: commitB.slice(0, 7) });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal(result.body.message, 'Revert "content: b"');
+  assert.equal(git(root, 'rev-parse', 'HEAD~1'), commitB, 'a new commit on top, nothing reset');
+  assert.equal(photo('01-uno').caption, 'A');
+  assert.deepEqual(git(root, 'show', '--name-only', '--format=', 'HEAD').split('\n').filter((f) => !f.startsWith('public/collections/')), []);
+  history = (await api('GET', 'history')).body.commits;
+  assert.deepEqual([history[0].subject, history[0].pushed, history[0].revertible], ['Revert "content: b"', false, true]);
+  status = await api('GET', 'publish');
+  assert.equal(status.body.ahead.length, 3);
+  result = await api('POST', 'publish', { summary: 'no se usa' });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal(git(remote, 'rev-parse', 'main'), git(root, 'rev-parse', 'HEAD'));
+  assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'Revert "content: b"');
+  ok('history: content commits with date, files and pushed; Deshacer refuses other files, unpublished changes and a conflict (aborted), reverts cleanly as a new commit Publicar pushes');
 
   // R1-001: a merge commit's own changes (here README, edited while merging) count in the publish guard.
   git(root, 'checkout', '-q', '-b', 'lado');
@@ -584,10 +649,94 @@ setInterval(() => console.log('generando'), 50);
   assert.equal(git(remote, 'rev-parse', 'main'), remoteHead);
   ok('Publicar refuses while non-content files are staged');
 
+  // --- S14: framing. ---
+  const pagesDir = path.join(root, 'public/collections/muestra/artists/ana_perez');
+  const original = await fetch(`${base}/__cms/original?collection=muestra&artist=ana_perez&file=01-uno`);
+  assert.equal(original.headers.get('content-type'), 'image/webp');
+  const originalMeta = await sharp(Buffer.from(await original.arrayBuffer())).metadata();
+  assert.deepEqual([originalMeta.width, originalMeta.height], [600, 400]);
+  await rejects('original by traversal', raw('GET', '/__cms/original?collection=muestra&artist=ana_perez&file=..%2F..%2F..%2FREADME'), 404);
+  await rejects('original of a bad artist id', raw('GET', '/__cms/original?collection=muestra&artist=..&file=01-uno'), 400);
+  const unoPage = path.join(pagesDir, '01-uno-r.webp');
+  const unoTime = statSync(unoPage).mtimeMs;
+  const textBeforeFrame = jsonText();
+  // The right page at 480 px: the 600 × 400 photo (#a04030) fills the 3:2 box (sheet x 196–2506, so 34–430);
+  // cut to a 200 × 400 strip it fits the 2:3 box whole, 1113 wide round x 1358 (so about 137–328).
+  const pagePixel = async (dataUrl, x, y) => { const { data, info } = await sharp(Buffer.from(dataUrl.split(',')[1], 'base64')).raw().toBuffer({ resolveWithObject: true }); return [...data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3)]; };
+  const isPhoto = (rgb) => Math.abs(rgb[0] - 160) < 20 && Math.abs(rgb[1] - 64) < 20 && Math.abs(rgb[2] - 48) < 20;
+  let frame = await api('POST', 'frame-preview', { collection: 'muestra', artist: 'ana_perez', file: '01-uno' });
+  assert.equal(frame.status, 200, JSON.stringify(frame.body));
+  assert.deepEqual([frame.body.width, frame.body.height, frame.body.boxes], [600, 400, { landscape: [2310, 1540], portrait: [1484, 2226] }]);
+  assert.ok(isPhoto(await pagePixel(frame.body.pages.r, 60, 240)), 'whole: the photo fills the 3:2 box');
+  frame = await api('POST', 'frame-preview', { collection: 'muestra', artist: 'ana_perez', file: '01-uno', crop: [0, 0, 200, 400], focus: null });
+  assert.equal(frame.status, 200, JSON.stringify(frame.body));
+  assert.ok(!isPhoto(await pagePixel(frame.body.pages.r, 60, 240)) && isPhoto(await pagePixel(frame.body.pages.r, 230, 240)), 'the crop drawn in the 2:3 box');
+  assert.ok(isPhoto(await pagePixel(frame.body.pages.l, 250, 240)) && !isPhoto(await pagePixel(frame.body.pages.l, 140, 240)), 'mirrored on the left page');
+  assert.equal(jsonText(), textBeforeFrame, 'a preview writes nothing');
+  assert.equal(statSync(unoPage).mtimeMs, unoTime, 'nor draws the page');
+  await rejects('preview with a crop outside the photo', api('POST', 'frame-preview', { collection: 'muestra', artist: 'ana_perez', file: '01-uno', crop: [500, 0, 200, 100] }), 400, /se sale de la foto \(600 × 400\)/);
+  await rejects('preview with a bad focus', api('POST', 'frame-preview', { collection: 'muestra', artist: 'ana_perez', file: '01-uno', focus: [2, 0] }), 400, /focus/);
+  await rejects('preview of an unknown photo', api('POST', 'frame-preview', { collection: 'muestra', artist: 'ana_perez', file: 'nope' }), 404);
+  const frameEdit = (change) => api('POST', 'save', { collections: [{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '01-uno', ...change }] }] });
+  await rejects('focus out of range', frameEdit({ focus: [1.5, 0] }), 400, /focus/);
+  await rejects('focus not a pair', frameEdit({ focus: [0.5] }), 400, /focus/);
+  await rejects('crop not in whole pixels', frameEdit({ crop: [0, 0, 10.5, 10] }), 400, /crop/);
+  await rejects('crop of zero width', frameEdit({ crop: [0, 0, 0, 10] }), 400, /crop/);
+  await rejects('crop outside the original', frameEdit({ crop: [500, 0, 200, 100] }), 400, /se sale de la foto/);
+  await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '01-uno', focus: [0.25, 0.5], crop: [0, 0, 400, 400] }] }]);
+  assert.deepEqual([photo('01-uno').focus, photo('01-uno').crop], [[0.25, 0.5], [0, 0, 400, 400]]);
+  const statePhoto = (await api('GET', 'state')).body.collections.find((c) => c.id === 'muestra').artists.find((a) => a.id === 'ana_perez').photos.find((p) => p.file === '01-uno');
+  assert.deepEqual([statePhoto.focus, statePhoto.crop], [[0.25, 0.5], [0, 0, 400, 400]]);
+  assert.ok(statSync(unoPage).mtimeMs > unoTime, 'Guardar redrew the page');
+  await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '01-uno', focus: null, crop: null }] }]);
+  assert.ok(!('focus' in photo('01-uno')) && !('crop' in photo('01-uno')), '«Quitar encuadre» clears both');
+  await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '01-uno', crop: [0, 0, 200, 400] }] }]);
+  ok('framing: the original upright, a preview drawn by the generator (both sides) without writing, focus and crop validated, saved, shown in state and cleared');
+
+  // --- S15: reorder. ---
+  const artistDir = path.join(root, 'source/collections/muestra/ana_perez');
+  const order = { artist: 'ana_perez', files: ['04-cuatro', '01-uno', '03-tres-foto', '02-dos'] };
+  await rejects('photo order missing a photo', api('POST', 'save', { collections: [{ id: 'muestra', photoOrder: [{ artist: 'ana_perez', files: ['01-uno', '02-dos'] }] }] }), 400, /cada uno una vez/);
+  await rejects('photo order with a repeat', api('POST', 'save', { collections: [{ id: 'muestra', photoOrder: [{ artist: 'ana_perez', files: ['01-uno', '01-uno', '02-dos', '03-tres-foto'] }] }] }), 400, /cada uno una vez/);
+  await rejects('artist order not every artist', api('POST', 'save', { collections: [{ id: 'muestra', artistOrder: ['ana_perez'] }] }), 400, /orden de artistas/);
+  await rejects('photo order of an unknown artist', api('POST', 'save', { collections: [{ id: 'muestra', photoOrder: [{ artist: 'nadie', files: [] }] }] }), 404);
+  const namesBefore = readdirSync(artistDir).sort();
+  const pagesBefore = readdirSync(pagesDir).sort();
+  // Three renames to make, through temporary names: the fifth of six fails, in the second phase.
+  process.env.CMS_FAIL_RENAME_AFTER = '5';
+  try {
+    await rejects('a renumbering failing halfway', api('POST', 'save', { collections: [{ id: 'muestra', photoOrder: [order] }] }), 500, /No se pudo renumerar muestra\/ana_perez.*quedan como estaban/);
+  } finally { delete process.env.CMS_FAIL_RENAME_AFTER; }
+  assert.deepEqual(readdirSync(artistDir).sort(), namesBefore, 'every rename undone');
+  assert.deepEqual(readdirSync(pagesDir).sort(), pagesBefore, 'no page touched');
+  ok('reorder: orders validated; a renumbering that fails halfway is rolled back, collection.json and the pages untouched');
+
+  const tresTime = statSync(path.join(pagesDir, '03-tres-foto-r.webp')).mtimeMs;
+  const artistsBefore = muestra().artists.map((a) => a.id);
+  result = await save([{ id: 'muestra', artistOrder: [...artistsBefore].reverse(), photoOrder: [order], photos: [{ artist: 'ana_perez', file: '01-uno', caption: 'Uno' }] }]);
+  assert.deepEqual(readdirSync(artistDir).sort(), ['01-cuatro.png', '02-uno.jpg', '03-tres-foto.png', '04-dos.jpg']);
+  assert.deepEqual(muestra().artists.map((a) => a.id), [...artistsBefore].reverse(), 'the artists in their new order');
+  const ana = muestra().artists.find((a) => a.id === 'ana_perez').photos;
+  assert.deepEqual(ana.map((p) => [p.file, p.caption, p.hidden, p.crop]), [['01-cuatro', undefined, undefined, undefined], ['02-uno', 'Uno', undefined, [0, 0, 200, 400]], ['03-tres-foto', undefined, undefined, undefined], ['04-dos', 'con docs', true, undefined]], 'captions, framing and hidden follow their photo');
+  assert.deepEqual(ana.map((p) => p.right), ana.map((p) => `artists/ana_perez/${p.file}-r.webp`));
+  const pagesNow = readdirSync(pagesDir).filter((name) => /^0\d-/.test(name)).sort();
+  assert.deepEqual(pagesNow, ['01-cuatro-l.webp', '01-cuatro-r.webp', '02-uno-l.webp', '02-uno-r.webp', '03-tres-foto-l.webp', '03-tres-foto-r.webp'], 'the old names\' pages removed, the hidden photo\'s not drawn');
+  assert.equal(statSync(path.join(pagesDir, '03-tres-foto-r.webp')).mtimeMs, tresTime, 'a photo whose name did not change is not redrawn');
+  assert.match(result.log, /02-uno: renamed, old pages removed \(artists\/ana_perez\/01-uno-l\.webp/);
+  const cacheKeys = Object.keys(JSON.parse(readFileSync(path.join(root, 'source/collections/.pages-cache.json'), 'utf8'))).filter((key) => key.startsWith('muestra/ana_perez/')).sort();
+  assert.deepEqual(cacheKeys, ['muestra/ana_perez/01-cuatro', 'muestra/ana_perez/02-uno', 'muestra/ana_perez/03-tres-foto']);
+  assert.ok(!readdirSync(artistDir).some((name) => name.startsWith('.')), 'no temporary name left');
+  assert.equal((await api('GET', 'health')).body.blocking, 0);
+  ok('reorder: originals renumbered, entries moved with their caption, framing and hidden, old pages and cache keys gone, the artists reordered');
+
+  await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '04-dos', hidden: false }] }]);
+  assert.ok(['l', 'r'].every((side) => existsSync(path.join(pagesDir, `04-dos-${side}.webp`))), 'shown again, its pages are drawn');
+  ok('a hidden photo shown again gets its pages on the next Guardar');
+
   // --- A look at the panel. ---
   const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   if (existsSync(chrome)) {
-    for (const [name, query] of [['cms-admin-1440.png', ''], ['cms-admin-table-1440.png', '?vista=tabla']]) {
+    for (const [name, query] of [['cms-admin-1440.png', ''], ['cms-admin-table-1440.png', '?vista=tabla'], ['cms-admin-frame-1440.png', '?encuadre=muestra/ana_perez/02-uno']]) {
       const shot = path.join(tmpdir(), name);
       const profile = path.join(tmp, 'chrome');
       spawnSync(chrome, ['--headless=new', '--no-first-run', `--user-data-dir=${profile}`, '--window-size=1440,900', '--hide-scrollbars', '--virtual-time-budget=8000', `--screenshot=${shot}`, `${base}/admin/${query}`], { stdio: 'ignore', timeout: 60000 });

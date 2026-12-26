@@ -75,7 +75,18 @@ update the section it belongs to rather than appending a dated entry.
   only ever taken by the owner; a table view with «Sin pie»/«Ocultas» filters and «Pegar pies»;
   «Salud» warnings that block Publicar only for a visible photo's missing pages (a hidden photo's
   pages may be gone, as one in the real data is); and the deploy status from GitHub Actions (gh, else
-  the public API) after Publicar.
+  the public API) after Publicar. T3: «Encuadre» shows the original with the page's box over it and
+  previews both pages drawn by the generator's own composePage on the server (nothing written); a click
+  sets `focus`, a drag `crop`, free in shape because the generator fits a crop whole in the box its shape
+  picks. «Reordenar»: the artists' order is their array order in collection.json (the photobook's; the
+  artist list sorts by name), a photo's is its original's NN, so Guardar renumbers the originals (two
+  passes through dot-named temporary files, all undone on any failure) and moves each entry, keeping its
+  old page paths so the generator removes those pages. «Historial» lists the content commits and
+  «Deshacer» is `git revert --no-edit` of a content-only non-merge commit as a new local commit for
+  Publicar, aborted when it does not apply cleanly; never reset or forced. It reverts public/collections
+  only: the originals are not in git, so a later Guardar redraws from them. check-cms runs its Vite with
+  its own cache dir: sharing node_modules/.vite rewrote the deps of a dev server already running (504
+  for three and leafthrough until it restarts).
 
 ## Decisions to keep
 
@@ -744,7 +755,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 - A photo is shown whole, sized by its long side as above, unless its entry frames it: `focus`
   [x, y] fills the box round that point, `crop` [left, top, width, height] cuts first and fits the cut
   whole in the box (the owner asked to reframe landscapes by hand). `hidden: true` keeps the original and entry
-  but the loader drops the photo (`loadCollection`). Captions are written per photo in
+  but the loader drops the photo (`loadCollection`), and the generator does not draw its pages (any it has
+  are left alone; showing it again draws them), so a hidden photo whose pages were deleted stays so (L7 of
+  odd/tasks/cms.md: saving redrew la_perra_blanco's). An entry whose file was renamed keeps its old page
+  paths until the run, which removes those pages. Captions are written per photo in
   `collection.json` (`caption`, the owner's choice), and the script keeps every field it does not
   write (`name`, `caption`, `focus`, `crop`, `hidden`); a new artist gets a name from its folder.
   Deleting an original removes its pages and entry on the next run; an artist or collection with no

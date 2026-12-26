@@ -227,10 +227,16 @@ try {
     near(at(Math.round(640 * PAGE / 2800), 489), BLUE, 20, 'the focus filled the -r box');
   }
 
-  // Hidden: kept in collection.json, left out of the site.
+  // Hidden: kept in collection.json, left out of the site; its pages are not drawn, those it has left alone.
+  const squarePages = ['l', 'r'].map((side) => file('los-retratos', '02-square', side));
+  const squareTime = await mtime(squarePages[1]);
   await editPhoto('los-retratos', '02-square', (p) => { p.hidden = true; });
-  assert.match(run(), /^1 pages drawn, 3 unchanged, 0 removed/);
+  assert.match(run(), /^0 pages drawn, 3 unchanged, 0 removed, 1 hidden \(not drawn\); collection.json updated$/);
   assert.equal((await temporal()).artists[1].photos[1].hidden, true, 'hidden stays on its entry');
+  assert.equal(await mtime(squarePages[1]), squareTime, 'a hidden photo\'s existing pages are left alone');
+  for (const f of squarePages) await unlink(f);
+  assert.match(run(), /^0 pages drawn, 3 unchanged, 0 removed, 1 hidden \(not drawn\)$/);
+  assert.ok(squarePages.every((f) => !existsSync(f)), 'a hidden photo whose pages were deleted is not drawn again');
 
   const base = process.env.TEST_URL || 'http://127.0.0.1:5173';
   if (await fetch(base).then((r) => r.ok, () => false)) {
@@ -269,13 +275,17 @@ try {
 
   // A removed original takes its pages and entry; the other photos keep theirs.
   await unlink(path.join(source, 'los-retratos', '03-cut.jpg'));
-  assert.match(run(), /^0 pages drawn, 3 unchanged, 1 removed; collection.json updated$/);
+  assert.match(run(), /^0 pages drawn, 2 unchanged, 1 removed, 1 hidden \(not drawn\); collection.json updated$/);
   assert.ok(!existsSync(file('los-retratos', '03-cut', 'l')) && !existsSync(file('los-retratos', '03-cut', 'r')), 'the removed original\'s pages are gone');
   entry = await temporal();
   assert.deepEqual(entry.artists[1].photos.map((p) => [p.file, p.caption, p.hidden, p.focus]), [['01-portrait', undefined, undefined, [0.5, 0.5]], ['02-square', 'Título de la fotografía, 2026', true, undefined]], 'its entry is gone, the others intact');
   assert.equal(entry.artists[0].name, 'Owner Name');
   assert.equal(JSON.stringify((await readJson()).collections[0]), entreBefore, 'Entre tupés untouched');
-  console.log('Runs: lists, names, captions, cache, owner edits, hidden and a removed original passed.');
+  // Shown again: its pages are drawn on the next run.
+  await editPhoto('los-retratos', '02-square', (p) => { delete p.hidden; });
+  assert.match(run(), /^1 pages drawn, 2 unchanged, 0 removed$/);
+  assert.ok(squarePages.every((f) => existsSync(f)), 'showing it again draws its pages');
+  console.log('Runs: lists, names, captions, cache, owner edits, hidden (not drawn, shown again drawn) and a removed original passed.');
 
   // The intro spread: its text set inside a right page's 2:3 box (616–2100 from the spine, top 224), on the paper.
   const P = BOX.portrait;

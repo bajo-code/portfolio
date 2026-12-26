@@ -12,9 +12,11 @@
 //
 // It rewrites each artist's photo list in collection.json from the folder, keeping what the owner wrote
 // (the artist's name, and each photo's caption, focus, crop and hidden); a new artist gets a name made from its
-// folder's. An original removed from a folder takes its pages and its entry with it; an artist or collection
-// without a folder here is left alone (so a clone without the originals changes nothing). Pages whose
-// original and entry are unchanged are skipped (source/collections/.pages-cache.json).
+// folder's. An original removed from a folder takes its pages and its entry with it, and an entry whose
+// file was renamed (the CMS renumbering the NN, its old page paths still on it) has its old pages removed;
+// an artist or collection without a folder here is left alone (so a clone without the originals changes
+// nothing). A hidden photo's pages are not drawn (any it has are left alone; showing it again draws them).
+// Pages whose original and entry are unchanged are skipped (source/collections/.pages-cache.json).
 //
 // A collection's `intro` ({ photo, text, caption?, focus?, crop? }) is its intro spread, first after the cover:
 // the photo (source/collections/<id>/<photo>.jpg|…, beside the artists' folders) as a left page, intro-l.webp,
@@ -360,7 +362,7 @@ async function main() {
   const config = JSON.parse(text);
   const cache = JSON.parse(await readFile(cachePath, 'utf8').catch(() => '{}'));
   const font = await loadFont(path.join(root, 'source', 'fonts', 'Archivo-Regular.ttf'));
-  let drawn = 0, skipped = 0, removed = 0;
+  let drawn = 0, skipped = 0, removed = 0, hidden = 0;
   for (const collectionId of await folders(sourceDir)) {
     if (only.length && !only.includes(collectionId)) continue;
     const collection = config.collections.find((item) => item.id === collectionId);
@@ -414,19 +416,25 @@ async function main() {
         const key = `${collectionId}/${artistId}/${file}`;
         const hash = createHash('sha1').update(`${VERSION}\n${JSON.stringify(owner)}\n`).update(await readFile(original)).digest('hex');
         const outputs = [photo.left, photo.right].map((page) => path.join(publicDir, collectionId, page));
+        if (owner.hidden) { hidden++; continue; }
         if (cache[key] === hash && (await Promise.all(outputs.map((out) => readFile(out).then(() => true, () => false)))).every(Boolean)) { skipped++; continue; }
         for (const [i, side] of ['l', 'r'].entries()) await writePage(await composePage(original, owner, font, side), outputs[i], side);
         cache[key] = hash;
         drawn++;
         console.log(`  ${key}${owner.caption ? ` «${owner.caption}»` : ''}`);
       }
-      // Generated photos whose original is gone: their pages and entries go.
-      for (const gone of artist.photos.filter((photo) => photo.file && !photos.some((kept) => kept.file === photo.file))) {
-        for (const page of [gone.left, gone.right]) await unlink(path.join(publicDir, collectionId, page)).catch(() => {});
-        delete cache[`${collectionId}/${artistId}/${gone.file}`];
+      // Generated photos whose original is gone: their pages and entries go. An entry renamed to a new file
+      // still names its old pages: those go too, unless a photo of the new list uses that path.
+      const kept = new Set(photos.flatMap((photo) => [photo.left, photo.right]));
+      for (const old of artist.photos.filter((photo) => photo.file)) {
+        const gone = !photos.some((photo) => photo.file === old.file);
+        const stale = [old.left, old.right].filter((page) => typeof page === 'string' && page.startsWith(`artists/${artistId}/`) && !kept.has(page));
+        if (!gone && !stale.length) continue;
+        for (const page of stale) await unlink(path.join(publicDir, collectionId, page)).catch(() => {});
         removed++;
-        console.log(`  - ${collectionId}/${artistId}/${gone.file}: original removed, pages and entry removed`);
+        console.log(`  - ${collectionId}/${artistId}/${old.file}: ${gone ? 'original removed, pages and entry removed' : `renamed, old pages removed (${stale.join(', ')})`}`);
       }
+      for (const key of Object.keys(cache)) if (key.startsWith(`${collectionId}/${artistId}/`) && !photos.some((photo) => key === `${collectionId}/${artistId}/${photo.file}`)) delete cache[key];
       // With a folder, the artist's photos are its originals: earlier hand-made entries (no "file") leave the list, their files stay.
       const handMade = artist.photos.filter((photo) => !photo.file).length;
       if (handMade) console.warn(`  ! ${artistId}: ${handMade} earlier pages replaced by the folder's (their files are kept)`);
@@ -437,7 +445,7 @@ async function main() {
   const next = `${JSON.stringify(config, null, 2)}\n`;
   if (next !== text) await writeFile(jsonPath, next);
   await writeFile(cachePath, `${JSON.stringify(cache, null, 2)}\n`);
-  console.log(`${drawn} pages drawn, ${skipped} unchanged, ${removed} removed${next !== text ? '; collection.json updated' : ''}`);
+  console.log(`${drawn} pages drawn, ${skipped} unchanged, ${removed} removed${hidden ? `, ${hidden} hidden (not drawn)` : ''}${next !== text ? '; collection.json updated' : ''}`);
 }
 
 if (path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) await main();
