@@ -54,15 +54,18 @@ update the section it belongs to rather than appending a dated entry.
   drawn from the originals in `source/collections/` by `scripts/build-photobook-pages.mjs` (The data, below).
 - **The CMS** (`bun run cms`, `/admin/`; README, CMS): the owner's local panel to edit the metadata
   (owner's choice «Solo en local»): a dev-server plugin (`scripts/cms/plugin.ts`, `apply: 'serve'`) with
-  its page (`admin/index.html`, `src/cms/`), absent from the build; its API refuses a non-loopback Host
-  or Origin. collection.json has no subtitle field, so the subtitle it edits is `year`, the line the
+  its page (`admin/index.html`, `src/cms/`), absent from the build; its API refuses a non-loopback
+  connection, Host or Origin. collection.json has no subtitle field, so the subtitle it edits is `year`, the line the
   page shows under the title (the info table's «Año», the Índice's dates); the title is `title`.
   «Borrar» only hides (`hidden`, the owner's «ocultar»); nothing is deleted. Edits wait in the page
   until «Guardar», which writes collection.json atomically and runs the generator for the collections
   touched. A name close to an existing artist's (normalised, edit distance 1–2, or one inside the
   other) is asked about before a new artist is made. «Publicar» commits only `public/collections/`
   and pushes to main only as a fast-forward, and refuses while other files are staged or the branch
-  has unpublished commits touching other files, so code never goes out with content.
+  has unpublished commits touching other files, so code never goes out with content; content-only
+  commits ahead (a push that failed after its commit) count as publishable, so a retry finishes the
+  push. It refuses while uploads await Guardar's regeneration. Git and the generator run with
+  timeouts (60 s, 15 min) and git never prompts.
 
 ## Decisions to keep
 

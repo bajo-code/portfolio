@@ -10,10 +10,10 @@ import './cms.css';
 type Photo = { file: string | null; caption: string; hidden: boolean; thumb: string | null };
 type Artist = { id: string; name: string; photos: Photo[] };
 type Collection = { id: string; title: string; year: string; kind: string; soon: boolean; hasSource: boolean; artists: Artist[] };
-type State = { pagesUrl: string; maxUpload: number; collections: Collection[] };
+type State = { pagesUrl: string; maxUpload: number; pending: string[]; collections: Collection[] };
 type Upload = { key: number; collection: string; artistId: string | null; newArtist: string | null; confirmNew: boolean; file: File; preview: string | null };
 type PhotoEdit = { hidden?: boolean; caption?: string };
-type PublishStatus = { files: { status: string; path: string }[]; stagedOther: string[]; aheadOther: string[]; branch: string; pagesUrl: string };
+type PublishStatus = { files: { status: string; path: string }[]; stagedOther: string[]; aheadOther: string[]; ahead: string[]; branch: string; pagesUrl: string };
 
 const ACCEPT = /\.(jpe?g|png|tiff?|webp)$/i;
 const PREVIEWABLE = /\.(jpe?g|png|webp)$/i;
@@ -33,7 +33,6 @@ function App() {
   const [log, setLog] = createSignal('');
   const [error, setError] = createSignal('');
   const [notice, setNotice] = createSignal('');
-  const [regenerate, setRegenerate] = createSignal<string[]>([]);
   const [summary, setSummary] = createSignal('actualiza las colecciones');
   let uploadKey = 0;
 
@@ -68,7 +67,8 @@ function App() {
     if (photos.length) entry.photos = photos;
     return Object.keys(entry).length > 1 ? [entry] : [];
   }));
-  const count = createMemo(() => changes().reduce((n, c) => n + (c.title !== undefined ? 1 : 0) + (c.year !== undefined ? 1 : 0) + (c.photos?.length ?? 0), 0) + edits.uploads.length);
+  // Uploads already saved but not regenerated yet (a batch that failed halfway) count too, so Guardar can finish them.
+  const count = createMemo(() => changes().reduce((n, c) => n + (c.title !== undefined ? 1 : 0) + (c.year !== undefined ? 1 : 0) + (c.photos?.length ?? 0), 0) + edits.uploads.length + (data()?.pending.length ?? 0));
   const invalid = createMemo(() => (data()?.collections ?? []).filter((c) => !titleOf(c).trim()).map((c) => c.id));
 
   // A one-line description of what is about to be saved, the publish commit's default summary.
@@ -99,10 +99,9 @@ function App() {
         const saved = await api<{ saved: string }>(`upload?${query}`, { method: 'POST', body: upload.file, headers: { 'Content-Type': upload.file.type || 'application/octet-stream' } })
           .catch((e: Error) => { throw new Error(`${upload.file.name}: ${e.message}`); });
         appendLog(`  → ${saved.saved}\n`);
-        setRegenerate((ids) => [...new Set([...ids, upload.collection])]);
         removeUpload(upload.key);
       }
-      const response = await fetch('/__cms/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ collections: changes(), regenerate: regenerate() }) });
+      const response = await fetch('/__cms/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ collections: changes() }) });
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `HTTP ${response.status}`);
       let done: { ok: boolean; code?: number; text?: string } | null = null;
       let buffer = '';
@@ -119,13 +118,13 @@ function App() {
       }
       // collection.json is written by now, whatever the generator did.
       setEdits('titles', reconcile({})); setEdits('years', reconcile({})); setEdits('photos', reconcile({}));
-      setRegenerate([]);
       setSummary(description);
       await load();
       if (!done?.ok) throw new Error(`collection.json se guardó, pero el generador de páginas falló (código ${done?.code ?? '?'}${done?.text ? `: ${done.text}` : ''}). Mira el registro.`);
       setNotice('Guardado. Páginas regeneradas.');
     } catch (e) {
       setError((e as Error).message);
+      await load().catch(() => {}); // what did get saved (uploads pending regeneration, new artists)
     } finally {
       setBusy(false);
     }
@@ -162,7 +161,7 @@ function App() {
   }
   const blocked = () => {
     const s = status();
-    return !s || !s.files.length || s.stagedOther.length > 0 || s.aheadOther.length > 0;
+    return !s || (!s.files.length && !s.ahead.length) || s.stagedOther.length > 0 || s.aheadOther.length > 0;
   };
 
   const onKey = (event: KeyboardEvent) => {
@@ -265,8 +264,12 @@ function App() {
             {(s) => (
               <form onSubmit={publish}>
                 <p>Rama <strong>{s().branch}</strong> → <code>origin/main</code>. Se hará commit solo de <code>public/collections/</code>:</p>
-                <Show when={s().files.length} fallback={<p class="muted">No hay nada que publicar.</p>}>
+                <Show when={s().files.length} fallback={<p class="muted">{s().ahead.length ? 'Sin cambios nuevos.' : 'No hay nada que publicar.'}</p>}>
                   <ul class="files"><For each={s().files}>{(f) => <li><code>{f.status}</code> {f.path}</li>}</For></ul>
+                </Show>
+                <Show when={s().ahead.length}>
+                  <p>Commits en local sin subir (se subirán también):</p>
+                  <ul class="files"><For each={s().ahead}>{(line) => <li><code>{line.slice(0, line.indexOf(' '))}</code> {line.slice(line.indexOf(' ') + 1)}</li>}</For></ul>
                 </Show>
                 <Show when={s().stagedOther.length}><p class="error">Hay otros archivos preparados (staged): {s().stagedOther.join(', ')}. No se publicará hasta sacarlos del índice.</p></Show>
                 <Show when={s().aheadOther.length}><p class="error">La rama tiene commits sin publicar que tocan otros archivos ({s().aheadOther.slice(0, 5).join(', ')}). Publica desde main al día.</p></Show>

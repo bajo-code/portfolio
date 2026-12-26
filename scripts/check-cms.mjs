@@ -7,17 +7,21 @@
 // without deleting files, title and subtitle, uploads (existing artist, near-duplicate name asked
 // about, new artist created), Guardar regenerating the pages, Publicar committing only
 // public/collections and pushing fast-forward, refusing a non-fast-forward, nothing to commit and
-// staged non-content files, and the API refusing traversal, bad input and a non-loopback Origin.
+// staged non-content files and a branch with non-content commits ahead, retrying a push that failed
+// (or timed out) after its commit, refusing to publish uploads not yet regenerated, a failed write
+// leaving no temporary file, and the API refusing traversal, bad input and a non-loopback
+// connection, Host or Origin.
 // A screenshot of /admin/ at 1440 × 900 goes to the system temp directory (Chrome; CHROME to override).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { matchArtist, slug } from './cms/match.ts';
+import { isLoopback } from './cms/plugin.ts';
 
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = mkdtempSync(path.join(tmpdir(), 'cms-'));
@@ -41,6 +45,12 @@ assert.deepEqual(matchArtist('Radions', artists).near.map((a) => a.id), ['the_ra
 assert.deepEqual(matchArtist('Lúa Gómez', artists), { exact: null, near: [] });
 assert.equal(slug('Lúa Gómez & Co.'), 'lua_gomez_co');
 ok('matchArtist: accents/case/spaces exact, near by edit distance and containment, new names alone');
+
+// R1-001: loopback Host and Origin headers are not enough; the connection itself must be local.
+const fromAddress = (remoteAddress) => ({ headers: { host: '127.0.0.1:5173', origin: 'http://127.0.0.1:5173' }, socket: { remoteAddress } });
+for (const address of ['127.0.0.1', '127.1.2.3', '::1', '::ffff:127.0.0.1']) assert.equal(isLoopback(fromAddress(address)), true, address);
+for (const address of ['192.168.1.20', '10.0.0.2', '::ffff:10.0.0.2', 'fe80::1', '1127.0.0.1', '::ffff:127.0.0.1.evil', undefined]) assert.equal(isLoopback(fromAddress(address)), false, String(address));
+ok('isLoopback: the connection must come from a loopback address, whatever Host and Origin say');
 
 // --- The temporary project. ---
 mkdirSync(path.join(root, 'scripts'), { recursive: true });
@@ -103,8 +113,8 @@ const api = async (method, url, body, headers = {}) => {
   }
   return { status: response.status, body: JSON.parse(text) };
 };
-const save = async (collections, regenerate) => {
-  const result = await api('POST', 'save', { collections, ...(regenerate ? { regenerate } : {}) });
+const save = async (collections) => {
+  const result = await api('POST', 'save', { collections });
   assert.equal(result.status, 200, JSON.stringify(result.body));
   assert.ok(result.done?.ok, `generator failed:\n${result.log}`);
   return result;
@@ -193,6 +203,17 @@ try {
   await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '01-uno', hidden: false }] }]);
   assert.ok(!('hidden' in photo('01-uno')));
   ok('Mostrar: hidden goes');
+
+  // R4-004: a write that fails (collection.json read-only on Windows, its folder elsewhere) keeps the
+  // file as it was and leaves no temporary file anywhere Publicar or the user could commit it.
+  const dataFile = path.join(root, 'public/collections/collection.json');
+  const locked = process.platform === 'win32' ? dataFile : path.dirname(dataFile);
+  chmodSync(locked, process.platform === 'win32' ? 0o444 : 0o555);
+  try {
+    await rejects('collection.json not writable', api('POST', 'save', { collections: [{ id: 'muestra', title: 'No se escribe' }] }), 500);
+  } finally { chmodSync(locked, process.platform === 'win32' ? 0o644 : 0o755); }
+  assert.deepEqual([root, path.dirname(dataFile)].flatMap((dir) => readdirSync(dir).filter((name) => name.endsWith('.tmp'))), []);
+  ok('a failed write leaves collection.json as it was and no temporary file behind');
   // Borrar sends the same change as Ocultar (src/cms/main.tsx): the photo hides, nothing is deleted.
   await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '02-dos', hidden: true }] }]);
   assert.equal(photo('02-dos').hidden, true);
@@ -222,11 +243,16 @@ try {
   assert.equal(result.body.saved, 'source/collections/muestra/ana_perz/01-cinco.webp');
   ok('new artist created (folder slug, name kept with its accents); a near match created only when confirmed');
 
-  result = await save([], ['muestra']);
+  // R4-002: saved uploads wait for Guardar's regeneration (the panel counts them as unsaved, even after a
+  // batch failed halfway) and Publicar refuses until it has run.
+  assert.deepEqual((await api('GET', 'state')).body.pending, ['muestra']);
+  await rejects('publish with uploads not regenerated', api('POST', 'publish', { summary: 'x' }), 409, /sin regenerar.*Guardar/);
+  result = await save([]);
+  assert.deepEqual((await api('GET', 'state')).body.pending, []);
   assert.deepEqual(muestra().artists.find((a) => a.id === 'ana_perez').photos.map((p) => p.file), ['01-uno', '02-dos', '03-tres-foto', '04-cuatro']);
   assert.equal(muestra().artists.find((a) => a.id === 'lua_gomez').name, 'Lúa Gómez');
   for (const file of ['ana_perez/03-tres-foto-r.webp', 'ana_perez/04-cuatro-l.webp', 'lua_gomez/01-Lua-r.webp', 'ana_perz/01-cinco-r.webp']) assert.ok(existsSync(path.join(root, 'public/collections/muestra/artists', file)), file);
-  ok('Guardar regenerates the uploads\' pages and photo lists');
+  ok('Guardar regenerates the uploads\' pages and photo lists (pending until then, Publicar refused meanwhile)');
 
   // --- Publicar. ---
   writeFileSync(path.join(root, 'README.md'), 'cambiado sin preparar\n');
@@ -246,6 +272,53 @@ try {
 
   await rejects('nothing to publish', api('POST', 'publish', { summary: 'x' }), 409, /nada que publicar/i);
   ok('Publicar with nothing to commit refuses');
+
+  // R3-001: a push that fails after the commit leaves it local, says so, and Publicar then pushes it.
+  const hook = path.join(remote, 'hooks', 'pre-receive');
+  writeFileSync(hook, '#!/bin/sh\nexit 1\n');
+  await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '02-dos', caption: 'reintento' }] }]);
+  const remoteBefore = git(remote, 'rev-parse', 'main');
+  result = await api('POST', 'publish', { summary: 'reintento' });
+  assert.equal(result.status, 502, JSON.stringify(result.body));
+  assert.match(result.body.error, /push falló.*quedó en local.*Vuelve a pulsar Publicar/);
+  assert.equal(git(remote, 'rev-parse', 'main'), remoteBefore, 'remote unchanged');
+  const unpushed = git(root, 'log', '-1', '--format=%h %s');
+  assert.equal(unpushed.split(' ').slice(1).join(' '), 'content: reintento');
+  status = await api('GET', 'publish');
+  assert.deepEqual(status.body.files, []);
+  assert.deepEqual(status.body.ahead, [unpushed]);
+  ok('Publicar: a push failing after the commit is explained, and the unpushed content commit is listed as publishable');
+
+  // R4-003: a push that hangs is killed after the git timeout, reported, and the panel is free again.
+  writeFileSync(hook, '#!/bin/sh\nsleep 8\nexit 1\n');
+  process.env.CMS_GIT_TIMEOUT_MS = '3000';
+  const started = Date.now();
+  try { result = await api('POST', 'publish', { summary: 'x' }); } finally { delete process.env.CMS_GIT_TIMEOUT_MS; }
+  assert.equal(result.status, 502, JSON.stringify(result.body));
+  assert.match(result.body.log, /git push: sin respuesta en 3 s; cancelado/);
+  assert.ok(Date.now() - started < 7000, `took ${Date.now() - started} ms`);
+  assert.equal(git(remote, 'rev-parse', 'main'), remoteBefore, 'remote unchanged');
+  writeFileSync(hook, '#!/bin/sh\nexit 0\n');
+  result = await api('POST', 'publish', { summary: 'no se usa' });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal(git(remote, 'rev-parse', 'main'), git(root, 'rev-parse', 'HEAD'));
+  assert.equal(git(remote, 'log', '-1', '--format=%s', 'main'), 'content: reintento');
+  assert.equal(git(root, 'rev-list', '--count', `${remoteBefore}..HEAD`), '1', 'no second commit');
+  ok('Publicar: a hung push times out (reported, busy released); the retry pushes the local commit without another');
+
+  // R3-002: a branch carrying an unpublished commit that touches other files is refused.
+  git(root, 'commit', '-q', '-m', 'docs en local', 'README.md');
+  await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '02-dos', caption: 'con docs' }] }]);
+  const headWithDocs = git(root, 'rev-parse', 'HEAD');
+  const remoteNow = git(remote, 'rev-parse', 'main');
+  status = await api('GET', 'publish');
+  assert.deepEqual(status.body.aheadOther, ['README.md']);
+  result = await api('POST', 'publish', { summary: 'x' });
+  assert.equal(result.status, 409, JSON.stringify(result.body));
+  assert.match(result.body.error, /commits sin publicar que tocan otros archivos \(README\.md\)/);
+  assert.equal(git(remote, 'rev-parse', 'main'), remoteNow, 'remote unchanged');
+  assert.equal(git(root, 'rev-parse', 'HEAD'), headWithDocs, 'no local commit made');
+  ok('Publicar refuses a branch with an unpublished non-content commit ahead of origin/main');
 
   const other = path.join(tmp, 'other');
   git(tmp, 'clone', '-q', remote, other);
