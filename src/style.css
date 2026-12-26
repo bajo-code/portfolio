@@ -18,7 +18,8 @@
 :root { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); --safe-left: env(safe-area-inset-left, 0px); --safe-right: env(safe-area-inset-right, 0px); }
 /* A24's palette (a24.raviklaassens.com): a light neutral grey under the grain, near-black ink; the
    vignette only a breath lighter in the middle. The beige (#ebe3d4) was replaced. */
-:root { --bg: #efefef; --bg-center: #f3f3f3; --bg-edge: #e8e8e8; --ink: #111111; font-family: 'Fenice', Georgia, serif; color: var(--ink); font-synthesis: none; }
+/* Light only: the browser's own controls and scroll bars stay light under a dark system theme. */
+:root { color-scheme: light; --bg: #efefef; --bg-center: #f3f3f3; --bg-edge: #e8e8e8; --ink: #111111; font-family: 'Fenice', Georgia, serif; color: var(--ink); font-synthesis: none; }
 /* The wordmark's height from the top: centred in a band the height of the caption that used to be
    under the photobook (eyebrow and title, now replaced by the info table), so the wordmark and the
    corner buttons keep their measured places. --bar-inset is also the menu bar's inset from the
@@ -173,11 +174,7 @@ body { touch-action: manipulation; }
 .nav-dd { position: absolute; bottom: calc(100% + 10px); left: 50%; width: 360px; max-width: calc(100vw - 32px); padding: 14px 0; border-radius: 0; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 30px rgba(0, 0, 0, .08); opacity: 0; visibility: hidden; transform: translate(-50%, 6px); transition: opacity .2s, transform .3s cubic-bezier(.32,.72,0,1), visibility 0s linear .3s; }
 .nav-dd::before { content: ''; position: absolute; left: 0; right: 0; bottom: -14px; height: 14px; }
 .nav-index.is-open .nav-dd { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .2s, transform .3s cubic-bezier(.32,.72,0,1), visibility 0s; }
-.nav-dd ul { list-style: none; margin: 0 auto; padding: 0; width: min(260px, calc(100% - 80px)); max-height: min(320px, 52vh); overflow-y: auto; scrollbar-width: auto; scrollbar-color: var(--ink) #d6d3d1; }
-.nav-dd ul::-webkit-scrollbar { width: 4px; }
-.nav-dd ul::-webkit-scrollbar-track { background: #d6d3d1; }
-.nav-dd ul::-webkit-scrollbar-thumb { background: var(--ink); border-radius: 0; }
-.nav-dd ul::-webkit-scrollbar-button { display: none; }
+.nav-dd ul { list-style: none; margin: 0 auto; padding: 0; width: min(260px, calc(100% - 80px)); max-height: min(320px, 52vh); overflow-y: auto; }
 .nav-dd a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 4px; color: color-mix(in srgb, var(--ink) 62%, #fff); text-decoration: none; font: 400 15px/1.2 'Fenice', Georgia, serif; }
 .nav-dd a:hover, .nav-dd .is-current a { background: var(--ink); color: #fff; }
 .nav-dd-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -216,7 +213,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .artists-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
 .artists-label { font: italic 400 24px/1 'Fenice', Georgia, serif; color: var(--ink); }
 .artists-close { width: 44px; height: 44px; margin-right: -12px; padding: 0; border: 0; background: none; color: var(--ink); font: 400 20px/1 'Fenice', Georgia, serif; }
-.artists-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 25%, transparent) transparent; }
+.artists-list { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; }
 .artists-all { margin-bottom: 10px; }
 .artists-item { position: relative; display: block; width: 100%; height: 34px; padding: 0; border: 0; background: none; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 400 21px/34px 'Fenice', Georgia, serif; color: color-mix(in srgb, var(--ink) 50%, transparent); transition: color .2s ease; }
 .artists-item:hover { color: var(--ink); }
@@ -358,7 +355,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
    (what shows and hides still fades in .15 s), no movement, scaling or press shrink. !important
    because the shown states set their own transitions. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-property: opacity, visibility !important; transition-duration: .15s !important; transition-delay: 0s !important; animation: none !important; }
+  *, *::before, *::after { transition-property: opacity, visibility, display, overlay !important; transition-duration: .15s !important; transition-delay: 0s !important; animation: none !important; }
 }
 
 /* The collection's title always in capitals and always two lines tall (line-height 1.1), so a
@@ -484,9 +481,6 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 @media (max-height: 500px) and (orientation: landscape) { .corner-button.back-button { right: calc(26px + var(--safe-right)); } }
 @media (min-width: 992px) { .corner-button.back-button { top: calc(var(--u) * .5 + var(--safe-top)); right: calc(var(--u) * .5 + var(--safe-right)); } }
 
-/* The Índice's rows larger than the bar's links, and its scroll bar shown (4 px, square, an ink thumb
-   on a light grey track), as the artist list's. Chrome draws ::-webkit-scrollbar only while the
-   standard properties are unset, so those are for Firefox. */
 /* The Índice at the menu links' size; the artist list at the size of the name shown in its bar. */
 .nav-dd a { font-size: inherit; }
 .artists-item { font-size: var(--mark-size); }
@@ -548,8 +542,12 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .letter-image { width: 68%; padding: 0; border: 0; background: none; cursor: zoom-in; transition: scale .12s ease; }
 .letter-image:active { scale: .97; }
 .letter-image img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
-.letter-lightbox { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; padding: 72px 24px; background: color-mix(in srgb, var(--bg) 94%, transparent); opacity: 0; visibility: hidden; cursor: zoom-out; transition: opacity .3s ease, visibility .3s; }
-.letter-lightbox.is-shown { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s; }
+/* A modal <dialog> over the whole screen (main.tsx), fading in and out; the fade out needs display and
+   overlay transitions (Chromium), elsewhere it goes at once. */
+.letter-lightbox { position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; padding: 72px 24px; color: inherit; background: color-mix(in srgb, var(--bg) 94%, transparent); opacity: 0; cursor: zoom-out; transition-property: opacity, display, overlay; transition-duration: .3s; transition-timing-function: ease; transition-behavior: allow-discrete; }
+.letter-lightbox[open] { display: grid; place-items: center; opacity: 1; }
+@starting-style { .letter-lightbox[open] { opacity: 0; } }
+.letter-lightbox::backdrop { background: none; }
 .letter-lightbox img { max-width: 100%; max-height: calc(100vh - 144px); object-fit: contain; box-shadow: 0 10px 40px rgba(0, 0, 0, .12); }
 .letter-lightbox-close { position: absolute; top: calc(var(--masthead-top) + var(--safe-top)); right: calc(42px + var(--safe-right)); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 6px 24px rgba(0, 0, 0, .08); }
 @media (min-width: 992px) { .letter-lightbox-close { top: calc(var(--u) * .5 + var(--safe-top)); right: calc(var(--u) * .5 + var(--safe-right)); } }
@@ -591,10 +589,6 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 @keyframes row-plate-jitter { 30% { translate: .05em -.03em; } 60% { translate: -.04em .045em; } 80% { translate: .025em .02em; } }
 @keyframes row-text-jitter { 30% { translate: .02em -.012em; } 60% { translate: -.015em .018em; } 80% { translate: .01em .008em; } }
 @media (prefers-reduced-motion: reduce) { .nav-dd a, .nav-dd a::before, .artists-item, .artists-item::before { animation: none !important; } }
-/* The scroll bars look the same under the pointer, and the system's pointer stays hidden on them
-   where the site draws its own. */
-.nav-dd ul::-webkit-scrollbar-thumb:hover, .artists-list::-webkit-scrollbar-thumb:hover { background: var(--ink); }
-.has-bubble ::-webkit-scrollbar, .has-bubble::-webkit-scrollbar { cursor: none; }
 /* The labels as on desktop below it too, at their own size: the desktop unit would make them unreadable there. */
 @media (max-width: 991.98px) { .info-row dt { padding-top: .3em; line-height: 1.3; letter-spacing: .12em; } }
 
@@ -620,7 +614,10 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .page-zoom-icon { display: block; width: 24px; height: 24px; }
 .bubble-copy .page-zoom { filter: brightness(0) invert(1); }
 @media (prefers-reduced-motion: no-preference) { .page-zoom:active { scale: .97; } }
-.page-zoom-dialog { position: fixed; inset: 0; z-index: 7; display: grid; place-items: center; background: rgba(8, 8, 8, 0.86); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); cursor: zoom-out; outline: none; touch-action: none; }
+/* A modal <dialog> (main.tsx) over the whole screen, its own veil; it plays in and out by script. */
+.page-zoom-dialog { position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; overflow: hidden; color: inherit; background: rgba(8, 8, 8, 0.86); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); cursor: zoom-out; outline: none; touch-action: none; }
+.page-zoom-dialog[open] { display: grid; place-items: center; }
+.page-zoom-dialog::backdrop { background: none; }
 .page-zoom-dialog > img { width: min(96vw, calc(94vh * var(--ratio, 1))); height: auto; aspect-ratio: var(--ratio, 1); max-width: none; max-height: none; cursor: auto; touch-action: none; }
 .page-zoom-dialog.is-left > img { transform-origin: left center; }
 .page-zoom-dialog.is-right > img { transform-origin: right center; }

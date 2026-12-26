@@ -37,7 +37,7 @@ try {
   const page = () => js('scene.magazine.visiblePages.join(",")');
   const idle = 'scene.magazine && !scene.magazine.turning && !scene.viewBusy() && !scene.swap';
   const shown = (selector) => `(e=>!!e && !e.inert && getComputedStyle(e).visibility==='visible')(document.querySelector(${JSON.stringify(selector)}))`;
-  const dialog = '.page-zoom-dialog[role=dialog]';
+  const dialog = 'dialog.page-zoom-dialog';
 
   for (const [width, height] of [[1440, 900], [390, 844]]) {
     const phone = width <= 650;
@@ -83,7 +83,7 @@ try {
     await wait(`document.querySelector('${dialog} img')?.complete && document.querySelector('${dialog} img').naturalWidth > 0`, 'dialog image loaded');
     assert.equal(await page(), before, 'the zoom button turned no page');
     assert.equal(await js(`document.querySelector('${dialog} img').src`), expected, 'dialog shows that page');
-    assert.ok(await js(`document.querySelector('${dialog}').contains(document.activeElement) && !!document.querySelector('${dialog}').getAttribute('aria-label') && document.querySelector('${dialog}').getAttribute('aria-modal')==='true'`), 'focus moved into a labelled modal');
+    assert.ok(await js(`(d=>d.matches(':modal') && d.contains(document.activeElement) && !!d.getAttribute('aria-label'))(document.querySelector('${dialog}'))`), 'focus moved into a labelled native modal dialog');
     // The box can be a fractional width (sized from the photo's ratio): compare to within half a pixel.
     const [origin, boxWidth] = await js(`(()=>{const i=document.querySelector('${dialog} img');return [parseFloat(getComputedStyle(i).transformOrigin), parseFloat(getComputedStyle(i).width)]})()`);
     assert.ok(Math.abs(origin - (phone ? boxWidth / 2 : boxWidth)) < 0.5, `scales from its side (${origin} of ${boxWidth})`);
@@ -99,9 +99,18 @@ try {
     await sleep(800);
     assert.equal(await page(), before, 'keys, wheel and drag did not reach the book');
     assert.ok(await js(`!!document.querySelector('${dialog}')`), 'a drag on the image keeps it open');
+    // Tab is the browser's, not blocked by the page: the modal dialog has no control to stop on, so it
+    // goes to the browser's own UI (the body, headless) and never to the page behind.
+    // After the page's own window listener, so it sees whether anything prevented Tab.
+    await js(`window.zoomTabs = []; addEventListener('keydown', e => { if (e.key === 'Tab') zoomTabs.push(e.defaultPrevented); })`);
+    for (let i = 0; i < 3; i++) {
+      await key('Tab');
+      assert.ok(await js(`document.querySelector('${dialog}').contains(document.activeElement) || document.activeElement === document.body`), `Tab ${i + 1} stays out of the page behind, not ${await js('document.activeElement?.outerHTML.slice(0,120)')}`);
+    }
+    assert.deepEqual(await js('zoomTabs'), [false, false, false], 'Tab is not blocked');
     // Escape: plays its exit, then unmounts, focus back on the button.
     await key('Escape');
-    assert.ok(await js(`!!document.querySelector('${dialog}')`), 'exit animation runs before unmounting');
+    assert.ok(await js(`document.querySelector('${dialog}')?.open`), 'exit animation runs before the dialog closes');
     await wait(`!document.querySelector('${dialog}')`, 'closed by Escape');
     assert.ok(await js(`document.activeElement === document.querySelector('.app-shell > .page-zoom.is-${side}')`), `focus returned to the button, not ${await js('document.activeElement?.outerHTML.slice(0,200)')}`);
     // Backdrop click.
@@ -112,7 +121,7 @@ try {
     const [bx, by] = await js(`(()=>{const r=document.querySelector('${dialog} img').getBoundingClientRect();return r.left>=r.top?[r.left/2,innerHeight/2]:[innerWidth/2,r.top/2]})()`);
     assert.ok(await js(`document.elementFromPoint(${bx},${by})===document.querySelector('${dialog}')`), 'the press lands on the backdrop');
     await click(bx, by);
-    assert.ok(await js(`!!document.querySelector('${dialog}')`), 'exit animation runs before unmounting');
+    assert.ok(await js(`document.querySelector('${dialog}')?.open`), 'exit animation runs before the dialog closes');
     await wait(`!document.querySelector('${dialog}')`, 'closed by the backdrop');
     assert.equal(await page(), before, 'closing turned no page');
     // S8: keys, arrows and a click on the page still turn it; the artists list still picks.
@@ -153,4 +162,17 @@ try {
   await key('Escape');
   await wait(`!document.querySelector('${dialog}')`);
   console.log('Reduced motion: fade only passed.');
+  // A scan's page is a canvas: shown through a blob: URL, revoked once the dialog closes.
+  await js(`(() => { const c = document.createElement('canvas'); c.width = c.height = 64; c.getContext('2d').fillRect(0, 0, 32, 32); const own = scene.photobookPageImage.bind(scene); scene.photobookPageImage = (page) => page === 4 ? c : own(page); })()`);
+  await key('ArrowRight');
+  await wait(`scene.magazine.visiblePages.includes(4) && ${idle} && !!document.querySelector('.app-shell > .page-zoom.is-right.is-shown')`, 'canvas page');
+  await sleep(400);
+  await click(b.x, b.y);
+  await wait(`document.querySelector('${dialog} img')?.naturalWidth === 64`, 'canvas page zoomed');
+  const blob = await js(`document.querySelector('${dialog} img').src`);
+  assert.ok(blob.startsWith('blob:'), `a canvas page shows as a blob: URL, not ${blob.slice(0, 30)}`);
+  await key('Escape');
+  await wait(`!document.querySelector('${dialog}')`);
+  assert.equal(await js(`fetch(${JSON.stringify(blob)}).then(() => 'kept', () => 'revoked')`), 'revoked', 'the blob: URL is revoked on close');
+  console.log('Canvas page: blob: URL, revoked on close passed.');
 } finally { socket?.close(); chrome.kill(); await closed; await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:200}); }

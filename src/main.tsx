@@ -15,10 +15,10 @@ import './style.css';
 
 // Diagnostics on the screen, with `?diag=1` before the hash: stalls of the frame loop, for looking
 // at a phone. Nothing is made without the flag. With &log=<url> every line is also posted to that
-// address, so a phone's log can be read on a computer on the same network.
-const DIAG_PARAMS = new URLSearchParams(window.location.search);
-if (DIAG_PARAMS.has('diag')) {
-  const DIAG_LOG = DIAG_PARAMS.get('log');
+// address, so a phone's log can be read on a computer on the same network. The dev server only:
+// the production build drops all of it, so it never posts anywhere.
+if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('diag')) {
+  const DIAG_LOG = new URLSearchParams(window.location.search).get('log');
   const box = document.createElement('pre');
   // Small, so it covers none of the controls: the last four lines, each cut short; the whole log
   // goes over the network (DIAG_LOG) and to window.__diag.lines.
@@ -503,23 +503,19 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   const busy = () => pointer().busy || leaving();
   const [pointer, setPointer] = createSignal<PointerState>({ hovered: -1, active: 0, opened: -1, dragging: false, busy: false, reading: false, photobookOut: false, overPage: null, letter: false });
   // bajoelencuadre, the letter (kind letter): its poem, from its text file, laid over the unfolded
-  // letter with its images; a click on one shows it large (enlarged), Escape or a click puts it back.
+  // letter with its images; a click on one shows it large (enlarged, a modal <dialog>: focus on its
+  // close button, Tab kept in it), Escape or a click puts it back. The image stays set while it fades.
   const [poem, setPoem] = createSignal('');
   const [enlarged, setEnlarged] = createSignal<string | null>(null);
   let enlargedFrom: HTMLElement | null = null;
-  let lightboxClose!: HTMLButtonElement;
+  let lightbox!: HTMLDialogElement;
   function enlarge(src: string, from: HTMLElement) {
     enlargedFrom = from;
     setEnlarged(src);
-    requestAnimationFrame(() => lightboxClose.focus({ preventScroll: true }));
-  }
-  function shrink() {
-    setEnlarged(null);
-    enlargedFrom?.focus({ preventScroll: true });
-    enlargedFrom = null;
+    lightbox.showModal();
   }
   createEffect(on(() => pointer().letter, (shown) => {
-    if (!shown) return setEnlarged(null);
+    if (!shown) return lightbox.close();
     const url = selected().poem;
     setPoem('');
     // A missing file comes back as the page itself from a server with a single-page fallback.
@@ -617,7 +613,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   });
   const [zoom, setZoom] = createSignal<{ side: ZoomSide; page: number; src: string } | null>(null);
   let zoomFrom: HTMLButtonElement | undefined;
-  let zoomDialog!: HTMLDivElement;
+  // A scan's page (a canvas) is shown through a blob: URL, revoked once the dialog goes.
+  let zoomUrl = '';
+  let zoomDialog!: HTMLDialogElement;
   let zoomPicture!: HTMLImageElement;
   let zoomClosing = false;
   // Whether the press began on the veil: a drag out of the image (pinch, pan) doesn't close it.
@@ -649,7 +647,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     setZoomView(to, x - (x - zoomView.x) * ratio, y - (y - zoomView.y) * ratio, animate);
   }
   const fromCentre = (event: { clientX: number; clientY: number }) => ({ x: event.clientX - zoomDialog.clientWidth / 2, y: event.clientY - zoomDialog.clientHeight / 2 });
-  function zoomPointerDown(event: PointerEvent & { currentTarget: HTMLDivElement }) {
+  function zoomPointerDown(event: PointerEvent & { currentTarget: HTMLDialogElement }) {
     if (event.button !== 0) return;
     if (!zoomPointers.size) { zoomPress = event.target === event.currentTarget; zoomMoved = false; zoomStart = { x: event.clientX, y: event.clientY }; }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -699,7 +697,12 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     meta.content = content.replace(/initial-scale=[\d.]+/, 'initial-scale=1.0001, maximum-scale=1.0001');
     requestAnimationFrame(() => { meta.content = content; });
   }
-  createEffect(on(zoom, (shown) => { if (!shown) resetPageScale(); }, { defer: true }));
+  createEffect(on(zoom, (shown) => {
+    if (shown) return;
+    resetPageScale();
+    if (zoomUrl) URL.revokeObjectURL(zoomUrl);
+    zoomUrl = '';
+  }, { defer: true }));
   // In, or out again: the veil's fade and blur, and the page scaling from its side (not with reduced motion).
   function playZoom(out: boolean) {
     const order = (frames: Keyframe[]) => (out ? frames.reverse() : frames);
@@ -715,18 +718,29 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     zoomPointers.clear();
     zoomTap = { time: 0, x: 0, y: 0 };
     cursor.hide();
-    setZoom({ side: entry.side, page: entry.page, src: typeof entry.image === 'string' ? entry.image : entry.image.toDataURL() });
-    zoomDialog.focus({ preventScroll: true });
-    void playZoom(false);
+    const show = (src: string) => {
+      setZoom({ side: entry.side, page: entry.page, src });
+      zoomDialog.showModal();
+      void playZoom(false);
+    };
+    if (typeof entry.image === 'string') return show(entry.image);
+    entry.image.toBlob((blob) => {
+      if (!blob || zoom() || !photobookOpen()) return;
+      zoomUrl = URL.createObjectURL(blob);
+      show(zoomUrl);
+    });
   }
+  // Escape (the dialog's cancel) and a press on the veil play it out before it closes.
   function closeZoom() {
     if (!zoom() || zoomClosing) return;
     zoomClosing = true;
     // Cancelled when the dialog goes with the photobook (the browser's Back): nothing left to do then.
-    playZoom(true).then(() => {
-      setZoom(null);
-      zoomFrom?.focus({ preventScroll: true });
-    }, () => {});
+    playZoom(true).then(() => zoomDialog.close(), () => {});
+  }
+  // Closed, after its exit or at once (a second Escape the browser won't let the page cancel).
+  function zoomClosed() {
+    setZoom(null);
+    zoomFrom?.focus({ preventScroll: true });
   }
 
   // A24's change: the caption's lines slide up out of their masks (staggered 40 ms a line), the
@@ -1112,16 +1126,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
 
   // The scene owns the motion and reports the item in front back through setActive.
   function onKeyDown(event: KeyboardEvent) {
-    // The page zoom keeps every key from the photobook behind it; Escape plays it out, Tab stays in it.
-    if (zoom()) {
-      if (event.key === 'Escape') { event.preventDefault(); closeZoom(); }
-      if (event.key === 'Tab') event.preventDefault();
-      return;
-    }
-    if (enlarged()) {
-      if (event.key === 'Escape') { event.preventDefault(); shrink(); }
-      return;
-    }
+    // The page zoom and the letter's image (modal dialogs) keep every key from what is behind them;
+    // Escape is their own cancel, so it isn't prevented here.
+    if (zoom() || lightbox.open) return;
     if (!event.altKey && !event.metaKey && !event.ctrlKey && navIndex.contains(event.target as Node) && onIndexKey(event)) return;
     if (photobookOpen() && onArtistsKey(event)) return;
     // The photobook: the arrow keys turn its pages, Home and End go to its covers, Escape closes it.
@@ -1449,19 +1456,20 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           </div>
         </div>
       </section>
-      <div class="letter-lightbox" classList={{ 'is-shown': Boolean(enlarged()) }} role="dialog" aria-modal="true" aria-label="Imagen ampliada"
-        inert={enlarged() ? undefined : true} onClick={shrink}>
+      <dialog class="letter-lightbox" ref={lightbox} aria-label="Imagen ampliada" onClick={() => lightbox.close()}
+        onClose={() => enlargedFrom?.focus({ preventScroll: true })}>
         <img src={enlarged() ?? undefined} alt="" />
-        <button class="letter-lightbox-close" ref={lightboxClose} type="button" aria-label="Cerrar imagen" title="Cerrar imagen">
+        <button class="letter-lightbox-close" type="button" aria-label="Cerrar imagen" title="Cerrar imagen">
           <svg class="close-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2 2 14" /></svg>
         </button>
-      </div>
+      </dialog>
       <Show when={zoom()}>{(shownZoom) => (
-        <div class={`page-zoom-dialog is-${shownZoom().side}`} ref={zoomDialog} role="dialog" aria-modal="true" aria-label={`Página ${shownZoom().page + 1} del fotolibro, ampliada`} tabIndex={-1}
+        <dialog class={`page-zoom-dialog is-${shownZoom().side}`} ref={zoomDialog} aria-label={`Página ${shownZoom().page + 1} del fotolibro, ampliada`} tabIndex={-1}
+          onCancel={(event) => { event.preventDefault(); closeZoom(); }} onClose={zoomClosed}
           onPointerDown={zoomPointerDown} onPointerMove={zoomPointerMove} onPointerUp={zoomPointerUp} onPointerCancel={zoomPointerUp} onWheel={zoomWheel}
           onClick={(event) => { if (zoomPress && !zoomMoved && event.target === event.currentTarget) closeZoom(); }}>
           <img ref={zoomPicture} src={shownZoom().src} alt="" draggable={false} onLoad={(event) => event.currentTarget.style.setProperty('--ratio', `${event.currentTarget.naturalWidth / event.currentTarget.naturalHeight}`)} />
-        </div>
+        </dialog>
       )}</Show>
       {/* The about page, editorial as A24's film pages: the name, the credits, the TIME row with
           Madrid's clock, each line rising out of its mask as the page shows (style.css), then the

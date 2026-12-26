@@ -178,7 +178,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   left, .55 s, 40 ms a row apart) as the new text slides in; with reduced motion they are always
   shown whole, never wiped or drawn.
 - A collection that is out shows its dates at the right of its Índice row, the title ending in an ellipsis
-  before them, as A24's. Both lists' scroll bar is A24's: 8 px across, inset about 22 px from the panel edge and centred vertically over 46% of its height. The square-cornered black thumb travels within the pale #d6d3d1 track; both hide when the list fits. These replace «no date» and the 20 px bar below.
+  before them, as A24's. Both lists' scroll bar is A24's, drawn by the page (`attachCustomScrollbar`, the native one hidden): 8 px across, inset about 22 px from the panel edge and centred vertically over 46% of its height. The square-cornered black thumb travels within the pale #d6d3d1 track; both hide when the list fits. These replace «no date» and the 20 px bar below.
 - Índice rows: no date; a collection not out is named «Próximamente» everywhere (title; its year too in the info table), rows at the menu links'
   size. The open Índice is as wide as the open bar, whose white grows 42 px. It and the artist list inset their rows, and so
   the hover plate, about 40 px from each side, as A24's; their scroll bar (20 px, 1.25 units on wide
@@ -347,7 +347,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   paper with folds at the thirds, the poem (Cormorant Garamond italic, from `poem`, a text file) in
   the middle panel and the images either side; on phones (650 px and narrower) a sheet over most of
   the screen, the poem over two columns. An image is a button: a click, Enter or Space shows it
-  large over the page, focus on its close button; Escape or a click puts it back, focus returning.
+  large over the page, a native modal `<dialog>` fading in and out in .3 s (`@starting-style`; the fade
+  out needs display and overlay transitions, so outside Chromium it goes at once), focus on its close
+  button and Tab kept in it; Escape (the dialog's own, so it doesn't close the letter) or a click puts
+  it back, focus returning to the image (`scripts/check-letter-dialog.mjs`).
 - The picture frame (`about`, last in the row): a black desktop frame built in code (`makeFrame`:
   moulding, back board, the picture unlit as the photobooks' photos are, a strut from its back), or the
   collection's `.glb` when `model` is set (three's GLTFLoader, its own chunk, fetched only then). Opening
@@ -522,7 +525,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   that page (the scene publishes the spread's sides as `--scene-left`/`--scene-right` beside
   `--scene-bottom`); a side with no inside page hides its button: the cover and the back cover are not zoomed (the user's call), so neither shows one. On
   phones (single layout) one button, centred between the page's bottom and the Artista bar. It opens
-  a modal over everything: the page's own file (the artists' `-l`/`-r`/`-s` page; a scan's cut canvas for scanned photobooks; all are 1024 px, the largest kept) sized from its own ratio to
+  a native modal `<dialog>` (`showModal()`, the page behind inert) over everything: the page's own file (the artists' `-l`/`-r`/`-s` page; a scan's cut canvas for scanned photobooks, shown through a `blob:` URL from `toBlob()` that is revoked as the dialog goes; all are 1024 px, the largest kept) sized from its own ratio to
   min(96vw, 94vh × ratio) (a loupe and a full-width scrolling view were tried and dropped), on near-black at 86% with a 5 px blur. It zooms the photo itself, 1× to 4×: a pinch (about the
   fingers), a double tap or click (2.5× about that point, or back to 1×, in 300 ms; at once with reduced motion), the wheel and
   ctrl+wheel (a trackpad's pinch) about the pointer, and one finger or the mouse pans while zoomed, never past the
@@ -533,10 +536,14 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   meta's initial-scale nudged for a frame, then restored: Chrome resets to a changed initial-scale
   but doesn't clamp to a new maximum-scale), the page zoomable as before.
   It scales in from its side (centre on phones) with the veil's fade and blur in 420 ms on
-  `cubic-bezier(.16,1,.3,1)`, and plays back in 320 ms before unmounting, at Escape or a press that
-  starts and ends on the veil (a drag out of the image, a pinch or a pan keeps it); reduced motion fades only. While
-  open, keys stay in it (Tab included) and the veil takes the wheel and drags, so nothing turns
-  behind it; focus goes to the dialog and back to its button. Checked by `scripts/check-page-zoom.mjs`
+  `cubic-bezier(.16,1,.3,1)`, and plays back in 320 ms before it closes and unmounts, at Escape (the
+  dialog's cancel, held back while the exit plays; a second Escape the browser won't let the page
+  hold closes it at once) or a press that
+  starts and ends on the veil (a drag out of the image, a pinch or a pan keeps it); reduced motion fades only. The veil
+  and its blur are the dialog's own (its `::backdrop` is clear), and it draws over the bubble cursor, which hides as it opens. While
+  open, no key reaches the photobook and the veil takes the wheel and drags, so nothing turns
+  behind it; Tab is the browser's (with nothing in the dialog to stop on it goes to the browser's
+  own UI, never to the page behind; it was blocked before the native dialog); focus goes to the dialog and back to its button. Checked by `scripts/check-page-zoom.mjs`
   and, for the zoom's gestures and the page's scale, `scripts/check-zoom-gestures.mjs`.
 - Routes and history: the path (`/collections`, `/collections/<id>`, `/amo`; see Routes above), one route with
   `matchFilters`, so views never rebuild the scene. Browsing replaces the entry; each view adds one
@@ -576,6 +583,17 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   the UX review reversed that): the load-in flight is skipped (the row just shows), the scene's
   tweens are short or immediate, and the page's CSS keeps only .15 s opacity fades (no movement,
   scaling or press shrink); the page reveals at once. The favicon uses a local 64 px PNG of the skull-and-camera SVG so browsers need not support SVG tab icons.
+- The page is light only (`color-scheme: light` on `:root`), so a dark system theme doesn't darken the
+  browser's own controls. `index.html` carries a Content-Security-Policy meta: only the site's own
+  scripts, styles, fonts, media and connections, workers from the site or `blob:`, images from the site,
+  `data:` or `blob:`; `'unsafe-inline'` styles (Solid's templates carry style attributes, refused
+  without it) and `connect-src blob:` (three.js fetches the frame's `.glb` textures as `blob:` URLs);
+  `object-src 'none'`, `base-uri 'none'`. No `frame-ancestors` (a meta can't set it; GitHub Pages sets
+  no headers). The build raises no violation over the row, a collection with the zoom, the letter and
+  /about's fluid (`scripts/check-csp.mjs`). The on-screen diagnostics (`?diag=1`, with `&log=<url>`
+  posting each line elsewhere) are the dev server's only: the build drops them, so it never posts a
+  log. Under the meta, which the dev server serves too, `&log=` can only post to the dev server's own
+  origin.
 - On iPhones the page runs under Safari's bars (`viewport-fit=cover`), so they take the page's
   grey rather than white; the bars, corner buttons and about page keep clear of the screen's safe
   areas (`--safe-top` and the rest, style.css). Safari 26 paints its bars in the root background

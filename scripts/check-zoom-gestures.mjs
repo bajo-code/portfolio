@@ -47,7 +47,7 @@ try {
   const pinch = (x, y, from, to) => touches([[x - from / 2, y], [x + from / 2, y]], [[x - to / 2, y], [x + to / 2, y]]);
   async function center(selector) { const r = await js(`(()=>{const r=document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect();return r&&{x:r.x+r.width/2,y:r.y+r.height/2,top:r.top,bottom:r.bottom}})()`); assert.ok(r, `missing ${selector}`); return r; }
   const idle = 'scene.magazine && !scene.magazine.turning && !scene.viewBusy() && !scene.swap';
-  const dialog = '.page-zoom-dialog[role=dialog]';
+  const dialog = 'dialog.page-zoom-dialog';
   const picture = `document.querySelector('${dialog} img')`;
   const photoScale = () => js(`parseFloat(${picture}.style.scale || 1)`);
   const rect = () => js(`(r=>({left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width,height:r.height}))(${picture}.getBoundingClientRect())`);

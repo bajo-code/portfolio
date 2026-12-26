@@ -2,6 +2,12 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
+    <!-- Before anything it governs. Only the site's own files; 'unsafe-inline' for styles because Solid's
+         templates carry style attributes (and the dev server injects <style>); data: and blob: images
+         (the AVIF probe, a scan's zoomed page, the frame's .glb textures, which three.js fetches, so
+         connect-src blob: too). frame-ancestors can't be set in a meta: it needs a header, which
+         GitHub Pages doesn't allow. Checked on the build by scripts/check-csp.mjs. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob:; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'" />
     <!-- viewport-fit=cover: on iPhones the page runs under Safari's bars, which then take its colour
          (style.css keeps the controls clear of the screen's safe areas). -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
