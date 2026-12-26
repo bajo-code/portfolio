@@ -51,6 +51,11 @@ const fromAddress = (remoteAddress) => ({ headers: { host: '127.0.0.1:5173', ori
 for (const address of ['127.0.0.1', '127.1.2.3', '::1', '::ffff:127.0.0.1']) assert.equal(isLoopback(fromAddress(address)), true, address);
 for (const address of ['192.168.1.20', '10.0.0.2', '::ffff:10.0.0.2', 'fe80::1', '1127.0.0.1', '::ffff:127.0.0.1.evil', undefined]) assert.equal(isLoopback(fromAddress(address)), false, String(address));
 ok('isLoopback: the connection must come from a loopback address, whatever Host and Origin say');
+// A page served by another local server (another port) or an opaque origin must not drive the API.
+const withOrigin = (origin) => ({ headers: { host: '127.0.0.1:5173', origin }, socket: { remoteAddress: '127.0.0.1' } });
+assert.equal(isLoopback(withOrigin('http://localhost:5173')), true);
+for (const origin of ['http://localhost:3000', 'http://127.0.0.1', 'null']) assert.equal(isLoopback(withOrigin(origin)), false, origin);
+ok('isLoopback: the Origin must be on the same port as the panel');
 
 // --- The temporary project. ---
 mkdirSync(path.join(root, 'scripts'), { recursive: true });
@@ -319,6 +324,14 @@ try {
   assert.equal(git(remote, 'rev-parse', 'main'), remoteNow, 'remote unchanged');
   assert.equal(git(root, 'rev-parse', 'HEAD'), headWithDocs, 'no local commit made');
   ok('Publicar refuses a branch with an unpublished non-content commit ahead of origin/main');
+  // Reverted in a later commit, it still goes out in the history: still refused.
+  git(root, 'revert', '--no-edit', 'HEAD');
+  status = await api('GET', 'publish');
+  assert.deepEqual(status.body.aheadOther, ['README.md']);
+  result = await api('POST', 'publish', { summary: 'x' });
+  assert.equal(result.status, 409, JSON.stringify(result.body));
+  assert.equal(git(remote, 'rev-parse', 'main'), remoteNow, 'remote unchanged');
+  ok('Publicar refuses a non-content commit even after its revert (it would still be pushed)');
 
   const other = path.join(tmp, 'other');
   git(tmp, 'clone', '-q', remote, other);

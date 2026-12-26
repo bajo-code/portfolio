@@ -13,3 +13,5 @@ source/*
 !source/collections/
 source/collections/*
 !source/collections/README.md
+# The CMS writes collection.json through this temporary file; a crash can leave one behind.
+.cms-collection.json.*.tmp

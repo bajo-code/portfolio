@@ -37,11 +37,17 @@ const fail = (message: string, status = 400, extra?: Record<string, unknown>): n
 // The connection, Host (DNS rebinding) and Origin (another site's page) must all be this machine.
 export function isLoopback(request: IncomingMessage) {
   if (!LOOPBACK_ADDRESS.test(request.socket.remoteAddress ?? '')) return false;
-  const host = request.headers.host?.replace(/:\d+$/, '');
+  const hostHeader = request.headers.host ?? '';
+  const host = hostHeader.replace(/:\d+$/, '');
   if (!host || !LOOPBACK.test(host)) return false;
   const origin = request.headers.origin;
   if (origin === undefined) return true;
-  try { return LOOPBACK.test(new URL(origin).hostname); } catch { return false; }
+  // Same port too: a page from another local server must not drive the panel's API.
+  const port = /:(\d+)$/.exec(hostHeader)?.[1] ?? '';
+  try {
+    const url = new URL(origin);
+    return LOOPBACK.test(url.hostname) && (url.port || (url.protocol === 'https:' ? '443' : '80')) === (port || '80');
+  } catch { return false; }
 }
 
 const plain = (value: unknown, field: string, max: number, required = false) => {
@@ -277,9 +283,9 @@ export function cms(): Plugin {
         const status = await git('status', '--porcelain=v1', '--untracked-files=all', '--', CONTENT);
         if (status.code) fail(`git status: ${status.out}`, 500);
         const staged = await git('diff', '--cached', '--name-only');
-        const ahead = await git('diff', '--name-only', 'origin/main...HEAD');
+        const ahead = await git('log', '--name-only', '--format=', 'origin/main..HEAD');
         const commits = await git('log', '--format=%h %s', 'origin/main..HEAD');
-        const outside = (out: string) => out.split('\n').filter((file) => file && !file.startsWith(`${CONTENT}/`));
+        const outside = (out: string) => [...new Set(out.split('\n').filter((file) => file && !file.startsWith(`${CONTENT}/`)))];
         return {
           files: status.out.split('\n').filter(Boolean).map((row) => ({ status: row.slice(0, 2).trim(), path: row.slice(3) })),
           stagedOther: outside(staged.out),
@@ -302,7 +308,7 @@ export function cms(): Plugin {
         const fetched = await git('fetch', 'origin');
         if (fetched.code) fail(`git fetch falló: ${fetched.out}`, 502);
         if ((await git('merge-base', '--is-ancestor', 'origin/main', 'HEAD')).code) fail('No es fast-forward: origin/main tiene commits que tu copia no tiene. Trae los cambios (git pull --rebase origin main) y vuelve a publicar. No se ha hecho commit ni push.', 409);
-        const ahead = (await git('diff', '--name-only', 'origin/main...HEAD')).out.split('\n').filter((file) => file && !file.startsWith(`${CONTENT}/`));
+        const ahead = (await git('log', '--name-only', '--format=', 'origin/main..HEAD')).out.split('\n').filter((file) => file && !file.startsWith(`${CONTENT}/`));
         if (ahead.length) fail(`Esta rama (${before.branch}) tiene commits sin publicar que tocan otros archivos (${ahead.slice(0, 5).join(', ')}${ahead.length > 5 ? '…' : ''}); publica desde main al día. No se ha hecho commit ni push.`, 409);
         const steps: string[] = [];
         const run = async (...args: string[]) => {
