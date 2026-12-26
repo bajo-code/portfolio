@@ -39,7 +39,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 | `src/main.tsx` | The Solid app (layout after a24.raviklaassens.com): loading screen, masthead (the front photobook's info table in the top left corner, whose title is the button that opens the photobook, and a one-time touch hint), Cerrar top right while reading, the menu bar at the bottom centre (the name, itself the home link that reloads the page, then Colecciones, Polaroids, Índice opening upward, arrow keys in its list) and the arrows beside it, the artist list, the page zoom, the letter's poem and images, the about page, the bubble cursor, keyboard handling, routing and history. Talks to the scene through its public methods. |
 | `src/collection.ts` | The types for `collection.json` and what the page gets from it, the loader (which picks AVIF or WebP), the info table's rows (`infoRows`) and the path route helpers (`galleryLink`, `collectionPath`, `moveLegacyLinks`, which moves old hash links, former collection ids and `/index.html` into the path). |
 | `src/polaroids.tsx`, `src/polaroids.css` | The Polaroids page: the 3D stream of Polaroids (each card's transform computed every frame), blank frames, a photo's own view; `src/virtual.d.ts` types its photo list. |
-| `src/aboutHero.ts` | The about page's glass lens over the hero photo (raw WebGL, no three.js). |
+| `src/aboutHero.ts` | The about page's fluid simulation stirring the hero photo and poem (raw WebGL 2, no three.js). |
 | `src/devSpeed.ts` | Dev server only: the slow-motion panel (Shift+D). |
 | `src/procedural.ts`, `src/procedural.worker.ts` | LeafThrough's paper grain, generated once in a worker. |
 | `src/style.css`, `index.html` | The page shell and the self-hosted fonts; the HTML preloads the fonts and `collection.json`. |
@@ -139,7 +139,7 @@ bun scripts/check-polaroids.mjs
 | `check-frame-opening.mjs` | Dev server and Chrome: the portrait's flight to `/about` by click, keyboard and reduced motion, and Escape and Back. |
 | `check-page-zoom.mjs` | Dev server and Chrome: the page zoom's buttons, dialog and exits at 1440 and 390 px, and that the photobook still turns afterwards. |
 | `check-polaroids.mjs` | Dev server and Chrome: with sample photos it copies into `public/polaroids/` (and removes, even on failure), at 1440 and 390 px: the stream's cards and their `matrix3d`, blank frames, only the corner X, the wheel, a touch drag and the arrows moving it (not the page or the gallery under it), a photo's route and back, the X home to the row as it was; reduced motion and no photos. |
-| `check-about-page.mjs` | Dev server and Chrome: the about page's title, credits, clock, line reveals, hero photo and lens at 1440 and 390 px, with and without motion. |
+| `check-about-page.mjs` | Dev server and Chrome: the about page's title, credits, clock, line reveals, hero photo and fluid at 1440 and 390 px (strokes over the poem and the figure move them, back in place by 3 s, `<img>` again by 4 s), the poem's contrast at rest, the gallery inert under the page, and no canvas with reduced motion or without half floats. Screenshots `about-fluid-<width>-poem/-figure/-rest.png` in the temp directory. |
 
 Run them after a change to the photobook or the data; `bun run build` type-checks.
 

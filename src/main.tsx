@@ -3,7 +3,7 @@ import { For, Index, Match, Show, Switch, batch, createComputed, createEffect, c
 import { Navigate, Route, Router, useLocation, useNavigate, useParams } from '@solidjs/router';
 import type { Accessor } from 'solid-js';
 import { GalleryScene, prefersReducedMotion } from './scene';
-import { ABOUT_EFFECT, isAboutEffect, mountAboutHero } from './aboutHero';
+import { mountAboutHero } from './aboutHero';
 import { Polaroids } from './polaroids';
 import polaroidPhotos from 'virtual:polaroids';
 import type { PointerState } from './scene';
@@ -460,7 +460,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   let aboutHero!: HTMLDivElement;
   let aboutHeroImg!: HTMLImageElement;
   // The TIME row's clock, Madrid's time, ticking on each second only while the page shows; the
-  // mask effect canvas over the hero photo lives just as long (none with reduced motion).
+  // fluid canvas over the hero photo and poem lives just as long (none with reduced motion).
   const madridTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
   const [clock, setClock] = createSignal(madridTime.format(new Date()));
   createEffect(() => {
@@ -470,18 +470,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     tick();
     onCleanup(() => clearTimeout(timer));
   });
-  // The hero's effect: the shipped one, or on the dev server `?effect=` and the Shift+E selector.
-  const [heroEffect, setHeroEffect] = createSignal(ABOUT_EFFECT);
-  if (import.meta.env.DEV) {
-    const asked = new URLSearchParams(location.search).get('effect');
-    if (isAboutEffect(asked)) setHeroEffect(asked);
-    let removeDevEffect: (() => void) | undefined, gone = false;
-    import('./devEffect').then(({ mountDevEffect }) => { if (!gone) removeDevEffect = mountDevEffect(heroEffect, setHeroEffect); });
-    onCleanup(() => { gone = true; removeDevEffect?.(); });
-  }
   createEffect(() => {
     if (!aboutVisible() || reducedMotion) return;
-    onCleanup(mountAboutHero(aboutHero, aboutHeroImg, heroEffect()));
+    onCleanup(mountAboutHero(aboutHero, aboutHeroImg));
   });
   // The menu bar: Polaroids opens its page over the row, and the Índice unfolds the collections.
   const [polaroidsOpen, setPolaroidsOpen] = createSignal(false);
@@ -1474,7 +1465,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       )}</Show>
       {/* The about page, editorial as A24's film pages: the name, the credits, the TIME row with
           Madrid's clock, each line rising out of its mask as the page shows (style.css), then the
-          hero photo with Facundo Cabral's poem, under the mask effect canvas (aboutHero.ts).
+          hero photo with Facundo Cabral's poem, which the fluid canvas stirs (aboutHero.ts).
           Over the row, which fades out meanwhile and comes back as it was. */}
       <section class="about about-page" classList={{ 'is-shown': aboutVisible(), 'has-bubble': canBubble }} aria-label="Sobre mí"
         inert={aboutVisible() ? undefined : true} {...cursor.surface}>
@@ -1502,7 +1493,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
               alt="Diego Bajo, de pie en un prado de hierba alta bajo un cielo nublado, con gafas de sol y una cámara en la mano; montañas al fondo. Fotografía en blanco y negro." />
           </picture>
           <blockquote class="about-poem" lang="es">
-            <p>Andar y andar, siempre andando,<br />nada más que por andar.<br />No vine a explicar al mundo,<br />solo lo vine a tocar.<br />No quiero juzgar al hombre,<br />al hombre quiero contar.</p>
+            <p>Andar y andar, siempre andando,<br />nada más que por andar.<br />No vine a explicar el mundo,<br />solo lo vine a tocar.<br />No quiero juzgar al hombre,<br />al hombre quiero contar.</p>
             <footer>— <cite>Facundo Cabral</cite></footer>
           </blockquote>
         </div>

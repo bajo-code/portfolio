@@ -663,11 +663,15 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 @media (prefers-reduced-motion: reduce) {
   .about-line > span, .about-name::after, .about-row::before { transform: none !important; transition: none !important; }
 }
-/* The hero photo; the mask effect canvas (aboutHero.ts) lies exactly over it, the poem over both, in
-   the light sky of the upper right third, dark ink and no box. */
+/* The hero photo; the fluid canvas (aboutHero.ts) lies exactly over it, the poem over both, in
+   the light sky of the upper right third, dark ink and no box. At rest the canvas is hidden; while it
+   stirs (.is-fluid) it draws the poem too, and the DOM poem is only made transparent, so it stays
+   in the accessibility tree. */
 .about-hero { position: relative; }
 .about-hero img { display: block; width: 100%; height: auto; }
 .about-hero-canvas { position: absolute; left: 0; top: 0; display: block; width: 100%; aspect-ratio: 4 / 3; }
+.about-hero:not(.is-fluid) .about-hero-canvas { visibility: hidden; }
+.about-hero.is-fluid .about-poem { opacity: 0; }
 .about-poem { position: absolute; z-index: 1; top: 8%; right: 5%; width: max-content; max-width: 34%; margin: 0; color: #141414; font: 500 clamp(15px, 1.5vw, 30px)/1.4 'Cormorant Garamond', 'Fenice', Georgia, serif; pointer-events: none; }
 .about-poem p { margin: 0; }
 .about-poem footer { margin-top: .7em; font-size: .85em; text-align: right; }
@@ -676,7 +680,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 @media (max-width: 650px) {
   /* Phones: no scroll bar, so the hairlines run edge to edge (the text keeps its inset inside each
      row); the photo zooms to 80% of the screen's height, cropped at the sides around its centre (the
-     effect canvas shares the image's box, so it stays aligned); the poem, smaller, sits over its sky. */
+     fluid canvas shares the image's box, so it stays aligned); the poem, smaller, sits over its sky. */
   .about-intro { padding-left: 0; padding-right: 0; }
   .about-name, .about-row { padding-left: calc(14px + var(--safe-left)); padding-right: calc(14px + var(--safe-right)); }
   .about-hero { height: 80svh; overflow: hidden; }

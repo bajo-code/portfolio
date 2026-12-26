@@ -372,81 +372,44 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   masthead and arrows are inert (the masthead sits above the page and its title caught the pointer
   over `DIEGO BAJO` with its «Abrir …» bubble); the menu bar keeps working, and closing restores them
   (`scripts/check-about-page.mjs`).
-- Over the hero, a mask effect (`src/aboutHero.ts`, raw WebGL 2, WebGL 1 where that is missing, no
-  three.js; the site ships `wind`, below). The first was a glass lens like the Fujica 6x9's
-  viewfinder. A soft circle (18% of the photo's shorter side, at
-  least 64 px) follows the pointer or touch on a damped spring. It magnifies 1.32× at its centre,
-  falling to none at the rim so its edge meets the photo. A faint chromatic split shows only in its
-  outer part, under a thin, soft, darker rim. The canvas is transparent and draws nothing outside
-  the lens, so the full-resolution `<img>` shows untouched everywhere else. There is no lens until
-  the pointer enters; it fades out when the mouse leaves or the finger lifts. The texture is the
-  full decoded photo (2560 px): WebGL 2 gets mipmaps and up to 8× anisotropy, WebGL 1 plain LINEAR
-  (no mipmaps for a non-power-of-two texture). Device pixel ratio capped at 2. It draws only while on screen
-  (IntersectionObserver) and the page shows. Every GL resource is freed and the canvas removed when
-  the page closes. The plain `<img>` is the fallback: reduced motion, no WebGL or a lost context.
-  `scripts/check-about-page.mjs` drives it. The darkroom developer it replaced (a washed photo
-  developed under a simplex-noise mask) was rejected: the photo lost resolution, from the global
-  wash and softening, the texture shrunk to the canvas and a 1.5 ratio cap.
-- Ten more mask effects were compared beside the lens; the owner picked `wind`, the shipped one
-  (`ABOUT_EFFECT` in `src/aboutHero.ts`), and the rest stay selectable on the dev server. They share the lens's texture, loop, pointer, visibility
-  and disposal and differ only in their fragment shader. On the dev server `?effect=` picks one
-  (`lens`, `negative`, `negative-invert`, `burn`, `leak`, `grain`, `cyanotype`, `dust`, `halftone`,
-  `ripple`, `wind`, `enlarger`) and Shift+E shows a selector that switches live (`src/devEffect.ts`,
-  hidden by default, absent from the build). An effect whose shader does not compile (a weak WebGL 1
-  device) falls back to the lens; the first ten were verified on WebGL 1.
-  `negative`: the photo as a B&W negative (inverted greys on a faint warm base) with a simplex-noise
-  blob under the pointer showing the positive; it grows while the pointer moves and shrinks over
-  about 3 s once it rests or leaves. `negative-invert` swaps the roles. `burn`: the pointer burns a
-  noise-edged hole along its path, glowing white-orange-red inside a brown scorch, with the negative
-  behind; it heals in 1.5 s away from the pointer. `leak`: red-orange light (screen-blended and
-  tinted, with grain) enters from the nearest visible edge toward the pointer, and sweeps across
-  once each time the photo scrolls in; the photo stays B&W. `grain`: rounded silver grain
-  (two noise octaves against the photo's grey) that develops to the photo under the pointer and
-  as the photo scrolls up, gone once its top reaches the screen's. Where an effect is at rest the
-  canvas is transparent (or, for `negative` and `grain`, draws the full-resolution texture with its
-  own look). Over the negative the dark poem reads poorly; that would need settling if it is picked.
-  `cyanotype`: the photo toned Prussian blue (deep blue shadows, saturated mid-tones, highlights near
-  white); under the pointer a mask with a fibrous, slanted brush edge and a darker pooled rim shows
-  the B&W, growing while the pointer moves and shrinking over about 3 s at rest. `dust`: specks
-  (white and dark, two cell sizes), curled hairs and four vertical scratches drawn over the bare
-  `<img>`, like a dirty negative; the pointer blows them away in a noise-edged radius (a small 2D
-  canvas mask, uploaded as a second texture) and they stay gone until the page reopens; scrolling
-  in clears up to half of them, by each one's hash. `halftone`: a 45° dot screen in ink #111 on the
-  paper #efefef, dot area following the photo's grey, coarse (16 px) as the photo enters and fine
-  (5 px) scrolled in, finer on a phone's smaller photo; under the pointer the dots blur into the
-  photo. Over the darker sky's dots the poem reads poorly, as over the negative. `ripple`: rings
-  born under the pointer (a new one every 30% of the mask's size of travel, one per touch) push the
-  photo along their radius by up to 10 px and shade their slopes, fading out over 2 s; at rest
-  the canvas is transparent.
-  The poem must read over the photo (S19): every frame the hero passes the poem's box (its
-  attribution included) plus 24 px to the shader as `protect`. `wind` («Viento en la hierba»): a
-  cinemagraph where only the grass moves, all of it up to the horizon, around and between the legs.
-  Its mask is traced on this photo (in its 2560 × 1920 pixels, `HORIZON` and `LEGS`): a horizon
-  polyline a few pixels into the solid grass (blade tips above it stay still) and one polygon per
-  leg along the jeans down to where the shoes vanish in the grass. They are painted on a 640 px 2D
-  canvas (a second texture, like the dust's): white from 8 px under the horizon, fading in over 24 px,
-  with the legs cut out grown by 8 px, so the bilinear edge (2–3 CSS px) never reaches above the horizon
-  or onto the jeans. The poem's box is taken out too. Outside the mask the canvas is transparent, so
-  sky, mountains, figure and poem are the bare `<img>`. Tried first: an analytic ramp (63.5–70 % down)
-  minus a soft column around the legs, which left the grass between and beside the legs still; a
-  luminance or texture segmentation of the jeans failed (the film grain gives the jeans the grass's
-  texture). Inside it the photo is pushed sideways by gusts (simplex noise in
-  ground coordinates sweeping across, so perspective shrinks them toward the horizon) times a
-  per-blade flutter stretched vertically, 0.8 px at the horizon to 3.5 px at the bottom at 1440 px
-  wide; each 30 % of the mask's size of pointer (or finger) travel sends a gust heading its way
-  across the field, up to 6 px, gone in 2.5 s, and scrolling in sends one from the left. `enlarger`
-  («Luz de ampliadora»): the print under safelight, flatter and darker but neutral
-  (0.07 + 0.66 × grey); the pointer is the enlarger light, a noise-edged pool on the eased pointer's
-  trail (the burn's) that restores the photo itself (where fully lit the canvas is clear) and fades
-  back over 2 s once it moves on; scrolling in raises a 1.8 s exposure over the whole print. The
-  poem's box stays dodged (the photo lifted 10 % toward white, 120 px soft edge wobbling slowly).
-  `check-about-page` measures the poem's contrast over every effect (#141414 against the darkest
-  5 % under its box, poem hidden) at rest and with the pointer on it, at 1440 and 390 px; both
-  new effects must reach 4.5:1 (measured 7.1–8.0:1 at 1440, 9.5–10.3:1 at 390). For the wind it also
-  strokes the grass by the legs and diffs two screenshots: no pixel changes above the horizon or on
-  the legs, the grass between them moves. Below it,
-  reported only: `negative` (1.7–2.5:1), `negative-invert` and `burn` under the pointer (1.4–1.8:1),
-  `cyanotype` and `halftone` at rest (1.2–2.9:1).
+- Over the hero, a fluid simulation (`src/aboutHero.ts`, raw WebGL 2, no three.js, S21): the pointer
+  or a finger stirs the photo and the poem like liquid, and they flow back to their place on their own.
+  A stable-fluids solver in the manner of Pavel Dobryakov's WebGL Fluid Simulation, written for this
+  page: velocity, curl and vorticity confinement, divergence with walls at the photo's edges, a
+  20-iteration Jacobi pressure solve and semi-Lagrangian advection, on RGBA16F ping-pong framebuffers;
+  velocity and pressure at a quarter of the photo's CSS size, the offset field at half. There is no
+  dye and no colour: the velocity carries an offset field (where each pixel takes the photo and the
+  poem from), so the B&W print itself flows. The pointer drags the liquid under it toward its own
+  velocity (a Gaussian blend 8 % of the photo's shorter side wide, at 0.3 × its speed); additive
+  pushes, as in the reference, piled velocity up and smeared the figure across half the photo, and
+  narrower ones sheared the poem into streaks. Velocity and offsets decay exponentially and then by a
+  constant pull, so they reach exactly zero: about 2.5 s after the last stroke everything is back in
+  place, and at 3.5 s the canvas hands back and stops. All the tuning is the `FLUID` object at the
+  top of the file. At rest the canvas is hidden and draws nothing: the full-resolution `<img>` and the
+  DOM poem show, pixel-crisp. As a stir starts, the poem and its attribution are drawn into a texture
+  the canvas's size (same font, size, colour and line positions as the DOM, read glyph run by glyph
+  run with ranges, baselines snapped to device pixels as the DOM does; again on resize and font load)
+  and composited over the photo in the shader; the DOM poem only goes transparent (`opacity: 0`, still
+  in the accessibility tree). The photo texture is the full decoded image with mipmaps (a −0.5 LOD
+  bias, closer to the browser's own downscale) and up to 8× anisotropy; device pixel ratio capped at
+  2. It runs only while it stirs and the photo is on screen (IntersectionObserver); every GL resource
+  and the canvas go when the page closes or the context is lost. No canvas (the plain image and DOM
+  poem) with reduced motion, without WebGL 2 or without renderable half floats
+  (`EXT_color_buffer_half_float` or `EXT_color_buffer_float`); WebGL 1 is not supported.
+  `scripts/check-about-page.mjs` strokes the poem and the figure at 1440 px (mouse) and 390 px (touch)
+  and checks that the pixels move, that at 3 s the canvas lines up with the frame before the strokes
+  and that by 4 s the `<img>` is back; the poem's contrast at rest (#141414 against the darkest 5 %
+  under its box: 7.2:1 at 1440, 9.5:1 at 390, at least 4.5:1); and both fallbacks.
+- Effects tried before it and removed with S21, with the dev-server selector (`?effect=`, Shift+E,
+  `src/devEffect.ts`): the darkroom developer (a washed photo developed under a simplex-noise mask; it
+  cost the photo its resolution, from the global wash and softening, a texture shrunk to the canvas
+  and a 1.5 ratio cap); the glass lens like the Fujica 6x9's viewfinder, which shipped for a while;
+  ten mask effects compared beside it, `negative` and `negative-invert`, `burn`, `leak`, `grain`,
+  `cyanotype`, `dust`, `halftone` and `ripple` (S17–S18), then `wind` (a cinemagraph of the grass,
+  traced around the legs up to the horizon), which shipped after the lens, and `enlarger` (S19–S20).
+  The owner asked for the fluid instead and for the rest to go. Over the negative, the burn, the
+  cyanotype and the halftone the dark poem fell under 4.5:1; and masks on the photo alone left the poem
+  out of the effect, which the fluid now carries with the photo.
 - Placeholders, the owner's material still to come (no poem was invented): `letter/poem.txt`
   reads «Texto pendiente», the letter's images are four photos of collection 01, Diego's frame uses
   `about/frame.glb`: its Portrait material keeps the embedded portrait until `portrait.mp4` plays,
