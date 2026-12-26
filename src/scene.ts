@@ -63,6 +63,18 @@ const C = {
   photobookEdgeGroove: 0.03, photobookEdgeGrooveWidth: 0.2, photobookEdgeSignatureGroove: 1.6, photobookEdgeSignatureShade: 0.08,
   photobookEdgeBow: 0.25, photobookEdgeCorner: 1,
   printRough: 0.5, glare: 0.22, lockedShade: 0.42, itemScale: 0.78,
+  // A photobook still to come (soon) sits in the row in a glassine jacket (makeGlassine,
+  // design/proximamente/02-papel-cristal.html): a milky sheet glassineGap mm off its covers, wrapped
+  // round the spine and the fore-edge (glassineFore mm past the covers' edge) and glassineHead mm
+  // past their head and foot, glassineColour at glassineOpacity, glowing glassineGlow in its own
+  // tone, glassineRough rough. Seen edge-on and at its folds it turns opaque (glassineEdge), and
+  // its crinkles (glassineCreases long fold lines and glassineWrinkles short faint ones, in relief
+  // glassineRelief; along them the sheet is stress-whitened, between them glassineWhiten greyer and
+  // more transparent) catch the light; the facets between them are shaded glassineFacets either way. Under it the printed cover and back page are drawn
+  // soft once (veilPrint: shrunk to glassineBlur px and grown back, glassineSaturation of their
+  // colour), not blurred each frame: their colours read through, not the image or the title.
+  glassineGap: 0.35, glassineFore: 1.5, glassineHead: 1, glassineColour: '#f6f5f2', glassineOpacity: 0.62, glassineGlow: 0.25, glassineRough: 0.5,
+  glassineEdge: 0.75, glassineCreases: 9, glassineWrinkles: 24, glassineWhiten: 0.35, glassineFacets: 0.08, glassineRelief: 1.6, glassineBlur: 24, glassineSaturation: 0.6,
   // Phones are screens narrowWidth px wide or less. On short landscape screens (shortHeight px tall
   // or less, a phone turned sideways) the wordmark is much shorter than the caption, so the picture
   // is raised rowRaiseShort px to leave the same gap above the front item as below it (setLens).
@@ -311,6 +323,8 @@ interface RowItem extends Push {
   // group; the photobook is then hidden and never opens.
   letter: Letter | null;
   frame: Frame | null;
+  // The glassine jacket round a photobook still to come (makeGlassine), on its bounds; null otherwise.
+  glassine: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null;
 }
 
 interface Letter { sheet: THREE.Group; left: THREE.Group; right: THREE.Group }
@@ -994,6 +1008,163 @@ function makePaperBlock(collection: Collection, thickness: number, anisotropy: n
   return new THREE.Mesh(geometry, materials);
 }
 
+// The glassine's crinkles (see C.glassine*), drawn once for every jacket: 384 × 192 texels, the
+// jacket's whole round (front, fore-edge, back, spine) across. A creased and flattened sheet is
+// facets meeting along fold lines, so each crease turns the surface's slope across its line (the
+// normal map), fading out at its ends, and whitens the sheet along it (the colour map's alpha,
+// 1 − glassineWhiten between creases); a few broad clouds vary the sheet's milkiness, as real
+// glassine's formation does.
+let glassineMaps: { map: HTMLCanvasElement; normal: HTMLCanvasElement } | null = null;
+function makeGlassineMaps() {
+  if (glassineMaps) return glassineMaps;
+  const width = 384, height = 192;
+  let seed = 0x9e3779b9;
+  const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const crease = (length: number, slope: number) => {
+    const angle = random() * Math.PI;
+    return { x: random() * width, y: random() * height, dx: Math.cos(angle), dy: Math.sin(angle), length: length * (0.4 + random()), slope: slope * (0.4 + 0.6 * random()) * (random() < 0.5 ? -1 : 1), width: 1 + random() * 1.5 };
+  };
+  const creases = [
+    ...Array.from({ length: C.glassineCreases }, () => crease(165, 1)),
+    ...Array.from({ length: C.glassineWrinkles }, () => crease(34, 0.35)),
+  ];
+  const clouds = Array.from({ length: 7 }, () => ({ x: random() * width, y: random() * height, r: 40 + random() * 90, a: 0.5 * (random() - 0.5) }));
+  const colour = new Uint8ClampedArray(width * height * 4), normal = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let gx = 0, gy = 0, white = 0, cloud = 0;
+      for (const crease of creases) {
+        const rx = x - crease.x, ry = y - crease.y;
+        const along = rx * crease.dx + ry * crease.dy, across = ry * crease.dx - rx * crease.dy;
+        if (Math.abs(along) >= crease.length) continue;
+        // Off the line the fold's turn is whole (tanh is ±1 there); the costly terms only near it.
+        const reach = 1 - Math.abs(along) / crease.length, near = Math.abs(across) < 4 * crease.width;
+        const window = reach * reach * (3 - 2 * reach), turn = crease.slope * (near ? Math.tanh(across / crease.width) : Math.sign(across)) * window;
+        gx -= turn * crease.dy;
+        gy += turn * crease.dx;
+        if (near) white = Math.max(white, Math.min(1, 2 * Math.abs(crease.slope)) * window * Math.exp(-((across / (1.6 * crease.width)) ** 2)));
+      }
+      for (const c of clouds) cloud += c.a * Math.exp(-(((x - c.x) ** 2 + (y - c.y) ** 2) / (c.r * c.r)));
+      const pixel = (y * width + x) * 4;
+      // The facets' shading under a light from the upper left, baked in so it shows in any light.
+      const facet = C.glassineFacets * Math.tanh(0.6 * gx - 0.8 * gy);
+      colour[pixel] = colour[pixel + 1] = colour[pixel + 2] = 255 * clamp(1 - C.glassineFacets - 0.35 * C.glassineWhiten * (1 - white) + facet, 0, 1);
+      colour[pixel + 3] = 255 * clamp(1 - C.glassineWhiten * (1 - white) + 0.25 * cloud, 0, 1);
+      const length = Math.hypot(gx * 0.18, gy * 0.18, 1);
+      normal[pixel] = (gx * 0.18 / length * 0.5 + 0.5) * 255;
+      normal[pixel + 1] = (gy * 0.18 / length * 0.5 + 0.5) * 255;
+      normal[pixel + 2] = (1 / length * 0.5 + 0.5) * 255;
+      normal[pixel + 3] = 255;
+    }
+  }
+  const canvasOf = (pixels: Uint8ClampedArray<ArrayBuffer>) => {
+    const canvas = Object.assign(document.createElement('canvas'), { width, height });
+    canvas.getContext('2d')?.putImageData(new ImageData(pixels, width, height), 0, 0);
+    return canvas;
+  };
+  return (glassineMaps = { map: canvasOf(colour), normal: canvasOf(normal) });
+}
+
+// A glassine jacket round a closed photobook `depth` mm deep, in its bounds' frame (centred, the
+// spine at the left, the cover to +z): one sheet round the covers' outsides, the spine and the
+// fore-edge, open at the head and foot, its folds rounded. `variant` (0 to 3) mirrors the crinkles,
+// so neighbours don't share them.
+function makeGlassine(depth: number, variant: number, anisotropy: number) {
+  const half = C.photobookSize / 2, z = depth / 2 + C.glassineGap;
+  const [left, right] = [-half - C.glassineGap, half + C.glassineFore];
+  // The folds' radius: small enough that the covers' spine corners stay inside the round.
+  const r = Math.min(z, C.glassineGap * Math.SQRT2 / (Math.SQRT2 - 1) * 0.9);
+  // Round the section (x, z) from the front's spine end: each point with its outward normal.
+  const path: [number, number, number, number][] = [];
+  const edge = (x0: number, z0: number, x1: number, z1: number, nx: number, nz: number) => path.push([x0, z0, nx, nz], [x1, z1, nx, nz]);
+  const corner = (cx: number, cz: number, from: number) => {
+    for (let i = 1; i < 8; i++) {
+      const a = from - (i / 8) * (Math.PI / 2);
+      path.push([cx + r * Math.cos(a), cz + r * Math.sin(a), Math.cos(a), Math.sin(a)]);
+    }
+  };
+  edge(left + r, z, right - r, z, 0, 1);
+  corner(right - r, z - r, Math.PI / 2);
+  edge(right, z - r, right, -z + r, 1, 0);
+  corner(right - r, -z + r, 0);
+  edge(right - r, -z, left + r, -z, 0, -1);
+  corner(left + r, -z + r, -Math.PI / 2);
+  edge(left, -z + r, left, z - r, -1, 0);
+  corner(left + r, z - r, Math.PI);
+  path.push(path[0]);
+  const lengths = path.map((_, i) => (i ? Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]) : 0));
+  const total = lengths.reduce((sum, value) => sum + value, 0);
+  const y = half + C.glassineHead;
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
+  let along = 0;
+  path.forEach(([x, pz, nx, nz], i) => {
+    along += lengths[i];
+    position.push(x * MM, -y * MM, pz * MM, x * MM, y * MM, pz * MM);
+    normal.push(nx, 0, nz, nx, 0, nz);
+    uv.push(along / total, 0, along / total, 1);
+    if (i) index.push(2 * i - 2, 2 * i, 2 * i + 1, 2 * i - 2, 2 * i + 1, 2 * i - 1);
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(index);
+  const maps = makeGlassineMaps();
+  const texture = (canvas: HTMLCanvasElement) => {
+    const result = new THREE.CanvasTexture(canvas);
+    result.anisotropy = anisotropy;
+    result.repeat.set(variant & 1 ? -1 : 1, variant & 2 ? -1 : 1);
+    result.offset.set(variant & 1 ? 1 : 0, variant & 2 ? 1 : 0);
+    return result;
+  };
+  // The colour map also tints the glow, so the creases stay whiter than the sheet between them.
+  const map = texture(maps.map);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.MeshStandardMaterial({
+    color: C.glassineColour, emissive: C.glassineColour, emissiveIntensity: C.glassineGlow, roughness: C.glassineRough,
+    map, emissiveMap: map, normalMap: texture(maps.normal), normalScale: new THREE.Vector2(C.glassineRelief, C.glassineRelief),
+    transparent: true, opacity: C.glassineOpacity, depthWrite: false, side: THREE.DoubleSide,
+  });
+  // Edge-on, and round its folds, the light crosses more of the sheet: it turns opaque there.
+  material.onBeforeCompile = (shader) => {
+    withGlare(shader);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>',
+      `diffuseColor.a = mix(diffuseColor.a, 1.0, ${C.glassineEdge.toFixed(3)} * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0));\n#include <lights_fragment_begin>`);
+  };
+  material.customProgramCacheKey = () => 'glassine';
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'glassine';
+  return mesh;
+}
+
+// Under the glassine the cover and back page read soft (see C.glassineBlur): the print, in place,
+// halved down to about glassineBlur px and doubled back up (each step a bilinear filter, together
+// close to a Gaussian blur, done once and with no canvas filter, which Safari lacks), its colour
+// toned down to glassineSaturation. The 2 × 2 stand-in stays as it is.
+function veilPrint(canvas: HTMLCanvasElement) {
+  if (canvas.width < 4 * C.glassineBlur) return canvas;
+  const steps: HTMLCanvasElement[] = [canvas];
+  while (steps.at(-1)!.width / 2 >= C.glassineBlur) {
+    const from = steps.at(-1)!;
+    const step = Object.assign(document.createElement('canvas'), { width: Math.round(from.width / 2), height: Math.round(from.height / 2) });
+    const ctx = step.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(from, 0, 0, step.width, step.height);
+    steps.push(step);
+  }
+  for (let i = steps.length - 2; i >= 0; i--) {
+    const ctx = steps[i].getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(steps[i + 1], 0, 0, steps[i].width, steps[i].height);
+  }
+  const ctx = canvas.getContext('2d')!;
+  ctx.globalCompositeOperation = 'saturation';
+  ctx.fillStyle = `rgba(128, 128, 128, ${1 - C.glassineSaturation})`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = 'source-over';
+  return canvas;
+}
+
 // The page object's layout options. One page at a time (phones) it loops: LeafThrough turns the
 // last page, the back cover, only then, and turning it shuts the photobook back onto its cover. The
 // open spread stops on its back page.
@@ -1152,6 +1323,9 @@ function makeRowItem(shared: SharedResources, collection: Collection, renderer: 
   photobook.add(photobookModel);
   const paperBlock = makePaperBlock(collection, block, shared.anisotropy, photobookBow);
   photobook.add(paperBlock);
+  const glassine = collection.soon && collection.kind !== 'letter' && collection.kind !== 'about-frame'
+    ? makeGlassine(photobookDepth, Math.floor(seedFrom(collection.id) * 4), shared.anisotropy) : null;
+  if (glassine) photobook.add(glassine);
   seatInPhotobook({ photobookModel, paperBlock, photobookDepth });
   photobook.position.set(C.photobookOffset * MM, 0, (C.photobookFront - photobookDepth / 2) * MM);
   photobook.updateMatrix();
@@ -1162,7 +1336,7 @@ function makeRowItem(shared: SharedResources, collection: Collection, renderer: 
   group.add(pick);
   return {
     group, spin, photobook, photobookModel, paperBlock, paperThickness: block, photobookDepth, trueColour, trueShade, photobookSources, photobookTextures: [], photobookTuck, photobookBow, sheetGap, stackLoft, photobookReady: false, photobookLoaded: false, artLoaded: false, artSmall: false, backLoaded: false, pick, prints, disposed: false,
-    hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, photobookRest, letter: null, frame: null,
+    hover: 0, spinX: 0, spinY: 0, spinRest: 0, resetTween: null, placed: false, photobookRest, letter: null, frame: null, glassine,
     pushX: 0, pushY: 0, pushZ: 0, pushVX: 0, pushVY: 0, pushVZ: 0, pushRotX: 0, pushRotY: 0, pushRotVX: 0, pushRotVY: 0,
   };
 }
@@ -1803,6 +1977,8 @@ export class GalleryScene {
       item.photobookSources.forEach((page) => page instanceof THREE.Texture && page.dispose());
       if (item.letter) disposeObject(item.letter.sheet);
       if (item.frame) disposeObject(item.frame.group);
+      item.glassine?.material.normalMap?.dispose();
+      if (item.glassine) disposeObject(item.glassine);
       this.gallery.remove(item.group);
     });
     this.collections = collections;
@@ -2050,6 +2226,8 @@ export class GalleryScene {
     // Freed first: on the GPU the texture keeps the size it was first sent at, and the print
     // is larger than the stand-in; the same object is sent again, at its new size, when next drawn.
     page.dispose();
+    // A photobook in its glassine shows its prints soft through it.
+    if (item.glassine) veilPrint(canvas);
     page.image = canvas;
     page.needsUpdate = true;
     material.map = page;

@@ -385,7 +385,19 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   title button and the Índice link are named «Colección próximamente» and the bubble says «Próximamente». Its printed
   cover and back page (`public/collections/<id>/`) carry the title, so the scene paints the title's band
   over in the print's own paper tone and leaves it blank
-  (`hideSoonTitle`, scene.ts); the generated art leaves the title out too. Their ids are neutral (`collection-02` …
+  (`hideSoonTitle`, scene.ts); the generated art leaves the title out too. In the row such a photobook
+  wears a glassine jacket (papel cristal, design 02 of `design/proximamente/`, the owner's choice), as
+  short-run photobooks come: one milky, translucent sheet (`makeGlassine`, tuning `C.glassine*`)
+  0.35 mm off both covers, wrapped round the spine and the fore-edge with rounded folds, 1.5 mm past
+  the fore-edge and 1 mm past the head and foot, open there; faintly crinkled (long fold lines and
+  short wrinkles in a normal map, the facets' shading baked in so they read in any light, the sheet
+  whiter and more opaque along the creases, cloudy), opaque edge-on and round its folds, the row's
+  glare passing over it. No text on the object: under it the cover and back page are drawn soft once
+  (`veilPrint`: halved down to 32 px and doubled back up, colour toned down; no canvas filter, which
+  Safari lacks, and no blur pass per frame), so their colours and big shapes read through and the
+  title doesn't. One extra transparent mesh and one shared 384 × 192 crinkle map (drawn once, about 25 ms on desktop), so phones are
+  unaffected; reduced motion changes nothing. The letter keeps its own lock (padlock, shade). Checked by
+  `scripts/check-glassine.mjs` (only the `soon` photobooks wear it). Their ids are neutral (`collection-02` …
   `collection-06`, renamed with their folders under public/collections/; links with the former `coleccion-0N` ids move to them, `moveLegacyLinks`) so the address and the Índice
   links don't reveal them; still revealing the name: the `title` in the public collection.json
   and the image files themselves. A collection keeps its neutral id once it has content.
