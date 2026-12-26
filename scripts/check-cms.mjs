@@ -643,13 +643,13 @@ setInterval(() => console.log('generando'), 50);
   assert.equal(result.body.moved, 'source/.cms-rejected/polaroids/2024-maría-josé.jpg');
   assert.ok(existsSync(path.join(root, result.body.moved)) && !existsSync(path.join(polaroidsDir, '2024-maría-josé.jpg')), 'moved, not deleted');
   assert.deepEqual(json().polaroids.hidden, [], 'and out of the hidden list');
-  // R3-002/R4-002: a hidden id whose file has gone (moved by hand) no longer stops Guardar: it is pruned; a new unknown id still refused.
+  // R3-002/R4-002: a hidden id whose file is not here (another checkout) no longer stops Guardar and is kept, so the photo stays hidden; a new unknown id still refused.
   const staleHidden = json();
   staleHidden.polaroids.hidden = ['2019-perdida'];
   writeFileSync(path.join(root, 'public/collections/collection.json'), `${JSON.stringify(staleHidden, null, 2)}\n`);
   await rejects('hide an unknown polaroid beside a stale one', api('POST', 'save', { collections: [], polaroids: { hidden: ['2019-perdida', '2020-nadie'] } }), 404, /2020-nadie/);
   await save([{ id: 'otra', title: 'Otra' }]);
-  assert.deepEqual(json().polaroids.hidden, [], 'the stale id pruned');
+  assert.deepEqual(json().polaroids.hidden, ['2019-perdida'], 'the absent id kept (still hidden)');
   ok('Polaroids: uploads named YYYY-name (validated, no duplicate), listed, hidden from the site, removed to source/.cms-rejected, opened');
 
   await rejects('letter poem with a control character', api('POST', 'save', { collections: [], letter: { poem: 'a\u0007b' } }), 400, /texto plano/);

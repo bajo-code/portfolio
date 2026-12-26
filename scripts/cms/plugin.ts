@@ -956,12 +956,12 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         const cropBefore = new Map(photosOf().map(({ p }) => [p, JSON.stringify(p.crop)]));
         const hiddenBefore = new Set(catalog.polaroids?.hidden ?? []);
         const { touched, reorders, letterPoem } = applyChanges(catalog, body);
-        // R3-002/R4-002: only the ids being hidden now must be in the folder; stored ones whose file has gone are dropped.
+        // R3-002/R4-002: only the ids being hidden now must be in the folder. Stored ids whose file is not here are
+        // kept: a hidden file stays local (untracked), so another checkout lacks it, and dropping its id would unhide it.
         if (catalog.polaroids?.hidden?.length) {
           const ids = new Set(options.scanPolaroids(() => {}, polaroidsDir).map((photo) => photo.id));
           const unknown = catalog.polaroids.hidden.filter((item) => !ids.has(item) && !hiddenBefore.has(item));
           if (unknown.length) fail(`polaroids: no están en public/polaroids: ${unknown.join(', ')}`, 404);
-          catalog.polaroids.hidden = catalog.polaroids.hidden.filter((item) => ids.has(item));
         }
         const poemFile = letterPoem && letterFile(catalog, letterPoem.collection);
         // A changed crop must lie inside its original, or the generator would stop on it.
