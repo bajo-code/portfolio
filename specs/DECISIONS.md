@@ -304,7 +304,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   fore-edge walls with the covers' edges at either end, and a spine in the collection's colour, bent by
   the same deform as the sheets. The spine is flush with the covers' spine edges and reaches a hair
   (0.02 mm) past them: 0.2 mm outside them it left a slot along both joints that showed the
-  background as a light line when the photobook was turned (the user: the cover «no abarca hasta el lomo»). Its edges read as a stack of sheets, not even printed stripes
+  background as a light line when the photobook was turned (the user: the cover «no abarca hasta el lomo»).
+  It is as tall as the covers, as a case's spine is (the block's walls stay inset at the head and
+  foot): as short as the block, the covers' spine corners stuck out past it as tips (the user:
+  «sobresalen un poquito las puntas»). Its edges read as a stack of sheets, not even printed stripes
   (the user: "mas organico como acumulacion de hojas"), after real photobook edges and subtle:
   each leaf its own thickness, tone and offset, 8-leaf signatures with a deeper, darker groove,
   hairlines that waver, fibre grain, and a normal map from the same leaves so the scene's lights

@@ -42,8 +42,9 @@ const C = {
   // The paper block: the photobook is as thick as its leaves, photobookLeaf mm each (photo paper; 160
   // pages make 12 mm), and its two covers, photobookCoverBoard mm each, kept within photobookBlockMin
   // and photobookBlockMax mm. In the row and in flight its walls, photobookBlockInset mm inside the
-  // covers' edges (the spine flush with theirs: half that outside it left a slot along the joint
-  // that showed the background as a light line), show the stacked page edges: hairlines
+  // covers' edges (the spine flush with theirs and as tall as the covers: half that outside it left a
+  // slot along the joint that showed the background as a light line, and as short as the block the
+  // covers' corners stuck out past it), show the stacked page edges: hairlines
   // of photobookEdgeLine on photobookEdgePaper, the covers' edges photobookEdgeCover, photobookEdgeRough
   // rough; the spine is the collection's colour. Edge-on it read as a single sheet.
   photobookLeaf: 0.15, photobookCoverBoard: 0.3, photobookBlockMin: 1.2, photobookBlockMax: 14, photobookBlockInset: 0.4,
@@ -961,7 +962,7 @@ function makePaperBlock(collection: Collection, thickness: number, anisotropy: n
       const past = upright ? 0.02 / C.photobookSize : 0;
       position.push(x, y, low(x) - past, x, y, high(x) + past);
       normal.push(dy / length, -dx / length, 0, dy / length, -dx / length, 0);
-      if (upright) uv.push(0, y / (2 * half) + 0.5, 1, y / (2 * half) + 0.5);
+      if (upright) uv.push(0, y + 0.5, 1, y + 0.5);
       else uv.push(along, 0, along, 1);
       if (i > 0) {
         const a = first + (i - 1) * 2;
@@ -985,7 +986,9 @@ function makePaperBlock(collection: Collection, thickness: number, anisotropy: n
     [spine, half] as [number, number],
   ];
   wall(band, 0);
-  wall([[spine, half], [spine, -half]], 1, true);
+  // The spine runs the covers' full height, as a case's does: stopped at the block's, the covers'
+  // spine corners stuck out past it as tips.
+  wall([[spine, 0.5], [spine, -0.5]], 1, true);
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
