@@ -185,11 +185,15 @@ export function applyChanges(catalog: Catalog, body: unknown): { touched: string
       if (collection.kind === 'about-frame') fail('El marco (sobre mí) no se bloquea');
       if (change.soon) collection.soon = true; else delete collection.soon;
     }
-    // The intro's text and its photo's framing (S2 of odd/tasks/site-tweaks-2.md), each optional.
+    // The intro's text, its photo's framing (S2 of odd/tasks/site-tweaks-2.md) and its photo's caption, each optional.
     if ('intro' in change) {
-      const edit = keysOnly(change.intro, ['text', 'focus', 'crop'], 'entrada');
+      const edit = keysOnly(change.intro, ['text', 'caption', 'focus', 'crop'], 'entrada');
       const intro = collection.intro && typeof collection.intro === 'object' ? collection.intro : fail(`${collection.id}: no tiene página de entrada (intro)`);
       if ('text' in edit) intro.text = introText(edit.text);
+      if ('caption' in edit) {
+        const caption = edit.caption === null ? '' : plain(edit.caption, 'pie de foto', LIMITS.caption);
+        if (caption) intro.caption = caption; else delete intro.caption;
+      }
       for (const field of ['focus', 'crop'] as const) {
         if (!(field in edit)) continue;
         const value = field === 'focus' ? focusOf(edit.focus) : cropOf(edit.crop);
@@ -646,7 +650,7 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
             poem: collection.kind === 'letter' && typeof collection.poem === 'string' ? await readFile(letterFile(catalog, collection.id), 'utf8').then((text) => text.replace(/\r\n?/g, '\n').trim(), () => '') : null,
             // thumb: the text page (intro-l), photo: the photo page (intro-r), as generated.
             intro: collection.intro && typeof collection.intro === 'object' ? {
-              text: collection.intro.text ?? '', thumb: await introPage(collection, collection.intro.left), photo: await introPage(collection, collection.intro.right),
+              text: collection.intro.text ?? '', caption: collection.intro.caption ?? '', file: collection.intro.photo ?? null, thumb: await introPage(collection, collection.intro.left), photo: await introPage(collection, collection.intro.right),
               focus: collection.intro.focus ?? null, crop: collection.intro.crop ?? null, hasPhoto: (await introFile(collection)) !== null,
             } : null,
             artists: await Promise.all((collection.artists ?? []).map(async (artist) => ({

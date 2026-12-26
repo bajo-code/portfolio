@@ -14,7 +14,7 @@ import './cms.css';
 type Photo = { file: string | null; caption: string; hidden: boolean; focus: number[] | null; crop: number[] | null; thumb: string | null };
 type Artist = { id: string; name: string; photos: Photo[] };
 // The intro spread: thumb its text page (intro-l), photo its photo page (intro-r), hasPhoto whether the original is here.
-type Intro = { text: string; thumb: string | null; photo: string | null; focus: number[] | null; crop: number[] | null; hasPhoto: boolean };
+type Intro = { text: string; caption: string; file: string | null; thumb: string | null; photo: string | null; focus: number[] | null; crop: number[] | null; hasPhoto: boolean };
 type Collection = { id: string; title: string; year: string; kind: string; soon: boolean; hasSource: boolean; cover: string | null; photobookBack: string | null; poem: string | null; intro: Intro | null; artists: Artist[] };
 type About = { poem: string[]; poemAuthor: string };
 type Polaroid = { id: string; year: number; name: string; file: string; hidden: boolean; thumb: string | null };
@@ -80,9 +80,9 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 function App() {
   const [data, setData] = createSignal<State | null>(null);
   const [edits, setEdits] = createStore<{
-    titles: Record<string, string>; years: Record<string, string>; intros: Record<string, string>; introFrames: Record<string, Partial<Framing>>; photos: Record<string, PhotoEdit>; uploads: Upload[]; artistOrder: Record<string, string[]>; photoOrder: Record<string, string[]>;
+    titles: Record<string, string>; years: Record<string, string>; intros: Record<string, string>; introCaptions: Record<string, string>; introFrames: Record<string, Partial<Framing>>; photos: Record<string, PhotoEdit>; uploads: Upload[]; artistOrder: Record<string, string[]>; photoOrder: Record<string, string[]>;
     soon: Record<string, boolean>; order: string[] | null; polaroidsOpen: boolean | null; polaroidsHidden: Record<string, boolean>; about: AboutEdit; letterPoem: string | null;
-  }>({ titles: {}, years: {}, intros: {}, introFrames: {}, photos: {}, uploads: [], artistOrder: {}, photoOrder: {}, soon: {}, order: null, polaroidsOpen: null, polaroidsHidden: {}, about: {}, letterPoem: null });
+  }>({ titles: {}, years: {}, intros: {}, introCaptions: {}, introFrames: {}, photos: {}, uploads: [], artistOrder: {}, photoOrder: {}, soon: {}, order: null, polaroidsOpen: null, polaroidsHidden: {}, about: {}, letterPoem: null });
   const [announce, setAnnounce] = createSignal('');
   const [busy, setBusy] = createSignal(false);
   const [log, setLog] = createSignal('');
@@ -149,6 +149,7 @@ function App() {
   const titleOf = (c: Collection) => edits.titles[c.id] ?? c.title;
   const yearOf = (c: Collection) => edits.years[c.id] ?? c.year;
   const introOf = (c: Collection) => edits.intros[c.id] ?? c.intro?.text ?? '';
+  const introCaptionOf = (c: Collection) => edits.introCaptions[c.id] ?? c.intro?.caption ?? '';
   const introFrameOf = (c: Collection): Framing => {
     const edit = edits.introFrames[c.id];
     return { focus: edit?.focus !== undefined ? edit.focus : c.intro?.focus ?? null, crop: edit?.crop !== undefined ? edit.crop : c.intro?.crop ?? null };
@@ -205,12 +206,13 @@ function App() {
 
   // The changes as the API takes them: only what differs from the saved data.
   const changes = createMemo(() => (data()?.collections ?? []).flatMap((c) => {
-    const entry: { id: string; title?: string; year?: string; soon?: boolean; intro?: { text?: string } & Partial<Framing>; photos?: PhotoChange[]; artistOrder?: string[]; photoOrder?: { artist: string; files: string[] }[] } = { id: c.id };
+    const entry: { id: string; title?: string; year?: string; soon?: boolean; intro?: { text?: string; caption?: string } & Partial<Framing>; photos?: PhotoChange[]; artistOrder?: string[]; photoOrder?: { artist: string; files: string[] }[] } = { id: c.id };
     if (edits.titles[c.id] !== undefined && edits.titles[c.id].trim() !== c.title) entry.title = edits.titles[c.id];
     if (edits.years[c.id] !== undefined && edits.years[c.id].trim() !== c.year) entry.year = edits.years[c.id];
     if (edits.soon[c.id] !== undefined && edits.soon[c.id] !== c.soon) entry.soon = edits.soon[c.id];
-    const intro: { text?: string } & Partial<Framing> = {}, introFrame = edits.introFrames[c.id];
+    const intro: { text?: string; caption?: string } & Partial<Framing> = {}, introFrame = edits.introFrames[c.id];
     if (c.intro && edits.intros[c.id] !== undefined && normalIntro(edits.intros[c.id]) !== c.intro.text) intro.text = edits.intros[c.id];
+    if (c.intro && edits.introCaptions[c.id] !== undefined && edits.introCaptions[c.id].trim() !== c.intro.caption) intro.caption = edits.introCaptions[c.id].trim();
     if (c.intro && introFrame?.focus !== undefined && !same(introFrame.focus, c.intro.focus)) intro.focus = introFrame.focus;
     if (c.intro && introFrame?.crop !== undefined && !same(introFrame.crop, c.intro.crop)) intro.crop = introFrame.crop;
     if (Object.keys(intro).length) entry.intro = intro;
@@ -248,7 +250,7 @@ function App() {
     const parts = [
       [photos.filter((p) => p.hidden === true).length, 'foto oculta', 'fotos ocultas'],
       [photos.filter((p) => p.hidden === false).length, 'foto visible', 'fotos visibles'],
-      [photos.filter((p) => p.caption !== undefined).length, 'pie de foto', 'pies de foto'],
+      [photos.filter((p) => p.caption !== undefined).length + changes().filter((c) => c.intro?.caption !== undefined).length, 'pie de foto', 'pies de foto'],
       [photos.filter((p) => p.focus !== undefined || p.crop !== undefined).length + changes().filter((c) => c.intro && (c.intro.focus !== undefined || c.intro.crop !== undefined)).length, 'encuadre', 'encuadres'],
       [changes().reduce((n, c) => n + (c.artistOrder ? 1 : 0) + (c.photoOrder?.length ?? 0), 0), 'orden', 'órdenes'],
       [changes().filter((c) => c.title !== undefined || c.year !== undefined).length, 'título', 'títulos'],
@@ -296,7 +298,7 @@ function App() {
         }
       }
       // collection.json is written by now, whatever the generator did.
-      setEdits('titles', reconcile({})); setEdits('years', reconcile({})); setEdits('intros', reconcile({})); setEdits('introFrames', reconcile({})); setEdits('photos', reconcile({}));
+      setEdits('titles', reconcile({})); setEdits('years', reconcile({})); setEdits('intros', reconcile({})); setEdits('introCaptions', reconcile({})); setEdits('introFrames', reconcile({})); setEdits('photos', reconcile({}));
       setEdits('artistOrder', reconcile({})); setEdits('photoOrder', reconcile({}));
       setEdits('soon', reconcile({})); setEdits('polaroidsHidden', reconcile({})); setEdits('about', reconcile({}));
       setEdits('order', null); setEdits('polaroidsOpen', null); setEdits('letterPoem', null);
@@ -615,6 +617,7 @@ function App() {
                 </Show>
                 <Show when={c.intro}>{(intro) => (
                   <IntroEditor id={c.id} title={titleOf(c)} value={introOf(c)} saved={intro()} onInput={(text) => { setEdits('intros', c.id, text); setNotice(''); }}
+                    caption={introCaptionOf(c)} onCaption={(caption) => { setEdits('introCaptions', c.id, caption); setNotice(''); }} frame={introFrameOf(c)}
                     busy={busy()} framed={!!(introFrameOf(c).focus || introFrameOf(c).crop)} onPhoto={(file) => void changeIntroPhoto(c, file)} onFrame={() => openFrame(c)} />
                 )}</Show>
                 <Show when={view() === 'table'} fallback={
@@ -777,7 +780,7 @@ function App() {
       <dialog ref={frameDialog} class="dialog frame-dialog" aria-labelledby="frame-title" onClose={() => setFraming(null)}>
         <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
         <Show when={framing()}>{(f) => (
-          <FrameEditor c={f().c} a={f().a} p={f().p} frame={f().a && f().p ? frameOf(f().c, f().a!, f().p!) : introFrameOf(f().c)} caption={f().a && f().p ? captionOf(f().c, f().a!, f().p!) : undefined}
+          <FrameEditor c={f().c} a={f().a} p={f().p} frame={f().a && f().p ? frameOf(f().c, f().a!, f().p!) : introFrameOf(f().c)} caption={f().a && f().p ? captionOf(f().c, f().a!, f().p!) : introCaptionOf(f().c)}
             onApply={(frame) => { const { c, a, p } = f(); if (a && p) editPhoto(c, a, p, frame); else { setEdits('introFrames', c.id, frame); setNotice(''); } frameDialog.close(); }} onCancel={() => frameDialog.close()} />
         )}</Show>
       </dialog>
@@ -868,16 +871,16 @@ function App() {
 
 // A caption field with the caption suggested from the file name as a choice, never written by itself:
 // Tab in the empty field or the «Usar» button takes it.
-function CaptionInput(props: { value: string; file: string | null; onChange: (caption: string) => void }) {
+function CaptionInput(props: { value: string; file: string | null; label?: string; onChange: (caption: string) => void }) {
   const suggestion = () => (props.value ? null : suggestCaption(props.file));
   return (
     <div class="caption-wrap">
       <div class="caption">
-        <input value={props.value} placeholder={suggestion() ? `${suggestion()} (Tab)` : 'Añadir pie de foto'} maxLength={120} disabled={!props.file} aria-label={`Pie de foto de ${props.file ?? ''}`}
+        <input value={props.value} placeholder={suggestion() ? `${suggestion()} (Tab)` : 'Añadir pie de foto'} maxLength={120} disabled={!props.file} aria-label={props.label ?? `Pie de foto de ${props.file ?? ''}`}
           onInput={(e) => props.onChange(e.currentTarget.value)}
           onKeyDown={(e) => { const s = suggestion(); if (e.key === 'Tab' && !e.shiftKey && s) { e.preventDefault(); props.onChange(s); } }} />
         <Show when={props.value}>
-          <button type="button" class="icon" aria-label={`Quitar el pie de foto de ${props.file}`} title="Quitar pie de foto" onClick={() => props.onChange('')}>×</button>
+          <button type="button" class="icon" aria-label={`Quitar el ${props.label?.toLowerCase() ?? `pie de foto de ${props.file}`}`} title="Quitar pie de foto" onClick={() => props.onChange('')}>×</button>
         </Show>
       </div>
       <Show when={props.file && suggestion()}>{(s) => (
@@ -889,8 +892,12 @@ function CaptionInput(props: { value: string; file: string | null; onChange: (ca
 
 // The intro's text: its words, how many fit (the generator's limit is its page's 2:3 box, measured by the
 // server with the generator itself) and the spread in its order: the text page (intro-l, as generated or a
-// preview while edited), then the photo page (intro-r), with «Cambiar foto de entrada…» and its «Encuadre…».
-function IntroEditor(props: { id: string; title: string; value: string; saved: Intro; onInput: (text: string) => void; busy: boolean; framed: boolean; onPhoto: (file: File) => void; onFrame: () => void }) {
+// preview while edited), then the photo page (intro-r, a preview with its caption and framing while edited), with
+// its «Pie de foto», «Cambiar foto de entrada…» and its «Encuadre…».
+function IntroEditor(props: {
+  id: string; title: string; value: string; saved: Intro; onInput: (text: string) => void; caption: string; onCaption: (caption: string) => void; frame: Framing;
+  busy: boolean; framed: boolean; onPhoto: (file: File) => void; onFrame: () => void;
+}) {
   const [fit, setFit] = createSignal<{ ok: boolean; used: number; height: number; image?: string } | null>(null);
   const [fitError, setFitError] = createSignal('');
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -902,6 +909,20 @@ function IntroEditor(props: { id: string; title: string; value: string; saved: I
       .then((result) => { if (result) { setFit(result.value); setFitError(''); } }, (e: Error) => setFitError(e.message)), 500);
   });
   onCleanup(() => { clearTimeout(timer); request.cancel(); });
+  // The photo page with the caption and framing being edited, drawn by the generator (frame-preview) without writing.
+  const photoEdited = () => props.caption.trim() !== props.saved.caption || !same(props.frame.focus, props.saved.focus) || !same(props.frame.crop, props.saved.crop);
+  const [photoPreview, setPhotoPreview] = createSignal<string | null>(null);
+  const [photoError, setPhotoError] = createSignal('');
+  let photoTimer: ReturnType<typeof setTimeout> | undefined;
+  const photoRequest = latest();
+  createEffect(() => {
+    const body = { collection: props.id, intro: true, caption: props.caption, ...props.frame };
+    clearTimeout(photoTimer);
+    if (!photoEdited() || !props.saved.hasPhoto) { photoRequest.cancel(); setPhotoPreview(null); setPhotoError(''); return; }
+    photoTimer = setTimeout(() => photoRequest.run((signal) => api<FramePreview>('frame-preview', { ...JSON_POST(body), signal }))
+      .then((result) => { if (result) { setPhotoPreview(result.value.pages.r); setPhotoError(''); } }, (e: Error) => setPhotoError(e.message)), 500);
+  });
+  onCleanup(() => { clearTimeout(photoTimer); photoRequest.cancel(); });
   const words = () => props.value.trim().split(/\s+/).filter(Boolean).length;
   const edited = () => normalIntro(props.value) !== props.saved.text;
   const room = () => { const f = fit(); return f && f.used > 0 ? Math.floor((words() * f.height) / f.used) : null; };
@@ -927,10 +948,15 @@ function IntroEditor(props: { id: string; title: string; value: string; saved: I
         <figcaption class="muted">{edited() ? 'Vista previa sin guardar (la dibuja el generador), página izquierda' : 'Página izquierda generada (intro-l)'}</figcaption>
       </figure>
       <figure class="intro-preview">
-        <Show when={props.saved.photo} fallback={<span class="muted">Sin página generada</span>}>
+        <Show when={photoEdited() && props.saved.hasPhoto ? photoPreview() : props.saved.photo} fallback={<span class="muted">{photoEdited() && props.saved.hasPhoto ? 'Vista previa…' : 'Sin página generada'}</span>}>
           {(src) => <img src={src()} alt="Página de la foto de entrada" width="260" height="260" />}
         </Show>
-        <figcaption class="muted">Página derecha generada (intro-r){props.framed ? ' · con encuadre' : ''}</figcaption>
+        <figcaption class="muted">{photoEdited() && props.saved.hasPhoto ? 'Vista previa sin guardar (la dibuja el generador), página derecha' : 'Página derecha generada (intro-r)'}{props.framed ? ' · con encuadre' : ''}</figcaption>
+        <Show when={photoError()}><p class="error">{photoError()}</p></Show>
+        <div class="field">
+          <span>Pie de foto</span>
+          <CaptionInput value={props.caption} file={props.saved.file} label="Pie de foto de la foto de entrada" onChange={props.onCaption} />
+        </div>
         <div class="intro-photo-actions">
           <label class="file-pick">
             <input type="file" accept=".jpg,.jpeg,.png,.tif,.tiff,.webp" class="visually-hidden" disabled={props.busy}
@@ -954,7 +980,7 @@ function FrameEditor(props: { c: Collection; a?: Artist; p?: Photo; frame: Frami
   const [draft, setDraft] = createSignal<number[] | null>(null);
   const [previewError, setPreviewError] = createSignal('');
   const intro = !props.a || !props.p;
-  const target = intro ? { collection: props.c.id, intro: true } : { collection: props.c.id, artist: props.a!.id, file: props.p!.file, caption: props.caption };
+  const target = intro ? { collection: props.c.id, intro: true, caption: props.caption } : { collection: props.c.id, artist: props.a!.id, file: props.p!.file, caption: props.caption };
   const query = new URLSearchParams(intro ? { collection: props.c.id, intro: '1' } : { collection: props.c.id, artist: props.a!.id, file: props.p!.file ?? '' });
   let image!: HTMLImageElement;
   let timer: ReturnType<typeof setTimeout> | undefined;

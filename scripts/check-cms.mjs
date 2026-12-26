@@ -20,7 +20,7 @@
 // crop validated, saved and cleared) and the reorder (S15: originals renumbered, a failure halfway rolled
 // back, captions and framing following their photo, the old pages removed, the artists' order).
 // Then S2 of odd/tasks/site-tweaks-2.md: the intro spread as text (intro-l) then photo (intro-r), the intro
-// photo's framing and «Cambiar foto de entrada» (the old photo moved to source/.cms-rejected/).
+// photo's framing, «Cambiar foto de entrada» (the old photo moved to source/.cms-rejected/) and its caption (on intro-r only).
 // Screenshots of /admin/ (grid, table, framing and the intro's framing) at 1440 × 900 go to the system temp directory (Chrome; CHROME to override).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -1111,6 +1111,47 @@ setInterval(() => console.log('generando'), 50);
   await save([]);
   assert.deepEqual((await api('GET', 'state')).body.pending, []);
   ok('«Cambiar foto de entrada»: validated, saved as intro.<ext>, the old one moved to source/.cms-rejected (never deleted), its framing cleared, pending until Guardar redraws intro-r');
+
+  // The intro photo's caption («Pie de foto»): the photo captions' rules, on the photo page (intro-r) only, where the
+  // other pages have theirs (centred, baseline at 92 %: about y 942 of 1024, 442 of a 480 preview).
+  const captionInk = (data, info, y0, y1) => {
+    let n = 0;
+    for (let y = y0; y < y1; y++) for (let x = Math.round(info.width * 0.3); x < info.width * 0.7; x++) if (data[(y * info.width + x) * info.channels] < 200) n++;
+    return n;
+  };
+  const pageInk = async (side) => { const { data, info } = await sharp(readFileSync(path.join(root, `public/collections/muestra/intro-${side}.webp`))).raw().toBuffer({ resolveWithObject: true }); return captionInk(data, info, 905, 950); };
+  assert.equal((await introState()).caption, '');
+  assert.equal((await introState()).file, 'intro');
+  assert.deepEqual([await pageInk('l'), await pageInk('r')], [0, 0], 'no caption, no ink under the photo');
+  await rejects('intro caption with a newline', api('POST', 'save', { collections: [{ id: 'muestra', intro: { caption: 'a\nb' } }] }), 400, /texto plano/);
+  await rejects('intro caption too long', api('POST', 'save', { collections: [{ id: 'muestra', intro: { caption: 'x'.repeat(121) } }] }), 400, /120/);
+  await rejects('intro caption not text', api('POST', 'save', { collections: [{ id: 'muestra', intro: { caption: 5 } }] }), 400, /debe ser texto/);
+  await rejects('intro caption on a collection without an intro', api('POST', 'save', { collections: [{ id: 'otra', intro: { caption: 'x' } }] }), 400, /no tiene página de entrada/);
+  frame = await api('POST', 'frame-preview', { collection: 'muestra', intro: true, caption: 'Vista previa, 2026' });
+  assert.equal(frame.status, 200, JSON.stringify(frame.body));
+  {
+    const { data, info } = await sharp(Buffer.from(frame.body.pages.r.split(',')[1], 'base64')).raw().toBuffer({ resolveWithObject: true });
+    assert.ok(captionInk(data, info, 425, 446) > 20, 'the preview draws the caption under the intro photo');
+  }
+  assert.equal(muestra().intro.caption, undefined, 'a preview writes nothing');
+  introPhotoTime = statSync(introPhotoFile).mtimeMs;
+  await save([{ id: 'muestra', intro: { caption: '  Diego, 2026  ' } }]);
+  assert.deepEqual(muestra().intro, { photo: 'intro', text: introTextBefore, caption: 'Diego, 2026', left: 'intro-l.webp', right: 'intro-r.webp' }, 'added, trimmed, the rest kept');
+  assert.equal((await introState()).caption, 'Diego, 2026');
+  assert.ok(statSync(introPhotoFile).mtimeMs > introPhotoTime, 'Guardar redrew the photo page');
+  const added = await pageInk('r');
+  assert.ok(added > 20, `the caption under the intro photo (${added} inked pixels)`);
+  assert.equal(await pageInk('l'), 0, 'and not on the text page');
+  await save([{ id: 'muestra', intro: { caption: 'Diego Bajo, año 2026 · Kentmere 400' } }]);
+  assert.equal(muestra().intro.caption, 'Diego Bajo, año 2026 · Kentmere 400', 'edited');
+  assert.ok((await pageInk('r')) > added, 'the longer caption redrawn');
+  await save([{ id: 'muestra', intro: { caption: '' } }]);
+  assert.ok(!('caption' in muestra().intro), 'cleared with an empty text');
+  assert.equal(await pageInk('r'), 0, 'the cleared caption gone from intro-r');
+  await save([{ id: 'muestra', intro: { caption: 'Otra' } }]);
+  await save([{ id: 'muestra', intro: { caption: null } }]);
+  assert.deepEqual(muestra().intro, { photo: 'intro', text: introTextBefore, left: 'intro-l.webp', right: 'intro-r.webp' }, 'cleared with null');
+  ok('intro photo caption: state, validated, previewed without writing, added, edited and cleared, Guardar redraws it on intro-r only');
 
   // --- A look at the panel. ---
   const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';

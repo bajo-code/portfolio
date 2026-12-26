@@ -336,13 +336,30 @@ try {
     for (const [x, y] of [[photoBox[0] - 4, 512], [photoBox[2] + 4, 512], [midX, photoBox[1] - 4], [midX, photoBox[3] + 4]]) near(at(photo, Math.round(x), Math.round(y)), paper, 6, `paper round the intro photo at (${x}, ${y})`);
   }
   assert.match(run(), /^0 pages drawn, 4 unchanged, 0 removed$/);
+  // Its caption (the CMS's «Pie de foto») on the photo page, where every photo page has it: centred, baseline 2576 of 2800
+  // (942 of 1024); never on the text page.
+  const captionInk = async (side) => {
+    const { data } = await pixels(await readFile(introFile(side)));
+    let n = 0;
+    for (let y = 905; y < 950; y++) for (let x = 300; x < 724; x++) if (data[(y * PAGE + x) * 3] < 200) n++;
+    return n;
+  };
+  assert.deepEqual([await captionInk('l'), await captionInk('r')], [0, 0], 'no intro caption, no ink there');
+  config2 = await readJson();
+  config2.collections.find((c) => c.id === ID).intro.caption = 'HELLO 2026';
+  await writeJson(config2);
+  // «updated»: the script puts its page paths after the owner's fields.
+  assert.match(run(), /^1 pages drawn, 3 unchanged, 0 removed; collection.json updated$/);
+  assert.equal((await temporal()).intro.caption, 'HELLO 2026', 'the caption kept in the entry');
+  assert.ok((await captionInk('r')) > 20, 'the intro caption under the photo on intro-r');
+  assert.equal(await captionInk('l'), 0, 'and not on the text page');
   config2 = await readJson();
   delete config2.collections.find((c) => c.id === ID).intro;
   await writeJson(config2);
   assert.match(run(), /^0 pages drawn, 3 unchanged, 1 removed$/);
   assert.ok(!existsSync(introFile('l')) && !existsSync(introFile('r')), 'without its entry, the intro pages are gone');
   assert.equal(JSON.stringify((await readJson()).collections[0]), entreBefore, 'Entre tupés untouched');
-  console.log('Intro: text in a left page\'s 2:3 box, photo in a right page\'s, intro-l/-r drawn, cached, removed with its entry passed.');
+  console.log('Intro: text in a left page\'s 2:3 box, photo in a right page\'s with its caption, intro-l/-r drawn, cached, removed with its entry passed.');
 } finally {
   socket?.close();
   chrome?.kill();
