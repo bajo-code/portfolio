@@ -1451,7 +1451,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           unit), turning under a wedge window read against the fixed index. Built once; the loop above
           turns it. The disc is hidden from screen readers, which get the progress bar's value. */}
       <div class="preloader" classList={{ 'is-done': loaded() }} aria-hidden={loaded()} onTransitionEnd={onPreloaderFaded}>
-        <img class="preloader-mark" src={sitePath('/logo.svg')} alt="" />
+        <img class="preloader-mark" src={sitePath('/logo-loader.svg')} alt="" />
         <div role="progressbar" aria-label="Cargando colecciones" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress())}>
           <svg class="preloader-dial" viewBox="-40 -9 80 68" aria-hidden="true">
             <defs>

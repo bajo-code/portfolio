@@ -664,8 +664,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   «Desliza · mantén para girar» (Fenice 12 px, ink at 65%), hidden from screen readers;
   it fades after the first press on the row or 6 s and is never shown again (localStorage; where
   storage throws, it shows again next visit).
-- Loading screen: the RB67 logo (`logo.svg`, wiggling with the sketch arrows' ink wiggle, which reduced
-  motion stops) over a Nikon F3's frame counter (`design/loader/04-nikon-f3.html`, the owner's choice): a
+- Loading screen: the owner's animated RB67 logo (`logo-loader.svg`: the skull with Clubmaster sunglasses
+  and the RB67 with a flash, its own SMIL wiggle and reflection, a still frame under reduced motion) over a Nikon F3's frame counter (`design/loader/04-nikon-f3.html`, the owner's choice): a
   black disc with S and 0–100 round its rim (every 5 labelled in Inter Tight, S/25/50/75/100 in
   red `#ef4a33`, a teal dot per unit) turning under a wedge window read against a fixed index. The
   disc turns on without stopping along an ease-in-out curve that takes at least 3 s from 0 to 100

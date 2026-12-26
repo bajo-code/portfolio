@@ -1,6 +1,6 @@
 // With the dev server running, sample the loading screen's Nikon F3 dial every frame from the first
 // paint: it turns on through 25, 50 and 75 without stopping, over ~3 s at least, shows 100 before the fade, the progress bar's value tracks the
-// load, reduced motion steps by 5 without stops, the SVG is never rebuilt, and the logo wiggles.
+// load, reduced motion steps by 5 without stops, the SVG is never rebuilt, and the logo is the animated RB67 one.
 // SHOTS=<dir> also saves the screen frozen at 25 and 60 at 1440 × 900 and 390 × 844.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -76,7 +76,7 @@ try {
     assert.equal(await js(`document.querySelectorAll('.preloader-dial text').length`), 22, 'S and 0–100 every 5');
     assert.deepEqual(await js(`[...document.querySelectorAll('.preloader-dial text')].filter(t => t.getAttribute('fill') === '#ef4a33').map(t => t.textContent)`), ['S', '25', '50', '75', '100']);
     assert.equal(await js(`document.querySelector('.preloader [role=progressbar]').getAttribute('aria-label')`), 'Cargando colecciones');
-    const wiggle = await js(`getComputedStyle(document.querySelector('.preloader-mark')).animationName`);
+    const logo = await js(`document.querySelector('.preloader-mark').getAttribute('src')`);
     if (!reduced) {
       const firstFull = before.findIndex(s => s[1] === 100);
       assert.ok(before.at(-1)[0] - before[firstFull][0] >= 450, 'the dial holds at 100 before the fade');
@@ -85,14 +85,14 @@ try {
       const sweep = before[firstFull][0] - before[0][0];
       assert.ok(sweep >= 2700, `the turn 0→100 takes at least ~3 s (took ${Math.round(sweep)} ms)`);
       assert.ok(before.some(s => s[1] % 5 !== 0 && s[1] > 0), 'the disc turns smoothly between figures');
-      assert.equal(wiggle, 'ink-wiggle', 'the loading logo wiggles like the sketch arrows');
+      assert.ok(logo.endsWith('/logo-loader.svg'), 'the loading logo is the animated RB67 logo (its own SMIL wiggle and reflection)');
     } else {
       assert.ok(before.every(s => s[1] % 5 === 0), 'reduced motion: the dial only steps by 5');
       // The sample can come between the load's update and the dial's frame, so it may show the
       // previous sample's value; aria-valuenow is rounded, so the step below counts too.
       const step = aria => Math.floor(aria / 5) * 5, near = (v, aria) => v === step(aria) || v === step(aria) - 5;
       assert.ok(before.every((s, i) => near(s[1], s[2]) || i > 0 && near(s[1], before[i - 1][2])), 'reduced motion: the dial follows the load with no stops');
-      assert.equal(wiggle, 'none', 'reduced motion: the logo keeps still');
+      assert.ok(logo.endsWith('/logo-loader.svg'), 'reduced motion: the same logo, which shows its still frame itself');
     }
     console.log(`${reduced ? 'Reduced motion' : 'Motion'}: ${before.length} frames to the fade, passed.`);
   }

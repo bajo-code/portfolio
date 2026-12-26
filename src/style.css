@@ -449,7 +449,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 /* Cycle ink contours rather than rocking the entire control. */
 @media (prefers-reduced-motion: no-preference) {
   .nav-logo { animation: logo-wiggle .48s steps(1, end) infinite; }
-  .page-turn-icon, .page-zoom-icon, .back-button.is-shown .back-icon, .preloader-mark { animation: ink-wiggle .48s steps(1, end) infinite; }
+  .page-turn-icon, .page-zoom-icon, .back-button.is-shown .back-icon { animation: ink-wiggle .48s steps(1, end) infinite; }
 }
 @keyframes ink-wiggle {
   0%, 100% { filter: url(#ink-wiggle-1); }
