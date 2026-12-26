@@ -664,14 +664,19 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   «Desliza · mantén para girar» (Fenice 12 px, ink at 65%), hidden from screen readers;
   it fades after the first press on the row or 6 s and is never shown again (localStorage; where
   storage throws, it shows again next visit).
-- Loading screen: the RB67 logo (`logo.svg`) over the Mamiya RB67 film back's frame counter, a
-  small recessed window with its index mark whose figures count 0 to 100, each held, then rolled
-  up to the next over the last 30% of its step (`design/loader/02-contador.html`, the owner's
-  choice), eased toward the real progress, fading only once it shows 100; no word, no «EXP.» or
-  «de 10» labels, no tenths ticks and no «Cargando colecciones · NN %» line (the owner removed
-  them from the design); a `progressbar` («Cargando colecciones») for screen readers. It replaced a
-  hairline ring filling clockwise with the count inside, which had replaced "Loading" and a plain
-  bar (31 October 2026); with reduced motion the figure just changes. Reduced motion, on every
+- Loading screen: the RB67 logo (`logo.svg`, wiggling with the sketch arrows' ink wiggle, which reduced
+  motion stops) over a Nikon F3's frame counter (`design/loader/04-nikon-f3.html`, the owner's choice): a
+  black disc with S and 0–100 round its rim (every 5 labelled in Inter Tight, S/25/50/75/100 in
+  red `#ef4a33`, a teal dot per unit) turning under a wedge window read against a fixed index. The
+  disc follows the real progress with a speed cap (1.2–6% per 100 ms), stops 600 ms with a
+  ratchet's click at 25, 50 and 75, holds 500 ms at 100 and only then fades; the stops are visual
+  (the load goes on underneath; on a fast load they add about 1.8 s, which the owner accepted). The
+  SVG is built once and a frame loop, ended at 100, turns it. With reduced motion the disc doesn't
+  turn: it steps to the 5 below the progress, no stops. A `progressbar` («Cargando colecciones»)
+  carries the real progress for screen readers. It replaced the Mamiya RB67 film back's counter (a
+  small window whose figures rolled 0 to 100, `02-contador.html`), which had replaced a hairline
+  ring filling clockwise with the count inside, which had replaced "Loading" and a plain bar.
+  (`scripts/check-loader.mjs`) Reduced motion, on every
   screen (phones used to play the motion regardless, on the grounds that the page is the motion;
   the UX review reversed that): the load-in flight is skipped (the row just shows), the scene's
   tweens are short or immediate, and the page's CSS keeps only .15 s opacity fades (no movement,

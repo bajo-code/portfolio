@@ -191,15 +191,12 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 .bottom-bar.is-leaving .collection-arrow { visibility: hidden; }
 .preloader { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; pointer-events: none; transition: opacity .5s ease, visibility .5s ease; }
 .preloader.is-done { opacity: 0; visibility: hidden; }
-.preloader-mark { display: block; width: 132px; height: auto; margin-bottom: 34px; }
-/* The counter's window, a little recessed, with the index mark over it, as on the film back; the
-   strip of figures 0–100 slides up a window's height per figure (--f, set in main.tsx). */
-.preloader-window { position: relative; width: 56px; height: 40px; border: 1.3px solid var(--ink); border-radius: 7px; overflow: hidden; background: #f8f8f6; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .12); }
-.preloader-window::before { content: ''; position: absolute; left: 50%; top: -1px; translate: -50% 0; border: 4px solid transparent; border-top-color: var(--ink); z-index: 1; }
-.preloader-strip { display: grid; transform: translateY(calc(var(--f, 0) * -40px)); }
-/* Tabular figures, so the count doesn't shift as it changes. */
-.preloader-strip span { display: grid; place-items: center; height: 40px; font: 500 21px/1 'Inter Tight', Arial, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
-@media (max-width: 650px) { .preloader-mark { width: 112px; margin-bottom: 28px; } }
+.preloader-mark { display: block; width: 132px; height: auto; margin-bottom: 30px; }
+/* The Nikon F3's frame counter (main.tsx); the window's rim and index in ink, the disc's figures in
+   Inter Tight with tabular figures. */
+.preloader-dial { display: block; width: 96px; height: auto; overflow: visible; color: var(--ink); }
+.preloader-dial text { font: 500 22px/1 'Inter Tight', Arial, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+@media (max-width: 650px) { .preloader-mark { width: 112px; margin-bottom: 26px; } .preloader-dial { width: 86px; } }
 /* bajoelencuadre, the artists. These base rules are what phones build on (below); on desktop
    (min-width: 651px, further down) it is A24's white bar at the bottom centre, in the menu bar's
    place (hidden while reading) and under the arrows, its list opening upward from it. */
@@ -452,7 +449,7 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 /* Cycle ink contours rather than rocking the entire control. */
 @media (prefers-reduced-motion: no-preference) {
   .nav-logo { animation: logo-wiggle .48s steps(1, end) infinite; }
-  .page-turn-icon, .page-zoom-icon, .back-button.is-shown .back-icon { animation: ink-wiggle .48s steps(1, end) infinite; }
+  .page-turn-icon, .page-zoom-icon, .back-button.is-shown .back-icon, .preloader-mark { animation: ink-wiggle .48s steps(1, end) infinite; }
 }
 @keyframes ink-wiggle {
   0%, 100% { filter: url(#ink-wiggle-1); }

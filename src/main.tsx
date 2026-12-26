@@ -318,6 +318,17 @@ function applyTheme(theme: Theme, title: string) {
 // already shows. The archive stores many photobook pages as two-page spreads: they are split only in
 // memory, preserving the source scans on disk. A scan that fails to load is left out. Kept per
 // collection, so the photobook opens again without decoding its scans again.
+// The loading dial: the disc's centre below the window, degrees of disc per percent (S..100 spans
+// 336°), its stops, and the window, a wedge between radii 129 and 180 and rays at ±11° with 6 px
+// rounded corners, like the F3's.
+const DIAL_CY = 182, DIAL_DEG = 3.2, DIAL_GATES = [25, 50, 75], DIAL_DWELL = 600;
+const DIAL_WEDGE = (() => {
+  const A = 11, RO = 180, RI = 129, c = 6, da = (r: number) => c / r * 180 / Math.PI;
+  const P = (r: number, a: number) => { const t = a * Math.PI / 180; return `${(r * Math.sin(t)).toFixed(2)} ${(DIAL_CY - r * Math.cos(t)).toFixed(2)}`; };
+  return `M${P(RO - c, -A)}Q${P(RO, -A)} ${P(RO, -A + da(RO))}A${RO} ${RO} 0 0 1 ${P(RO, A - da(RO))}Q${P(RO, A)} ${P(RO - c, A)}`
+    + `L${P(RI + c, A)}Q${P(RI, A)} ${P(RI, A - da(RI))}A${RI} ${RI} 0 0 0 ${P(RI, -A + da(RI))}Q${P(RI, -A)} ${P(RI + c, -A)}Z`;
+})();
+
 const photobookCache = new Map<string, Promise<PageSource[]>>();
 function photobookPages(collection: Collection) {
   const cached = photobookCache.get(collection.id);
@@ -823,22 +834,40 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     }, 180 + 40 * (lines - 1));
   }, { defer: true }));
 
-  // The loading counter, 0 to 100. Loading finishes collection by collection, so it counts up smoothly towards
-  // the real progress rather than jumping. Once the gallery is ready it hurries to 100, and the
-  // loading screen only fades once it shows 100.
-  const [percent, setPercent] = createSignal(0);
+  // The loading screen's dial, a Nikon F3's frame counter (design/loader/04-nikon-f3.html): the disc
+  // turns after the real progress, eased in but between 1.2% and 6% a second per 100 ms, and stops
+  // for 600 ms with a ratchet's click at 25, 50 and 75 (visual only: loading goes on underneath).
+  // It holds 500 ms at 100, then the screen fades. Reduced motion: no turning, it steps to the 5
+  // below the progress, no stops. Driven straight on the SVG from this loop, which ends at 100.
   const progress = () => (ready() ? 100 : loading().total ? (loading().loaded / loading().total) * 100 : 0);
-  let percentRaf = 0;
-  function countUp() {
-    const target = progress();
-    const next = reducedMotion || Math.abs(target - percent()) < 0.5 ? target : percent() + (target - percent()) * (ready() ? 0.3 : 0.18);
-    setPercent(next);
-    percentRaf = next !== target ? requestAnimationFrame(countUp) : 0;
-  }
-  createEffect(on(progress, () => {
-    if (!percentRaf) percentRaf = requestAnimationFrame(countUp);
-  }));
-  const loaded = () => ready() && percent() === 100;
+  const [dialFull, setDialFull] = createSignal(false);
+  let dial!: SVGGElement;
+  let dialRaf = requestAnimationFrame(start => {
+    let d = 0, gate = 0, holdAt = -1, fullAt = -1, last = start, drawn = NaN;
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last), real = progress();
+      last = now;
+      let shown: number;
+      if (reducedMotion) shown = d = Math.floor(real / 5) * 5;
+      else if (holdAt >= 0 && now - holdAt < DIAL_DWELL) {
+        const h = now - holdAt;
+        shown = d + 0.8 * Math.exp(-h / 75) * Math.sin(h / 22); // the detent: a hair past, sprung back
+      } else {
+        if (holdAt >= 0) { holdAt = -1; gate++; }
+        const g = DIAL_GATES[gate] ?? 100, gap = Math.min(real, g) - d;
+        if (gap > 0) d += Math.min(gap, dt * 0.06, Math.max(gap * dt / 170, dt * 0.012));
+        if (gate < DIAL_GATES.length && d >= g - 1e-3) { d = g; holdAt = now; }
+        shown = d;
+      }
+      if (shown !== drawn) dial.setAttribute('transform', `rotate(${(-shown * DIAL_DEG).toFixed(3)} 0 ${DIAL_CY})`);
+      drawn = shown;
+      if (d >= 100 && fullAt < 0) fullAt = now;
+      if (fullAt >= 0 && (reducedMotion || now - fullAt >= 500)) { setDialFull(true); dialRaf = 0; return; }
+      dialRaf = requestAnimationFrame(tick);
+    };
+    tick(start);
+  });
+  const loaded = () => ready() && dialFull();
 
   // Keeps the route on the collection in front and its view (see Gallery), except while a jump is still
   // on its way to the route it came from.
@@ -1321,7 +1350,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
     clearTimeout(sceneTimer);
     removeDevSpeed?.();
     clearTimeout(captionTimer);
-    cancelAnimationFrame(percentRaf);
+    cancelAnimationFrame(dialRaf);
     window.removeEventListener('keydown', onKeyDown);
     scene?.destroy();
   });
@@ -1422,17 +1451,43 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
         <img class="back-icon" src={sitePath('/close.svg')} alt="" />
       </button>
       {cursor.view()}
-      {/* The RB67 logo over the film back's frame counter, counting 0 to 100: a strip of figures in
-          the window, each held, then rolled to the next over the last 30% of its step, as the back's
-          wheel turns while the lever winds (with reduced motion `percent` jumps, so it just steps).
-          The figures are hidden from screen readers, which would announce every step; they get the
-          progress bar's value instead. */}
+      {/* The RB67 logo over a Nikon F3's frame counter: a black disc, centre (0, 182) below the
+          window, with S and 0–100 round its rim (every 5 labelled, S/25/50/75/100 red, a teal dot per
+          unit), turning under a wedge window read against the fixed index. Built once; the loop above
+          turns it. The disc is hidden from screen readers, which get the progress bar's value. */}
       <div class="preloader" classList={{ 'is-done': loaded() }} aria-hidden={loaded()} onTransitionEnd={onPreloaderFaded}>
         <img class="preloader-mark" src={sitePath('/logo.svg')} alt="" />
-        <div class="preloader-window" role="progressbar" aria-label="Cargando colecciones" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress())}>
-          <div class="preloader-strip" aria-hidden="true" style={{ '--f': (() => { const p = percent(), whole = Math.floor(p), k = Math.max(0, (p - whole - 0.7) / 0.3); return whole + k * k * (3 - 2 * k); })() }}>
-            {Array.from({ length: 101 }, (_, i) => <span>{i}</span>)}
-          </div>
+        <div role="progressbar" aria-label="Cargando colecciones" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress())}>
+          <svg class="preloader-dial" viewBox="-40 -9 80 68" aria-hidden="true">
+            <defs>
+              <clipPath id="preloader-window"><path d={DIAL_WEDGE} /></clipPath>
+              <radialGradient id="preloader-disc" cx="0" cy={DIAL_CY} r={DIAL_CY} gradientUnits="userSpaceOnUse">
+                <stop offset=".6" stop-color="#1b1b1b" /><stop offset=".93" stop-color="#0e0e0e" /><stop offset="1" stop-color="#050505" />
+              </radialGradient>
+              <linearGradient id="preloader-glass" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fff" stop-opacity=".13" /><stop offset=".35" stop-color="#fff" stop-opacity="0" />
+              </linearGradient>
+              <filter id="preloader-recess" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" /></filter>
+            </defs>
+            <g clip-path="url(#preloader-window)">
+              <circle cx="0" cy={DIAL_CY} r={DIAL_CY} fill="url(#preloader-disc)" />
+              <g ref={dial}>
+                {Array.from({ length: 106 }, (_, i) => {
+                  const n = i - 5, a = n * DIAL_DEG;
+                  if (n % 5) {
+                    const t = a * Math.PI / 180;
+                    return <circle cx={137 * Math.sin(t)} cy={DIAL_CY - 137 * Math.cos(t)} r="1.35" fill="#5cc4c2" />;
+                  }
+                  return <text transform={`rotate(${a} 0 ${DIAL_CY})`} x="0" y={DIAL_CY - 149} text-anchor="middle" fill={n < 0 || n % 25 === 0 && n > 0 ? '#ef4a33' : '#f4f4f2'}>{n < 0 ? 'S' : n}</text>;
+                })}
+              </g>
+              <circle cx="0" cy={DIAL_CY} r="133" fill="none" stroke="#2a2a2a" stroke-width="1" />
+              <path d={DIAL_WEDGE} fill="none" stroke="#000" stroke-opacity=".85" stroke-width="7" filter="url(#preloader-recess)" />
+              <path d={DIAL_WEDGE} fill="url(#preloader-glass)" />
+            </g>
+            <path d={DIAL_WEDGE} fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
+            <path d="M-4.2 -7.5H4.2L0 -1.6Z" fill="currentColor" />
+          </svg>
         </div>
       </div>
       {/* The arrows, a pair under the front photobook (under its pages while it is out): they browse the
