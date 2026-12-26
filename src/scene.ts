@@ -42,7 +42,8 @@ const C = {
   // The paper block: the photobook is as thick as its leaves, photobookLeaf mm each (photo paper; 160
   // pages make 12 mm), and its two covers, photobookCoverBoard mm each, kept within photobookBlockMin
   // and photobookBlockMax mm. In the row and in flight its walls, photobookBlockInset mm inside the
-  // covers' edges (the spine half that outside its edge), show the stacked page edges: hairlines
+  // covers' edges (the spine flush with theirs: half that outside it left a slot along the joint
+  // that showed the background as a light line), show the stacked page edges: hairlines
   // of photobookEdgeLine on photobookEdgePaper, the covers' edges photobookEdgeCover, photobookEdgeRough
   // rough; the spine is the collection's colour. Edge-on it read as a single sheet.
   photobookLeaf: 0.15, photobookCoverBoard: 0.3, photobookBlockMin: 1.2, photobookBlockMax: 14, photobookBlockInset: 0.4,
@@ -939,7 +940,7 @@ function paperEdgeMaps(collection: Collection, thickness: number) {
 // Hidden with the bounds once the photobook opens in the reader.
 function makePaperBlock(collection: Collection, thickness: number, anisotropy: number, arch: THREE.IUniform<number>) {
   const inset = C.photobookBlockInset / C.photobookSize, top = thickness / C.photobookSize;
-  const edge = 1 - inset, half = 0.5 - inset, spine = -inset / 2;
+  const edge = 1 - inset, half = 0.5 - inset, spine = 0;
   const high = (x: number) => top + restingLift(x) * C.photobookBulge;
   const low = (x: number) => restingLift(x) * C.photobookBulge * BACK_LIFT;
   const position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
@@ -956,7 +957,9 @@ function makePaperBlock(collection: Collection, thickness: number, anisotropy: n
       const [dx, dy] = [after[0] - before[0], after[1] - before[1]];
       const length = Math.hypot(dx, dy);
       if (i > 0) along += Math.hypot(x - points[i - 1][0], y - points[i - 1][1]) * C.photobookSize / C.photobookEdgeTile;
-      position.push(x, y, low(x), x, y, high(x));
+      // The spine's wall reaches a hair past both covers, so no pixel of background shows through the joint.
+      const past = upright ? 0.02 / C.photobookSize : 0;
+      position.push(x, y, low(x) - past, x, y, high(x) + past);
       normal.push(dy / length, -dx / length, 0, dy / length, -dx / length, 0);
       if (upright) uv.push(0, y / (2 * half) + 0.5, 1, y / (2 * half) + 0.5);
       else uv.push(along, 0, along, 1);
