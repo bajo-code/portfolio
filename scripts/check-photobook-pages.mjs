@@ -260,11 +260,13 @@ try {
     await send('Page.navigate', { url: `${base}/collections/${ID}` });
     await wait(`window.scene?.ready && scene.magazine?.pageCount > 0 && ${idle} && document.querySelector('.collection-arrow.is-next.is-shown')`, 'the temporary photobook open');
     const sources = await js(`scene.items[scene.reading].photobookSources.map((p) => typeof p === 'string' ? p : p?.src).filter((p) => p && p.includes('/${ID}/artists/'))`);
-    assert.deepEqual(sources.map((s) => s.split(`/${ID}/`)[1]), [page('the_wide_band', '01-wide', 'l'), page('los-retratos', '01-portrait', 'r'), page('los-retratos', '03-cut', 'l')], 'its pages in order, left and right, the hidden one left out');
+    // In «Todos» a blank page follows each artist but the last (S3), so the next artist's pages swap sides.
+    assert.deepEqual(sources.map((s) => s.split(`/${ID}/`)[1]), [page('the_wide_band', '01-wide', 'l'), page('los-retratos', '01-portrait', 'l'), page('los-retratos', '03-cut', 'r')], 'its pages in order, left and right, a blank page between the artists, the hidden one left out');
     await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
     await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39 });
     await wait(`scene.magazine.visiblePages[0] === 1 && ${idle}`, 'first spread');
-    await wait(`[1, 2].every((n) => { const p = scene.photobookPageImage(n); return typeof p === 'string' && p.includes('/${ID}/artists/'); })`, 'the spread shows its pages');
+    // Page 1 is the first artist's photo; page 2 the blank page that separates it from the next artist.
+    await wait(`(() => { const p = scene.photobookPageImage(1); return typeof p === 'string' && p.includes('/${ID}/artists/') && typeof scene.photobookPageImage(2) !== 'string'; })()`, 'the spread shows its photo and the blank separator');
     await sleep(800);
     if (process.env.SHOT) await writeFile(process.env.SHOT, Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
     await js(`document.querySelector('.artists-tab').click()`);
