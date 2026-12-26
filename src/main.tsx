@@ -321,7 +321,7 @@ function applyTheme(theme: Theme, title: string) {
 // The loading dial: the disc's centre below the window, degrees of disc per percent (S..100 spans
 // 336°), its stops, and the window, a wedge between radii 129 and 180 and rays at ±11° with 6 px
 // rounded corners, like the F3's.
-const DIAL_CY = 182, DIAL_DEG = 3.2, DIAL_GATES = [25, 50, 75], DIAL_DWELL = 600;
+const DIAL_CY = 182, DIAL_DEG = 3.2, DIAL_MIN_MS = 3000; // the shortest turn from 0 to 100
 const DIAL_WEDGE = (() => {
   const A = 11, RO = 180, RI = 129, c = 6, da = (r: number) => c / r * 180 / Math.PI;
   const P = (r: number, a: number) => { const t = a * Math.PI / 180; return `${(r * Math.sin(t)).toFixed(2)} ${(DIAL_CY - r * Math.cos(t)).toFixed(2)}`; };
@@ -835,30 +835,25 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
   }, { defer: true }));
 
   // The loading screen's dial, a Nikon F3's frame counter (design/loader/04-nikon-f3.html): the disc
-  // turns after the real progress, eased in but between 1.2% and 6% a second per 100 ms, and stops
-  // for 600 ms with a ratchet's click at 25, 50 and 75 (visual only: loading goes on underneath).
-  // It holds 500 ms at 100, then the screen fades. Reduced motion: no turning, it steps to the 5
-  // below the progress, no stops. Driven straight on the SVG from this loop, which ends at 100.
+  // turns on without stopping, along an ease-in-out curve that takes DIAL_MIN_MS from 0 to 100, never
+  // ahead of the real progress (behind it, it catches up at 6% per 100 ms at most). It holds 500 ms
+  // at 100, then the screen fades. Reduced motion: no turning, it steps to the 5 below the progress.
+  // Driven straight on the SVG from this loop, which ends at 100.
   const progress = () => (ready() ? 100 : loading().total ? (loading().loaded / loading().total) * 100 : 0);
   const [dialFull, setDialFull] = createSignal(false);
   let dial!: SVGGElement;
   let dialRaf = requestAnimationFrame(start => {
-    let d = 0, gate = 0, holdAt = -1, fullAt = -1, last = start, drawn = NaN;
+    let d = 0, fullAt = -1, last = start, drawn = NaN;
     const tick = (now: number) => {
       const dt = Math.min(64, now - last), real = progress();
       last = now;
-      let shown: number;
-      if (reducedMotion) shown = d = Math.floor(real / 5) * 5;
-      else if (holdAt >= 0 && now - holdAt < DIAL_DWELL) {
-        const h = now - holdAt;
-        shown = d + 0.8 * Math.exp(-h / 75) * Math.sin(h / 22); // the detent: a hair past, sprung back
-      } else {
-        if (holdAt >= 0) { holdAt = -1; gate++; }
-        const g = DIAL_GATES[gate] ?? 100, gap = Math.min(real, g) - d;
-        if (gap > 0) d += Math.min(gap, dt * 0.06, Math.max(gap * dt / 170, dt * 0.012));
-        if (gate < DIAL_GATES.length && d >= g - 1e-3) { d = g; holdAt = now; }
-        shown = d;
+      if (reducedMotion) d = Math.floor(real / 5) * 5;
+      else {
+        const t = Math.min(1, (now - start) / DIAL_MIN_MS), curve = 100 * (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+        const gap = Math.min(real, curve) - d;
+        if (gap > 0) d += Math.min(gap, dt * 0.06);
       }
+      const shown = d;
       if (shown !== drawn) dial.setAttribute('transform', `rotate(${(-shown * DIAL_DEG).toFixed(3)} 0 ${DIAL_CY})`);
       drawn = shown;
       if (d >= 100 && fullAt < 0) fullAt = now;

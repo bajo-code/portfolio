@@ -1,5 +1,5 @@
 // With the dev server running, sample the loading screen's Nikon F3 dial every frame from the first
-// paint: it stops at 25, 50 and 75, shows 100 before the fade, the progress bar's value tracks the
+// paint: it turns on through 25, 50 and 75 without stopping, over ~3 s at least, shows 100 before the fade, the progress bar's value tracks the
 // load, reduced motion steps by 5 without stops, the SVG is never rebuilt, and the logo wiggles.
 // SHOTS=<dir> also saves the screen frozen at 25 and 60 at 1440 × 900 and 390 × 844.
 import assert from 'node:assert/strict';
@@ -81,7 +81,9 @@ try {
       const firstFull = before.findIndex(s => s[1] === 100);
       assert.ok(before.at(-1)[0] - before[firstFull][0] >= 450, 'the dial holds at 100 before the fade');
       assert.ok(before.every(s => s[2] >= Math.floor(s[1] - 1)), 'aria-valuenow (the real load) is never behind the dial');
-      for (const gate of [25, 50, 75]) assert.ok(dwell(before, gate) >= 550, `the dial stops ~600 ms at ${gate} (got ${Math.round(dwell(before, gate))} ms)`);
+      for (const gate of [25, 50, 75]) assert.ok(dwell(before, gate) < 250, `the dial turns on through ${gate} without stopping (held ${Math.round(dwell(before, gate))} ms)`);
+      const sweep = before[firstFull][0] - before[0][0];
+      assert.ok(sweep >= 2700, `the turn 0→100 takes at least ~3 s (took ${Math.round(sweep)} ms)`);
       assert.ok(before.some(s => s[1] % 5 !== 0 && s[1] > 0), 'the disc turns smoothly between figures');
       assert.equal(wiggle, 'ink-wiggle', 'the loading logo wiggles like the sketch arrows');
     } else {

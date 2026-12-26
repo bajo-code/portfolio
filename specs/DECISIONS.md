@@ -668,11 +668,13 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   motion stops) over a Nikon F3's frame counter (`design/loader/04-nikon-f3.html`, the owner's choice): a
   black disc with S and 0–100 round its rim (every 5 labelled in Inter Tight, S/25/50/75/100 in
   red `#ef4a33`, a teal dot per unit) turning under a wedge window read against a fixed index. The
-  disc follows the real progress with a speed cap (1.2–6% per 100 ms), stops 600 ms with a
-  ratchet's click at 25, 50 and 75, holds 500 ms at 100 and only then fades; the stops are visual
-  (the load goes on underneath; on a fast load they add about 1.8 s, which the owner accepted). The
+  disc turns on without stopping along an ease-in-out curve that takes at least 3 s from 0 to 100
+  (`DIAL_MIN_MS`), never ahead of the real progress (catching up at 6% per 100 ms at most), holds
+  500 ms at 100 and only then fades: about 3.5–4 s on a fast load. Its first version stopped 600 ms
+  with a ratchet's click at 25, 50 and 75 (about 5–5.5 s on a fast load); the owner preferred a
+  continuous turn that still leaves a moment. The
   SVG is built once and a frame loop, ended at 100, turns it. With reduced motion the disc doesn't
-  turn: it steps to the 5 below the progress, no stops. A `progressbar` («Cargando colecciones»)
+  turn: it steps to the 5 below the progress. A `progressbar` («Cargando colecciones»)
   carries the real progress for screen readers. It replaced the Mamiya RB67 film back's counter (a
   small window whose figures rolled 0 to 100, `02-contador.html`), which had replaced a hairline
   ring filling clockwise with the count inside, which had replaced "Loading" and a plain bar.
