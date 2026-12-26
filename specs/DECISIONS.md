@@ -65,7 +65,17 @@ update the section it belongs to rather than appending a dated entry.
   has unpublished commits touching other files, so code never goes out with content; content-only
   commits ahead (a push that failed after its commit) count as publishable, so a retry finishes the
   push. It refuses while uploads await Guardar's regeneration. Git and the generator run with
-  timeouts (60 s, 15 min) and git never prompts.
+  timeouts (60 s, 15 min) and git never prompts; past one, the output is cut off, the process gets
+  SIGTERM then SIGKILL, and the panel is freed only once it has exited. The generator runs once per
+  collection so a failure names it; an unreadable upload can be discarded to `source/.cms-rejected/`
+  (moved, never deleted). The publish guard counts merge commits' own changes
+  (`--diff-merges=first-parent`). Added from the owner's ideas (T2): the intro text, whose limit is the
+  generator's page box, not a word count, so the server measures it with the generator itself and
+  Guardar refuses a text that does not fit; captions suggested from the scan names (date and film),
+  only ever taken by the owner; a table view with «Sin pie»/«Ocultas» filters and «Pegar pies»;
+  «Salud» warnings that block Publicar only for a visible photo's missing pages (a hidden photo's
+  pages may be gone, as one in the real data is); and the deploy status from GitHub Actions (gh, else
+  the public API) after Publicar.
 
 ## Decisions to keep
 

@@ -1,23 +1,39 @@
 // The local CMS panel (admin/index.html, served at /admin/ by the dev server only; scripts/cms/plugin.ts
 // is its API). Edits are kept here until Guardar, which uploads the new images, writes collection.json
-// and regenerates the pages; Publicar commits public/collections and pushes it to main.
-import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
+// and regenerates the pages; Publicar commits public/collections and pushes it to main, then follows the
+// deploy on GitHub Actions. ?vista=tabla opens the table view.
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
 import { createStore, reconcile } from 'solid-js/store';
 import { render } from 'solid-js/web';
+import { planPaste, suggestCaption } from '../../scripts/cms/caption';
 import { matchArtist, slug, type ArtistRef } from '../../scripts/cms/match';
 import './cms.css';
 
 type Photo = { file: string | null; caption: string; hidden: boolean; thumb: string | null };
 type Artist = { id: string; name: string; photos: Photo[] };
-type Collection = { id: string; title: string; year: string; kind: string; soon: boolean; hasSource: boolean; artists: Artist[] };
+type Collection = { id: string; title: string; year: string; kind: string; soon: boolean; hasSource: boolean; intro: { text: string; thumb: string | null } | null; artists: Artist[] };
 type State = { pagesUrl: string; maxUpload: number; pending: string[]; collections: Collection[] };
 type Upload = { key: number; collection: string; artistId: string | null; newArtist: string | null; confirmNew: boolean; file: File; preview: string | null };
 type PhotoEdit = { hidden?: boolean; caption?: string };
 type PublishStatus = { files: { status: string; path: string }[]; stagedOther: string[]; aheadOther: string[]; ahead: string[]; branch: string; pagesUrl: string };
+type Failed = { collection: string; reason: string; uploads: { file: string; unreadable: boolean }[] };
+type Health = { items: { kind: 'caption' | 'pages' | 'size' | 'metadata'; text: string; block?: boolean }[]; blocking: number };
+type Deploy = { state: 'waiting' | 'queued' | 'in_progress' | 'success' | 'failure'; url: string | null; error?: string };
+type Filter = 'all' | 'nocaption' | 'hidden';
+type Row = { a: Artist; p: Photo };
 
 const ACCEPT = /\.(jpe?g|png|tiff?|webp)$/i;
 const PREVIEWABLE = /\.(jpe?g|png|webp)$/i;
 const photoKey = (collection: string, artist: string, file: string) => `${collection}|${artist}|${file}`;
+const normalIntro = (text: string) => text.replace(/\r\n?/g, '\n').trim();
+const FILTERS: [Filter, string][] = [['nocaption', 'Sin pie'], ['hidden', 'Ocultas'], ['all', 'Todas']];
+const HEALTH_KINDS: [Health['items'][number]['kind'], string][] = [
+  ['pages', 'Páginas generadas que faltan (bloquean Publicar)'], ['caption', 'Fotos sin pie'], ['size', 'Archivos grandes'], ['metadata', 'GPS o datos personales en los originales (EXIF)'],
+];
+const DEPLOY_TEXT: Record<Deploy['state'], string> = {
+  waiting: 'Esperando a que GitHub empiece el despliegue…', queued: 'Despliegue en cola…', in_progress: 'Desplegando…', success: 'La web ya está al día.', failure: 'El despliegue falló.',
+};
+const JSON_POST = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/__cms/${path}`, init);
@@ -28,12 +44,16 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 function App() {
   const [data, setData] = createSignal<State | null>(null);
-  const [edits, setEdits] = createStore<{ titles: Record<string, string>; years: Record<string, string>; photos: Record<string, PhotoEdit>; uploads: Upload[] }>({ titles: {}, years: {}, photos: {}, uploads: [] });
+  const [edits, setEdits] = createStore<{ titles: Record<string, string>; years: Record<string, string>; intros: Record<string, string>; photos: Record<string, PhotoEdit>; uploads: Upload[] }>({ titles: {}, years: {}, intros: {}, photos: {}, uploads: [] });
   const [busy, setBusy] = createSignal(false);
   const [log, setLog] = createSignal('');
   const [error, setError] = createSignal('');
+  const [failed, setFailed] = createSignal<Failed | null>(null);
   const [notice, setNotice] = createSignal('');
   const [summary, setSummary] = createSignal('actualiza las colecciones');
+  const [view, setView] = createSignal<'grid' | 'table'>(new URLSearchParams(location.search).get('vista') === 'tabla' ? 'table' : 'grid');
+  const [filters, setFilters] = createStore<Record<string, Filter>>({});
+  const [paste, setPaste] = createStore<Record<string, string | undefined>>({});
   let uploadKey = 0;
 
   const load = async () => setData(await api<State>('state'));
@@ -41,6 +61,7 @@ function App() {
 
   const titleOf = (c: Collection) => edits.titles[c.id] ?? c.title;
   const yearOf = (c: Collection) => edits.years[c.id] ?? c.year;
+  const introOf = (c: Collection) => edits.intros[c.id] ?? c.intro?.text ?? '';
   const editOf = (c: Collection, a: Artist, p: Photo): PhotoEdit | undefined => (p.file ? edits.photos[photoKey(c.id, a.id, p.file)] : undefined);
   const hiddenOf = (c: Collection, a: Artist, p: Photo) => editOf(c, a, p)?.hidden ?? p.hidden;
   const captionOf = (c: Collection, a: Artist, p: Photo) => editOf(c, a, p)?.caption ?? p.caption;
@@ -50,12 +71,24 @@ function App() {
     setEdits('photos', key, (before) => ({ ...before, ...change }));
     setNotice('');
   };
+  const rowsOf = (c: Collection): Row[] => c.artists.flatMap((a) => a.photos.map((p) => ({ a, p })));
+  // Filtered on the saved values, so a row does not vanish while its caption is being typed.
+  const filtered = (c: Collection) => {
+    const filter = filters[c.id] ?? 'all';
+    return rowsOf(c).filter(({ p }) => (filter === 'nocaption' ? !p.caption : filter === 'hidden' ? p.hidden : true));
+  };
+  const progress = (c: Collection) => {
+    const visible = rowsOf(c).filter(({ a, p }) => !hiddenOf(c, a, p));
+    return { done: visible.filter(({ a, p }) => captionOf(c, a, p).trim()).length, total: visible.length };
+  };
+  const isChanged = (c: Collection, a: Artist, p: Photo) => !!p.file && !!changes().find((x) => x.id === c.id)?.photos?.some((x) => x.artist === a.id && x.file === p.file);
 
   // The changes as the API takes them: only what differs from the saved data.
   const changes = createMemo(() => (data()?.collections ?? []).flatMap((c) => {
-    const entry: { id: string; title?: string; year?: string; photos?: { artist: string; file: string; hidden?: boolean; caption?: string }[] } = { id: c.id };
+    const entry: { id: string; title?: string; year?: string; intro?: { text: string }; photos?: { artist: string; file: string; hidden?: boolean; caption?: string }[] } = { id: c.id };
     if (edits.titles[c.id] !== undefined && edits.titles[c.id].trim() !== c.title) entry.title = edits.titles[c.id];
     if (edits.years[c.id] !== undefined && edits.years[c.id].trim() !== c.year) entry.year = edits.years[c.id];
+    if (c.intro && edits.intros[c.id] !== undefined && normalIntro(edits.intros[c.id]) !== c.intro.text) entry.intro = { text: edits.intros[c.id] };
     const photos = c.artists.flatMap((a) => a.photos.flatMap((p) => {
       const edit = p.file ? edits.photos[photoKey(c.id, a.id, p.file)] : undefined;
       if (!edit || !p.file) return [];
@@ -68,7 +101,7 @@ function App() {
     return Object.keys(entry).length > 1 ? [entry] : [];
   }));
   // Uploads already saved but not regenerated yet (a batch that failed halfway) count too, so Guardar can finish them.
-  const count = createMemo(() => changes().reduce((n, c) => n + (c.title !== undefined ? 1 : 0) + (c.year !== undefined ? 1 : 0) + (c.photos?.length ?? 0), 0) + edits.uploads.length + (data()?.pending.length ?? 0));
+  const count = createMemo(() => changes().reduce((n, c) => n + (c.title !== undefined ? 1 : 0) + (c.year !== undefined ? 1 : 0) + (c.intro ? 1 : 0) + (c.photos?.length ?? 0), 0) + edits.uploads.length + (data()?.pending.length ?? 0));
   const invalid = createMemo(() => (data()?.collections ?? []).filter((c) => !titleOf(c).trim()).map((c) => c.id));
 
   // A one-line description of what is about to be saved, the publish commit's default summary.
@@ -79,6 +112,7 @@ function App() {
       [photos.filter((p) => p.hidden === false).length, 'foto visible', 'fotos visibles'],
       [photos.filter((p) => p.caption !== undefined).length, 'pie de foto', 'pies de foto'],
       [changes().filter((c) => c.title !== undefined || c.year !== undefined).length, 'título', 'títulos'],
+      [changes().filter((c) => c.intro).length, 'texto de entrada', 'textos de entrada'],
       [edits.uploads.length, 'imagen nueva', 'imágenes nuevas'],
     ] as const;
     return parts.filter(([n]) => n).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`).join(', ') || 'actualiza las colecciones';
@@ -88,7 +122,7 @@ function App() {
 
   async function save() {
     if (busy() || !count() || invalid().length) return;
-    setBusy(true); setLog(''); setError(''); setNotice('');
+    setBusy(true); setLog(''); setError(''); setNotice(''); setFailed(null);
     const description = describe();
     try {
       for (const upload of edits.uploads.slice()) {
@@ -101,9 +135,9 @@ function App() {
         appendLog(`  → ${saved.saved}\n`);
         removeUpload(upload.key);
       }
-      const response = await fetch('/__cms/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ collections: changes() }) });
+      const response = await fetch('/__cms/save', JSON_POST({ collections: changes() }));
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `HTTP ${response.status}`);
-      let done: { ok: boolean; code?: number; text?: string } | null = null;
+      let done: { ok: boolean; code?: number; text?: string; failed?: Failed } | null = null;
       let buffer = '';
       const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
       for (;;) {
@@ -117,9 +151,13 @@ function App() {
         }
       }
       // collection.json is written by now, whatever the generator did.
-      setEdits('titles', reconcile({})); setEdits('years', reconcile({})); setEdits('photos', reconcile({}));
+      setEdits('titles', reconcile({})); setEdits('years', reconcile({})); setEdits('intros', reconcile({})); setEdits('photos', reconcile({}));
       setSummary(description);
       await load();
+      if (done?.failed) {
+        setFailed(done.failed);
+        throw new Error(`collection.json se guardó, pero el generador falló en «${done.failed.collection}»: ${done.failed.reason}${done.failed.uploads.some((u) => u.unreadable) ? '\nHay subidas que no se pueden leer: descártalas abajo.' : ''}`);
+      }
       if (!done?.ok) throw new Error(`collection.json se guardó, pero el generador de páginas falló (código ${done?.code ?? '?'}${done?.text ? `: ${done.text}` : ''}). Mira el registro.`);
       setNotice('Guardado. Páginas regeneradas.');
     } catch (e) {
@@ -130,6 +168,20 @@ function App() {
     }
   }
 
+  // «Descartar subida»: the upload goes to source/.cms-rejected/; once no unreadable one is left, Guardar runs again.
+  async function discard(collection: string, file: string) {
+    if (busy()) return;
+    setError('');
+    try {
+      const result = await api<{ moved: string }>('discard', JSON_POST({ collection, file }));
+      appendLog(`Descartada: ${file} → ${result.moved}\n`);
+      const rest = failed()?.uploads.filter((u) => u.file !== file) ?? [];
+      setFailed((before) => before && { ...before, uploads: rest });
+      await load();
+      if (!rest.some((u) => u.unreadable)) await save();
+    } catch (e) { setError((e as Error).message); }
+  }
+
   function removeUpload(key: number) {
     const upload = edits.uploads.find((item) => item.key === key);
     if (upload?.preview) URL.revokeObjectURL(upload.preview);
@@ -137,14 +189,43 @@ function App() {
   }
   const addUploads = (items: Omit<Upload, 'key'>[]) => { setEdits('uploads', (list) => [...list, ...items.map((item) => ({ ...item, key: ++uploadKey }))]); setNotice(''); };
 
-  // Publicar
+  // «Salud»
+  let healthDialog!: HTMLDialogElement;
+  const [health, setHealth] = createSignal<Health | null>(null);
+  const [healthError, setHealthError] = createSignal('');
+  const fetchHealth = async () => {
+    setHealth(null); setHealthError('');
+    try { setHealth(await api<Health>('health')); } catch (e) { setHealthError((e as Error).message); }
+  };
+  const openHealth = () => { healthDialog.showModal(); void fetchHealth(); };
+
+  // Publicar, then the deploy on GitHub Actions.
   let dialog!: HTMLDialogElement;
   const [status, setStatus] = createSignal<PublishStatus | null>(null);
   const [publishError, setPublishError] = createSignal('');
-  const [published, setPublished] = createSignal<{ commit: string; message: string; log: string; pagesUrl: string } | null>(null);
+  const [published, setPublished] = createSignal<{ commit: string; sha: string; message: string; log: string; pagesUrl: string } | null>(null);
+  const [deploy, setDeploy] = createSignal<Deploy | null>(null);
+  let deployTimer: ReturnType<typeof setTimeout> | undefined;
+  function watchDeploy(sha: string) {
+    clearTimeout(deployTimer);
+    const started = Date.now();
+    setDeploy({ state: 'waiting', url: null });
+    const tick = async () => {
+      try {
+        const next = await api<Deploy>(`deploy?sha=${sha}`);
+        setDeploy(next);
+        if (next.state === 'success' || next.state === 'failure') return;
+      } catch (e) { setDeploy((before) => ({ ...(before ?? { state: 'waiting', url: null }), error: (e as Error).message })); }
+      // shortcut: polls every 10 s for 20 min (the API allows 60 unauthenticated requests an hour); gh has no such limit.
+      if (Date.now() - started < 20 * 60_000) deployTimer = setTimeout(tick, 10_000);
+    };
+    void tick();
+  }
+  onCleanup(() => clearTimeout(deployTimer));
   async function openPublish() {
     setPublishError(''); setPublished(null); setStatus(null);
     dialog.showModal();
+    void fetchHealth();
     try { setStatus(await api<PublishStatus>('publish')); } catch (e) { setPublishError((e as Error).message); }
   }
   async function publish(event: SubmitEvent) {
@@ -152,7 +233,9 @@ function App() {
     const text = (new FormData(event.target as HTMLFormElement).get('summary') as string) ?? '';
     setBusy(true); setPublishError('');
     try {
-      setPublished(await api('publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ summary: text }) }));
+      const result = await api<{ commit: string; sha: string; message: string; log: string; pagesUrl: string }>('publish', JSON_POST({ summary: text }));
+      setPublished(result);
+      watchDeploy(result.sha);
       setStatus(await api<PublishStatus>('publish').catch(() => null));
     } catch (e) {
       const body = (e as { body?: { log?: string } }).body;
@@ -161,7 +244,7 @@ function App() {
   }
   const blocked = () => {
     const s = status();
-    return !s || (!s.files.length && !s.ahead.length) || s.stagedOther.length > 0 || s.aheadOther.length > 0;
+    return !s || (!s.files.length && !s.ahead.length) || s.stagedOther.length > 0 || s.aheadOther.length > 0 || (health()?.blocking ?? 0) > 0;
   };
 
   const onKey = (event: KeyboardEvent) => {
@@ -172,6 +255,43 @@ function App() {
   window.addEventListener('beforeunload', onLeave);
   onCleanup(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('beforeunload', onLeave); });
 
+  // «Pegar pies»: the pasted lines on the filtered rows, previewed, applied as edits (saved on Guardar).
+  const PastePanel = (props: { c: Collection }) => {
+    const rows = () => filtered(props.c).filter((r) => r.p.file);
+    const plan = createMemo(() => planPaste(paste[props.c.id] ?? '', rows().length));
+    const n = () => plan().captions.filter(Boolean).length;
+    const apply = () => {
+      rows().forEach((r, i) => { const caption = plan().captions[i]; if (caption) editPhoto(props.c, r.a, r.p, { caption }); });
+      setPaste(props.c.id, undefined);
+    };
+    return (
+      <div class="paste">
+        <label class="field">
+          <span>Un pie por línea, en el orden de la tabla ({rows().length} filas con este filtro); una línea en blanco deja su fila como está</span>
+          <textarea rows={6} value={paste[props.c.id] ?? ''} onInput={(e) => setPaste(props.c.id, e.currentTarget.value)} />
+        </label>
+        <Show when={n()}>
+          <p class="muted">Vista previa ({n()} {n() === 1 ? 'pie' : 'pies'}):</p>
+          <ul class="paste-preview">
+            <For each={rows()}>{(r, i) => (
+              <Show when={plan().captions[i()]}>{(caption) => (
+                <li classList={{ 'is-invalid': plan().invalid.includes(i()) }}>
+                  <code>{r.p.file}</code> → «{caption()}»<Show when={captionOf(props.c, r.a, r.p)}><span class="muted"> (antes «{captionOf(props.c, r.a, r.p)}»)</span></Show>
+                </li>
+              )}</Show>
+            )}</For>
+          </ul>
+        </Show>
+        <Show when={plan().extra}><p class="error">Sobran {plan().extra} {plan().extra === 1 ? 'línea' : 'líneas'}: no hay filas para ellas y no se usarán.</p></Show>
+        <Show when={plan().invalid.length}><p class="error">Las líneas marcadas tienen más de 120 caracteres o tabuladores: corrígelas para aplicar.</p></Show>
+        <div class="dialog-actions">
+          <button type="button" class="primary" disabled={!n() || plan().invalid.length > 0} onClick={apply}>Aplicar {n()} {n() === 1 ? 'pie' : 'pies'}</button>
+          <button type="button" onClick={() => setPaste(props.c.id, undefined)}>Cancelar</button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
       <header class="bar">
@@ -179,7 +299,12 @@ function App() {
         <p class="status" role="status" classList={{ 'is-dirty': count() > 0 }}>
           {busy() ? 'Trabajando…' : count() ? `● ${count()} ${count() === 1 ? 'cambio sin guardar' : 'cambios sin guardar'}` : notice() || 'Todo guardado'}
         </p>
+        <div class="segmented" role="group" aria-label="Vista">
+          <button type="button" aria-pressed={view() === 'grid'} onClick={() => setView('grid')}>Cuadrícula</button>
+          <button type="button" aria-pressed={view() === 'table'} onClick={() => setView('table')}>Tabla</button>
+        </div>
         <div class="actions">
+          <button type="button" onClick={openHealth} title="Avisos antes de publicar">Salud</button>
           <button type="button" class="primary" onClick={save} disabled={busy() || !count() || invalid().length > 0} aria-keyshortcuts="Control+S" title="Guardar (Ctrl+S)">Guardar</button>
           <button type="button" onClick={openPublish} disabled={busy() || count() > 0} title={count() ? 'Guarda antes de publicar' : 'Subir el contenido a GitHub'}>Publicar</button>
         </div>
@@ -192,7 +317,19 @@ function App() {
               <li><a href={`#c-${c.id}`}>{titleOf(c) || '(sin título)'}<span>{c.artists.reduce((n, a) => n + a.photos.length, 0) || ''}</span></a></li>
             )}</For>
           </ul>
+          <Show when={deploy()}>{(d) => <><h2 class="side-title">Despliegue</h2><DeployStatus deploy={d()} pagesUrl={data()?.pagesUrl ?? ''} /></>}</Show>
           <Show when={error()}><p class="error" role="alert">{error()}</p></Show>
+          <Show when={failed()?.uploads.length}>
+            <ul class="failed">
+              <For each={failed()!.uploads}>{(u) => (
+                <li>
+                  <code>{u.file.split('/').slice(-2).join('/')}</code>{u.unreadable ? ' — no se puede leer' : ''}
+                  <button type="button" class={u.unreadable ? 'primary' : 'quiet'} disabled={busy()} onClick={() => discard(failed()!.collection, u.file)}>Descartar subida</button>
+                </li>
+              )}</For>
+            </ul>
+            <p class="muted">Descartar la mueve a <code>source/.cms-rejected/</code> (no se borra) y vuelve a Guardar.</p>
+          </Show>
           <Show when={log()}>
             <h2 class="side-title">Registro</h2>
             <pre class="log" aria-live="polite">{log()}</pre>
@@ -213,40 +350,65 @@ function App() {
                     <input value={yearOf(c)} maxLength={60} onInput={(e) => { setEdits('years', c.id, e.currentTarget.value); setNotice(''); }} />
                   </label>
                   <Show when={!titleOf(c).trim()}><p class="error">El título no puede quedar vacío.</p></Show>
+                  <Show when={progress(c).total}><p class="progress">{progress(c).done} de {progress(c).total} fotos visibles con pie</p></Show>
                 </div>
-                <For each={c.artists}>{(a) => (
-                  <div class="artist">
-                    <h3>{a.name} <span class="muted">{a.id} · {a.photos.length} {a.photos.length === 1 ? 'foto' : 'fotos'}</span></h3>
-                    <ul class="grid">
-                      <For each={a.photos}>{(p) => (
-                        <li class="card" classList={{ 'is-hidden': hiddenOf(c, a, p), 'is-changed': !!p.file && !!changes().find((x) => x.id === c.id)?.photos?.some((x) => x.artist === a.id && x.file === p.file) }}>
-                          <div class="thumb">
-                            <Show when={p.thumb} fallback={<span class="muted">sin página</span>}>
-                              <img src={p.thumb!} alt={`${a.name}, ${p.file ?? ''}`} loading="lazy" decoding="async" width="160" height="160" />
-                            </Show>
-                            <Show when={hiddenOf(c, a, p)}><span class="badge">Oculta</span></Show>
-                          </div>
-                          <p class="file" title={p.file ?? 'página hecha a mano'}>{p.file ?? 'hecha a mano'}</p>
-                          <div class="caption">
-                            <input value={captionOf(c, a, p)} placeholder="Añadir pie de foto" maxLength={120} disabled={!p.file} aria-label={`Pie de foto de ${p.file}`}
-                              onInput={(e) => editPhoto(c, a, p, { caption: e.currentTarget.value })} />
-                            <Show when={captionOf(c, a, p)}>
-                              <button type="button" class="icon" aria-label={`Quitar el pie de foto de ${p.file}`} title="Quitar pie de foto" onClick={() => editPhoto(c, a, p, { caption: '' })}>×</button>
-                            </Show>
-                          </div>
-                          <div class="card-actions">
-                            <Show when={hiddenOf(c, a, p)} fallback={<>
-                              <button type="button" disabled={!p.file} onClick={() => editPhoto(c, a, p, { hidden: true })}>Ocultar</button>
-                              <button type="button" class="quiet" disabled={!p.file} title="Borrar la oculta: el archivo no se borra" onClick={() => editPhoto(c, a, p, { hidden: true })}>Borrar</button>
-                            </>}>
-                              <button type="button" disabled={!p.file} onClick={() => editPhoto(c, a, p, { hidden: false })}>Mostrar</button>
-                            </Show>
-                          </div>
-                        </li>
-                      )}</For>
-                    </ul>
-                  </div>
-                )}</For>
+                <Show when={c.intro}>{(intro) => (
+                  <IntroEditor id={c.id} title={titleOf(c)} value={introOf(c)} saved={intro()} onInput={(text) => { setEdits('intros', c.id, text); setNotice(''); }} />
+                )}</Show>
+                <Show when={view() === 'table'} fallback={
+                  <For each={c.artists}>{(a) => (
+                    <div class="artist">
+                      <h3>{a.name} <span class="muted">{a.id} · {a.photos.length} {a.photos.length === 1 ? 'foto' : 'fotos'}</span></h3>
+                      <ul class="grid">
+                        <For each={a.photos}>{(p) => (
+                          <li class="card" classList={{ 'is-hidden': hiddenOf(c, a, p), 'is-changed': isChanged(c, a, p) }}>
+                            <div class="thumb">
+                              <Show when={p.thumb} fallback={<span class="muted">sin página</span>}>
+                                <img src={p.thumb!} alt={`${a.name}, ${p.file ?? ''}`} loading="lazy" decoding="async" width="160" height="160" />
+                              </Show>
+                              <Show when={hiddenOf(c, a, p)}><span class="badge">Oculta</span></Show>
+                            </div>
+                            <p class="file" title={p.file ?? 'página hecha a mano'}>{p.file ?? 'hecha a mano'}</p>
+                            <CaptionInput value={captionOf(c, a, p)} file={p.file} onChange={(caption) => editPhoto(c, a, p, { caption })} />
+                            <div class="card-actions">
+                              <Show when={hiddenOf(c, a, p)} fallback={<>
+                                <button type="button" disabled={!p.file} onClick={() => editPhoto(c, a, p, { hidden: true })}>Ocultar</button>
+                                <button type="button" class="quiet" disabled={!p.file} title="Borrar la oculta: el archivo no se borra" onClick={() => editPhoto(c, a, p, { hidden: true })}>Borrar</button>
+                              </>}>
+                                <button type="button" disabled={!p.file} onClick={() => editPhoto(c, a, p, { hidden: false })}>Mostrar</button>
+                              </Show>
+                            </div>
+                          </li>
+                        )}</For>
+                      </ul>
+                    </div>
+                  )}</For>
+                }>
+                  <Show when={rowsOf(c).length} fallback={<p class="muted">Sin fotos.</p>}>
+                    <div class="table-tools">
+                      <div class="segmented" role="group" aria-label={`Filtro de ${c.id}`}>
+                        <For each={FILTERS}>{([value, label]) => <button type="button" aria-pressed={(filters[c.id] ?? 'all') === value} onClick={() => setFilters(c.id, value)}>{label}</button>}</For>
+                      </div>
+                      <span class="muted">{filtered(c).length} de {rowsOf(c).length} fotos</span>
+                      <button type="button" aria-expanded={paste[c.id] !== undefined} onClick={() => setPaste(c.id, paste[c.id] === undefined ? '' : undefined)}>Pegar pies</button>
+                    </div>
+                    <Show when={paste[c.id] !== undefined}><PastePanel c={c} /></Show>
+                    <table class="table">
+                      <thead><tr><th scope="col">Foto</th><th scope="col">Artista</th><th scope="col">Archivo</th><th scope="col">Pie de foto</th><th scope="col">Oculta</th></tr></thead>
+                      <tbody>
+                        <For each={filtered(c)} fallback={<tr><td colSpan={5} class="muted">Ninguna foto con este filtro.</td></tr>}>{({ a, p }) => (
+                          <tr classList={{ 'is-hidden': hiddenOf(c, a, p), 'is-changed': isChanged(c, a, p) }}>
+                            <td class="t-thumb"><Show when={p.thumb}><img src={p.thumb!} alt="" loading="lazy" decoding="async" width="56" height="56" /></Show></td>
+                            <td>{a.name}</td>
+                            <td class="t-file" title={p.file ?? 'página hecha a mano'}>{p.file ?? 'hecha a mano'}</td>
+                            <td class="t-caption"><CaptionInput value={captionOf(c, a, p)} file={p.file} onChange={(caption) => editPhoto(c, a, p, { caption })} /></td>
+                            <td class="t-hidden"><input type="checkbox" checked={hiddenOf(c, a, p)} disabled={!p.file} aria-label={`Ocultar ${p.file ?? ''}`} onChange={(e) => editPhoto(c, a, p, { hidden: e.currentTarget.checked })} /></td>
+                          </tr>
+                        )}</For>
+                      </tbody>
+                    </table>
+                  </Show>
+                </Show>
                 <Show when={c.kind === 'photobook'}>
                   <AddImage collection={c} pending={edits.uploads.filter((u) => u.collection === c.id)} maxUpload={data()!.maxUpload} onAdd={addUploads} onRemove={removeUpload} />
                 </Show>
@@ -255,6 +417,13 @@ function App() {
           </Show>
         </main>
       </div>
+
+      <dialog ref={healthDialog} class="dialog" aria-labelledby="health-title">
+        <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
+        <h2 id="health-title">Salud del contenido</h2>
+        <Show when={health()} fallback={<p class="muted">{healthError() ? '' : 'Revisando…'}</p>}>{(h) => <HealthList health={h()} />}</Show>
+        <Show when={healthError()}><p class="error" role="alert">{healthError()}</p></Show>
+      </dialog>
 
       <dialog ref={dialog} class="dialog" aria-labelledby="publish-title">
         <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
@@ -273,6 +442,16 @@ function App() {
                 </Show>
                 <Show when={s().stagedOther.length}><p class="error">Hay otros archivos preparados (staged): {s().stagedOther.join(', ')}. No se publicará hasta sacarlos del índice.</p></Show>
                 <Show when={s().aheadOther.length}><p class="error">La rama tiene commits sin publicar que tocan otros archivos ({s().aheadOther.slice(0, 5).join(', ')}). Publica desde main al día.</p></Show>
+                <div class="health-summary">
+                  <Show when={health()} fallback={<p class="muted">{healthError() ? `Salud: ${healthError()}` : 'Revisando la salud del contenido…'}</p>}>{(h) => (
+                    <Show when={h().items.length} fallback={<p class="muted">Salud: todo en orden.</p>}>
+                      <details open={h().blocking > 0}>
+                        <summary>Salud: {h().blocking ? `${h().blocking} ${h().blocking === 1 ? 'página falta' : 'páginas faltan'} (bloquea), ` : ''}{h().items.length - h().blocking} {h().items.length - h().blocking === 1 ? 'aviso' : 'avisos'}</summary>
+                        <HealthList health={h()} />
+                      </details>
+                    </Show>
+                  )}</Show>
+                </div>
                 <label class="field"><span>Mensaje del commit: content: …</span><input name="summary" value={summary()} maxLength={100} /></label>
                 <div class="dialog-actions">
                   <button type="submit" class="primary" disabled={busy() || blocked()}>Confirmar y publicar</button>
@@ -286,6 +465,7 @@ function App() {
             <div>
               <p>Publicado: <code>{result().commit}</code> «{result().message}». GitHub Pages se actualizará en unos minutos:</p>
               <p><a href={result().pagesUrl} target="_blank" rel="noopener">{result().pagesUrl}</a></p>
+              <Show when={deploy()}>{(d) => <DeployStatus deploy={d()} pagesUrl={result().pagesUrl} />}</Show>
               <pre class="log">{result().log}</pre>
             </div>
           )}
@@ -293,6 +473,96 @@ function App() {
         <Show when={publishError()}><pre class="error" role="alert">{publishError()}</pre></Show>
       </dialog>
     </>
+  );
+}
+
+// A caption field with the caption suggested from the file name as a choice, never written by itself:
+// Tab in the empty field or the «Usar» button takes it.
+function CaptionInput(props: { value: string; file: string | null; onChange: (caption: string) => void }) {
+  const suggestion = () => (props.value ? null : suggestCaption(props.file));
+  return (
+    <div class="caption-wrap">
+      <div class="caption">
+        <input value={props.value} placeholder={suggestion() ? `${suggestion()} (Tab)` : 'Añadir pie de foto'} maxLength={120} disabled={!props.file} aria-label={`Pie de foto de ${props.file ?? ''}`}
+          onInput={(e) => props.onChange(e.currentTarget.value)}
+          onKeyDown={(e) => { const s = suggestion(); if (e.key === 'Tab' && !e.shiftKey && s) { e.preventDefault(); props.onChange(s); } }} />
+        <Show when={props.value}>
+          <button type="button" class="icon" aria-label={`Quitar el pie de foto de ${props.file}`} title="Quitar pie de foto" onClick={() => props.onChange('')}>×</button>
+        </Show>
+      </div>
+      <Show when={props.file && suggestion()}>{(s) => (
+        <button type="button" class="suggest" title={`Usar el pie sugerido: ${s()}`} onClick={() => props.onChange(s())}>Usar «{s()}»</button>
+      )}</Show>
+    </div>
+  );
+}
+
+// The intro's text: its words, how many fit (the generator's limit is its page's 2:3 box, measured by the
+// server with the generator itself) and the page: as generated, or a preview while edited.
+function IntroEditor(props: { id: string; title: string; value: string; saved: { text: string; thumb: string | null }; onInput: (text: string) => void }) {
+  const [fit, setFit] = createSignal<{ ok: boolean; used: number; height: number; image?: string } | null>(null);
+  const [fitError, setFitError] = createSignal('');
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  createEffect(() => {
+    const body = { collection: props.id, title: props.title, text: props.value };
+    clearTimeout(timer);
+    timer = setTimeout(() => api<{ ok: boolean; used: number; height: number; image?: string }>('intro-preview', JSON_POST(body))
+      .then((result) => { setFit(result); setFitError(''); }, (e: Error) => setFitError(e.message)), 500);
+  });
+  onCleanup(() => clearTimeout(timer));
+  const words = () => props.value.trim().split(/\s+/).filter(Boolean).length;
+  const edited = () => normalIntro(props.value) !== props.saved.text;
+  const room = () => { const f = fit(); return f && f.used > 0 ? Math.floor((words() * f.height) / f.used) : null; };
+  return (
+    <div class="intro">
+      <div class="intro-edit">
+        <label class="field">
+          <span>Texto de entrada (una línea en blanco entre párrafos)</span>
+          <textarea rows={9} maxLength={3000} value={props.value} onInput={(e) => props.onInput(e.currentTarget.value)} aria-describedby={`intro-count-${props.id}`} />
+        </label>
+        <p class="intro-count" id={`intro-count-${props.id}`} classList={{ error: fit()?.ok === false }} aria-live="polite">
+          {words()} {words() === 1 ? 'palabra' : 'palabras'}
+          <Show when={fit()}>{(f) => (f().ok
+            ? ` · caben unas ${room()} (llena el ${Math.round((f().used / f().height) * 100)} % de la página)`
+            : ` · no cabe: ${f().used} de ${f().height} px, sobran unas ${words() - (room() ?? 0)} palabras`)}</Show>
+        </p>
+        <Show when={fitError()}><p class="error">{fitError()}</p></Show>
+      </div>
+      <figure class="intro-preview">
+        <Show when={edited() ? fit()?.image : props.saved.thumb} fallback={<span class="muted">{edited() ? (fit()?.ok === false ? 'No cabe en la página' : 'Vista previa…') : 'Sin página generada'}</span>}>
+          {(src) => <img src={src()} alt="Página de texto de la entrada" width="260" height="260" />}
+        </Show>
+        <figcaption class="muted">{edited() ? 'Vista previa sin guardar (la dibuja el generador)' : 'Página generada (intro-r)'}</figcaption>
+      </figure>
+    </div>
+  );
+}
+
+function HealthList(props: { health: Health }) {
+  return (
+    <Show when={props.health.items.length} fallback={<p class="muted">Todo en orden.</p>}>
+      <For each={HEALTH_KINDS}>{([kind, label]) => {
+        const items = () => props.health.items.filter((item) => item.kind === kind);
+        return (
+          <Show when={items().length}>
+            <h3 classList={{ error: kind === 'pages' }}>{label} ({items().length})</h3>
+            <ul class="files"><For each={items()}>{(item) => <li>{item.text}</li>}</For></ul>
+          </Show>
+        );
+      }}</For>
+      <p class="muted">Son avisos: nada se cambia. Solo las páginas que faltan impiden publicar (Guardar las regenera). Los originales no se publican y las páginas se generan sin sus metadatos.</p>
+    </Show>
+  );
+}
+
+function DeployStatus(props: { deploy: Deploy; pagesUrl: string }) {
+  return (
+    <p class="deploy" classList={{ 'is-ok': props.deploy.state === 'success', error: props.deploy.state === 'failure' }} role="status">
+      {DEPLOY_TEXT[props.deploy.state]}
+      <Show when={props.deploy.url}> <a href={props.deploy.url!} target="_blank" rel="noopener">Ver en GitHub Actions</a></Show>
+      <Show when={props.deploy.state === 'success'}> <a href={props.pagesUrl} target="_blank" rel="noopener">Abrir la web</a></Show>
+      <Show when={props.deploy.error}><span class="muted"> ({props.deploy.error}; se vuelve a intentar)</span></Show>
+    </p>
   );
 }
 

@@ -10,8 +10,11 @@
 // staged non-content files and a branch with non-content commits ahead, retrying a push that failed
 // (or timed out) after its commit, refusing to publish uploads not yet regenerated, a failed write
 // leaving no temporary file, and the API refusing traversal, bad input and a non-loopback
-// connection, Host or Origin.
-// A screenshot of /admin/ at 1440 × 900 goes to the system temp directory (Chrome; CHROME to override).
+// connection, Host or Origin. Then T2 (odd/tasks/cms.md): a hung generator cut off, killed and waited
+// for (S10), a failing regeneration naming its collection and «Descartar subida», a merge commit's
+// changes in the publish guard, the intro text with its fit and preview (S11), the suggested captions
+// and «Pegar pies» parsers (S12, S13), «Salud» (S18) and the deploy status against a mocked GitHub (S19).
+// Screenshots of /admin/ (grid and table) at 1440 × 900 go to the system temp directory (Chrome; CHROME to override).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -20,8 +23,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { planPaste, suggestCaption } from './cms/caption.ts';
 import { matchArtist, slug } from './cms/match.ts';
-import { isLoopback } from './cms/plugin.ts';
+import { deployState, isLoopback, privateMetadata } from './cms/plugin.ts';
 
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = mkdtempSync(path.join(tmpdir(), 'cms-'));
@@ -57,21 +61,61 @@ assert.equal(isLoopback(withOrigin('http://localhost:5173')), true);
 for (const origin of ['http://localhost:3000', 'http://127.0.0.1', 'null']) assert.equal(isLoopback(withOrigin(origin)), false, origin);
 ok('isLoopback: the Origin must be on the same port as the panel');
 
+// S12: captions suggested from the real data's file names; never a guess from a name that says nothing.
+assert.equal(suggestCaption('25_07Jul_R2_Kentmere-400_03'), 'julio de 2025 · Kentmere 400');
+assert.equal(suggestCaption('26_04Apr_Ilford-Delta-3200_09'), 'abril de 2026 · Ilford Delta 3200');
+assert.equal(suggestCaption('01-25_06Jun_Eastman-Double-XX_09'), 'junio de 2025 · Eastman Double XX');
+assert.equal(suggestCaption('04-26_02Feb_03Mar_Kentmere-400_19'), 'febrero y marzo de 2026 · Kentmere 400');
+assert.equal(suggestCaption('25_08Aug_09Sep_R3_Kentmere-400_01.jpg'), 'agosto y septiembre de 2025 · Kentmere 400');
+assert.equal(suggestCaption('25_10Oct_R2_Kodak-Cine-500T_36_upscayl_2x_ultramix-balanced-4x'), 'octubre de 2025 · Kodak Cine 500T');
+assert.equal(suggestCaption('25_10Oct_Ektachrome-E100_21'), 'octubre de 2025 · Ektachrome E100');
+for (const name of ['26938-4-scan-2', '18-26938-4-scan-2', '01-uno', '25_13Xyz_Kentmere-400_01', '25_07Jul', '', null]) assert.equal(suggestCaption(name), null, String(name));
+ok('suggestCaption: month(s) and year in Spanish and the film from the scan names; null for a lab number');
+
+// S13: «Pegar pies», one caption a line in row order.
+assert.deepEqual(planPaste('uno\n\n  tres \r\n\n', 4), { captions: ['uno', null, 'tres', null], extra: 0, invalid: [] });
+assert.deepEqual(planPaste('a\nb\nc', 2), { captions: ['a', 'b'], extra: 1, invalid: [] });
+assert.deepEqual(planPaste(`${'x'.repeat(121)}\ncol1\tcol2\nbien`, 3).invalid, [0, 1]);
+assert.deepEqual(planPaste('', 2), { captions: [null, null], extra: 0, invalid: [] });
+ok('planPaste: blank lines keep the row, extra lines counted, lines the API would refuse flagged');
+
+// S19: the runs of a commit as one state.
+const run = (status, conclusion = null, url = `https://github.com/r/${status}`) => ({ status, conclusion, url });
+assert.deepEqual(deployState([]), { state: 'waiting', url: null });
+assert.deepEqual(deployState([run('queued')]), { state: 'queued', url: 'https://github.com/r/queued' });
+assert.equal(deployState([run('completed', 'success'), run('in_progress')]).state, 'in_progress');
+assert.equal(deployState([run('completed', 'success'), run('completed', 'skipped')]).state, 'success');
+assert.deepEqual(deployState([run('in_progress'), run('completed', 'failure', 'https://github.com/r/f')]), { state: 'failure', url: 'https://github.com/r/f' });
+assert.equal(deployState([run('completed', 'cancelled')]).state, 'failure');
+ok('deployState: waiting, queued, in progress, success (skipped counts) and failure (a failed run wins)');
+
+// S18: GPS and personal EXIF fields, read from what sharp writes.
+const tagged = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#777' } }).jpeg()
+  .withExif({ IFD0: { Artist: 'Diego Bajo', Make: 'Nikon' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '40/1 25/1 0/1' } }).toBuffer();
+assert.deepEqual(privateMetadata((await sharp(tagged).metadata()).exif), ['Artist', 'GPS']);
+const plainExif = await sharp({ create: { width: 8, height: 8, channels: 3, background: '#777' } }).jpeg().withExif({ IFD0: { Make: 'Nikon', Software: 'scan' } }).toBuffer();
+assert.deepEqual(privateMetadata((await sharp(plainExif).metadata()).exif), []);
+assert.deepEqual(privateMetadata(undefined, Buffer.from('<x exif:GPSLatitude="40,25N"/>')), ['GPS']);
+assert.deepEqual(privateMetadata(Buffer.from('Exif\0\0II*\0\xff\xff\xff\x7f', 'latin1')), []);
+ok('privateMetadata: GPS and Artist found, camera make and software not; XMP GPS; a broken block reads as nothing');
+
 // --- The temporary project. ---
 mkdirSync(path.join(root, 'scripts'), { recursive: true });
 mkdirSync(path.join(root, 'source/fonts'), { recursive: true });
 mkdirSync(path.join(root, 'source/collections/muestra/ana_perez'), { recursive: true });
-mkdirSync(path.join(root, 'public/collections'), { recursive: true });
+mkdirSync(path.join(root, 'public/collections/muestra'), { recursive: true });
 copyFileSync(path.join(project, 'scripts/build-photobook-pages.mjs'), path.join(root, 'scripts/build-photobook-pages.mjs'));
 copyFileSync(path.join(project, 'source/fonts/Archivo-Regular.ttf'), path.join(root, 'source/fonts/Archivo-Regular.ttf'));
 symlinkSync(path.join(project, 'node_modules'), path.join(root, 'node_modules'), 'junction');
 const sample = (width, height, color) => sharp({ create: { width, height, channels: 3, background: color } });
 await sample(600, 400, '#a04030').jpeg().toFile(path.join(root, 'source/collections/muestra/ana_perez/01-uno.jpg'));
 await sample(400, 600, '#3050a0').jpeg().toFile(path.join(root, 'source/collections/muestra/ana_perez/02-dos.jpg'));
+// The intro's photo carries GPS and an Artist, for «Salud».
+writeFileSync(path.join(root, 'source/collections/muestra/intro.jpg'), await sample(400, 600, '#556b2f').jpeg().withExif({ IFD0: { Artist: 'Diego Bajo' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '40/1 25/1 0/1' } }).toBuffer());
 const catalog = {
   name: 'prueba',
   collections: [
-    { id: 'muestra', artist: 'Colección 01', title: 'Muestra', year: '2025', kind: 'photobook', cover: 'cover.avif', sources: { cover: 'x' }, artists: [{ id: 'ana_perez', name: 'Ana Pérez', photos: [] }] },
+    { id: 'muestra', artist: 'Colección 01', title: 'Muestra', year: '2025', kind: 'photobook', cover: 'cover.avif', sources: { cover: 'x' }, intro: { photo: 'intro', text: 'Primer párrafo de prueba.\n\nSegundo.' }, artists: [{ id: 'ana_perez', name: 'Ana Pérez', photos: [] }] },
     { id: 'otra', title: 'Otra', year: '', kind: 'photobook', soon: true },
   ],
 };
@@ -110,7 +154,7 @@ const raw = (method, url, { headers = {}, body } = {}) => new Promise((resolve, 
   request.end();
 });
 const api = async (method, url, body, headers = {}) => {
-  const response = await fetch(`${base}/__cms/${url}`, { method, headers: body && !(body instanceof Uint8Array) ? { 'Content-Type': 'application/json', ...headers } : headers, body: body instanceof Uint8Array ? body : body && JSON.stringify(body) });
+  const response = await fetch(`${base}/__cms/${url}`, { method, signal: AbortSignal.timeout(90_000), headers: body && !(body instanceof Uint8Array) ? { 'Content-Type': 'application/json', ...headers } : headers, body: body instanceof Uint8Array ? body : body && JSON.stringify(body) });
   const text = await response.text();
   if (response.headers.get('content-type')?.includes('ndjson')) {
     const lines = text.trim().split('\n').map((line) => JSON.parse(line));
@@ -192,6 +236,7 @@ try {
   assert.ok(statSync(path.join(root, 'public/collections/muestra/artists/ana_perez/02-dos-r.webp')).mtimeMs > pageBefore, 'the captioned page was redrawn');
   assert.deepEqual(muestra().sources, { cover: 'x' });
   assert.deepEqual(json().collections[1], catalog.collections[1]);
+  assert.deepEqual(muestra().intro, { ...catalog.collections[0].intro, left: 'intro-l.webp', right: 'intro-r.webp' });
   assert.equal(jsonText(), `${JSON.stringify(json(), null, 2)}\n`, '2-space format with a final newline');
   const oldLines = new Set(textBefore.split('\n'));
   const changedLines = jsonText().split('\n').filter((line) => !oldLines.has(line));
@@ -209,16 +254,61 @@ try {
   assert.ok(!('hidden' in photo('01-uno')));
   ok('Mostrar: hidden goes');
 
-  // R4-004: a write that fails (collection.json read-only on Windows, its folder elsewhere) keeps the
-  // file as it was and leaves no temporary file anywhere Publicar or the user could commit it.
+  // R4-004: a write that fails keeps the file as it was and leaves no temporary file anywhere Publicar or
+  // the user could commit it. R3-003: a folder where the temporary file goes fails the write even as root
+  // (who ignores permissions); the read-only variant (collection.json on Windows, its folder elsewhere)
+  // runs when not root, and proves the temporary file is removed.
   const dataFile = path.join(root, 'public/collections/collection.json');
-  const locked = process.platform === 'win32' ? dataFile : path.dirname(dataFile);
-  chmodSync(locked, process.platform === 'win32' ? 0o444 : 0o555);
+  const tempPath = path.join(root, `.cms-collection.json.${process.pid}.tmp`);
+  mkdirSync(tempPath);
   try {
-    await rejects('collection.json not writable', api('POST', 'save', { collections: [{ id: 'muestra', title: 'No se escribe' }] }), 500);
-  } finally { chmodSync(locked, process.platform === 'win32' ? 0o644 : 0o755); }
+    await rejects('temporary file path taken by a folder', api('POST', 'save', { collections: [{ id: 'muestra', title: 'No se escribe' }] }), 500);
+  } finally { rmdirSync(tempPath); }
+  if (process.getuid?.() !== 0) {
+    const locked = process.platform === 'win32' ? dataFile : path.dirname(dataFile);
+    chmodSync(locked, process.platform === 'win32' ? 0o444 : 0o555);
+    try {
+      await rejects('collection.json not writable', api('POST', 'save', { collections: [{ id: 'muestra', title: 'No se escribe' }] }), 500);
+    } finally { chmodSync(locked, process.platform === 'win32' ? 0o644 : 0o755); }
+  }
   assert.deepEqual([root, path.dirname(dataFile)].flatMap((dir) => readdirSync(dir).filter((name) => name.endsWith('.tmp'))), []);
-  ok('a failed write leaves collection.json as it was and no temporary file behind');
+  ok('a failed write leaves collection.json as it was and no temporary file behind (also as root)');
+
+  // R3-001/R4-001/R3-002: a generator that outlives its timeout, ignores SIGTERM and leaves a grandchild
+  // writing to its pipes: its output is cut off, nothing is written after the response ends, the
+  // generator is gone before the response ends, and the panel is free again.
+  const generatorPath = path.join(root, 'scripts/build-photobook-pages.mjs');
+  const realGenerator = readFileSync(generatorPath);
+  const pidsFile = path.join(tmp, 'pids.json');
+  writeFileSync(generatorPath, `import { spawn } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+process.on('SIGTERM', () => {});
+const child = spawn(process.execPath, ['-e', "setInterval(() => console.log('tarde'), 50)"], { stdio: ['ignore', 'inherit', 'inherit'] });
+writeFileSync(${JSON.stringify(pidsFile)}, JSON.stringify([process.pid, child.pid]));
+setInterval(() => console.log('generando'), 50);
+`);
+  process.env.CMS_GENERATOR_TIMEOUT_MS = '1500';
+  process.env.CMS_KILL_GRACE_MS = '1000';
+  let hung;
+  try { hung = await api('POST', 'save', { collections: [{ id: 'muestra' }] }); } finally {
+    delete process.env.CMS_GENERATOR_TIMEOUT_MS;
+    delete process.env.CMS_KILL_GRACE_MS;
+    writeFileSync(generatorPath, realGenerator);
+  }
+  const [generatorPid, grandchildPid] = JSON.parse(readFileSync(pidsFile, 'utf8'));
+  try {
+    assert.equal(hung.status, 200);
+    assert.match(hung.log, /generando/);
+    assert.equal(hung.done.ok, false);
+    assert.match(hung.done.text, /no terminó en 1\.5 s; cancelado/);
+    assert.equal(hung.done.failed.collection, 'muestra');
+    assert.equal(hung.lines.at(-1).type, 'done', 'nothing after the final line');
+    assert.throws(() => process.kill(generatorPid, 0), 'the generator is gone by the time the response ends');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.equal((await api('GET', 'state')).status, 200, 'the server is still up');
+    await save([]);
+  } finally { try { process.kill(grandchildPid); } catch { /* already gone */ } }
+  ok('a hung generator: output cut off at the timeout, killed and waited for, nothing written after the end, panel free');
   // Borrar sends the same change as Ocultar (src/cms/main.tsx): the photo hides, nothing is deleted.
   await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '02-dos', hidden: true }] }]);
   assert.equal(photo('02-dos').hidden, true);
@@ -259,6 +349,97 @@ try {
   for (const file of ['ana_perez/03-tres-foto-r.webp', 'ana_perez/04-cuatro-l.webp', 'lua_gomez/01-Lua-r.webp', 'ana_perz/01-cinco-r.webp']) assert.ok(existsSync(path.join(root, 'public/collections/muestra/artists', file)), file);
   ok('Guardar regenerates the uploads\' pages and photo lists (pending until then, Publicar refused meanwhile)');
 
+  // R4-002: an upload the generator can't read fails Guardar naming the collection and why, and
+  // «Descartar subida» moves it to source/.cms-rejected/ so Guardar, then Publicar, can go on.
+  const broken = new Uint8Array([...png.subarray(0, 40), ...new Uint8Array(4000).fill(7)]);
+  assert.equal((await upload({ collection: 'muestra', artist: 'ana_perez', filename: 'roto.png' }, broken)).body.saved, 'source/collections/muestra/ana_perez/05-roto.png');
+  assert.equal((await upload({ collection: 'muestra', newArtist: 'Rota Nueva', filename: 'rota.png' }, broken)).body.saved, 'source/collections/muestra/rota_nueva/01-rota.png');
+  result = await api('POST', 'save', { collections: [] });
+  assert.equal(result.done.ok, false, result.log);
+  assert.equal(result.done.failed.collection, 'muestra');
+  assert.ok(result.done.failed.reason && !result.done.failed.reason.startsWith('código'), result.done.failed.reason);
+  assert.equal(result.done.text, result.done.failed.reason);
+  assert.deepEqual(result.done.failed.uploads, [{ file: 'source/collections/muestra/ana_perez/05-roto.png', unreadable: true }, { file: 'source/collections/muestra/rota_nueva/01-rota.png', unreadable: true }]);
+  assert.deepEqual((await api('GET', 'state')).body.pending, ['muestra']);
+  await rejects('publish while a broken upload waits', api('POST', 'publish', { summary: 'x' }), 409, /sin regenerar/);
+  await rejects('discard a file that is not a pending upload', api('POST', 'discard', { collection: 'muestra', file: 'source/collections/muestra/ana_perez/01-uno.jpg' }), 404);
+  await rejects('discard by traversal', api('POST', 'discard', { collection: 'muestra', file: 'source/collections/muestra/ana_perez/../../../../README.md' }), 404);
+  await rejects('discard with a bad collection', api('POST', 'discard', { collection: '../muestra', file: 'x' }), 400);
+  result = await api('POST', 'discard', { collection: 'muestra', file: 'source/collections/muestra/ana_perez/05-roto.png' });
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.equal(result.body.moved, 'source/.cms-rejected/muestra/ana_perez/05-roto.png');
+  assert.ok(existsSync(path.join(root, result.body.moved)) && !existsSync(path.join(root, 'source/collections/muestra/ana_perez/05-roto.png')));
+  result = await api('POST', 'discard', { collection: 'muestra', file: 'source/collections/muestra/rota_nueva/01-rota.png' });
+  assert.equal(result.body.moved, 'source/.cms-rejected/muestra/rota_nueva/01-rota.png');
+  assert.ok(!muestra().artists.some((a) => a.id === 'rota_nueva'), 'the artist made for the discarded upload goes');
+  assert.deepEqual((await api('GET', 'state')).body.pending, ['muestra'], 'still to regenerate');
+  await save([]);
+  assert.deepEqual((await api('GET', 'state')).body.pending, []);
+  assert.deepEqual(muestra().artists.find((a) => a.id === 'ana_perez').photos.map((p) => p.file), ['01-uno', '02-dos', '03-tres-foto', '04-cuatro']);
+  ok('a failing regeneration names its collection and reason; «Descartar subida» moves the file aside and Guardar then clears pending');
+
+  // --- S11: the intro text. ---
+  let stateMuestra = (await api('GET', 'state')).body.collections.find((c) => c.id === 'muestra');
+  assert.equal(stateMuestra.intro.text, 'Primer párrafo de prueba.\n\nSegundo.');
+  assert.match(stateMuestra.intro.thumb, /^\/__cms\/img\/muestra\/intro-r\.webp\?v=\d+$/);
+  assert.equal((await fetch(`${base}${stateMuestra.intro.thumb}`)).headers.get('content-type'), 'image/webp');
+  assert.equal((await api('GET', 'state')).body.collections.find((c) => c.id === 'otra').intro, null);
+  const introPage = path.join(root, 'public/collections/muestra/intro-r.webp');
+  const introTime = statSync(introPage).mtimeMs;
+  const textBeforePreview = jsonText();
+  let preview = await api('POST', 'intro-preview', { collection: 'muestra', text: 'Un texto corto.\n\nDos párrafos.' });
+  assert.equal(preview.status, 200, JSON.stringify(preview.body));
+  assert.equal(preview.body.ok, true);
+  assert.ok(preview.body.used > 0 && preview.body.used < preview.body.height / 2, JSON.stringify({ used: preview.body.used }));
+  assert.equal(preview.body.height, 2226);
+  assert.match(preview.body.image, /^data:image\/webp;base64,/);
+  const longIntro = Array.from({ length: 60 }, () => 'palabra larga para llenar la página entera').join(' ');
+  preview = await api('POST', 'intro-preview', { collection: 'muestra', text: longIntro });
+  assert.equal(preview.body.ok, false);
+  assert.ok(preview.body.used > preview.body.height);
+  assert.equal(jsonText(), textBeforePreview, 'a preview writes nothing');
+  assert.equal(statSync(introPage).mtimeMs, introTime, 'nor draws the page');
+  await rejects('intro preview of an unknown collection', api('POST', 'intro-preview', { collection: 'nope', text: 'x' }), 404);
+  await rejects('intro too long for its page', api('POST', 'save', { collections: [{ id: 'muestra', intro: { text: longIntro } }] }), 400, /no cabe en su página/);
+  await rejects('intro on a collection without one', api('POST', 'save', { collections: [{ id: 'otra', intro: { text: 'x' } }] }), 400, /no tiene página de entrada/);
+  await rejects('intro with a control character', api('POST', 'save', { collections: [{ id: 'muestra', intro: { text: 'a\u0007b' } }] }), 400, /texto plano/);
+  await rejects('intro over 3000 characters', api('POST', 'save', { collections: [{ id: 'muestra', intro: { text: 'x'.repeat(3001) } }] }), 400, /3000/);
+  await rejects('intro with another field', api('POST', 'save', { collections: [{ id: 'muestra', intro: { text: 'x', photo: 'otra' } }] }), 400, /no permitidos/);
+  await save([{ id: 'muestra', intro: { text: '  Nuevo texto.\r\n\r\nOtro párrafo.  ' } }]);
+  assert.deepEqual(muestra().intro, { photo: 'intro', text: 'Nuevo texto.\n\nOtro párrafo.', left: 'intro-l.webp', right: 'intro-r.webp' });
+  assert.ok(statSync(introPage).mtimeMs > introTime, 'the intro page was redrawn');
+  ok('intro text: state, a preview drawn by the generator without writing (fit measured), validated, saved and redrawn');
+
+  // --- S18: «Salud». ---
+  const big = path.join(root, 'source/collections/otra/grande.jpg');
+  mkdirSync(path.dirname(big));
+  writeFileSync(big, Buffer.concat([await sample(10, 10, '#000').jpeg().toBuffer(), Buffer.alloc(51 * 1024 * 1024)]));
+  const bigPage = path.join(root, 'public/collections/muestra/grande.webp');
+  writeFileSync(bigPage, Buffer.alloc(410 * 1024));
+  let health = (await api('GET', 'health')).body;
+  assert.equal(health.blocking, 0, JSON.stringify(health));
+  const texts = (kind) => health.items.filter((item) => item.kind === kind).map((item) => item.text);
+  assert.deepEqual(texts('caption'), ['Muestra editada: 5 de 5 fotos visibles sin pie']);
+  assert.deepEqual(texts('metadata'), ['source/collections/muestra/intro.jpg: Artist, GPS']);
+  assert.deepEqual(texts('size').sort(), ['public/collections/muestra/grande.webp: 410 KB (más de 400 KB)', 'source/collections/otra/grande.jpg: 51.0 MB (más de 50.0 MB)']);
+  unlinkSync(big);
+  unlinkSync(bigPage);
+  const missingPage = path.join(root, 'public/collections/muestra/artists/ana_perez/01-uno-l.webp');
+  copyFileSync(missingPage, path.join(tmp, 'page.webp'));
+  unlinkSync(missingPage);
+  // 02-dos is hidden: its pages may go (never drawn) without blocking.
+  const hiddenPage = path.join(root, 'public/collections/muestra/artists/ana_perez/02-dos-r.webp');
+  copyFileSync(hiddenPage, path.join(tmp, 'hidden.webp'));
+  unlinkSync(hiddenPage);
+  try {
+    health = (await api('GET', 'health')).body;
+    assert.equal(health.blocking, 1);
+    assert.deepEqual(texts('pages'), ['muestra/ana_perez/01-uno: falta artists/ana_perez/01-uno-l.webp']);
+    await rejects('publish with a page missing', api('POST', 'publish', { summary: 'x' }), 409, /Faltan páginas generadas \(1\): muestra\/ana_perez\/01-uno/);
+  } finally { copyFileSync(path.join(tmp, 'page.webp'), missingPage); copyFileSync(path.join(tmp, 'hidden.webp'), hiddenPage); }
+  assert.ok(existsSync(path.join(root, 'source/collections/muestra/intro.jpg')), 'Salud changes no file');
+  ok('Salud: captions missing, big originals and pages, GPS/Artist metadata as warnings; a visible photo\'s missing page blocks Publicar, a hidden one\'s not');
+
   // --- Publicar. ---
   writeFileSync(path.join(root, 'README.md'), 'cambiado sin preparar\n');
   let status = await api('GET', 'publish');
@@ -273,10 +454,52 @@ try {
   assert.ok(committed.length && committed.every((file) => file.startsWith('public/collections/')), committed.join(', '));
   assert.equal(git(remote, 'show', 'main:README.md'), 'prueba');
   assert.match(git(root, 'status', '--porcelain'), /README\.md/);
+  assert.equal(result.body.sha, git(root, 'rev-parse', 'HEAD'));
   ok('Publicar: commits only public/collections (README left out), pushes fast-forward to main');
+
+  // --- S19: the deploy status, against a mocked GitHub API. ---
+  const pushedSha = result.body.sha;
+  const replies = [[], [{ status: 'queued' }], [{ status: 'in_progress' }], [{ status: 'completed', conclusion: 'success' }], [{ status: 'completed', conclusion: 'failure' }], 403];
+  const asked = [];
+  const github = http.createServer((request, response) => {
+    asked.push(new URL(request.url, 'http://x').searchParams.get('head_sha'));
+    const reply = replies.shift();
+    if (reply === 403) { response.writeHead(403); response.end('{}'); return; }
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ workflow_runs: reply.map((r) => ({ ...r, conclusion: r.conclusion ?? null, html_url: `https://github.com/bajo-code/portfolio/actions/runs/1` })) }));
+  });
+  await new Promise((resolve) => github.listen(0, '127.0.0.1', resolve));
+  process.env.CMS_DEPLOY_API = `http://127.0.0.1:${github.address().port}/runs`;
+  try {
+    const states = [];
+    for (let i = 0; i < 5; i++) states.push((await api('GET', `deploy?sha=${pushedSha}`)).body);
+    assert.deepEqual(states.map((s) => s.state), ['waiting', 'queued', 'in_progress', 'success', 'failure']);
+    assert.equal(states[3].url, 'https://github.com/bajo-code/portfolio/actions/runs/1');
+    assert.deepEqual(asked, Array(5).fill(pushedSha));
+    result = await api('GET', `deploy?sha=${pushedSha}`);
+    assert.equal(result.status, 502);
+    assert.match(result.body.error, /403.*límite/);
+    await rejects('deploy with a bad sha', api('GET', 'deploy?sha=HEAD%3Brm'), 400, /sha/);
+  } finally { delete process.env.CMS_DEPLOY_API; github.close(); }
+  ok('deploy status: the pushed sha polled, waiting → queued → in progress → success, failure, a rate limit explained');
 
   await rejects('nothing to publish', api('POST', 'publish', { summary: 'x' }), 409, /nada que publicar/i);
   ok('Publicar with nothing to commit refuses');
+
+  // R1-001: a merge commit's own changes (here README, edited while merging) count in the publish guard.
+  git(root, 'checkout', '-q', '-b', 'lado');
+  git(root, 'commit', '-q', '--allow-empty', '-m', 'lado');
+  git(root, 'checkout', '-q', 'main');
+  git(root, 'merge', '-q', '--no-ff', '--no-commit', 'lado');
+  git(root, 'add', 'README.md');
+  git(root, 'commit', '-q', '-m', 'merge con README');
+  status = await api('GET', 'publish');
+  assert.deepEqual(status.body.aheadOther, ['README.md']);
+  await rejects('publish with a merge commit touching README', api('POST', 'publish', { summary: 'x' }), 409, /README\.md/);
+  git(root, 'reset', '-q', 'origin/main');
+  git(root, 'branch', '-q', '-D', 'lado');
+  assert.match(git(root, 'status', '--porcelain'), /README\.md/);
+  ok('Publicar counts a merge commit\'s own changes (--diff-merges=first-parent)');
 
   // R3-001: a push that fails after the commit leaves it local, says so, and Publicar then pushes it.
   const hook = path.join(remote, 'hooks', 'pre-receive');
@@ -364,11 +587,13 @@ try {
   // --- A look at the panel. ---
   const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   if (existsSync(chrome)) {
-    const shot = path.join(tmpdir(), 'cms-admin-1440.png');
-    const profile = path.join(tmp, 'chrome');
-    spawnSync(chrome, ['--headless=new', '--no-first-run', `--user-data-dir=${profile}`, '--window-size=1440,900', '--hide-scrollbars', '--virtual-time-budget=8000', `--screenshot=${shot}`, `${base}/admin/`], { stdio: 'ignore', timeout: 60000 });
-    assert.ok(existsSync(shot), 'screenshot written');
-    console.log(`  screenshot: ${shot}`);
+    for (const [name, query] of [['cms-admin-1440.png', ''], ['cms-admin-table-1440.png', '?vista=tabla']]) {
+      const shot = path.join(tmpdir(), name);
+      const profile = path.join(tmp, 'chrome');
+      spawnSync(chrome, ['--headless=new', '--no-first-run', `--user-data-dir=${profile}`, '--window-size=1440,900', '--hide-scrollbars', '--virtual-time-budget=8000', `--screenshot=${shot}`, `${base}/admin/${query}`], { stdio: 'ignore', timeout: 60000 });
+      assert.ok(existsSync(shot), 'screenshot written');
+      console.log(`  screenshot: ${shot}`);
+    }
   } else console.log(`  (no Chrome at ${chrome}: screenshot skipped)`);
 
   console.log(`check-cms: ${passed} checks passed.`);
