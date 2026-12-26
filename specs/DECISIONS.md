@@ -666,7 +666,7 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   storage throws, it shows again next visit).
 - Loading screen: the owner's animated RB67 logo (`logo-loader.svg`: the skull with Clubmaster sunglasses
   and the RB67 with a flash, its own SMIL wiggle and reflection, a still frame under reduced motion) over a Nikon F3's frame counter (`design/loader/04-nikon-f3.html`, the owner's choice): a
-  black disc with S and 0–100 round its rim (every 5 labelled in Inter Tight, S/25/50/75/100 in
+  black disc with S and 0–100 round its rim (every 5 labelled in Inter Tight, 0 and 100 in
   red `#ef4a33`, a teal dot per unit) turning under a wedge window read against a fixed index. The
   disc turns on without stopping along an ease-in-out curve that takes at least 3 s from 0 to 100
   (`DIAL_MIN_MS`), never ahead of the real progress (catching up at 6% per 100 ms at most), holds

@@ -1447,7 +1447,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       </button>
       {cursor.view()}
       {/* The RB67 logo over a Nikon F3's frame counter: a black disc, centre (0, 182) below the
-          window, with S and 0–100 round its rim (every 5 labelled, S/25/50/75/100 red, a teal dot per
+          window, with S and 0–100 round its rim (every 5 labelled, 0 and 100 red, a teal dot per
           unit), turning under a wedge window read against the fixed index. Built once; the loop above
           turns it. The disc is hidden from screen readers, which get the progress bar's value. */}
       <div class="preloader" classList={{ 'is-done': loaded() }} aria-hidden={loaded()} onTransitionEnd={onPreloaderFaded}>
@@ -1473,7 +1473,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
                     const t = a * Math.PI / 180;
                     return <circle cx={137 * Math.sin(t)} cy={DIAL_CY - 137 * Math.cos(t)} r="1.35" fill="#5cc4c2" />;
                   }
-                  return <text transform={`rotate(${a} 0 ${DIAL_CY})`} x="0" y={DIAL_CY - 149} text-anchor="middle" fill={n < 0 || n % 25 === 0 && n > 0 ? '#ef4a33' : '#f4f4f2'}>{n < 0 ? 'S' : n}</text>;
+                  return <text transform={`rotate(${a} 0 ${DIAL_CY})`} x="0" y={DIAL_CY - 149} text-anchor="middle" fill={n === 0 || n === 100 ? '#ef4a33' : '#f4f4f2'}>{n < 0 ? 'S' : n}</text>;
                 })}
               </g>
               <circle cx="0" cy={DIAL_CY} r="133" fill="none" stroke="#2a2a2a" stroke-width="1" />

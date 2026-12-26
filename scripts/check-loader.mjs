@@ -74,7 +74,7 @@ try {
     assert.ok(before.every((s, i) => i === 0 || s[2] >= before[i - 1][2]), 'aria-valuenow never goes back');
     assert.equal(await js('__rebuilt'), 0, 'the dial\'s SVG is never rebuilt');
     assert.equal(await js(`document.querySelectorAll('.preloader-dial text').length`), 22, 'S and 0–100 every 5');
-    assert.deepEqual(await js(`[...document.querySelectorAll('.preloader-dial text')].filter(t => t.getAttribute('fill') === '#ef4a33').map(t => t.textContent)`), ['S', '25', '50', '75', '100']);
+    assert.deepEqual(await js(`[...document.querySelectorAll('.preloader-dial text')].filter(t => t.getAttribute('fill') === '#ef4a33').map(t => t.textContent)`), ['0', '100']);
     assert.equal(await js(`document.querySelector('.preloader [role=progressbar]').getAttribute('aria-label')`), 'Cargando colecciones');
     const logo = await js(`document.querySelector('.preloader-mark').getAttribute('src')`);
     if (!reduced) {
