@@ -545,7 +545,7 @@ function App() {
       <dialog ref={historyDialog} class="dialog history-dialog" aria-labelledby="history-title">
         <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
         <h2 id="history-title">Historial del contenido</h2>
-        <p class="muted">Los últimos 30 commits que tocan <code>public/collections/</code> en esta rama. Deshacer crea un commit nuevo que revierte uno (<code>git revert</code>; nunca se borra historia) y queda en local hasta que pulses Publicar. Solo se deshacen los commits que tocan únicamente el contenido. Los originales de <code>source/</code> no están en git: si el commit renumeró o añadió fotos, el siguiente Guardar vuelve a generar sus páginas desde los originales.</p>
+        <p class="muted">Los últimos 30 commits que tocan <code>public/collections/</code> en esta rama. Deshacer crea un commit nuevo que revierte uno (<code>git revert</code>; nunca se borra historia) y queda en local hasta que pulses Publicar. Solo se deshacen los commits que tocan únicamente el contenido. Los originales de <code>source/</code> no están en git: los commits que reordenaron, añadieron o quitaron fotos no se pueden deshacer desde aquí (se perderían pies, encuadres y ocultas).</p>
         <Show when={historyNotice()}><p class="notice" role="status">{historyNotice()}</p></Show>
         <Show when={commits()} fallback={<p class="muted">{historyError() ? '' : 'Leyendo git…'}</p>}>{(list) => (
           <Show when={list().length} fallback={<p class="muted">Sin commits de contenido.</p>}>

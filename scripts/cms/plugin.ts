@@ -726,18 +726,31 @@ export function cms(): Plugin {
 
       // S20: the content's last 30 commits on this branch: date, subject, how many files, whether origin/main
       // has it, and whether «Deshacer» can revert it (a non-merge touching public/collections only).
+      // A commit that renamed, added or removed photos (a reorder or an upload) cannot be undone from here: the
+      // originals in source/ are not in git, so the next Guardar would rebuild the list from them and drop the
+      // entries' captions, framing and hidden.
+      async function changesPhotos(sha: string) {
+        const stems = async (ref: string) => {
+          const shown = await git('show', `${ref}:${CONTENT}/collection.json`);
+          return shown.code ? null : [...shown.out.matchAll(/"file":\s*"([^"]+)"/g)].map((match) => match[1]).sort().join('\n');
+        };
+        const [before, after] = [await stems(`${sha}^`), await stems(sha)];
+        return before === null || after === null || before !== after;
+      }
+
       async function history() {
         const log = await git('log', '-30', '--full-diff', '--name-only', '--format=%x1e%H%x1f%h%x1f%cI%x1f%P%x1f%s', '--', CONTENT);
         if (log.code) fail(`git log: ${log.out}`, 500);
         const ahead = await git('rev-list', 'origin/main..HEAD');
         const unpushed = new Set(ahead.code ? [] : ahead.out.split('\n'));
-        const commits = log.out.split('\x1e').filter((chunk) => chunk.trim()).map((chunk) => {
+        const commits = await Promise.all(log.out.split('\x1e').filter((chunk) => chunk.trim()).map(async (chunk) => {
           const [head, ...names] = chunk.trim().split('\n');
           const [sha, short, date, parents, subject] = head.split('\x1f');
           const files = names.filter(Boolean);
           const merge = parents.trim().split(' ').length > 1;
-          return { sha, short, date, subject, files: files.length, pushed: !ahead.code && !unpushed.has(sha), revertible: !merge && files.length > 0 && files.every((file) => file.startsWith(`${CONTENT}/`)) };
-        });
+          const contentOnly = !merge && files.length > 0 && files.every((file) => file.startsWith(`${CONTENT}/`));
+          return { sha, short, date, subject, files: files.length, pushed: !ahead.code && !unpushed.has(sha), revertible: contentOnly && !(await changesPhotos(sha)) };
+        }));
         return { commits, branch: (await git('rev-parse', '--abbrev-ref', 'HEAD')).out };
       }
 
@@ -757,6 +770,7 @@ export function cms(): Plugin {
         if (!files.length || other.length) fail(`Ese commit toca otros archivos (${other.slice(0, 5).join(', ')}${other.length > 5 ? '…' : ''}): solo se deshacen desde aquí los de public/collections.`, 409);
         if ((await git('status', '--porcelain', '--untracked-files=all', '--', CONTENT)).out) fail('Hay cambios sin publicar en public/collections: publícalos antes de deshacer otro commit.', 409);
         if ((await git('diff', '--cached', '--name-only')).out) fail('Hay archivos preparados (staged): sácalos del índice antes de deshacer.', 409);
+        if (await changesPhotos(sha)) fail('Ese commit reordenó, añadió o quitó fotos: los originales de source/ no están en git, así que deshacerlo dejaría la lista desalineada y el siguiente Guardar perdería pies, encuadres y ocultas. Cámbialo desde el panel.', 409);
         const short = sha.slice(0, 7);
         const reverted = await git('revert', '--no-edit', sha);
         if (reverted.code) {

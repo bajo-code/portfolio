@@ -507,7 +507,8 @@ setInterval(() => console.log('generando'), 50);
 
   // --- S20: history and «Deshacer». ---
   let history = (await api('GET', 'history')).body.commits;
-  assert.deepEqual([history[0].subject, history[0].pushed, history[0].revertible], ['content: prueba del CMS', true, true]);
+  // It added the uploaded photos, so it is not offered for Deshacer (their originals are outside git).
+  assert.deepEqual([history[0].subject, history[0].pushed, history[0].revertible], ['content: prueba del CMS', true, false]);
   assert.equal(history[0].files, git(root, 'show', '--name-only', '--format=', 'HEAD').split('\n').length);
   assert.ok(!Number.isNaN(Date.parse(history[0].date)));
   const startCommit = history.at(-1);
@@ -728,6 +729,18 @@ setInterval(() => console.log('generando'), 50);
   assert.ok(!readdirSync(artistDir).some((name) => name.startsWith('.')), 'no temporary name left');
   assert.equal((await api('GET', 'health')).body.blocking, 0);
   ok('reorder: originals renumbered, entries moved with their caption, framing and hidden, old pages and cache keys gone, the artists reordered');
+  // R3-001/R4-001: the reorder's commit cannot be undone (the originals keep their new names outside git).
+  git(root, 'add', '--all', '--', 'public/collections');
+  git(root, 'commit', '-q', '-m', 'content: reorder', '--', 'public/collections');
+  const reorderSha = git(root, 'rev-parse', 'HEAD');
+  const reorderEntry = (await api('GET', 'history')).body.commits.find((commit) => commit.sha === reorderSha);
+  assert.equal(reorderEntry.revertible, false, 'a reorder is not offered for Deshacer');
+  const stagedNow = git(root, 'diff', '--cached', '--name-only');
+  if (stagedNow) git(root, 'restore', '--staged', '--', ...stagedNow.split('\n'));
+  await rejects('undoing a reorder', api('POST', 'revert', { sha: reorderSha }), 409, /reordenó, añadió o quitó fotos/);
+  if (stagedNow) git(root, 'add', '--', ...stagedNow.split('\n'));
+  assert.equal(git(root, 'rev-parse', 'HEAD'), reorderSha, 'no revert commit');
+  ok('Deshacer refuses a commit that renamed photos (reorder), and history does not offer it');
 
   await save([{ id: 'muestra', photos: [{ artist: 'ana_perez', file: '04-dos', hidden: false }] }]);
   assert.ok(['l', 'r'].every((side) => existsSync(path.join(pagesDir, `04-dos-${side}.webp`))), 'shown again, its pages are drawn');
