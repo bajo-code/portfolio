@@ -48,7 +48,9 @@ update the section it belongs to rather than appending a dated entry.
 - **The Polaroids page** (`/polaroids`): instant.ryanyee.me's 3D stream of Polaroids, fed from the
   drop-in folder `public/polaroids/`, with blank frames filling it and a route per photo; see "The
   Polaroids page" below.
-- **The data**: `public/collections/collection.json` and `public/collections/<id>/`: the collections, each
+- **The data**: `public/collections/collection.json` (with the Polaroids page's switch and hidden photos,
+  `polaroids`, and the about page's credits and poem, `about`, moved there from the code in T4 of
+  odd/tasks/cms.md so the CMS edits them; the page renders as before) and `public/collections/<id>/`: the collections, each
   with its title, dates, artists and their photos, its cover and photobook pages recorded in
   `sources`; the upcoming ones (`soon`) have neutral ids (`collection-02` …). The photobook pages are
   drawn from the originals in `source/collections/` by `scripts/build-photobook-pages.mjs` (The data, below).
@@ -86,7 +88,19 @@ update the section it belongs to rather than appending a dated entry.
   Publicar, aborted when it does not apply cleanly; never reset or forced. It reverts public/collections
   only: the originals are not in git, so a later Guardar redraws from them. check-cms runs its Vite with
   its own cache dir: sharing node_modules/.vite rewrote the deps of a dev server already running (504
-  for three and leafthrough until it restarts).
+  for three and leafthrough until it restarts). T4: «Nueva colección» (created at once, locked with `soon`,
+  the site's own lock, at a chosen place among the photobooks; a neutral `collection-NN` id offered),
+  covers and back pages through `scripts/optimize-images.mjs` (the old files set aside first, because it
+  makes the small copy only when missing, and put back if it fails), the row's order (photobooks only;
+  the letter and the frame stay last, as `loadCatalog` sorts them anyway); Polaroids uploaded as
+  `YYYY-name`, hidden (`polaroids.hidden`, which the site's scan and the build leave out), removed to
+  `source/.cms-rejected/polaroids/`, opened (`polaroids.open`); the letter's `poem.txt` and lock; the
+  about page's credits, poem and photo (sharp, 2560 × 1920 AVIF and WebP). Publicar's allowlist is
+  `public/collections/`, the Polaroids' images (not their README) and `about-hero.*`; `git add` gets the
+  changed paths themselves, since a pathspec matching nothing (no Polaroids yet) stops it. Renumbering
+  writes each rename to a journal before making it; on a failure every undo is tried and every failure
+  reported, and a leftover journal or `.cms-reorder-*` name blocks every change until «Recuperar nombres»
+  (also tried at startup). The framing refuses while Guardar runs, and a newer preview aborts the older.
 
 ## Decisions to keep
 
@@ -395,7 +409,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   page. Closing returns the frame to its row pose. Direct links and reduced motion skip the flight. From the keyboard, focus goes to the menu's
   Índice, which stays on screen.
 - The about page (`/about`) is editorial, after A24's film pages (`/production/backrooms`); it
-  replaced the old biography. The first screen: `DIEGO BAJO` centred in Cormorant Garamond capitals
+  replaced the old biography. The credits' names, the poem's verses and its author are `about` in
+  collection.json (edited in the CMS), drawn as the markup was. The first screen: `DIEGO BAJO` centred in Cormorant Garamond capitals
   (13vw), the credits under it (label in small spaced Fenice capitals, name in Cormorant 600:
   Directed by · Written by / Starring, all Diego Bajo), and at its foot, clear of the menu bar's
   band, the TIME row: `TIME` left, Madrid's clock (`Intl.DateTimeFormat`, `Europe/Madrid`, 12-hour `hh:mm:ss AM/PM`,
@@ -457,6 +472,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
 
 ### The Polaroids page
 
+- Closed until the owner opens it: `polaroids.open` in collection.json (false by default; it was the
+  constant `POLAROIDS_OPEN` in polaroids.tsx), «Próximamente» with the corner X meanwhile; `?stream` opens it
+  on the dev server for the checks. `polaroids.hidden` (ids) leaves photos out of the page and the build.
 - `/polaroids` copies instant.ryanyee.me's stream (studied in headless Chrome; its source's paths and
   tuning are used as they are): a long 3D ribbon of Polaroids, each card a DOM element placed every
   frame by its own CSS transform with the perspective in it (`perspective(1.4 × screen height)

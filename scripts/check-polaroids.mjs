@@ -81,7 +81,7 @@ try {
   }
   const transforms = `[...document.querySelectorAll('.stream-item')].map((item) => item.style.transform).join('|')`;
   const openPage = async (path = '/polaroids') => {
-    // The stream is behind a manual switch (POLAROIDS_OPEN); ?stream opens it on the dev server.
+    // The stream is behind a manual switch (polaroids.open in collection.json); ?stream opens it on the dev server.
     await send('Page.navigate', { url: `${base}${path}?stream` });
     await wait(`document.querySelector('.polaroids-page.is-shown') && document.querySelectorAll('.stream-item').length > 0 && document.querySelector('.preloader.is-done')`, `the Polaroids page at ${path}`);
     await sleep(700);
@@ -93,6 +93,22 @@ try {
   await wait(`document.querySelector('.polaroids-soon.is-shown') && document.querySelector('.preloader.is-done')`, 'the coming-soon Polaroids page');
   assert.ok(await js(`/Próximamente/.test(document.querySelector('.polaroids-soon').textContent) && !document.querySelector('.stream-item') && !!document.querySelector('.back-button.is-shown')`), 'closed /polaroids: «Próximamente», the X, no stream');
   console.log('check-polaroids: closed page («Próximamente» + X) passes');
+  // The switch is data (`polaroids.open` in collection.json, the CMS's): served with it on, the stream opens
+  // without ?stream. The file is changed only in the browser's copy (CDP Fetch), never on disk.
+  await send('Fetch.enable', { patterns: [{ urlPattern: '*collections/collection.json*', requestStage: 'Response' }] });
+  socket.addEventListener('message', async ({ data }) => {
+    const msg = JSON.parse(data);
+    if (msg.method !== 'Fetch.requestPaused') return;
+    const { body, base64Encoded } = await send('Fetch.getResponseBody', { requestId: msg.params.requestId });
+    const catalog = JSON.parse(base64Encoded ? Buffer.from(body, 'base64').toString('utf8') : body);
+    catalog.polaroids = { ...catalog.polaroids, open: true };
+    await send('Fetch.fulfillRequest', { requestId: msg.params.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: Buffer.from(JSON.stringify(catalog)).toString('base64') });
+  });
+  await send('Page.navigate', { url: `${base}/polaroids` });
+  await wait(`document.querySelector('.polaroids-page.is-shown') && document.querySelectorAll('.stream-item').length > 0 && document.querySelector('.preloader.is-done')`, 'the Polaroids page opened by collection.json');
+  assert.ok(await js(`!document.querySelector('.polaroids-soon')`), 'opened by data: no «Próximamente»');
+  await send('Fetch.disable');
+  console.log('check-polaroids: polaroids.open in collection.json opens the stream (no ?stream) passes');
   // Let the dev server see the new files (it reloads the index of polaroids).
   await sleep(800);
 

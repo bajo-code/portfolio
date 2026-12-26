@@ -65,17 +65,17 @@ function Photo(props: { photo: Polaroid; sizes: string; class?: string }) {
   );
 }
 
-type PolaroidsProps = { shown: Accessor<boolean>; photo: Accessor<string | null>; onPhoto: (id: string | null) => void; reducedMotion: boolean };
+type PolaroidsProps = { open: boolean; shown: Accessor<boolean>; photo: Accessor<string | null>; onPhoto: (id: string | null) => void; reducedMotion: boolean };
 
-// The stream stays closed until the owner has scanned the Polaroids and asks to open it (a manual
-// switch, the owner's call): until then the page says «Próximamente», with the corner X. On the dev
-// server ?stream opens it anyway, so the scripted check still covers it.
-export const POLAROIDS_OPEN = false;
+// The stream stays closed until the owner has scanned the Polaroids and opens it (a manual switch, the
+// owner's call: `polaroids.open` in collection.json, the CMS's «Abrir Polaroids»; `open`): until then the
+// page says «Próximamente», with the corner X. On the dev server ?stream opens it anyway, so the scripted
+// check still covers it.
 const streamForced = import.meta.env.DEV && new URLSearchParams(window.location.search).has('stream');
 
 export function Polaroids(props: PolaroidsProps) {
   return (
-    <Show when={POLAROIDS_OPEN || streamForced} fallback={
+    <Show when={props.open || streamForced} fallback={
       <section class="polaroids-page polaroids-soon" classList={{ 'is-shown': props.shown() }} aria-label="Polaroids" inert={props.shown() ? undefined : true}>
         <div class="polaroids-soon-body">
           <h1 class="polaroids-soon-title">Polaroids</h1>

@@ -7,13 +7,24 @@ import { For, Show, createEffect, createMemo, createSignal, onCleanup, onMount, 
 import { createStore, reconcile } from 'solid-js/store';
 import { render } from 'solid-js/web';
 import { planPaste, suggestCaption } from '../../scripts/cms/caption';
+import { latest } from '../../scripts/cms/latest';
 import { matchArtist, slug, type ArtistRef } from '../../scripts/cms/match';
 import './cms.css';
 
 type Photo = { file: string | null; caption: string; hidden: boolean; focus: number[] | null; crop: number[] | null; thumb: string | null };
 type Artist = { id: string; name: string; photos: Photo[] };
-type Collection = { id: string; title: string; year: string; kind: string; soon: boolean; hasSource: boolean; intro: { text: string; thumb: string | null } | null; artists: Artist[] };
-type State = { pagesUrl: string; maxUpload: number; pending: string[]; collections: Collection[] };
+type Collection = { id: string; title: string; year: string; kind: string; soon: boolean; hasSource: boolean; cover: string | null; photobookBack: string | null; poem: string | null; intro: { text: string; thumb: string | null } | null; artists: Artist[] };
+type About = { directedBy: string; writtenBy: string; starring: string; poem: string[]; poemAuthor: string };
+type Polaroid = { id: string; year: number; name: string; file: string; hidden: boolean; thumb: string | null };
+type State = {
+  pagesUrl: string; maxUpload: number; pending: string[]; collections: Collection[];
+  recovery: { journal: boolean; strays: string[] } | null; polaroids: { open: boolean; files: Polaroid[]; misnamed: string[] }; about: About | null; hero: string | null;
+};
+// The about page's fields as the panel edits them: the poem as one text, a verse a line.
+type AboutEdit = Partial<Omit<About, 'poem'> & { poem: string }>;
+const CREDITS: [keyof Omit<About, 'poem'>, string][] = [['directedBy', 'Directed by'], ['writtenBy', 'Written by'], ['starring', 'Starring'], ['poemAuthor', 'Autor del poema']];
+const poemLines = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+const isPhotobook = (c: Collection) => c.kind !== 'letter' && c.kind !== 'about-frame';
 type Upload = { key: number; collection: string; artistId: string | null; newArtist: string | null; confirmNew: boolean; file: File; preview: string | null };
 type Framing = { focus: number[] | null; crop: number[] | null };
 type PhotoEdit = { hidden?: boolean; caption?: string; focus?: number[] | null; crop?: number[] | null };
@@ -66,7 +77,10 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
 
 function App() {
   const [data, setData] = createSignal<State | null>(null);
-  const [edits, setEdits] = createStore<{ titles: Record<string, string>; years: Record<string, string>; intros: Record<string, string>; photos: Record<string, PhotoEdit>; uploads: Upload[]; artistOrder: Record<string, string[]>; photoOrder: Record<string, string[]> }>({ titles: {}, years: {}, intros: {}, photos: {}, uploads: [], artistOrder: {}, photoOrder: {} });
+  const [edits, setEdits] = createStore<{
+    titles: Record<string, string>; years: Record<string, string>; intros: Record<string, string>; photos: Record<string, PhotoEdit>; uploads: Upload[]; artistOrder: Record<string, string[]>; photoOrder: Record<string, string[]>;
+    soon: Record<string, boolean>; order: string[] | null; polaroidsOpen: boolean | null; polaroidsHidden: Record<string, boolean>; about: AboutEdit; letterPoem: string | null;
+  }>({ titles: {}, years: {}, intros: {}, photos: {}, uploads: [], artistOrder: {}, photoOrder: {}, soon: {}, order: null, polaroidsOpen: null, polaroidsHidden: {}, about: {}, letterPoem: null });
   const [announce, setAnnounce] = createSignal('');
   const [busy, setBusy] = createSignal(false);
   const [log, setLog] = createSignal('');
@@ -87,6 +101,47 @@ function App() {
     const p = a?.photos.find((item) => item.file === file);
     if (c && a && p) openFrame(c, a, p);
   }, (e: Error) => setError(`No se pudo cargar: ${e.message}`)));
+
+  // S16-S17: the row's order (photobooks; the letter and the frame stay last), the locks and the rest of the site.
+  const soonOf = (c: Collection) => edits.soon[c.id] ?? c.soon;
+  const savedOrder = () => (data()?.collections ?? []).filter(isPhotobook).map((c) => c.id);
+  const rowOf = () => {
+    const all = data()?.collections ?? [];
+    const books = (edits.order ?? savedOrder()).map((cid) => all.find((c) => c.id === cid)!).filter(Boolean);
+    return [...books, ...all.filter((c) => !isPhotobook(c))];
+  };
+  const moveCollection = (from: number, to: number) => {
+    const list = edits.order ?? savedOrder();
+    if (to < 0 || to >= list.length) return;
+    setEdits('order', moveIn(list, from, to));
+    setNotice(''); setAnnounce(`${titleOf(rowOf()[to])}: posición ${to + 1} de ${list.length} en la fila`);
+  };
+  const polaroidsOpenOf = () => edits.polaroidsOpen ?? data()?.polaroids.open ?? false;
+  const polaroidHiddenOf = (p: Polaroid) => edits.polaroidsHidden[p.id] ?? p.hidden;
+  const aboutOf = (field: keyof AboutEdit) => edits.about[field] ?? (field === 'poem' ? data()?.about?.poem.join('\n') : data()?.about?.[field]) ?? '';
+  const letterPoemOf = (c: Collection) => edits.letterPoem ?? c.poem ?? '';
+  // Everything besides the collections' own changes that Guardar sends.
+  const siteChanges = createMemo(() => {
+    const d = data();
+    const body: { order?: string[]; polaroids?: { open?: boolean; hidden?: string[] }; about?: Partial<About>; letter?: { poem: string } } = {};
+    if (!d) return body;
+    if (edits.order && !same(edits.order, savedOrder())) body.order = [...edits.order];
+    const polaroids: { open?: boolean; hidden?: string[] } = {};
+    if (edits.polaroidsOpen !== null && edits.polaroidsOpen !== d.polaroids.open) polaroids.open = edits.polaroidsOpen;
+    const hidden = d.polaroids.files.filter(polaroidHiddenOf).map((p) => p.id).sort();
+    if (!same(hidden, d.polaroids.files.filter((p) => p.hidden).map((p) => p.id).sort())) polaroids.hidden = hidden;
+    if (Object.keys(polaroids).length) body.polaroids = polaroids;
+    if (d.about) {
+      const about: Partial<About> = {};
+      for (const [field] of CREDITS) if (edits.about[field] !== undefined && edits.about[field]!.trim() !== d.about[field]) about[field] = edits.about[field]!.trim();
+      if (edits.about.poem !== undefined && !same(poemLines(edits.about.poem), d.about.poem)) about.poem = poemLines(edits.about.poem);
+      if (Object.keys(about).length) body.about = about;
+    }
+    const letter = d.collections.find((c) => c.kind === 'letter');
+    if (letter && edits.letterPoem !== null && normalIntro(edits.letterPoem) !== letter.poem) body.letter = { poem: edits.letterPoem };
+    return body;
+  });
+  const siteCount = () => { const s = siteChanges(); return (s.order ? 1 : 0) + Object.keys(s.polaroids ?? {}).length + Object.keys(s.about ?? {}).length + (s.letter ? 1 : 0); };
 
   const titleOf = (c: Collection) => edits.titles[c.id] ?? c.title;
   const yearOf = (c: Collection) => edits.years[c.id] ?? c.year;
@@ -143,9 +198,10 @@ function App() {
 
   // The changes as the API takes them: only what differs from the saved data.
   const changes = createMemo(() => (data()?.collections ?? []).flatMap((c) => {
-    const entry: { id: string; title?: string; year?: string; intro?: { text: string }; photos?: PhotoChange[]; artistOrder?: string[]; photoOrder?: { artist: string; files: string[] }[] } = { id: c.id };
+    const entry: { id: string; title?: string; year?: string; soon?: boolean; intro?: { text: string }; photos?: PhotoChange[]; artistOrder?: string[]; photoOrder?: { artist: string; files: string[] }[] } = { id: c.id };
     if (edits.titles[c.id] !== undefined && edits.titles[c.id].trim() !== c.title) entry.title = edits.titles[c.id];
     if (edits.years[c.id] !== undefined && edits.years[c.id].trim() !== c.year) entry.year = edits.years[c.id];
+    if (edits.soon[c.id] !== undefined && edits.soon[c.id] !== c.soon) entry.soon = edits.soon[c.id];
     if (c.intro && edits.intros[c.id] !== undefined && normalIntro(edits.intros[c.id]) !== c.intro.text) entry.intro = { text: edits.intros[c.id] };
     const photos = c.artists.flatMap((a) => a.photos.flatMap((p) => {
       const edit = p.file ? edits.photos[photoKey(c.id, a.id, p.file)] : undefined;
@@ -168,8 +224,12 @@ function App() {
     return Object.keys(entry).length > 1 ? [entry] : [];
   }));
   // Uploads already saved but not regenerated yet (a batch that failed halfway) count too, so Guardar can finish them.
-  const count = createMemo(() => changes().reduce((n, c) => n + (c.title !== undefined ? 1 : 0) + (c.year !== undefined ? 1 : 0) + (c.intro ? 1 : 0) + (c.photos?.length ?? 0) + (c.artistOrder ? 1 : 0) + (c.photoOrder?.length ?? 0), 0) + edits.uploads.length + (data()?.pending.length ?? 0));
-  const invalid = createMemo(() => (data()?.collections ?? []).filter((c) => !titleOf(c).trim()).map((c) => c.id));
+  const count = createMemo(() => changes().reduce((n, c) => n + (c.title !== undefined ? 1 : 0) + (c.year !== undefined ? 1 : 0) + (c.soon !== undefined ? 1 : 0) + (c.intro ? 1 : 0) + (c.photos?.length ?? 0) + (c.artistOrder ? 1 : 0) + (c.photoOrder?.length ?? 0), 0) + edits.uploads.length + (data()?.pending.length ?? 0) + siteCount());
+  const invalid = createMemo(() => [
+    ...(data()?.collections ?? []).filter((c) => !titleOf(c).trim()).map((c) => c.id),
+    ...(data()?.about ? CREDITS.filter(([field]) => !aboutOf(field).trim()).map(([field]) => field) : []),
+    ...(data()?.about && !poemLines(aboutOf('poem')).length ? ['poem'] : []),
+  ]);
 
   // A one-line description of what is about to be saved, the publish commit's default summary.
   const describe = () => {
@@ -182,6 +242,11 @@ function App() {
       [changes().reduce((n, c) => n + (c.artistOrder ? 1 : 0) + (c.photoOrder?.length ?? 0), 0), 'orden', 'órdenes'],
       [changes().filter((c) => c.title !== undefined || c.year !== undefined).length, 'título', 'títulos'],
       [changes().filter((c) => c.intro).length, 'texto de entrada', 'textos de entrada'],
+      [changes().filter((c) => c.soon !== undefined).length, 'bloqueo', 'bloqueos'],
+      [siteChanges().order ? 1 : 0, 'orden de la fila', 'órdenes de la fila'],
+      [siteChanges().polaroids ? 1 : 0, 'cambio en Polaroids', 'cambios en Polaroids'],
+      [siteChanges().about ? 1 : 0, 'cambio en sobre mí', 'cambios en sobre mí'],
+      [siteChanges().letter ? 1 : 0, 'poema de la carta', 'poemas de la carta'],
       [edits.uploads.length, 'imagen nueva', 'imágenes nuevas'],
     ] as const;
     return parts.filter(([n]) => n).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`).join(', ') || 'actualiza las colecciones';
@@ -204,7 +269,7 @@ function App() {
         appendLog(`  → ${saved.saved}\n`);
         removeUpload(upload.key);
       }
-      const response = await fetch('/__cms/save', JSON_POST({ collections: changes() }));
+      const response = await fetch('/__cms/save', JSON_POST({ collections: changes(), ...siteChanges() }));
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `HTTP ${response.status}`);
       let done: { ok: boolean; code?: number; text?: string; failed?: Failed } | null = null;
       let buffer = '';
@@ -222,6 +287,8 @@ function App() {
       // collection.json is written by now, whatever the generator did.
       setEdits('titles', reconcile({})); setEdits('years', reconcile({})); setEdits('intros', reconcile({})); setEdits('photos', reconcile({}));
       setEdits('artistOrder', reconcile({})); setEdits('photoOrder', reconcile({}));
+      setEdits('soon', reconcile({})); setEdits('polaroidsHidden', reconcile({})); setEdits('about', reconcile({}));
+      setEdits('order', null); setEdits('polaroidsOpen', null); setEdits('letterPoem', null);
       setSummary(description);
       await load();
       if (done?.failed) {
@@ -258,6 +325,38 @@ function App() {
     setEdits('uploads', (list) => list.filter((item) => item.key !== key));
   }
   const addUploads = (items: Omit<Upload, 'key'>[]) => { setEdits('uploads', (list) => [...list, ...items.map((item) => ({ ...item, key: ++uploadKey }))]); setNotice(''); };
+
+  // Actions done at once (files and new entries), not kept for Guardar: the result in the notice, the panel reloaded.
+  async function act(run: () => Promise<string>) {
+    if (busy()) return false;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      setNotice(await run());
+      await load();
+      return true;
+    } catch (e) {
+      const body = (e as { body?: { log?: string } }).body;
+      setError(`${(e as Error).message}${body?.log ? `\n\n${body.log}` : ''}`);
+      await load().catch(() => {});
+      return false;
+    } finally { setBusy(false); }
+  }
+  const sendFile = <T,>(path: string, query: Record<string, string>, file: File) =>
+    api<T>(`${path}?${new URLSearchParams({ ...query, filename: file.name })}`, { method: 'POST', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream' } });
+  const recoverNames = () => act(async () => { const r = await api<{ restored: number }>('recover', JSON_POST({})); return `Nombres recuperados (${r.restored}).`; });
+
+  // S16 «Nueva colección», written at once (so its cover can be uploaded); locked as «Próximamente».
+  let newDialog!: HTMLDialogElement;
+  const nextId = () => {
+    const numbers = (data()?.collections ?? []).map((c) => Number(/^collection-(\d+)$/.exec(c.id)?.[1] ?? 0));
+    return `collection-${String(Math.max(1, ...numbers) + 1).padStart(2, '0')}`;
+  };
+  async function createCollection(event: SubmitEvent) {
+    event.preventDefault();
+    const form = new FormData(event.target as HTMLFormElement);
+    const body = { id: String(form.get('id')).trim(), title: String(form.get('title')), year: String(form.get('year')), position: Number(form.get('position')) };
+    if (await act(async () => { await api('collection', JSON_POST(body)); return `Colección «${body.title.trim()}» creada (bloqueada como «Próximamente»). Sube su portada.`; })) newDialog.close();
+  }
 
   // S14 «Encuadre»: one photo's framing in a dialog; Aplicar keeps it as an edit until Guardar.
   let frameDialog!: HTMLDialogElement;
@@ -410,12 +509,22 @@ function App() {
       </header>
       <div class="layout">
         <nav class="side" aria-label="Colecciones">
-          <h2 class="side-title">Colecciones</h2>
+          <h2 class="side-title">Colecciones <span class="muted">(orden de la fila)</span></h2>
           <ul>
-            <For each={data()?.collections ?? []}>{(c) => (
-              <li><a href={`#c-${c.id}`}>{titleOf(c) || '(sin título)'}<span>{c.artists.reduce((n, a) => n + a.photos.length, 0) || ''}</span></a></li>
+            <For each={rowOf()}>{(c, i) => (
+              <li class="row-item">
+                <a href={`#c-${c.id}`}>{titleOf(c) || '(sin título)'}{soonOf(c) ? ' 🔒' : ''}<span>{c.artists.reduce((n, a) => n + a.photos.length, 0) || ''}</span></a>
+                <Show when={isPhotobook(c)} fallback={<span class="muted pinned" title="La carta y el marco van siempre al final">fija</span>}>
+                  <span class="row-move">
+                    <button type="button" class="icon" disabled={i() === 0} aria-label={`Subir «${titleOf(c)}» en la fila`} onClick={() => moveCollection(i(), i() - 1)}>↑</button>
+                    <button type="button" class="icon" disabled={i() === savedOrder().length - 1} aria-label={`Bajar «${titleOf(c)}» en la fila`} onClick={() => moveCollection(i(), i() + 1)}>↓</button>
+                  </span>
+                </Show>
+              </li>
             )}</For>
           </ul>
+          <button type="button" disabled={busy() || !!siteChanges().order} title={siteChanges().order ? 'Guarda el orden antes de crear otra' : 'Crear una colección nueva'} onClick={() => newDialog.showModal()}>Nueva colección…</button>
+          <p><a href="#sitio">Polaroids y sobre mí</a></p>
           <Show when={deploy()}>{(d) => <><h2 class="side-title">Despliegue</h2><DeployStatus deploy={d()} pagesUrl={data()?.pagesUrl ?? ''} /></>}</Show>
           <Show when={error()}><p class="error" role="alert">{error()}</p></Show>
           <Show when={failed()?.uploads.length}>
@@ -435,6 +544,13 @@ function App() {
           </Show>
         </nav>
         <main class="main">
+          <Show when={data()?.recovery}>{(r) => (
+            <div class="recovery" role="alert">
+              <p><strong>Una renumeración de fotos se interrumpió.</strong> Nada se guarda hasta recuperar los nombres de los originales.</p>
+              <Show when={r().strays.length}><ul class="files"><For each={r().strays}>{(file) => <li><code>{file}</code></li>}</For></ul></Show>
+              <button type="button" class="primary" disabled={busy()} onClick={recoverNames}>Recuperar nombres</button>
+            </div>
+          )}</Show>
           <Show when={data()} fallback={<p class="empty">{error() ? '' : 'Cargando…'}</p>}>
             <For each={data()!.collections}>{(c) => (
               <section class="collection" id={`c-${c.id}`} aria-labelledby={`h-${c.id}`}>
@@ -448,9 +564,37 @@ function App() {
                     <span>Subtítulo (Año)</span>
                     <input value={yearOf(c)} maxLength={60} onInput={(e) => { setEdits('years', c.id, e.currentTarget.value); setNotice(''); }} />
                   </label>
+                  <Show when={c.kind !== 'about-frame'}>
+                    <label class="check" title="Bloqueada: en la web sale como «Próximamente», sin título, y no se abre">
+                      <input type="checkbox" checked={soonOf(c)} onChange={(e) => { setEdits('soon', c.id, e.currentTarget.checked); setNotice(''); }} /> Próximamente (bloqueada)
+                    </label>
+                  </Show>
                   <Show when={!titleOf(c).trim()}><p class="error">El título no puede quedar vacío.</p></Show>
                   <Show when={progress(c).total}><p class="progress">{progress(c).done} de {progress(c).total} fotos visibles con pie</p></Show>
                 </div>
+                <Show when={isPhotobook(c)}>
+                  <div class="covers">
+                    <For each={[['cover', 'Portada'], ['photobookBack', 'Contraportada']] as const}>{([kind, label]) => (
+                      <figure class="cover">
+                        <Show when={c[kind]} fallback={<span class="muted">Sin {label.toLowerCase()}: la web dibuja una</span>}>{(src) => <img src={src()} alt={`${label} de ${titleOf(c)}`} width="140" height="140" />}</Show>
+                        <figcaption>
+                          <label class="file-pick">
+                            <input type="file" accept=".jpg,.jpeg,.png" class="visually-hidden" disabled={busy()}
+                              onChange={(e) => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (file) void act(async () => { await sendFile('cover', { collection: c.id, kind }, file); return `${label} de «${titleOf(c)}» cambiada (scripts/optimize-images.mjs).`; }); }} />
+                            <span>{c[kind] ? 'Cambiar' : 'Subir'} {label.toLowerCase()}…</span>
+                          </label>
+                          <small class="muted">jpg o png; se convierte a AVIF y WebP</small>
+                        </figcaption>
+                      </figure>
+                    )}</For>
+                  </div>
+                </Show>
+                <Show when={c.kind === 'letter'}>
+                  <label class="field">
+                    <span>Poema de la carta (una línea en blanco entre estrofas; <code>{c.id}/poem.txt</code>)</span>
+                    <textarea rows={10} maxLength={5000} value={letterPoemOf(c)} onInput={(e) => { setEdits('letterPoem', e.currentTarget.value); setNotice(''); }} />
+                  </label>
+                </Show>
                 <Show when={c.intro}>{(intro) => (
                   <IntroEditor id={c.id} title={titleOf(c)} value={introOf(c)} saved={intro()} onInput={(text) => { setEdits('intros', c.id, text); setNotice(''); }} />
                 )}</Show>
@@ -528,11 +672,88 @@ function App() {
                 </Show>
               </section>
             )}</For>
+            <section class="collection" id="sitio" aria-labelledby="h-sitio">
+              <p class="kind" id="h-sitio">Resto del sitio</p>
+              <h3>Polaroids</h3>
+              <label class="check"><input type="checkbox" checked={polaroidsOpenOf()} onChange={(e) => { setEdits('polaroidsOpen', e.currentTarget.checked); setNotice(''); }} /> Página abierta (si no, dice «Próximamente»)</label>
+              <PolaroidUpload disabled={busy()} maxUpload={data()!.maxUpload} onUpload={(form) => act(async () => {
+                const r = await sendFile<{ saved: string }>('polaroid', { year: form.year, name: form.name }, form.file);
+                return `Polaroid guardada: ${r.saved}`;
+              })} />
+              <Show when={data()!.polaroids.misnamed.length}><ul class="files error"><For each={data()!.polaroids.misnamed}>{(text) => <li>{text}</li>}</For></ul></Show>
+              <Show when={data()!.polaroids.files.length} fallback={<p class="muted">Sin polaroids en <code>public/polaroids/</code>.</p>}>
+                <ul class="grid">
+                  <For each={data()!.polaroids.files}>{(p) => (
+                    <li class="card" classList={{ 'is-hidden': polaroidHiddenOf(p), 'is-changed': polaroidHiddenOf(p) !== p.hidden }}>
+                      <div class="thumb">
+                        <Show when={p.thumb}><img src={p.thumb!} alt={`${p.name}, ${p.year}`} loading="lazy" decoding="async" width="160" height="160" /></Show>
+                        <Show when={polaroidHiddenOf(p)}><span class="badge">Oculta</span></Show>
+                      </div>
+                      <p class="file" title={p.file}>{p.name}, {p.year}</p>
+                      <div class="card-actions">
+                        <button type="button" onClick={() => { setEdits('polaroidsHidden', p.id, !polaroidHiddenOf(p)); setNotice(''); }}>{polaroidHiddenOf(p) ? 'Mostrar' : 'Ocultar'}</button>
+                        <button type="button" class="quiet" disabled={busy()} title="La mueve a source/.cms-rejected/polaroids/ (no se borra)"
+                          onClick={() => { if (confirm(`¿Quitar ${p.file}? Se mueve a source/.cms-rejected/polaroids/ (no se borra); Publicar la quita de la web.`)) void act(async () => { const r = await api<{ moved: string }>('polaroid-trash', JSON_POST({ file: p.file })); return `Quitada: ${r.moved}`; }); }}>Quitar</button>
+                      </div>
+                    </li>
+                  )}</For>
+                </ul>
+              </Show>
+              <h3>Sobre mí</h3>
+              <Show when={data()!.about} fallback={<p class="error">collection.json no tiene «about».</p>}>
+                <div class="about-edit">
+                  <div>
+                    <For each={CREDITS}>{([field, label]) => (
+                      <label class="field">
+                        <span>{label}</span>
+                        <input value={aboutOf(field)} maxLength={80} required aria-invalid={!aboutOf(field).trim()} onInput={(e) => { setEdits('about', field, e.currentTarget.value); setNotice(''); }} />
+                      </label>
+                    )}</For>
+                    <label class="field">
+                      <span>Poema (un verso por línea, hasta 20)</span>
+                      <textarea rows={7} value={aboutOf('poem')} aria-invalid={!poemLines(aboutOf('poem')).length} onInput={(e) => { setEdits('about', 'poem', e.currentTarget.value); setNotice(''); }} />
+                    </label>
+                  </div>
+                  <figure class="cover">
+                    <Show when={data()!.hero} fallback={<span class="muted">Sin foto</span>}>{(src) => <img src={src()} alt="Foto de sobre mí" width="240" height="180" />}</Show>
+                    <figcaption>
+                      <label class="file-pick">
+                        <input type="file" accept=".jpg,.jpeg,.png,.tif,.tiff,.webp" class="visually-hidden" disabled={busy()}
+                          onChange={(e) => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (file) void act(async () => { const r = await sendFile<{ upscaled: boolean; original: number[] }>('about-photo', {}, file); return `Foto cambiada (2560 × 1920, AVIF y WebP)${r.upscaled ? `; ojo: el original (${r.original.join(' × ')}) es más pequeño y se ha ampliado` : ''}.`; }); }} />
+                        <span>Cambiar foto…</span>
+                      </label>
+                      <small class="muted">Se recorta al centro a 2560 × 1920</small>
+                    </figcaption>
+                  </figure>
+                </div>
+              </Show>
+            </section>
           </Show>
         </main>
       </div>
 
       <p class="visually-hidden" aria-live="polite">{announce()}</p>
+
+      <dialog ref={newDialog} class="dialog" aria-labelledby="new-title">
+        <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
+        <h2 id="new-title">Nueva colección</h2>
+        <form onSubmit={createCollection}>
+          <label class="field"><span>Título</span><input name="title" required maxLength={120} /></label>
+          <label class="field"><span>Subtítulo (Año)</span><input name="year" maxLength={60} /></label>
+          <label class="field"><span>Id (carpeta y dirección; un id neutro no revela el título mientras esté bloqueada)</span><input name="id" required pattern="[a-z0-9][a-z0-9_\-]{0,79}" value={nextId()} /></label>
+          <label class="field"><span>Posición en la fila</span>
+            <select name="position">
+              <For each={savedOrder()}>{(cid, i) => <option value={i()}>{i() + 1}. antes de «{titleOf(data()!.collections.find((c) => c.id === cid)!)}»</option>}</For>
+              <option value={savedOrder().length} selected>{savedOrder().length + 1}. la última (antes de la carta y el marco)</option>
+            </select>
+          </label>
+          <p class="muted">Se crea bloqueada («Próximamente») y sin fotos; luego sube su portada y sus imágenes, y desbloquéala cuando esté lista.</p>
+          <div class="dialog-actions">
+            <button type="submit" class="primary" disabled={busy()}>Crear</button>
+            <button type="button" onClick={() => newDialog.close()}>Cancelar</button>
+          </div>
+        </form>
+      </dialog>
 
       <dialog ref={frameDialog} class="dialog frame-dialog" aria-labelledby="frame-title" onClose={() => setFraming(null)}>
         <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
@@ -545,7 +766,7 @@ function App() {
       <dialog ref={historyDialog} class="dialog history-dialog" aria-labelledby="history-title">
         <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
         <h2 id="history-title">Historial del contenido</h2>
-        <p class="muted">Los últimos 30 commits que tocan <code>public/collections/</code> en esta rama. Deshacer crea un commit nuevo que revierte uno (<code>git revert</code>; nunca se borra historia) y queda en local hasta que pulses Publicar. Solo se deshacen los commits que tocan únicamente el contenido. Los originales de <code>source/</code> no están en git: los commits que reordenaron, añadieron o quitaron fotos no se pueden deshacer desde aquí (se perderían pies, encuadres y ocultas).</p>
+        <p class="muted">Los últimos 30 commits que tocan el contenido (<code>public/collections/</code>, Polaroids, foto de sobre mí) en esta rama. Deshacer crea un commit nuevo que revierte uno (<code>git revert</code>; nunca se borra historia) y queda en local hasta que pulses Publicar. Solo se deshacen los commits que tocan únicamente el contenido. Los originales de <code>source/</code> no están en git: los commits que reordenaron, añadieron o quitaron fotos no se pueden deshacer desde aquí (se perderían pies, encuadres y ocultas).</p>
         <Show when={historyNotice()}><p class="notice" role="status">{historyNotice()}</p></Show>
         <Show when={commits()} fallback={<p class="muted">{historyError() ? '' : 'Leyendo git…'}</p>}>{(list) => (
           <Show when={list().length} fallback={<p class="muted">Sin commits de contenido.</p>}>
@@ -582,7 +803,7 @@ function App() {
           <Show when={status()} fallback={<p class="muted">{publishError() ? '' : 'Comprobando git…'}</p>}>
             {(s) => (
               <form onSubmit={publish}>
-                <p>Rama <strong>{s().branch}</strong> → <code>origin/main</code>. Se hará commit solo de <code>public/collections/</code>:</p>
+                <p>Rama <strong>{s().branch}</strong> → <code>origin/main</code>. Se hará commit solo del contenido (<code>public/collections/</code>, las imágenes de <code>public/polaroids/</code> y <code>public/images/about-hero.*</code>):</p>
                 <Show when={s().files.length} fallback={<p class="muted">{s().ahead.length ? 'Sin cambios nuevos.' : 'No hay nada que publicar.'}</p>}>
                   <ul class="files"><For each={s().files}>{(f) => <li><code>{f.status}</code> {f.path}</li>}</For></ul>
                 </Show>
@@ -653,13 +874,14 @@ function IntroEditor(props: { id: string; title: string; value: string; saved: {
   const [fit, setFit] = createSignal<{ ok: boolean; used: number; height: number; image?: string } | null>(null);
   const [fitError, setFitError] = createSignal('');
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const request = latest();
   createEffect(() => {
     const body = { collection: props.id, title: props.title, text: props.value };
     clearTimeout(timer);
-    timer = setTimeout(() => api<{ ok: boolean; used: number; height: number; image?: string }>('intro-preview', JSON_POST(body))
-      .then((result) => { setFit(result); setFitError(''); }, (e: Error) => setFitError(e.message)), 500);
+    timer = setTimeout(() => request.run((signal) => api<{ ok: boolean; used: number; height: number; image?: string }>('intro-preview', { ...JSON_POST(body), signal }))
+      .then((result) => { if (result) { setFit(result.value); setFitError(''); } }, (e: Error) => setFitError(e.message)), 500);
   });
-  onCleanup(() => clearTimeout(timer));
+  onCleanup(() => { clearTimeout(timer); request.cancel(); });
   const words = () => props.value.trim().split(/\s+/).filter(Boolean).length;
   const edited = () => normalIntro(props.value) !== props.saved.text;
   const room = () => { const f = fit(); return f && f.used > 0 ? Math.floor((words() * f.height) / f.used) : null; };
@@ -699,12 +921,15 @@ function FrameEditor(props: { c: Collection; a: Artist; p: Photo; frame: Framing
   const query = new URLSearchParams({ collection: props.c.id, artist: props.a.id, file: props.p.file ?? '' });
   let image!: HTMLImageElement;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // R4-004: a newer framing aborts the preview still being drawn, and an older one arriving late is dropped.
+  const request = latest();
   createEffect(() => {
     const body = { collection: props.c.id, artist: props.a.id, file: props.p.file, caption: props.caption, ...frame() };
     clearTimeout(timer);
-    timer = setTimeout(() => api<FramePreview>('frame-preview', JSON_POST(body)).then((result) => { setPreview(result); setPreviewError(''); }, (e: Error) => setPreviewError(e.message)), untrack(preview) ? 300 : 0);
+    timer = setTimeout(() => request.run((signal) => api<FramePreview>('frame-preview', { ...JSON_POST(body), signal }))
+      .then((result) => { if (result) { setPreview(result.value); setPreviewError(''); } }, (e: Error) => setPreviewError(e.message)), untrack(preview) ? 300 : 0);
   });
-  onCleanup(() => clearTimeout(timer));
+  onCleanup(() => { clearTimeout(timer); request.cancel(); });
   const geometry = () => { const p = preview(); return p && pageBox(p.width, p.height, draft() ? { focus: null, crop: draft() } : frame(), p.boxes); };
   // A pointer position in the original's pixels.
   const toPixels = (event: PointerEvent) => {
@@ -903,6 +1128,30 @@ function AddImage(props: { collection: Collection; pending: Upload[]; maxUpload:
         </ul>
       </Show>
     </div>
+  );
+}
+
+// S17: a Polaroid's scan, named YYYY-name as the site reads it («2025», «Juan y Ana» → 2025-juan-y-ana); saved at once.
+function PolaroidUpload(props: { disabled: boolean; maxUpload: number; onUpload: (form: { year: string; name: string; file: File }) => Promise<boolean> }) {
+  const [file, setFile] = createSignal<File | null>(null);
+  const [year, setYear] = createSignal(String(new Date().getFullYear()));
+  const [name, setName] = createSignal('');
+  const id = () => `${year()}-${name().normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join('-')}`;
+  const tooBig = () => (file()?.size ?? 0) > props.maxUpload;
+  const ready = () => file() && !tooBig() && /^\d{4}$/.test(year()) && /[\p{L}\p{N}]/u.test(name());
+  let input!: HTMLInputElement;
+  return (
+    <form class="add-row polaroid-add" onSubmit={async (e) => {
+      e.preventDefault();
+      if (ready() && (await props.onUpload({ year: year(), name: name(), file: file()! }))) { setFile(null); setName(''); input.value = ''; }
+    }}>
+      <label class="field"><span>Escaneo (jpg, png, webp o avif)</span><input ref={input} type="file" accept=".jpg,.jpeg,.png,.webp,.avif" onChange={(e) => { const picked = e.currentTarget.files?.[0] ?? null; setFile(() => picked); }} /></label>
+      <label class="field"><span>Año</span><input value={year()} inputMode="numeric" pattern="\d{4}" maxLength={4} required onInput={(e) => setYear(e.currentTarget.value)} /></label>
+      <label class="field"><span>Nombre (quien sale)</span><input value={name()} maxLength={80} required placeholder="Juan y Ana" onInput={(e) => setName(e.currentTarget.value)} /></label>
+      <button type="submit" class="primary" disabled={props.disabled || !ready()}>Subir polaroid</button>
+      <Show when={name().trim()}><p class="muted">Se guarda como <code>public/polaroids/{id()}.{file()?.name.split('.').pop()?.toLowerCase() ?? '…'}</code></p></Show>
+      <Show when={tooBig()}><p class="error">Más de {Math.round(props.maxUpload / 1048576)} MB.</p></Show>
+    </form>
   );
 }
 

@@ -6,6 +6,24 @@
     "backgroundEdge": "#e8e8e8",
     "ink": "#111111"
   },
+  "polaroids": {
+    "open": false,
+    "hidden": []
+  },
+  "about": {
+    "directedBy": "Diego Bajo",
+    "writtenBy": "Diego Bajo",
+    "starring": "Diego Bajo",
+    "poem": [
+      "Andar y andar, siempre andando,",
+      "nada más que por andar.",
+      "No vine a explicar el mundo,",
+      "solo lo vine a tocar.",
+      "No quiero juzgar al hombre,",
+      "al hombre quiero contar."
+    ],
+    "poemAuthor": "Facundo Cabral"
+  },
   "collections": [
     {
       "id": "entre-tupes-creepers-y-rockabilly",

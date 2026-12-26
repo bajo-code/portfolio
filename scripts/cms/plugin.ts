@@ -14,12 +14,23 @@ import { matchArtist, slug } from './match';
 export const PAGES_URL = 'https://bajo-code.github.io/portfolio/';
 const REPO = 'bajo-code/portfolio';
 const CONTENT = 'public/collections';
+// What Publicar commits and Deshacer reverts, as git pathspecs: the collections, the Polaroids' scans (images
+// only, not the folder's README) and the about page's photo. Anything else is code or docs and is refused.
+const POLAROID_EXT = ['jpg', 'jpeg', 'png', 'webp', 'avif'];
+const HERO = ['public/images/about-hero.avif', 'public/images/about-hero.webp'];
+export const CONTENT_SPECS = [CONTENT, ...POLAROID_EXT.map((ext) => `:(glob,icase)public/polaroids/*.${ext}`), ...HERO];
+export const isContent = (file: string) => file.startsWith(`${CONTENT}/`) || HERO.includes(file) || /^public\/polaroids\/[^/]+\.(jpe?g|png|webp|avif)$/i.test(file);
+const CONTENT_SHOWN = 'public/collections, public/polaroids (imágenes) y public/images/about-hero.*';
+// A Polaroid's file, YYYY-name (vite.config.ts, polaroids, reads the same shape).
+const POLAROID_ID = /^\d{4}-[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u;
+// The about page's photo: the size the page draws (main.tsx, about-hero) and the encoder quality.
+export const HERO_SIZE = { width: 2560, height: 1920, avif: 60, webp: 82 };
 // Collection and artist ids (they name folders): no dots or slashes, so no way out of them.
 const ID = /^[a-z0-9][a-z0-9_-]{0,79}$/;
 const ORIGINAL = /^(\d+)-.+\.(jpe?g|png|tiff?|webp)$/i;
 const UPLOAD_EXT = /^(jpe?g|png|tiff?|webp)$/;
 export const MAX_UPLOAD = 100 * 1024 * 1024;
-const LIMITS = { title: 120, year: 60, caption: 120, artist: 80, summary: 100, intro: 3000 };
+const LIMITS = { title: 120, year: 60, caption: 120, artist: 80, summary: 100, intro: 3000, poem: 5000, credit: 80, poemLine: 120, poemLines: 20 };
 // «Salud»: files this big are worth a look (the generated pages are ~100–200 KB, the scans up to ~30 MB).
 export const HEALTH = { original: 50 * 1024 * 1024, page: 400 * 1024 };
 const LOOPBACK = /^(127(\.\d{1,3}){3}|localhost|\[::1\])$/;
@@ -29,14 +40,21 @@ const gitTimeout = () => Number(process.env.CMS_GIT_TIMEOUT_MS) || 60_000; // th
 const generatorTimeout = () => Number(process.env.CMS_GENERATOR_TIMEOUT_MS) || 15 * 60_000;
 // After a timeout: SIGTERM, then SIGKILL after this grace, then give up waiting after another.
 const killGrace = () => Number(process.env.CMS_KILL_GRACE_MS) || 5_000;
-// scripts/check-cms.mjs only: the renumbering fails after this many renames, to prove the rollback.
+// scripts/check-cms.mjs only: the renumbering fails after this many renames, to prove the rollback, and
+// the undo renames numbered here (1-based, comma-separated) fail, to prove every undo is tried and reported.
 const failRenameAfter = () => Number(process.env.CMS_FAIL_RENAME_AFTER) || Infinity;
+const failUndo = (n: number) => (process.env.CMS_FAIL_UNDO ?? '').split(',').includes(String(n));
 
 type Photo = { file?: string; caption?: string; hidden?: boolean; focus?: number[]; crop?: number[]; left?: string; right?: string; [key: string]: unknown };
 type Artist = { id: string; name: string; photos: Photo[] };
 type Intro = { photo?: string; text?: string; left?: string; right?: string; [key: string]: unknown };
-type Collection = { id: string; title: string; year?: string; kind?: string; soon?: boolean; intro?: Intro; artists?: Artist[]; [key: string]: unknown };
-type Catalog = { collections: Collection[]; [key: string]: unknown };
+type Collection = { id: string; title: string; year?: string; kind?: string; soon?: boolean; intro?: Intro; artists?: Artist[]; cover?: string; coverSmall?: string; photobookBack?: string; poem?: string; [key: string]: unknown };
+type About = { directedBy: string; writtenBy: string; starring: string; poem: string[]; poemAuthor: string };
+type Catalog = { collections: Collection[]; polaroids?: { open?: boolean; hidden?: string[] }; about?: About; [key: string]: unknown };
+type PolaroidFile = { id: string; year: number; name: string; file: string };
+const rank = (collection: Collection) => ({ letter: 1, 'about-frame': 2 } as Record<string, number>)[collection.kind ?? ''] ?? 0;
+// The row's order as the site draws it (collection.ts, loadCatalog): the photobooks, then the letter, then the frame.
+export const rowOrder = (collections: Collection[]) => [...collections].sort((a, b) => rank(a) - rank(b));
 
 class HttpError extends Error {
   constructor(readonly status: number, message: string, readonly extra: Record<string, unknown> = {}) { super(message); }
@@ -68,13 +86,21 @@ const plain = (value: unknown, field: string, max: number, required = false) => 
   return text;
 };
 // The intro's text: paragraphs between blank lines, so line breaks (and nothing else of the control characters) allowed.
-const introText = (value: unknown) => {
-  if (typeof value !== 'string') return fail('texto de entrada: debe ser texto');
+const introText = (value: unknown, field = 'texto de entrada', max = LIMITS.intro) => {
+  if (typeof value !== 'string') return fail(`${field}: debe ser texto`);
   const text = value.replace(/\r\n?/g, '\n').trim();
-  if (/[^\P{Cc}\n]/u.test(text)) return fail('texto de entrada: solo texto plano y saltos de línea');
-  if (text.length > LIMITS.intro) return fail(`texto de entrada: como mucho ${LIMITS.intro} caracteres`);
+  if (/[^\P{Cc}\n]/u.test(text)) return fail(`${field}: solo texto plano y saltos de línea`);
+  if (text.length > max) return fail(`${field}: como mucho ${max} caracteres`);
   return text;
 };
+// What a file's first bytes say it is must be its extension's format.
+function checkKind(body: Buffer, ext: string) {
+  const magic = body.subarray(0, 12);
+  const kind = magic[0] === 0xff && magic[1] === 0xd8 ? 'jpg' : magic.toString('latin1', 1, 4) === 'PNG' ? 'png'
+    : ['II*\0', 'MM\0*'].includes(magic.toString('latin1', 0, 4)) ? 'tif' : magic.toString('latin1', 0, 4) === 'RIFF' && magic.toString('latin1', 8, 12) === 'WEBP' ? 'webp'
+      : magic.toString('latin1', 4, 8) === 'ftyp' && /^avi[fs]$/.test(magic.toString('latin1', 8, 12)) ? 'avif' : null;
+  if (!kind || kind !== ext.replace('jpeg', 'jpg').replace('tiff', 'tif')) fail('El contenido del archivo no es una imagen de ese formato');
+}
 const id = (value: unknown, field: string) => (typeof value === 'string' && ID.test(value) ? value : fail(`${field}: id no válido`));
 // The generator's framing fields (build-photobook-pages.mjs, composePage); null clears one. The crop's
 // bounds need the original's size, checked where it is read.
@@ -105,16 +131,62 @@ const keysOnly = (value: unknown, allowed: string[], field: string) => {
 // of the collections they touched and the photo orders to renumber (the originals' NN, done by save).
 // Photo edits name photos by their file before any renumbering.
 // shortcut: photos are named by `file`, so hand-made entries without one can't be edited here; add a key if one ever needs it.
-export function applyChanges(catalog: Catalog, body: unknown): { touched: string[]; reorders: Reorder[] } {
-  const { collections } = keysOnly(body, ['collections'], 'cambios');
+// S16-S17: `order` is the photobooks' order in the row (the letter and the frame stay last), `soon` a
+// collection's «Próximamente» lock, `polaroids` the Polaroids page's switch and hidden photos (ids; checked
+// against the folder by save), `about` the about page's credits and poem, `letter.poem` the letter's text
+// (its file, written by save).
+export function applyChanges(catalog: Catalog, body: unknown): { touched: string[]; reorders: Reorder[]; letterPoem: { collection: string; text: string } | null } {
+  const top = keysOnly(body, ['collections', 'order', 'polaroids', 'about', 'letter'], 'cambios');
+  const { collections } = top;
   if (!Array.isArray(collections)) return fail('cambios: falta la lista de colecciones');
   const touched: string[] = [];
   const reorders: Reorder[] = [];
+  let letterPoem: { collection: string; text: string } | null = null;
+  if ('order' in top) {
+    const photobooks = catalog.collections.filter((item) => rank(item) === 0);
+    const order = permutation(top.order, photobooks.map((item) => item.id), 'orden de colecciones (los fotolibros; la carta y el marco van siempre al final)');
+    catalog.collections = rowOrder([...order.map((cid) => photobooks.find((item) => item.id === cid)!), ...catalog.collections.filter((item) => rank(item) !== 0)]);
+  }
+  if ('polaroids' in top) {
+    const change = keysOnly(top.polaroids, ['open', 'hidden'], 'polaroids');
+    const polaroids = (catalog.polaroids ??= {});
+    if ('open' in change) {
+      if (typeof change.open !== 'boolean') fail('polaroids: open debe ser true o false');
+      polaroids.open = change.open as boolean;
+    }
+    if ('hidden' in change) {
+      const hidden = change.hidden;
+      if (!Array.isArray(hidden) || new Set(hidden).size !== hidden.length || !hidden.every((item) => typeof item === 'string' && POLAROID_ID.test(item) && item === item.toLowerCase())) fail('polaroids: hidden debe ser una lista de ids (año-nombre) sin repetir');
+      polaroids.hidden = [...(hidden as string[])].sort();
+    }
+  }
+  if ('about' in top) {
+    const change = keysOnly(top.about, ['directedBy', 'writtenBy', 'starring', 'poem', 'poemAuthor'], 'sobre mí');
+    const about = catalog.about ?? fail('collection.json: no tiene la página «sobre mí» (about)', 500);
+    for (const [field, label] of [['directedBy', 'Directed by'], ['writtenBy', 'Written by'], ['starring', 'Starring'], ['poemAuthor', 'autor del poema']] as const) {
+      if (field in change) about[field] = plain(change[field], label, LIMITS.credit, true);
+    }
+    if ('poem' in change) {
+      const lines = change.poem;
+      if (!Array.isArray(lines) || !lines.length || lines.length > LIMITS.poemLines) fail(`poema: de 1 a ${LIMITS.poemLines} versos`);
+      about.poem = (lines as unknown[]).map((line, i) => plain(line, `poema, verso ${i + 1}`, LIMITS.poemLine, true));
+    }
+  }
+  if ('letter' in top) {
+    const change = keysOnly(top.letter, ['poem'], 'carta');
+    const letter = catalog.collections.find((item) => item.kind === 'letter') ?? fail('No hay carta en collection.json', 404);
+    if ('poem' in change) letterPoem = { collection: letter.id, text: introText(change.poem, 'poema de la carta', LIMITS.poem) };
+  }
   for (const raw of collections) {
-    const change = keysOnly(raw, ['id', 'title', 'year', 'intro', 'photos', 'artistOrder', 'photoOrder'], 'colección');
+    const change = keysOnly(raw, ['id', 'title', 'year', 'soon', 'intro', 'photos', 'artistOrder', 'photoOrder'], 'colección');
     const collection = catalog.collections.find((item) => item.id === id(change.id, 'colección')) ?? fail(`colección ${String(change.id)}: no existe`, 404);
     if ('title' in change) collection.title = plain(change.title, 'título', LIMITS.title, true);
     if ('year' in change) collection.year = plain(change.year, 'subtítulo', LIMITS.year);
+    if ('soon' in change) {
+      if (typeof change.soon !== 'boolean') fail('próximamente: debe ser true o false');
+      if (collection.kind === 'about-frame') fail('El marco (sobre mí) no se bloquea');
+      if (change.soon) collection.soon = true; else delete collection.soon;
+    }
     if ('intro' in change) {
       const intro = keysOnly(change.intro, ['text'], 'entrada');
       if (!collection.intro || typeof collection.intro !== 'object') fail(`${collection.id}: no tiene página de entrada (intro)`);
@@ -158,7 +230,7 @@ export function applyChanges(catalog: Catalog, body: unknown): { touched: string
     }
     touched.push(collection.id);
   }
-  return { touched, reorders };
+  return { touched, reorders, letterPoem };
 }
 
 // The renames that give an artist's originals the order `files` (their stems): NN from 01 (wider if
@@ -184,6 +256,7 @@ function validateCatalog(catalog: Catalog) {
     if (typeof collection.id !== 'string' || ids.has(collection.id)) fail(`collection.json: id repetido o vacío (${collection.id})`, 500);
     ids.add(collection.id);
     if (typeof collection.title !== 'string' || !collection.title.trim()) fail(`collection.json: ${collection.id} sin título`, 500);
+    if (rank(collection) < rank(catalog.collections[catalog.collections.indexOf(collection) - 1] ?? collection)) fail('collection.json: la carta y el marco deben ir al final', 500);
     for (const artist of collection.artists ?? []) {
       if (!ID.test(artist.id) || typeof artist.name !== 'string' || !artist.name.trim() || !Array.isArray(artist.photos)) fail(`collection.json: artista ${artist.id} no válido`, 500);
     }
@@ -230,7 +303,8 @@ export function deployState(runs: Run[]): { state: 'waiting' | 'queued' | 'in_pr
   return { state: 'success', url: runs[0].url };
 }
 
-export function cms(): Plugin {
+// The Polaroids folder's scan is the site's own (vite.config.ts, scanPolaroids), handed in so both read the same names.
+export function cms(options: { scanPolaroids: (warn: (message: string) => void, dir: string) => PolaroidFile[] }): Plugin {
   return {
     name: 'cms',
     apply: 'serve',
@@ -239,6 +313,11 @@ export function cms(): Plugin {
       const jsonPath = path.join(root, CONTENT, 'collection.json');
       const sourceDir = path.join(root, 'source', 'collections');
       const publicDir = path.join(root, CONTENT);
+      const polaroidsDir = path.join(root, 'public', 'polaroids');
+      const rejectedDir = path.join(root, 'source', '.cms-rejected');
+      // R4-003: every rename of a renumbering is written here before it is made (and its undo too), so a
+      // crash halfway can be put back: on startup, or with «Recuperar nombres»; nothing else saves meanwhile.
+      const journalPath = path.join(sourceDir, '.cms-reorder-journal.json');
       let busy = false;
       // Collections with uploads whose pages and photo lists Guardar has not regenerated yet, and those
       // uploads (source/collections/… paths, for «Descartar subida»).
@@ -269,6 +348,28 @@ export function cms(): Plugin {
           throw error;
         }
       };
+      // Any other file the panel writes (the letter's text, the about photo), the same way; the temporary file in
+      // source/, which git ignores.
+      const writeAtomic = async (file: string, body: string | Buffer) => {
+        const temp = path.join(root, 'source', `.cms-${path.basename(file)}.${process.pid}.tmp`);
+        try {
+          await mkdir(path.dirname(temp), { recursive: true });
+          await writeFile(temp, body);
+          await rename(temp, file);
+        } catch (error) {
+          await rm(temp, { force: true }).catch(() => {});
+          throw error;
+        }
+      };
+      // The letter's text file (its `poem`, a .txt inside its folder).
+      const letterFile = (catalog: Catalog, collectionId: string) => {
+        const letter = catalog.collections.find((item) => item.id === collectionId);
+        if (typeof letter?.poem !== 'string') return fail('La carta no tiene archivo de poema (poem)', 500);
+        const folder = path.join(publicDir, collectionId);
+        const file = path.resolve(folder, letter.poem);
+        if (!file.startsWith(folder + path.sep) || !file.endsWith('.txt')) fail('poem: debe ser un .txt dentro de la carpeta de la carta', 500);
+        return file;
+      };
       // A photo's original in source/collections/<collection>/<artist>/, by its stem (the entry's file), and
       // its size upright, as the generator measures it.
       async function original(collection: string, artist: string, file: string) {
@@ -291,26 +392,85 @@ export function cms(): Plugin {
         return { collection, artist, photo, file: photo.file! };
       };
 
+      // The journal: the renumbering's planned photo lists (to tell a finished save from an interrupted one)
+      // and every rename, appended before it is made.
+      type Journal = { plans: { collection: string; artist: string; after: string[] }[]; moves: { dir: string; from: string; to: string }[] };
+      let journal: Journal | null = null;
+      const writeJournal = () => writeFile(journalPath, JSON.stringify(journal));
+      const readJournal = async () => JSON.parse(await readFile(journalPath, 'utf8').catch(() => 'null')) as Journal | null;
+      // A rename recorded first, in the folder of source/collections it names.
+      async function journalMove(dir: string, from: string, to: string) {
+        journal!.moves.push({ dir: path.relative(sourceDir, dir).split(path.sep).join('/'), from, to });
+        await writeJournal();
+        await rename(path.join(dir, from), path.join(dir, to));
+      }
+      // Temporary names left in the originals' folders (.cms-reorder-*), for the panel to show.
+      async function strays() {
+        const names = await readdir(sourceDir, { recursive: true }).catch(() => [] as string[]);
+        return names.map((name) => name.split(path.sep).join('/')).filter((name) => /(^|\/)\.cms-reorder-[^/]*\.tmp$/.test(name)).map((name) => `source/collections/${name}`);
+      }
+      // Puts an interrupted renumbering back: if collection.json already has the planned lists the save
+      // finished and only the journal goes; otherwise every recorded rename is undone, newest first (a rename
+      // that never happened, or was already undone, is skipped). Returns what it could not put back.
+      async function recover() {
+        const saved = await readJournal();
+        if (!saved) return { restored: 0, failed: [] as string[] };
+        const { catalog } = await readCatalog();
+        const finished = saved.plans.every((plan) => {
+          const files = catalog.collections.find((c) => c.id === plan.collection)?.artists?.find((a) => a.id === plan.artist)?.photos.map((p) => p.file);
+          return JSON.stringify(files) === JSON.stringify(plan.after);
+        });
+        const failed: string[] = [];
+        let restored = 0;
+        if (!finished) {
+          for (const move of [...saved.moves].reverse()) {
+            const dir = path.join(sourceDir, move.dir);
+            if (!path.resolve(dir).startsWith(sourceDir + path.sep)) { failed.push(`${move.dir}: ruta no válida`); continue; }
+            const [from, to] = [path.join(dir, move.from), path.join(dir, move.to)];
+            if (!(await exists(to)) || (await exists(from))) continue;
+            await rename(to, from).then(() => restored++, (error: Error) => failed.push(`source/collections/${move.dir}/${move.to} → ${move.from} (${error.message})`));
+          }
+        }
+        if (!failed.length) await rm(journalPath, { force: true });
+        return { restored, failed };
+      }
+      // Anything left of an interrupted renumbering blocks every change until it is recovered.
+      async function recovery() {
+        const [saved, left] = await Promise.all([exists(journalPath), strays()]);
+        return saved || left.length ? { journal: saved, strays: left } : null;
+      }
+      void recover().then(({ restored, failed }) => {
+        if (restored) server.config.logger.warn(`CMS: renumeración interrumpida recuperada (${restored} nombres devueltos)`);
+        if (failed.length) server.config.logger.error(`CMS: no se pudo recuperar la renumeración: ${failed.join('; ')}`);
+      }, (error: Error) => server.config.logger.error(`CMS: recuperación: ${error.message}`));
+
       // Renames an artist's originals into the order given, in two phases through temporary names (dot
-      // names the generator ignores) so no name collides, undoing every rename done if one fails; returns
-      // the stems renamed (old → new) and how to undo it all, for a later failure.
+      // names the generator ignores) so no name collides, each recorded in the journal first; on a failure
+      // every rename done is undone (each tried, the failures collected); returns the stems renamed
+      // (old → new) and how to undo it all for a later failure, which returns the renames it could not undo.
       let renames = 0;
+      let undoRenames = 0;
       async function renumber({ collection, artist, files }: Reorder) {
         const dir = path.join(sourceDir, collection, artist);
         const plan = renumberPlan(await readdir(dir).catch(() => [] as string[]), files);
         if (!plan) return fail(`${collection}/${artist}: los originales de la carpeta no coinciden con collection.json; pulsa Guardar sin reordenar y vuelve a intentarlo`, 409);
         const steps = plan.filter((step) => step.from !== step.to);
+        journal!.plans.push({ collection, artist, after: plan.map((step) => step.stem) });
+        await writeJournal();
         const done: [string, string][] = [];
         const move = async (from: string, to: string) => {
           if (++renames > failRenameAfter()) throw new Error('fallo de prueba (CMS_FAIL_RENAME_AFTER)');
-          await rename(path.join(dir, from), path.join(dir, to));
+          await journalMove(dir, from, to);
           done.push([from, to]);
         };
         const undo = async () => {
           const failed: string[] = [];
-          for (const [from, to] of done.reverse()) await rename(path.join(dir, to), path.join(dir, from)).catch(() => failed.push(`${to} → ${from}`));
+          for (const [from, to] of done.reverse()) {
+            await (failUndo(++undoRenames) ? Promise.reject(new Error('fallo de prueba (CMS_FAIL_UNDO)')) : journalMove(dir, to, from))
+              .catch((error: Error) => failed.push(`source/collections/${collection}/${artist}/${to} → ${from} (${error.message})`));
+          }
           done.length = 0;
-          if (failed.length) fail(`No se pudo deshacer el renombrado en source/collections/${collection}/${artist}: ${failed.join(', ')}. Renómbralos a mano antes de seguir.`, 500);
+          return failed;
         };
         try {
           const temp = (i: number) => `.cms-reorder-${process.pid}-${i}.tmp`;
@@ -320,8 +480,7 @@ export function cms(): Plugin {
             await move(temp(i), step.to);
           }
         } catch (error) {
-          await undo();
-          fail(`No se pudo renumerar ${collection}/${artist} (${error instanceof Error ? error.message : String(error)}); los nombres quedan como estaban.`, 500);
+          throw Object.assign(new HttpError(500, `No se pudo renumerar ${collection}/${artist} (${error instanceof Error ? error.message : String(error)}).`), { undoFailures: await undo() });
         }
         return { stems: new Map(steps.map((step) => [step.file, step.stem])), undo };
       }
@@ -392,15 +551,35 @@ export function cms(): Plugin {
         response.end(JSON.stringify(body));
       };
 
+      // A file's URL for the panel, versioned by its time so a replaced file is fetched again; null if it is not there.
+      const versioned = async (file: string, url: string) => {
+        const time = await stat(file).then((s) => Math.round(s.mtimeMs), () => null);
+        return time === null ? null : `${url}${url.includes('?') ? '&' : '?'}v=${time}`;
+      };
       async function state() {
         const { catalog } = await readCatalog();
+        const hidden = new Set(catalog.polaroids?.hidden ?? []);
+        const misnamed: string[] = [];
         return {
           pagesUrl: PAGES_URL,
           maxUpload: MAX_UPLOAD,
           pending: [...pending.keys()],
+          recovery: await recovery(),
+          polaroids: {
+            open: Boolean(catalog.polaroids?.open),
+            files: await Promise.all(options.scanPolaroids((message) => misnamed.push(message), polaroidsDir).map(async (photo) => ({
+              ...photo, hidden: hidden.has(photo.id), thumb: await versioned(path.join(polaroidsDir, photo.file), `/__cms/site-img?file=${encodeURIComponent(`polaroids/${photo.file}`)}`),
+            }))),
+            misnamed,
+          },
+          about: catalog.about ?? null,
+          hero: await versioned(path.join(root, HERO[1]), '/__cms/site-img?file=images%2Fabout-hero.webp'),
           collections: await Promise.all(catalog.collections.map(async (collection) => ({
             id: collection.id, title: collection.title, year: collection.year ?? '', kind: collection.kind ?? 'photobook', soon: Boolean(collection.soon),
             hasSource: await hasSource(collection.id),
+            cover: typeof collection.cover === 'string' ? await versioned(path.join(publicDir, collection.id, collection.cover), `/__cms/img/${collection.id}/${collection.cover}`) : null,
+            photobookBack: typeof collection.photobookBack === 'string' ? await versioned(path.join(publicDir, collection.id, collection.photobookBack), `/__cms/img/${collection.id}/${collection.photobookBack}`) : null,
+            poem: collection.kind === 'letter' && typeof collection.poem === 'string' ? await readFile(letterFile(catalog, collection.id), 'utf8').then((text) => text.replace(/\r\n?/g, '\n').trim(), () => '') : null,
             intro: collection.intro && typeof collection.intro === 'object' ? { text: collection.intro.text ?? '', thumb: await introThumb(collection) } : null,
             artists: await Promise.all((collection.artists ?? []).map(async (artist) => ({
               id: artist.id, name: artist.name,
@@ -464,7 +643,10 @@ export function cms(): Plugin {
       // S14: a photo's page with the framing being edited, both sides (the box mirrors toward the spine),
       // drawn by the generator's own composePage without writing anything; with the original's size and
       // the boxes, so the panel can draw the box over the original.
+      // R3-004: the framing reads the originals Guardar may be renaming, so it waits for no save: it refuses.
+      const notWhileBusy = () => { if (busy) fail('Se está guardando: espera a que termine para ver el encuadre.', 409); };
       async function framePreview(request: IncomingMessage) {
+        notWhileBusy();
         const body = keysOnly(await readJson(request), ['collection', 'artist', 'file', 'focus', 'crop', 'caption'], 'vista previa');
         const { collection, artist, photo, file } = findPhoto((await readCatalog()).catalog, body);
         const focus = body.focus === undefined ? photo.focus ?? null : focusOf(body.focus);
@@ -485,6 +667,7 @@ export function cms(): Plugin {
       }
       // The original, upright and at most 1600 px, for the framing view (originals can be 30 MB TIFFs).
       async function originalImage(query: URLSearchParams, response: ServerResponse) {
+        notWhileBusy();
         const { collection, artist, file } = findPhoto((await readCatalog()).catalog, { collection: query.get('collection'), artist: query.get('artist'), file: query.get('file') });
         const source = await original(collection.id, artist.id, file);
         const sharp = (await import('sharp')).default;
@@ -524,10 +707,7 @@ export function cms(): Plugin {
           else artist = { id: folder, name, photos: [] };
         } else artist = artists.find((item) => item.id === id(query.get('artist'), 'artista')) ?? fail('artista: no existe', 404);
         const body = await readBody(request, MAX_UPLOAD);
-        const magic = body.subarray(0, 12);
-        const kind = magic[0] === 0xff && magic[1] === 0xd8 ? 'jpg' : magic.toString('latin1', 1, 4) === 'PNG' ? 'png'
-          : ['II*\0', 'MM\0*'].includes(magic.toString('latin1', 0, 4)) ? 'tif' : magic.toString('latin1', 0, 4) === 'RIFF' && magic.toString('latin1', 8, 12) === 'WEBP' ? 'webp' : null;
-        if (!kind || kind !== ext.replace('jpeg', 'jpg').replace('tiff', 'tif')) fail('El contenido del archivo no es una imagen de ese formato');
+        checkKind(body, ext);
         const dir = path.join(sourceDir, collection.id, artist.id);
         await mkdir(dir, { recursive: true });
         const numbers = (await readdir(dir)).map((name) => Number(name.match(ORIGINAL)?.[1] ?? 0));
@@ -540,6 +720,151 @@ export function cms(): Plugin {
         pending.get(collection.id)!.add(saved);
         if (!artists.includes(artist)) { artists.push(artist); await writeCatalog(catalog); }
         return { saved, artist: { id: artist.id, name: artist.name } };
+      }
+
+      // S16 «Nueva colección»: a photobook entry at the position given among the photobooks (the letter and the
+      // frame stay last), locked as «Próximamente» until the owner unlocks it, with its folder; written at once.
+      async function createCollection(request: IncomingMessage) {
+        const body = keysOnly(await readJson(request), ['id', 'title', 'year', 'position'], 'nueva colección');
+        const { catalog } = await readCatalog();
+        const collectionId = id(body.id, 'id de la colección');
+        if (catalog.collections.some((item) => item.id === collectionId)) fail(`Ya hay una colección con el id ${collectionId}`, 409);
+        const title = plain(body.title, 'título', LIMITS.title, true);
+        const year = body.year === undefined ? '' : plain(body.year, 'subtítulo', LIMITS.year);
+        const photobooks = catalog.collections.filter((item) => rank(item) === 0);
+        const position = body.position ?? photobooks.length;
+        if (typeof position !== 'number' || !Number.isInteger(position) || position < 0 || position > photobooks.length) fail(`posición: de 0 a ${photobooks.length}`);
+        if ((await exists(path.join(publicDir, collectionId))) || (await exists(path.join(sourceDir, collectionId)))) fail(`Ya hay una carpeta ${collectionId} en public/collections o source/collections`, 409);
+        // Like the collections still to come (collection.json): the stand-in colours, four pages, no artwork yet
+        // (the scene draws its own until a cover is uploaded).
+        photobooks.splice(position as number, 0, { id: collectionId, title, year, kind: 'photobook', color: '#efece5', accent: '#26231f', soon: true, photobookPageCount: 4, artists: [] });
+        catalog.collections = rowOrder([...photobooks, ...catalog.collections.filter((item) => rank(item) !== 0)]);
+        await mkdir(path.join(publicDir, collectionId), { recursive: true });
+        await writeCatalog(catalog);
+        return { id: collectionId, position };
+      }
+
+      // S16: a photobook's cover or back page, a jpg or png saved in its folder and converted by
+      // scripts/optimize-images.mjs (AVIF and WebP at the drawn size, the cover's small copy, collection.json's
+      // paths). The files it replaces are put aside in source/ first (the small copy is only made when
+      // missing) and put back, with collection.json, if the script fails.
+      async function uploadCover(request: IncomingMessage, query: URLSearchParams) {
+        const { catalog } = await readCatalog();
+        const collection = catalog.collections.find((item) => item.id === id(query.get('collection'), 'colección')) ?? fail('colección: no existe', 404);
+        if ((collection.kind ?? 'photobook') !== 'photobook') fail('Solo un fotolibro tiene portada y contraportada');
+        const kind = query.get('kind');
+        if (kind !== 'cover' && kind !== 'photobookBack') return fail('tipo: cover o photobookBack');
+        const filename = plain(query.get('filename') ?? '', 'archivo', 200, true);
+        const ext = path.extname(filename).slice(1).toLowerCase();
+        if (!/^(jpe?g|png)$/.test(ext)) fail('Formato no admitido: jpg o png (scripts/optimize-images.mjs los convierte)');
+        const body = await readBody(request, MAX_UPLOAD);
+        checkKind(body, ext);
+        const folder = path.join(publicDir, collection.id);
+        await mkdir(folder, { recursive: true });
+        const stem = kind === 'cover' ? 'cover' : 'photobook-back';
+        const source = path.join(folder, `${stem}.${ext.replace('jpeg', 'jpg')}`);
+        const aside = (kind === 'cover' ? ['cover', 'cover-small'] : ['photobook-back']).flatMap((name) => ['avif', 'webp'].map((format) => `${name}.${format}`));
+        const asideDir = path.join(root, 'source', `.cms-old-${collection.id}`);
+        const moved: string[] = [];
+        const before = { [kind]: collection[kind], coverSmall: collection.coverSmall };
+        let log = '';
+        try {
+          await mkdir(asideDir, { recursive: true });
+          for (const name of aside) if (await exists(path.join(folder, name))) { await rename(path.join(folder, name), path.join(asideDir, name)); moved.push(name); }
+          await writeFile(source, body);
+          collection[kind] = path.basename(source);
+          await writeCatalog(catalog);
+          const result = await runProcess(process.versions.bun ? process.execPath : 'bun', [path.join(root, 'scripts', 'optimize-images.mjs'), collection.id], generatorTimeout(), (text) => { log += text; });
+          if (result.code !== 0) fail(`scripts/optimize-images.mjs falló (${result.timedOut ? 'sin respuesta; cancelado' : result.error ?? log.trim().split('\n').at(-1) ?? `código ${result.code}`}); la ${kind === 'cover' ? 'portada' : 'contraportada'} queda como estaba.`, 500, { log });
+        } catch (error) {
+          await rm(source, { force: true });
+          const kept: string[] = [];
+          for (const name of moved) {
+            await rm(path.join(folder, name), { force: true }).then(() => rename(path.join(asideDir, name), path.join(folder, name))).catch(() => kept.push(name));
+          }
+          const fresh = (await readCatalog()).catalog;
+          const entry = fresh.collections.find((item) => item.id === collection.id);
+          if (entry) for (const [key, value] of Object.entries(before)) { if (value === undefined) delete entry[key]; else entry[key] = value; }
+          await writeCatalog(fresh);
+          // Only once every old file is back: otherwise they stay there, named.
+          if (!kept.length) await rm(asideDir, { recursive: true, force: true });
+          else fail(`${error instanceof Error ? error.message : String(error)} No se pudieron devolver ${kept.join(', ')}: están en ${path.relative(root, asideDir)}.`, 500);
+          throw error;
+        }
+        await rm(asideDir, { recursive: true, force: true });
+        // The script removes the upload once converted, but on Windows sharp still held it open then; it is
+        // our copy of it, already converted (and a .png would otherwise be published).
+        await rm(source, { force: true });
+        const entry = (await readCatalog()).catalog.collections.find((item) => item.id === collection.id);
+        return { log, [kind]: entry?.[kind] ?? null, coverSmall: entry?.coverSmall ?? null };
+      }
+
+      // S17 Polaroids: a scan saved as public/polaroids/YYYY-name.<ext> (the site's own naming, vite.config.ts),
+      // never over another photo with that year and name.
+      async function uploadPolaroid(request: IncomingMessage, query: URLSearchParams) {
+        const year = query.get('year') ?? '';
+        if (!/^\d{4}$/.test(year) || Number(year) < 1900 || Number(year) > 2100) fail('año: cuatro cifras, de 1900 a 2100');
+        const name = plain(query.get('name') ?? '', 'nombre', LIMITS.artist, true);
+        const words = name.normalize('NFC').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+        const photoId = `${year}-${words.join('-')}`;
+        if (!words.length || !POLAROID_ID.test(photoId)) fail('nombre: necesita letras o números');
+        const filename = plain(query.get('filename') ?? '', 'archivo', 200, true);
+        const ext = path.extname(filename).slice(1).toLowerCase();
+        if (!POLAROID_EXT.includes(ext)) fail('Formato no admitido: jpg, png, webp o avif');
+        if (options.scanPolaroids(() => {}, polaroidsDir).some((photo) => photo.id === photoId)) fail(`Ya hay una polaroid ${photoId}: elige otro nombre o quítala antes`, 409);
+        const body = await readBody(request, MAX_UPLOAD);
+        checkKind(body, ext);
+        await mkdir(polaroidsDir, { recursive: true });
+        const file = `${photoId}.${ext.replace('jpeg', 'jpg')}`;
+        await writeFile(path.join(polaroidsDir, file), body, { flag: 'wx' });
+        return { saved: `public/polaroids/${file}`, id: photoId };
+      }
+
+      // «Quitar»: the scan moves to source/.cms-rejected/polaroids/ (kept, never deleted) and leaves the hidden list.
+      async function trashPolaroid(request: IncomingMessage) {
+        const body = keysOnly(await readJson(request), ['file'], 'quitar polaroid');
+        const photo = options.scanPolaroids(() => {}, polaroidsDir).find((item) => item.file === body.file) ?? fail('Esa polaroid no está en public/polaroids', 404);
+        let target = path.join(rejectedDir, 'polaroids', photo.file);
+        await mkdir(path.dirname(target), { recursive: true });
+        if (await exists(target)) target = target.replace(/(\.[^.]+)$/, `-${Date.now()}$1`);
+        await rename(path.join(polaroidsDir, photo.file), target);
+        const { catalog } = await readCatalog();
+        if (catalog.polaroids?.hidden?.includes(photo.id)) {
+          catalog.polaroids.hidden = catalog.polaroids.hidden.filter((item) => item !== photo.id);
+          await writeCatalog(catalog);
+        }
+        return { moved: path.relative(root, target).split(path.sep).join('/') };
+      }
+
+      // S17 /about: the photo, upright and cut to the size the page draws (2560 × 1920), as AVIF and WebP.
+      async function aboutPhoto(request: IncomingMessage, query: URLSearchParams) {
+        const filename = plain(query.get('filename') ?? '', 'archivo', 200, true);
+        const ext = path.extname(filename).slice(1).toLowerCase();
+        if (!UPLOAD_EXT.test(ext)) fail('Formato no admitido: jpg, jpeg, png, tif, tiff o webp');
+        const body = await readBody(request, MAX_UPLOAD);
+        checkKind(body, ext);
+        const sharp = (await import('sharp')).default;
+        const image = sharp(body).rotate().resize(HERO_SIZE.width, HERO_SIZE.height, { fit: 'cover' });
+        const [avif, webp] = await Promise.all([image.clone().avif({ quality: HERO_SIZE.avif, effort: 4 }).toBuffer(), image.clone().webp({ quality: HERO_SIZE.webp, effort: 6 }).toBuffer()])
+          .catch((error: Error) => fail(`No se puede leer la imagen (${error.message})`));
+        const meta = await sharp(body).metadata();
+        await mkdir(path.join(root, 'public', 'images'), { recursive: true });
+        await writeAtomic(path.join(root, HERO[0]), avif);
+        await writeAtomic(path.join(root, HERO[1]), webp);
+        const { width = 0, height = 0 } = (meta as { autoOrient?: { width: number; height: number } }).autoOrient ?? meta;
+        return { saved: HERO, original: [width, height], upscaled: width < HERO_SIZE.width || height < HERO_SIZE.height };
+      }
+
+      // The panel's pictures of the rest of the site: a Polaroid's scan or the about photo, small.
+      async function siteImage(query: URLSearchParams, response: ServerResponse) {
+        const file = query.get('file') ?? '';
+        const polaroid = file.startsWith('polaroids/') && options.scanPolaroids(() => {}, polaroidsDir).find((item) => `polaroids/${item.file}` === file);
+        if (!polaroid && file !== 'images/about-hero.webp') fail('Ruta no válida', 403);
+        const sharp = (await import('sharp')).default;
+        const source = await readFile(path.join(root, 'public', file)).catch(() => fail('No existe', 404));
+        const body = await sharp(source).rotate().resize(480, 480, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
+        response.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'no-cache' });
+        response.end(body);
       }
 
       // «Descartar subida»: an upload the generator could not use goes to source/.cms-rejected/ (kept, out of
@@ -578,7 +903,14 @@ export function cms(): Plugin {
         const introBefore = new Map(catalog.collections.map((item) => [item.id, item.intro?.text]));
         const photosOf = () => catalog.collections.flatMap((c) => (c.artists ?? []).flatMap((a) => a.photos.map((p) => ({ c, a, p }))));
         const cropBefore = new Map(photosOf().map(({ p }) => [p, JSON.stringify(p.crop)]));
-        const { touched, reorders } = applyChanges(catalog, body);
+        const { touched, reorders, letterPoem } = applyChanges(catalog, body);
+        const hidden = catalog.polaroids?.hidden ?? [];
+        if (hidden.length) {
+          const ids = new Set(options.scanPolaroids(() => {}, polaroidsDir).map((photo) => photo.id));
+          const unknown = hidden.filter((item) => !ids.has(item));
+          if (unknown.length) fail(`polaroids: no están en public/polaroids: ${unknown.join(', ')}`, 404);
+        }
+        const poemFile = letterPoem && letterFile(catalog, letterPoem.collection);
         // A changed crop must lie inside its original, or the generator would stop on it.
         for (const { c, a, p } of photosOf()) {
           if (p.crop && JSON.stringify(p.crop) !== cropBefore.get(p)) cropInside(p.crop, await original(c.id, a.id, p.file!), p.file!);
@@ -593,7 +925,9 @@ export function cms(): Plugin {
         // (and its old page paths, so the generator removes those pages); every rename undone on a failure.
         if (reorders.some((item) => pending.has(item.collection))) fail('Hay imágenes subidas sin regenerar: pulsa Guardar sin reordenar primero.', 409);
         renames = 0;
-        const undos: (() => Promise<void>)[] = [];
+        undoRenames = 0;
+        const undos: (() => Promise<string[]>)[] = [];
+        if (reorders.length) { journal = { plans: [], moves: [] }; await writeJournal(); }
         try {
           for (const reorder of reorders) {
             const { stems, undo } = await renumber(reorder);
@@ -604,9 +938,19 @@ export function cms(): Plugin {
           }
           await writeCatalog(catalog);
         } catch (error) {
-          for (const undo of undos.reverse()) await undo();
-          throw error;
+          // R3-002/R4-002: every undo is tried, whatever failed before it, and every failure is reported.
+          const failed = [...((error as { undoFailures?: string[] }).undoFailures ?? [])];
+          for (const undo of undos.reverse()) failed.push(...(await undo()));
+          const reason = error instanceof Error ? error.message : String(error);
+          if (!reorders.length) throw error;
+          if (failed.length) fail(`${reason} No se pudieron deshacer ${failed.length} renombrados: ${failed.join('; ')}. Pulsa «Recuperar nombres» (o reinicia el panel) antes de seguir; nada más se guarda hasta entonces.`, 500, { undoFailures: failed });
+          journal = null;
+          await rm(journalPath, { force: true });
+          fail(`${reason.replace(/\.$/, '')}; los nombres quedan como estaban.`, error instanceof HttpError ? error.status : 500);
         }
+        if (reorders.length) { journal = null; await rm(journalPath, { force: true }); }
+        // The letter's text, beside collection.json (through a temporary file, as collection.json).
+        if (poemFile && letterPoem) await writeAtomic(poemFile, `${letterPoem.text}\n`);
         const ids = [...new Set([...touched, ...pending.keys()])];
         const withSource = (await Promise.all(ids.map(async (item) => ((await hasSource(item)) ? item : null)))).filter((item): item is string => item !== null);
         response.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -705,13 +1049,13 @@ export function cms(): Plugin {
 
       // What Publicar would commit: the content's changes only, and anything that stops it.
       async function publishStatus() {
-        const status = await git('status', '--porcelain=v1', '--untracked-files=all', '--', CONTENT);
+        const status = await git('status', '--porcelain=v1', '--untracked-files=all', '--', ...CONTENT_SPECS);
         if (status.code) fail(`git status: ${status.out}`, 500);
         const staged = await git('diff', '--cached', '--name-only');
         // --diff-merges=first-parent: a merge commit's own changes count too (git log shows none by default).
         const ahead = await git('log', '--diff-merges=first-parent', '--name-only', '--format=', 'origin/main..HEAD');
         const commits = await git('log', '--format=%h %s', 'origin/main..HEAD');
-        const outside = (out: string) => [...new Set(out.split('\n').filter((file) => file && !file.startsWith(`${CONTENT}/`)))];
+        const outside = (out: string) => [...new Set(out.split('\n').filter((file) => file && !isContent(file)))];
         return {
           files: status.out.split('\n').filter(Boolean).map((row) => ({ status: row.slice(0, 2).trim(), path: row.slice(3) })),
           stagedOther: outside(staged.out),
@@ -739,7 +1083,7 @@ export function cms(): Plugin {
       }
 
       async function history() {
-        const log = await git('log', '-30', '--full-diff', '--name-only', '--format=%x1e%H%x1f%h%x1f%cI%x1f%P%x1f%s', '--', CONTENT);
+        const log = await git('log', '-30', '--full-diff', '--name-only', '--format=%x1e%H%x1f%h%x1f%cI%x1f%P%x1f%s', '--', ...CONTENT_SPECS);
         if (log.code) fail(`git log: ${log.out}`, 500);
         const ahead = await git('rev-list', 'origin/main..HEAD');
         const unpushed = new Set(ahead.code ? [] : ahead.out.split('\n'));
@@ -748,7 +1092,7 @@ export function cms(): Plugin {
           const [sha, short, date, parents, subject] = head.split('\x1f');
           const files = names.filter(Boolean);
           const merge = parents.trim().split(' ').length > 1;
-          const contentOnly = !merge && files.length > 0 && files.every((file) => file.startsWith(`${CONTENT}/`));
+          const contentOnly = !merge && files.length > 0 && files.every(isContent);
           return { sha, short, date, subject, files: files.length, pushed: !ahead.code && !unpushed.has(sha), revertible: contentOnly && !(await changesPhotos(sha)) };
         }));
         return { commits, branch: (await git('rev-parse', '--abbrev-ref', 'HEAD')).out };
@@ -766,9 +1110,9 @@ export function cms(): Plugin {
         if ((await git('merge-base', '--is-ancestor', sha, 'HEAD')).code) fail('Ese commit no está en esta rama.', 409);
         if ((await git('rev-list', '--parents', '-n', '1', sha)).out.split(' ').length > 2) fail('Es un merge: no se deshace desde aquí.', 409);
         const files = (await git('diff-tree', '--root', '--no-commit-id', '--name-only', '-r', sha)).out.split('\n').filter(Boolean);
-        const other = files.filter((file) => !file.startsWith(`${CONTENT}/`));
-        if (!files.length || other.length) fail(`Ese commit toca otros archivos (${other.slice(0, 5).join(', ')}${other.length > 5 ? '…' : ''}): solo se deshacen desde aquí los de public/collections.`, 409);
-        if ((await git('status', '--porcelain', '--untracked-files=all', '--', CONTENT)).out) fail('Hay cambios sin publicar en public/collections: publícalos antes de deshacer otro commit.', 409);
+        const other = files.filter((file) => !isContent(file));
+        if (!files.length || other.length) fail(`Ese commit toca otros archivos (${other.slice(0, 5).join(', ')}${other.length > 5 ? '…' : ''}): solo se deshacen desde aquí los de contenido (${CONTENT_SHOWN}).`, 409);
+        if ((await git('status', '--porcelain', '--untracked-files=all', '--', ...CONTENT_SPECS)).out) fail(`Hay cambios sin publicar en el contenido (${CONTENT_SHOWN}): publícalos antes de deshacer otro commit.`, 409);
         if ((await git('diff', '--cached', '--name-only')).out) fail('Hay archivos preparados (staged): sácalos del índice antes de deshacer.', 409);
         if (await changesPhotos(sha)) fail('Ese commit reordenó, añadió o quitó fotos: los originales de source/ no están en git, así que deshacerlo dejaría la lista desalineada y el siguiente Guardar perdería pies, encuadres y ocultas. Cámbialo desde el panel.', 409);
         const short = sha.slice(0, 7);
@@ -789,11 +1133,11 @@ export function cms(): Plugin {
         if (missing.length) fail(`Faltan páginas generadas (${missing.length}): ${missing.slice(0, 5).join('; ')}${missing.length > 5 ? '…' : ''}. Pulsa Guardar para regenerarlas. No se ha hecho commit ni push.`, 409);
         const before = await publishStatus();
         if (before.stagedOther.length) fail(`Hay archivos preparados (staged) que no son contenido: ${before.stagedOther.join(', ')}. Sácalos del índice (git restore --staged) y vuelve a intentarlo.`, 409);
-        if (!before.files.length && !before.ahead.length) fail('No hay nada que publicar: public/collections no tiene cambios ni commits sin subir.', 409);
+        if (!before.files.length && !before.ahead.length) fail(`No hay nada que publicar: el contenido (${CONTENT_SHOWN}) no tiene cambios ni commits sin subir.`, 409);
         const fetched = await git('fetch', 'origin');
         if (fetched.code) fail(`git fetch falló: ${fetched.out}`, 502);
         if ((await git('merge-base', '--is-ancestor', 'origin/main', 'HEAD')).code) fail('No es fast-forward: origin/main tiene commits que tu copia no tiene. Trae los cambios (git pull --rebase origin main) y vuelve a publicar. No se ha hecho commit ni push.', 409);
-        const ahead = (await git('log', '--diff-merges=first-parent', '--name-only', '--format=', 'origin/main..HEAD')).out.split('\n').filter((file) => file && !file.startsWith(`${CONTENT}/`));
+        const ahead = (await git('log', '--diff-merges=first-parent', '--name-only', '--format=', 'origin/main..HEAD')).out.split('\n').filter((file) => file && !isContent(file));
         if (ahead.length) fail(`Esta rama (${before.branch}) tiene commits sin publicar que tocan otros archivos (${ahead.slice(0, 5).join(', ')}${ahead.length > 5 ? '…' : ''}); publica desde main al día. No se ha hecho commit ni push.`, 409);
         const steps: string[] = [];
         const run = async (...args: string[]) => {
@@ -803,8 +1147,10 @@ export function cms(): Plugin {
           return result.out;
         };
         if (before.files.length) {
-          await run('add', '--all', '--', CONTENT);
-          await run('commit', '-m', `content: ${summary}`, '--', CONTENT);
+          // The changed paths themselves: git add stops on a pathspec that matches nothing (no Polaroids yet).
+          const paths = before.files.flatMap((file) => file.path.split(' -> '));
+          await run('add', '--all', '--', ...paths);
+          await run('commit', '-m', `content: ${summary}`, '--', ...paths);
         }
         const sha = await run('rev-parse', 'HEAD');
         const commit = sha.slice(0, 7);
@@ -831,10 +1177,24 @@ export function cms(): Plugin {
           if (route === 'POST /frame-preview') return send(response, 200, await framePreview(request));
           if (route === 'GET /original') return await originalImage(url.searchParams, response);
           if (route === 'GET /history') return send(response, 200, await history());
-          if (!['POST /upload', 'POST /save', 'POST /publish', 'POST /discard', 'POST /revert'].includes(route)) fail('No existe', 404);
+          if (route === 'GET /site-img') return await siteImage(url.searchParams, response);
+          if (!['POST /upload', 'POST /save', 'POST /publish', 'POST /discard', 'POST /revert', 'POST /collection', 'POST /cover', 'POST /polaroid', 'POST /polaroid-trash', 'POST /about-photo', 'POST /recover'].includes(route)) fail('No existe', 404);
           if (busy) fail('Hay otra operación en curso; espera a que termine.', 409);
           busy = true;
           try {
+            if (route === 'POST /recover') {
+              const result = await recover();
+              const left = await strays();
+              if (result.failed.length || left.length) fail(`No se pudo recuperar todo: ${[...result.failed, ...left].join('; ')}. Renómbralos a mano (o muévelos) y vuelve a intentarlo.`, 500, { ...result, strays: left });
+              return send(response, 200, result);
+            }
+            const blocked = await recovery();
+            if (blocked) fail(`Hay una renumeración interrumpida${blocked.strays.length ? ` (${blocked.strays.join(', ')})` : ''}: pulsa «Recuperar nombres» antes de seguir.`, 409, { recovery: blocked });
+            if (route === 'POST /collection') return send(response, 200, await createCollection(request));
+            if (route === 'POST /cover') return send(response, 200, await uploadCover(request, url.searchParams));
+            if (route === 'POST /polaroid') return send(response, 200, await uploadPolaroid(request, url.searchParams));
+            if (route === 'POST /polaroid-trash') return send(response, 200, await trashPolaroid(request));
+            if (route === 'POST /about-photo') return send(response, 200, await aboutPhoto(request, url.searchParams));
             if (route === 'POST /upload') return send(response, 200, await upload(request, url.searchParams));
             if (route === 'POST /save') return await save(request, response);
             if (route === 'POST /discard') return send(response, 200, await discard(request));

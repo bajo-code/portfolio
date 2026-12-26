@@ -104,9 +104,26 @@ interface Intro {
   right?: string;
 }
 
+// The rest of the site's content, edited by the CMS (README, CMS): the Polaroids page's switch (closed until
+// the owner opens it; ?stream opens it on the dev server) and the photos it leaves out (ids, YYYY-name;
+// vite.config.ts, polaroids), and the about page's credits and poem.
+export interface PolaroidsConfig {
+  open?: boolean;
+  hidden?: string[];
+}
+export interface AboutConfig {
+  directedBy: string;
+  writtenBy: string;
+  starring: string;
+  poem: string[];
+  poemAuthor: string;
+}
+
 export interface CatalogConfig {
   name: string;
   theme?: Partial<Theme>;
+  polaroids?: PolaroidsConfig;
+  about?: AboutConfig;
   collections: CollectionConfig[];
 }
 

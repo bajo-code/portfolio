@@ -415,7 +415,8 @@ function warmPages(pages: PageSource[]) {
 }
 
 function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLink | null; onPath: (path: string) => void }) {
-  const { collections, theme } = props.catalog;
+  // about: the about page's credits and poem (collection.json, edited in the CMS).
+  const { collections, theme, about } = props.catalog;
   let stage!: HTMLDivElement;
   let scene: GalleryScene | undefined;
   // The scene is built a frame after the page, so the loading screen paints first (onMount).
@@ -1486,8 +1487,8 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
           <div class="about-head">
             <h1 class="about-name about-line" style={{ '--i': 0 }}><span>DIEGO BAJO</span></h1>
             <div class="about-credits">
-              <p class="about-line" style={{ '--i': 1 }}><span><small>Directed by</small> <b>Diego Bajo</b> <small>Written by</small> <b>Diego Bajo</b></span></p>
-              <p class="about-line" style={{ '--i': 2 }}><span><small>Starring</small> <b>Diego Bajo</b></span></p>
+              <p class="about-line" style={{ '--i': 1 }}><span><small>Directed by</small> <b>{about?.directedBy}</b> <small>Written by</small> <b>{about?.writtenBy}</b></span></p>
+              <p class="about-line" style={{ '--i': 2 }}><span><small>Starring</small> <b>{about?.starring}</b></span></p>
             </div>
           </div>
           <div class="about-row">
@@ -1506,14 +1507,14 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
               alt="Diego Bajo, de pie en un prado de hierba alta bajo un cielo nublado, con gafas de sol y una cámara en la mano; montañas al fondo. Fotografía en blanco y negro." />
           </picture>
           <blockquote class="about-poem" lang="es">
-            <p>Andar y andar, siempre andando,<br />nada más que por andar.<br />No vine a explicar el mundo,<br />solo lo vine a tocar.<br />No quiero juzgar al hombre,<br />al hombre quiero contar.</p>
-            <footer>— <cite>Facundo Cabral</cite></footer>
+            <p><For each={about?.poem ?? []}>{(line, i) => <>{i() ? <br /> : null}{line}</>}</For></p>
+            <footer>— <cite>{about?.poemAuthor}</cite></footer>
           </blockquote>
         </div>
       </section>
       {/* The Polaroids page, over the row as the about page is: no menu bar or masthead, the gallery
           inert under it, only the corner Close back home (polaroids.tsx). */}
-      <Polaroids shown={polaroidsOpen} photo={polaroid} onPhoto={setPolaroid} reducedMotion={reducedMotion} />
+      <Polaroids open={Boolean(props.catalog.polaroids?.open)} shown={polaroidsOpen} photo={polaroid} onPhoto={setPolaroid} reducedMotion={reducedMotion} />
       {/* LeafThrough has no DOM of its own in the scene, so the pages shown are announced here. */}
       <p class="sr-only" aria-live="polite">{pageArrows() ? `Páginas ${pageRange()} de ${photobookPage().count} del fotolibro` : ''}</p>
     </main>
