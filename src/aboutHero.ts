@@ -13,7 +13,8 @@
 //   dust             negative dust, hairs and scratches the pointer blows away for good (and scrolling in)
 //   halftone         an ink dot screen on the paper; dots melt to the photo under the pointer
 //   ripple           liquid ripples born under the pointer displace the photo, gone in about 2 s
-//   wind             a cinemagraph: only the grass sways in the wind; the pointer and scrolling in send gusts
+//   wind             a cinemagraph: only the grass sways in the wind, up to the horizon and around and
+//                    between the legs; the pointer and scrolling in send gusts (the default, S19)
 //   enlarger         a dim, flat print under safelight; the pointer is the enlarger light restoring it (S19)
 // The poem's box (plus a margin) is protected: the wind never reaches it and the enlarger keeps it
 // dodged, lighter than the photo, so the poem always reads (S19).
@@ -21,12 +22,40 @@
 export const EFFECTS = ['lens', 'negative', 'negative-invert', 'burn', 'leak', 'grain', 'cyanotype', 'dust', 'halftone', 'ripple', 'wind', 'enlarger'] as const;
 export type AboutEffect = (typeof EFFECTS)[number];
 /** The effect the site ships with; the dev server can switch it (`?effect=`, Shift+E). */
-export const ABOUT_EFFECT: AboutEffect = 'lens';
+export const ABOUT_EFFECT: AboutEffect = 'wind';
 export const isAboutEffect = (name: unknown): name is AboutEffect => EFFECTS.includes(name as AboutEffect);
 
 const VERTEX = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
 
 const TRAIL = 24;
+
+// The wind's grass, traced on this photo in its 2560 × 1920 pixels: the horizon a few pixels into the
+// solid grass (blade tips above it stay still), and each leg along the jeans' outline down to where
+// the shoes vanish in the grass. Painted on a small canvas as the mask (see paintGrass).
+const HORIZON = [[0, 1186], [200, 1200], [400, 1205], [640, 1210], [840, 1216], [1040, 1220], [1280, 1224], [1600, 1226], [1920, 1236], [2120, 1244], [2560, 1244]];
+const LEGS = [
+  [[1118, 1100], [1219, 1100], [1216, 1140], [1209, 1180], [1205, 1220], [1201, 1260], [1197, 1300], [1192, 1340], [1186, 1380], [1175, 1410], [1150, 1440], [1110, 1445], [1095, 1420], [1095, 1380], [1098, 1330], [1103, 1280], [1110, 1240], [1114, 1200], [1116, 1150]],
+  [[1221, 1100], [1328, 1100], [1324, 1150], [1320, 1200], [1318, 1250], [1314, 1300], [1311, 1340], [1308, 1370], [1300, 1395], [1270, 1405], [1250, 1390], [1246, 1340], [1242, 1290], [1237, 1240], [1233, 1190], [1227, 1150]],
+];
+// White where the grass may move: from 8 px (two texels) below the horizon, so the bilinear edge stays
+// under it, fading in over 24 px (motion there is sub-pixel anyway), minus the legs grown by 8 px likewise.
+function paintGrass(g: CanvasRenderingContext2D) {
+  g.scale(g.canvas.width / 2560, g.canvas.height / 1920);
+  g.fillStyle = 'rgba(255,255,255,0.25)';
+  g.globalCompositeOperation = 'lighter';
+  for (const dy of [8, 16, 24, 32]) {
+    g.beginPath();
+    for (const [x, y] of HORIZON) g.lineTo(x, y + dy);
+    g.lineTo(2560, 1920); g.lineTo(0, 1920); g.fill();
+  }
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = '#000'; g.lineWidth = 16; g.lineJoin = 'round';
+  for (const leg of LEGS) {
+    g.beginPath();
+    for (const [x, y] of leg) g.lineTo(x, y);
+    g.closePath(); g.fill(); g.stroke();
+  }
+}
 
 // Shared by every effect; uniforms an effect leaves unused compile away (their location is null).
 const COMMON = `precision highp float;
@@ -43,7 +72,7 @@ uniform float scroll;   // 0 photo just entering the screen, 1 fully scrolled in
 uniform float sweep;    // 0..1 while the scroll-in light sweep runs
 uniform vec2 source;    // the leak's entry point on the nearest edge, device pixels
 uniform vec3 trail[${TRAIL}]; // the burn's points (device pixels and heat), the ripples' (and age in s)
-uniform sampler2D cleared; // the dust: where the pointer has blown it away (alpha 1)
+uniform sampler2D cleared; // the dust: where the pointer has blown it away (alpha 1); the wind: the grass
 uniform vec4 protect;   // the poem's box plus a margin, device pixels from the bottom left (x0, y0, x1, y1)
 
 vec3 photoAt(vec2 frag) { return texture2D(photo, frag / size).rgb; }
@@ -307,17 +336,15 @@ void main() {
   float a = clamp(env * 20.0, 0.0, 1.0);
   gl_FragColor = vec4(photoAt(f + offset * 10.0 * dpr) * (1.0 + shade * 0.15) * a, a);
 }`,
-  // Only the grass moves. Its mask: below the horizon (the dark band 62–66 % down the photo), minus
-  // a soft column around the figure's legs and the poem's box. Inside it the photo is displaced by
+  // Only the grass moves. Its mask: the grass traced on the photo (all of it below the horizon, the
+  // legs cut out along their outline; paintGrass), minus the poem's box. Inside it the photo is displaced by
   // gusts sweeping sideways (noise in ground coordinates, so perspective shrinks them toward the
   // horizon) times a per-blade flutter, a few pixels at 1440 px, more near the camera; the pointer's
   // gusts (trail pairs: origin and age, direction and width) travel across the field and fade by 2.5 s.
   wind: `void main() {
   vec2 f = gl_FragCoord.xy, uv = f / size;
   float v = 1.0 - uv.y;
-  float m = smoothstep(0.635, 0.7, v);
-  vec2 fig = vec2((uv.x - 0.476) / 0.05, v);
-  m *= 1.0 - (1.0 - smoothstep(1.0, 1.6, abs(fig.x))) * (1.0 - smoothstep(0.73, 0.78, fig.y));
+  float m = texture2D(cleared, uv).a;
   m *= smoothstep(0.0, 40.0 * dpr, poemDistance(f));
   if (m <= 0.0) { gl_FragColor = vec4(0.0); return; }
   float k = size.x / 1440.0, near = smoothstep(0.63, 1.0, v);
@@ -406,8 +433,8 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
   };
   const poem = hero.querySelector('.about-poem');
   gl.uniform1i(at('cleared'), 1);
-  // The dust's blown-away mask: soft white strokes painted on a small 2D canvas, sampled on unit 1.
-  const blown = effect === 'dust' ? document.createElement('canvas').getContext('2d') : null;
+  // The dust's blown-away mask (soft white strokes) or the wind's grass, a small 2D canvas sampled on unit 1.
+  const blown = effect === 'dust' || effect === 'wind' ? document.createElement('canvas').getContext('2d') : null;
   const blownTexture = blown && gl.createTexture();
   let blownFrom: { x: number; y: number } | null = null, blownDirty = true, peak = 0;
   // The ripples: CSS pixels and birth time; a new one (or a wind gust) each time the pointer travels far enough.
@@ -512,12 +539,6 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
         }
         blownFrom = { x: pos.x, y: pos.y }; blownDirty = true;
       }
-      if (blownDirty) {
-        gl.activeTexture(gl.TEXTURE1);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, blown.canvas);
-        gl.activeTexture(gl.TEXTURE0);
-        blownDirty = false;
-      }
     } else if (effect === 'ripple') {
       if (target.shown && (!rippleFrom || Math.hypot(target.x - rippleFrom.x, target.y - rippleFrom.y) > radius * 0.3)) {
         rippleFrom = { x: target.x, y: target.y };
@@ -531,6 +552,12 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
       }
     } else if (effect === 'lens') reach = radius;
     else if (effect === 'negative-invert') reach = radius * pos.activity * 1.4;
+    if (blown && blownDirty) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, blown.canvas);
+      gl.activeTexture(gl.TEXTURE0);
+      blownDirty = false;
+    }
     const sweep = sweepStart < 0 ? 0 : Math.min(1, (now - sweepStart) / 1800);
     // The poem's box (its attribution included) on the canvas, with a 24 px margin.
     const box = canvas.getBoundingClientRect(), text = poem?.getBoundingClientRect(), kx = canvas.width / (box.width || 1);
@@ -591,7 +618,13 @@ export function mountAboutHero(hero: HTMLElement, img: HTMLImageElement, effect:
     const anisotropy = gl.getExtension('EXT_texture_filter_anisotropic');
     if (anisotropy && gl2) gl.texParameterf(gl.TEXTURE_2D, anisotropy.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     if (blown) {
-      blown.canvas.width = 320; blown.canvas.height = Math.round(320 * img.naturalHeight / img.naturalWidth);
+      // The grass mask at a quarter of the photo: 2–3 CSS px per texel, a soft enough edge.
+      const side = effect === 'wind' ? 640 : 320;
+      blown.canvas.width = side; blown.canvas.height = Math.round(side * img.naturalHeight / img.naturalWidth);
+      if (effect === 'wind') {
+        paintGrass(blown);
+        if (import.meta.env.DEV) Object.assign(window, { aboutHeroGrass: { horizon: HORIZON, legs: LEGS } });
+      }
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, blownTexture);
       for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);

@@ -368,8 +368,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   (`public/images/about-hero.avif`, `.webp` fallback, 2560 × 1920, loaded lazily) with Facundo
   Cabral's poem in #141414, no box, in the sky of its upper right third, the attribution in italics;
   on phones (650 px and narrower) the sky is too small, so the poem follows the photo.
-- Over the hero, a glass lens like the Fujica 6x9's viewfinder (`src/aboutHero.ts`, raw WebGL 2,
-  WebGL 1 where that is missing, no three.js). A soft circle (18% of the photo's shorter side, at
+- Over the hero, a mask effect (`src/aboutHero.ts`, raw WebGL 2, WebGL 1 where that is missing, no
+  three.js; the site ships `wind`, below). The first was a glass lens like the Fujica 6x9's
+  viewfinder. A soft circle (18% of the photo's shorter side, at
   least 64 px) follows the pointer or touch on a damped spring. It magnifies 1.32× at its centre,
   falling to none at the rim so its edge meets the photo. A faint chromatic split shows only in its
   outer part, under a thin, soft, darker rim. The canvas is transparent and draws nothing outside
@@ -382,8 +383,8 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   `scripts/check-about-page.mjs` drives it. The darkroom developer it replaced (a washed photo
   developed under a simplex-noise mask) was rejected: the photo lost resolution, from the global
   wash and softening, the texture shrunk to the canvas and a 1.5 ratio cap.
-- Ten more mask effects wait for the owner's pick beside the lens, which stays the shipped one
-  (`ABOUT_EFFECT` in `src/aboutHero.ts`). They share the lens's texture, loop, pointer, visibility
+- Ten more mask effects were compared beside the lens; the owner picked `wind`, the shipped one
+  (`ABOUT_EFFECT` in `src/aboutHero.ts`), and the rest stay selectable on the dev server. They share the lens's texture, loop, pointer, visibility
   and disposal and differ only in their fragment shader. On the dev server `?effect=` picks one
   (`lens`, `negative`, `negative-invert`, `burn`, `leak`, `grain`, `cyanotype`, `dust`, `halftone`,
   `ripple`, `wind`, `enlarger`) and Shift+E shows a selector that switches live (`src/devEffect.ts`,
@@ -415,10 +416,17 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   the canvas is transparent.
   The poem must read over the photo (S19): every frame the hero passes the poem's box (its
   attribution included) plus 24 px to the shader as `protect`. `wind` («Viento en la hierba»): a
-  cinemagraph where only the grass moves. Its mask is analytic in the photo's coordinates: below the
-  horizon (a soft ramp from 63.5 % to 70 % down), minus a soft column around the figure's legs (to
-  just below his shoes) and the poem's box; outside it the canvas is transparent, so sky, figure
-  and poem are the bare `<img>`. Inside it the photo is pushed sideways by gusts (simplex noise in
+  cinemagraph where only the grass moves, all of it up to the horizon, around and between the legs.
+  Its mask is traced on this photo (in its 2560 × 1920 pixels, `HORIZON` and `LEGS`): a horizon
+  polyline a few pixels into the solid grass (blade tips above it stay still) and one polygon per
+  leg along the jeans down to where the shoes vanish in the grass. They are painted on a 640 px 2D
+  canvas (a second texture, like the dust's): white from 8 px under the horizon, fading in over 24 px,
+  with the legs cut out grown by 8 px, so the bilinear edge (2–3 CSS px) never reaches above the horizon
+  or onto the jeans. The poem's box is taken out too. Outside the mask the canvas is transparent, so
+  sky, mountains, figure and poem are the bare `<img>`. Tried first: an analytic ramp (63.5–70 % down)
+  minus a soft column around the legs, which left the grass between and beside the legs still; a
+  luminance or texture segmentation of the jeans failed (the film grain gives the jeans the grass's
+  texture). Inside it the photo is pushed sideways by gusts (simplex noise in
   ground coordinates sweeping across, so perspective shrinks them toward the horizon) times a
   per-blade flutter stretched vertically, 0.8 px at the horizon to 3.5 px at the bottom at 1440 px
   wide; each 30 % of the mask's size of pointer (or finger) travel sends a gust heading its way
@@ -430,7 +438,9 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   poem's box stays dodged (the photo lifted 10 % toward white, 120 px soft edge wobbling slowly).
   `check-about-page` measures the poem's contrast over every effect (#141414 against the darkest
   5 % under its box, poem hidden) at rest and with the pointer on it, at 1440 and 390 px; both
-  new effects must reach 4.5:1 (measured 7.1–8.0:1 at 1440, 9.5–10.3:1 at 390). Below it,
+  new effects must reach 4.5:1 (measured 7.1–8.0:1 at 1440, 9.5–10.3:1 at 390). For the wind it also
+  strokes the grass by the legs and diffs two screenshots: no pixel changes above the horizon or on
+  the legs, the grass between them moves. Below it,
   reported only: `negative` (1.7–2.5:1), `negative-invert` and `burn` under the pointer (1.4–1.8:1),
   `cyanotype` and `halftone` at rest (1.2–2.9:1).
 - Placeholders, the owner's material still to come (no poem was invented): `letter/poem.txt`

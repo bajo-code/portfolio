@@ -1,11 +1,13 @@
 // With the dev server running: the /about page (title, credits, TIME row and Madrid clock, line
-// reveals, hero photo and its glass lens WebGL canvas) at 1440 and 390 px, with and without motion.
+// reveals, hero photo and the glass lens WebGL canvas, ?effect=lens) at 1440 and 390 px, with and without motion.
 // Saves a screenshot of the lens over the photo per width to the temp directory (about-lens-<width>.png).
 // Then the candidate effects of S17, S18 and S19 (?effect=<name>, dev server only), each at 1440 px with the mouse and
 // 390 px with touch, saving about-<effect>-<width>[-figure].png; EFFECTS=burn,leak runs only those, without
 // the lens pass. Last, the poem's legibility (S19) over every effect, at rest and with the pointer on it:
 // the WCAG contrast of its #141414 against the darkest 5 % of what is under its box, reported for
-// each and required (4.5:1) of the wind and the enlarger.
+// each and required (4.5:1) of the wind and the enlarger. The wind (the shipped default) also gets frame
+// differences after a stroke over the grass by the legs (about-wind-<width>-diff.png, horizon and legs
+// outlined): the grass between the legs moves, nothing above the horizon or on the legs changes.
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -56,7 +58,7 @@ try {
       await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
       await send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
       await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }] });
-      await send('Page.navigate', { url: URL_ABOUT });
+      await send('Page.navigate', { url: `${URL_ABOUT}?effect=lens` });
       await wait(`document.querySelector('.about.is-shown .about-name')`, `${label}: about shown`);
 
       // S3: title and credits; S4: the TIME row.
@@ -174,6 +176,54 @@ try {
     const { data } = await send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width, height, scale: 1 } });
     await writeFile(join(tmpdir(), `${name}.png`), Buffer.from(data, 'base64'));
   };
+  // The wind's traced grass (window.aboutHeroGrass, the photo's 2560 × 1920 pixels): the horizon's
+  // height at x, and whether a point is on a leg.
+  const grassGeometry = `const { horizon, legs } = window.aboutHeroGrass;
+    const lineY = (x) => { for (let i = 1; i < horizon.length; i++) if (x <= horizon[i][0]) { const [x0, y0] = horizon[i - 1], [x1, y1] = horizon[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return horizon[horizon.length - 1][1]; };
+    const onLeg = (x, y) => legs.some((poly) => { let hit = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) hit = !hit; } return hit; });`;
+  // The canvas's alpha over the traced photo: drawn pixels above the horizon or on the legs, and the
+  // alpha between the legs (1219, 1300).
+  const windMask = () => js(`new Promise((resolve) => requestAnimationFrame(() => {
+    ${grassGeometry}
+    const c = document.querySelector('.about-hero canvas'), kx = c.width / 2560, ky = c.height / 1920;
+    const copy = document.createElement('canvas'); copy.width = c.width; copy.height = c.height;
+    const g = copy.getContext('2d'); g.drawImage(c, 0, 0); const data = g.getImageData(0, 0, c.width, c.height).data;
+    let above = 0, onLegs = 0;
+    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (data[(y * c.width + x) * 4 + 3]) { const px = (x + 0.5) / kx, py = (y + 0.5) / ky; if (py < lineY(px)) above++; else if (onLeg(px, py)) onLegs++; }
+    resolve({ above, legs: onLegs, gap: data[(Math.round(1300 * ky) * c.width + Math.round(1219 * kx)) * 4 + 3] });
+  }))`);
+  // Two screenshots 150 ms apart: the pixels that changed (by more than 2 levels) above the horizon,
+  // on the legs, in the grass, and between the legs (x 1210–1230, y 1260–1340); saves the difference ×8.
+  const windFrames = async (name) => {
+    const { data: a } = await send('Page.captureScreenshot', { format: 'png' });
+    await sleep(150);
+    const { data: b } = await send('Page.captureScreenshot', { format: 'png' });
+    const result = await js(`Promise.all(['${a}', '${b}'].map((src) => new Promise((resolve) => { const img = new Image(); img.onload = () => resolve(img); img.src = 'data:image/png;base64,' + src; }))).then(([a, b]) => {
+      ${grassGeometry}
+      const w = a.width, h = a.height, k = w / innerWidth;
+      const read = (img) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return g.getImageData(0, 0, w, h).data; };
+      const da = read(a), db = read(b), out = new ImageData(w, h), r = document.querySelector('.about-hero img').getBoundingClientRect();
+      const counts = { above: 0, legs: 0, grass: 0, gap: 0, gapTotal: 0 };
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4, d = Math.max(Math.abs(da[i] - db[i]), Math.abs(da[i + 1] - db[i + 1]), Math.abs(da[i + 2] - db[i + 2]));
+        out.data[i] = out.data[i + 1] = out.data[i + 2] = Math.min(255, d * 8); out.data[i + 3] = 255;
+        const px = ((x + 0.5) / k - r.left) * 2560 / r.width, py = ((y + 0.5) / k - r.top) * 1920 / r.height;
+        if (px < 0 || py < 0 || px >= 2560 || py >= 1920) continue;
+        const moved = d > 2 ? 1 : 0;
+        if (py < lineY(px)) counts.above += moved;
+        else if (onLeg(px, py)) counts.legs += moved;
+        else { counts.grass += moved; if (px > 1210 && px < 1230 && py > 1260 && py < 1340) { counts.gapTotal++; counts.gap += moved; } }
+      }
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.putImageData(out, 0, 0);
+      g.setTransform(r.width / 2560 * k, 0, 0, r.height / 1920 * k, r.left * k, r.top * k); g.strokeStyle = 'red'; g.lineWidth = 2560 / r.width;
+      g.beginPath(); horizon.forEach(([x, y]) => g.lineTo(x, y)); g.stroke();
+      for (const leg of legs) { g.beginPath(); leg.forEach(([x, y]) => g.lineTo(x, y)); g.closePath(); g.stroke(); }
+      return { ...counts, png: c.toDataURL('image/png').split(',')[1] };
+    })`);
+    await writeFile(join(tmpdir(), `${name}.png`), Buffer.from(result.png, 'base64'));
+    delete result.png;
+    return result;
+  };
   for (const effect of only ?? ['negative', 'negative-invert', 'burn', 'leak', 'grain', 'cyanotype', 'dust', 'halftone', 'ripple', 'wind', 'enlarger']) {
     for (const [width, height, mobile] of [[1440, 900, false], [390, 844, true]]) {
       const label = `${effect} ${width}px`;
@@ -229,8 +279,25 @@ try {
       await shot(`about-${effect}-${width}`, width, height);
       // The dust changes only its specks' few pixels; its drawn count is checked below.
       assert.ok(diff(before, after) > (effect === 'dust' ? 0.2 : 2), `${label}: nothing changes around the pointer (${diff(before, after).toFixed(2)})`);
-      if (effect === 'wind') assert.ok(on.sky === 0 && await js(`window.aboutHeroGusts > 0`), `${label}: no gust from the pointer, or ${on.sky} pixels in the sky`);
-      else assert.notEqual(on.drawn, rest.drawn, `${label}: the canvas did not change`);
+      if (effect === 'wind') {
+        assert.ok(on.sky === 0 && await js(`window.aboutHeroGusts > 0`), `${label}: no gust from the pointer, or ${on.sky} pixels in the sky`);
+        // A stroke over the grass by the legs, across them: the grass around and between them moves,
+        // up to the horizon; the legs (jeans, shoes) and everything above the horizon stay still.
+        const legs = [await at(0.4, 0.71), await at(0.56, 0.71)];
+        for (let i = 0; i <= 8; i++) {
+          const x = Math.round(legs[0].x + (legs[1].x - legs[0].x) * i / 8), y = legs[0].y;
+          if (mobile) await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+          else await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+          await sleep(60);
+        }
+        await sleep(300);
+        const mask = await windMask();
+        assert.ok(mask.above === 0 && mask.legs === 0 && mask.gap > 200, `${label}: wind mask draws ${mask.above} pixels above the horizon, ${mask.legs} on the legs, alpha ${mask.gap} between them`);
+        const frames = await windFrames(`about-wind-${width}-diff`);
+        console.log(`${label} frame difference: ${JSON.stringify(frames)}`);
+        assert.ok(frames.above === 0 && frames.legs === 0, `${label}: ${frames.above} pixels changed above the horizon, ${frames.legs} on the legs`);
+        assert.ok(frames.grass > 1000 && frames.gap > frames.gapTotal * 0.05, `${label}: the grass barely moves (${frames.grass} pixels, ${frames.gap} of ${frames.gapTotal} between the legs)`);
+      } else assert.notEqual(on.drawn, rest.drawn, `${label}: the canvas did not change`);
       if (effect === 'dust') assert.ok(on.drawn < rest.drawn, `${label}: no dust blown away (${rest.drawn} → ${on.drawn})`);
       if (on.reach != null) assert.equal(on.outside, 0, `${label}: ${on.outside} pixels drawn beyond ${Math.round(on.reach)} px of the pointer`);
       if (!mobile) {
@@ -323,7 +390,7 @@ try {
   await send('Page.navigate', { url: URL_ABOUT });
   await wait(`document.querySelector('.about.is-shown .about-name') && document.querySelector('[data-dev-effect]')`, 'selector: mounted');
   await js(`document.querySelector('.about-hero').scrollIntoView({ block: 'start', behavior: 'instant' })`);
-  await wait(`window.aboutHeroEffect === 'lens'`, 'selector: the default is the lens');
+  await wait(`window.aboutHeroEffect === 'wind'`, 'selector: the default is the wind');
   assert.equal(await js(`getComputedStyle(document.querySelector('[data-dev-effect]')).display`), 'none', 'selector: shown by default');
   await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'E', code: 'KeyE', modifiers: 8, windowsVirtualKeyCode: 69 });
   await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'E', code: 'KeyE', modifiers: 8, windowsVirtualKeyCode: 69 });
