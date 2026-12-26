@@ -1369,17 +1369,17 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
         <img class="back-icon" src={sitePath('/close.svg')} alt="" />
       </button>
       {cursor.view()}
-      {/* A hairline ring that fills clockwise from the top, with the count inside: no word. The count
-          is hidden from screen readers, which would announce every step; they get the progress
-          bar's value instead. pathLength 100 makes the dash offset the percentage left, whatever
-          the radius. */}
+      {/* The RB67 logo over the film back's frame counter, counting 0 to 100: a strip of figures in
+          the window, each held, then rolled to the next over the last 30% of its step, as the back's
+          wheel turns while the lever winds (with reduced motion `percent` jumps, so it just steps).
+          The figures are hidden from screen readers, which would announce every step; they get the
+          progress bar's value instead. */}
       <div class="preloader" classList={{ 'is-done': loaded() }} aria-hidden={loaded()} onTransitionEnd={onPreloaderFaded}>
-        <div class="preloader-ring" role="progressbar" aria-label="Cargando colecciones" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress())}>
-          <svg class="preloader-dial" viewBox="0 0 100 100" aria-hidden="true">
-            <circle class="preloader-rail" cx="50" cy="50" r="49" />
-            <circle class="preloader-arc" cx="50" cy="50" r="49" pathLength="100" style={{ 'stroke-dashoffset': 100 - percent() }} />
-          </svg>
-          <span class="preloader-count" aria-hidden="true">{Math.round(percent())}</span>
+        <img class="preloader-mark" src={sitePath('/logo.svg')} alt="" />
+        <div class="preloader-window" role="progressbar" aria-label="Cargando colecciones" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress())}>
+          <div class="preloader-strip" aria-hidden="true" style={{ '--f': (() => { const p = percent(), whole = Math.floor(p), k = Math.max(0, (p - whole - 0.7) / 0.3); return whole + k * k * (3 - 2 * k); })() }}>
+            {Array.from({ length: 101 }, (_, i) => <span>{i}</span>)}
+          </div>
         </div>
       </div>
       {/* The arrows, a pair under the front photobook (under its pages while it is out): they browse the

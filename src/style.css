@@ -189,17 +189,17 @@ h1, .collection-title { margin: 2px 0 0; font-family: 'Fenice', Georgia, serif; 
 /* During a jump the controls go with the view, and come back with the intro. */
 .bottom-bar.is-leaving { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility .3s; }
 .bottom-bar.is-leaving .collection-arrow { visibility: hidden; }
-.preloader { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; pointer-events: none; transition: opacity .5s ease, visibility .5s ease; }
+.preloader { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; pointer-events: none; transition: opacity .5s ease, visibility .5s ease; }
 .preloader.is-done { opacity: 0; visibility: hidden; }
-/* The ring: a faint hairline rail and the ink arc over it, drawn from the top clockwise (the SVG is
-   turned a quarter back); the stroke is 1.3 of the 100 viewBox units, one CSS pixel at 78 px. */
-.preloader-ring { position: relative; display: grid; place-items: center; width: 78px; height: 78px; }
-.preloader-dial { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
-.preloader-rail, .preloader-arc { fill: none; stroke-width: 1.3; }
-.preloader-rail { stroke: color-mix(in srgb, var(--ink) 15%, var(--bg)); }
-.preloader-arc { stroke: var(--ink); stroke-dasharray: 100; }
+.preloader-mark { display: block; width: 132px; height: auto; margin-bottom: 34px; }
+/* The counter's window, a little recessed, with the index mark over it, as on the film back; the
+   strip of figures 0–100 slides up a window's height per figure (--f, set in main.tsx). */
+.preloader-window { position: relative; width: 56px; height: 40px; border: 1.3px solid var(--ink); border-radius: 7px; overflow: hidden; background: #f8f8f6; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .12); }
+.preloader-window::before { content: ''; position: absolute; left: 50%; top: -1px; translate: -50% 0; border: 4px solid transparent; border-top-color: var(--ink); z-index: 1; }
+.preloader-strip { display: grid; transform: translateY(calc(var(--f, 0) * -40px)); }
 /* Tabular figures, so the count doesn't shift as it changes. */
-.preloader-count { font: italic 400 23px/1 'Fenice', Georgia, serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+.preloader-strip span { display: grid; place-items: center; height: 40px; font: 500 21px/1 'Inter Tight', Arial, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (max-width: 650px) { .preloader-mark { width: 112px; margin-bottom: 28px; } }
 /* bajoelencuadre, the artists. These base rules are what phones build on (below); on desktop
    (min-width: 651px, further down) it is A24's white bar at the bottom centre, in the menu bar's
    place (hidden while reading) and under the arrows, its list opening upward from it. */

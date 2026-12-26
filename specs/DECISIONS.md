@@ -640,9 +640,14 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   «Desliza · mantén para girar» (Fenice 12 px, ink at 65%), hidden from screen readers;
   it fades after the first press on the row or 6 s and is never shown again (localStorage; where
   storage throws, it shows again next visit).
-- Loading screen: a hairline ring filling clockwise from the top with the count inside, 0 to 100
-  and no word ("Loading" and a plain bar until 31 October 2026), eased toward the real progress,
-  fading only once it shows 100; a `progressbar` for screen readers. Reduced motion, on every
+- Loading screen: the RB67 logo (`logo.svg`) over the Mamiya RB67 film back's frame counter, a
+  small recessed window with its index mark whose figures count 0 to 100, each held, then rolled
+  up to the next over the last 30% of its step (`design/loader/02-contador.html`, the owner's
+  choice), eased toward the real progress, fading only once it shows 100; no word, no «EXP.» or
+  «de 10» labels, no tenths ticks and no «Cargando colecciones · NN %» line (the owner removed
+  them from the design); a `progressbar` («Cargando colecciones») for screen readers. It replaced a
+  hairline ring filling clockwise with the count inside, which had replaced "Loading" and a plain
+  bar (31 October 2026); with reduced motion the figure just changes. Reduced motion, on every
   screen (phones used to play the motion regardless, on the grounds that the page is the motion;
   the UX review reversed that): the load-in flight is skipped (the row just shows), the scene's
   tweens are short or immediate, and the page's CSS keeps only .15 s opacity fades (no movement,
