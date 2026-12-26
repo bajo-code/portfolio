@@ -52,6 +52,52 @@ try {
   const diff = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
   const only = process.env.EFFECTS?.split(',');
 
+  // Under /about the gallery's controls (the masthead's title, the arrows) take no pointer: its top
+  // left corner and top strip are the page's, with no «Abrir …» bubble; once closed the title opens again.
+  for (const [width, height, mobile] of only ? [] : [[1440, 900, false], [390, 844, true]]) {
+    const label = `${width}px gallery under the page`;
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: mobile ? 2 : 1, mobile });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: mobile });
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    await send('Page.navigate', { url: URL_ABOUT });
+    await wait(`document.querySelector('.about.is-shown .about-name')`, `${label}: about shown`);
+    await sleep(800);
+    const points = await js(`(() => { const pts = [];
+      for (const el of document.querySelectorAll('.collection-title-button, .collection-info, .collection-arrow')) { const r = el.getBoundingClientRect(); if (r.width && r.height) for (const fx of [0.1, 0.5, 0.9]) for (const fy of [0.2, 0.5, 0.8]) pts.push([r.left + r.width * fx, r.top + r.height * fy]); }
+      for (const fx of [0.01, 0.1, 0.25, 0.5, 0.75]) for (const y of [4, 30, 60, 100, 140]) pts.push([innerWidth * fx, y]);
+      return pts.filter(([x, y]) => x >= 0 && y >= 0 && x < innerWidth && y < innerHeight); })()`);
+    assert.ok(points.length > 25, `${label}: ${points.length} points`);
+    const stray = await js(`${JSON.stringify(points)}.map(([x, y]) => [x, y, document.elementFromPoint(x, y)]).filter(([, , el]) => !el?.closest('.about, .site-nav')).map(([x, y, el]) => Math.round(x) + ',' + Math.round(y) + ' ' + (el?.className || el?.tagName))`);
+    assert.deepEqual(stray, [], `${label}: gallery controls under the page`);
+    if (!mobile) {
+      // The pointer over the title's corner: no bubble label or hover from it.
+      for (const [x, y] of points.slice(0, 9)) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y }); await sleep(60); }
+      await sleep(1500);
+      const hover = await js(`({ label: document.querySelector('.bubble-label')?.textContent ?? '', button: Boolean(document.querySelector('.bubble-body.is-button')), hovered: Boolean(document.querySelector('.masthead :hover, .bottom-bar :hover')) })`);
+      assert.ok(!/Abrir/.test(hover.label) && !hover.button && !hover.hovered, `${label}: the gallery answers the pointer ${JSON.stringify(hover)}`);
+    }
+    await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await wait(`location.pathname !== '/about' && !document.querySelector('.about.is-shown')`, `${label}: about closes`);
+    await wait(`(() => { const b = document.querySelector('.collection-title-button:enabled'); if (!b || b.closest('[inert]')) return false; const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })()`, `${label}: the title takes the pointer again`);
+    const before = await js('location.pathname');
+    const title = await js(`(() => { const r = document.querySelector('.collection-title-button').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+    // The row may still be settling from the page's fade (a press then does nothing): press again.
+    for (let i = 0; i < 20 && await js('location.pathname') === before; i++) {
+      if (mobile) {
+        await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [title] });
+        await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      } else {
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...title });
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...title, button: 'left', clickCount: 1 });
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...title, button: 'left', clickCount: 1 });
+      }
+      await sleep(500);
+    }
+    assert.notEqual(await js('location.pathname'), before, `${label}: the title does not open its collection`);
+    console.log(`${label} passed.`);
+  }
+
   for (const [width, height, mobile] of only ? [] : [[1440, 900, false], [390, 844, true]]) {
     for (const reduced of [false, true]) {
       const label = `${width}px ${reduced ? 'reduced motion' : 'motion'}`;

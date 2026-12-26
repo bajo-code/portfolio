@@ -1280,8 +1280,9 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
         )))}</defs>
       </svg>
       <div class="stage" classList={{ 'is-hidden': !revealed() || aboutVisible() || polaroidsOpen(), 'has-bubble': canBubble }} inert={aboutOpen() || polaroidsOpen() || undefined} ref={stage} role="region" aria-label="Galería interactiva de colecciones" {...cursor.surface} />
-      {/* Under the Polaroids page the gallery's controls take no input (inert: no clicks, focus or keys). */}
-      <header class="masthead" classList={{ 'is-hidden': !revealed() }} inert={polaroidsOpen() || undefined}>
+      {/* Under the Polaroids and about pages the gallery's controls take no input (inert: no clicks,
+          hover, focus or keys); the masthead sits over the about page and would catch its top. */}
+      <header class="masthead" classList={{ 'is-hidden': !revealed() }} inert={aboutOpen() || polaroidsOpen() || undefined}>
         {/* The front photobook's info in the top left corner, as A24's film table: its title, then
             ruled rows (the site's name is in the bar below). Each line slides up out of its mask
             on the old collection and up into it on the new one (--line staggers them), and is announced
@@ -1379,7 +1380,7 @@ function App(props: { catalog: Catalog; link: GalleryLink; jump: () => GalleryLi
       </div>
       {/* The arrows, a pair under the front photobook (under its pages while it is out): they browse the
           row, and turn the photobook's pages while it is out. */}
-      <footer class="bottom-bar" classList={{ 'is-reading': photobookOpen(), 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} inert={polaroidsOpen() || undefined}>
+      <footer class="bottom-bar" classList={{ 'is-reading': photobookOpen(), 'is-hidden': !revealed(), 'is-leaving': leaving() || aboutOpen() || polaroidsOpen() }} inert={aboutOpen() || polaroidsOpen() || undefined}>
         <button class="collection-arrow is-prev" ref={prevArrow} classList={{ 'is-shown': browsing() || pageArrows(), 'has-bubble': canBubble }} type="button"
           aria-label={photobookOpen() ? 'Páginas anteriores del fotolibro' : 'Colección anterior'} title={photobookOpen() ? 'Páginas anteriores del fotolibro' : 'Colección anterior'} disabled={photobookOpen() ? photobookPage().first <= 0 : active() === 0}
           inert={browsing() || pageArrows() ? undefined : true} onClick={() => (photobookOpen() ? scene?.turnPage(-1) : scene?.step(-1))} {...cursor.button}><img class="page-turn-icon" src={sitePath('/prev-arrow.svg')} alt="" /></button>

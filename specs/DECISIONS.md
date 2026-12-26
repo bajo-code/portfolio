@@ -368,6 +368,10 @@ paper's show-through and the phone's single layout stay as they are. The decisio
   (`public/images/about-hero.avif`, `.webp` fallback, 2560 × 1920, loaded lazily) with Facundo
   Cabral's poem in #141414, no box, in the sky of its upper right third, the attribution in italics;
   on phones (650 px and narrower) the sky is too small, so the poem follows the photo.
+  While the page shows, the gallery under it takes no input, as under the Polaroids page: the stage,
+  masthead and arrows are inert (the masthead sits above the page and its title caught the pointer
+  over `DIEGO BAJO` with its «Abrir …» bubble); the menu bar keeps working, and closing restores them
+  (`scripts/check-about-page.mjs`).
 - Over the hero, a mask effect (`src/aboutHero.ts`, raw WebGL 2, WebGL 1 where that is missing, no
   three.js; the site ships `wind`, below). The first was a glass lens like the Fujica 6x9's
   viewfinder. A soft circle (18% of the photo's shorter side, at
