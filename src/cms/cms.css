@@ -75,7 +75,8 @@ button.suggest { border: 0; background: none; padding: 0; text-align: left; font
 button.suggest:hover:not(:disabled) { background: none; color: var(--ink); }
 .card-actions { display: flex; gap: 6px; }
 
-.intro { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; margin: 16px 0 4px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) 260px 260px; gap: 16px; margin: 16px 0 4px; }
+.intro-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .intro textarea, .paste textarea { border: 1px solid var(--line); padding: 8px; background: none; resize: vertical; line-height: 1.5; }
 .intro textarea:focus, .paste textarea:focus { border-color: var(--ink); outline: none; }
 .intro-count { margin: 6px 0 0; font-size: 12px; color: var(--muted); }

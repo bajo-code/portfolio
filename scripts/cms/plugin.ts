@@ -47,7 +47,7 @@ const failUndo = (n: number) => (process.env.CMS_FAIL_UNDO ?? '').split(',').inc
 
 type Photo = { file?: string; caption?: string; hidden?: boolean; focus?: number[]; crop?: number[]; left?: string; right?: string; [key: string]: unknown };
 type Artist = { id: string; name: string; photos: Photo[] };
-type Intro = { photo?: string; text?: string; left?: string; right?: string; [key: string]: unknown };
+type Intro = { photo?: string; text?: string; caption?: string; focus?: number[]; crop?: number[]; left?: string; right?: string; [key: string]: unknown };
 type Collection = { id: string; title: string; year?: string; kind?: string; soon?: boolean; intro?: Intro; artists?: Artist[]; cover?: string; coverSmall?: string; photobookBack?: string; poem?: string; [key: string]: unknown };
 type About = { poem: string[]; poemAuthor: string };
 type Catalog = { collections: Collection[]; polaroids?: { open?: boolean; hidden?: string[] }; about?: About; [key: string]: unknown };
@@ -185,10 +185,16 @@ export function applyChanges(catalog: Catalog, body: unknown): { touched: string
       if (collection.kind === 'about-frame') fail('El marco (sobre mí) no se bloquea');
       if (change.soon) collection.soon = true; else delete collection.soon;
     }
+    // The intro's text and its photo's framing (S2 of odd/tasks/site-tweaks-2.md), each optional.
     if ('intro' in change) {
-      const intro = keysOnly(change.intro, ['text'], 'entrada');
-      if (!collection.intro || typeof collection.intro !== 'object') fail(`${collection.id}: no tiene página de entrada (intro)`);
-      collection.intro!.text = introText(intro.text);
+      const edit = keysOnly(change.intro, ['text', 'focus', 'crop'], 'entrada');
+      const intro = collection.intro && typeof collection.intro === 'object' ? collection.intro : fail(`${collection.id}: no tiene página de entrada (intro)`);
+      if ('text' in edit) intro.text = introText(edit.text);
+      for (const field of ['focus', 'crop'] as const) {
+        if (!(field in edit)) continue;
+        const value = field === 'focus' ? focusOf(edit.focus) : cropOf(edit.crop);
+        if (value) intro[field] = value; else delete intro[field];
+      }
     }
     const photos = change.photos ?? [];
     if (!Array.isArray(photos)) fail('fotos: se esperaba una lista');
@@ -375,14 +381,40 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         const dir = path.join(sourceDir, collection, artist);
         const name = (await readdir(dir).catch(() => [] as string[])).find((item) => ORIGINAL.test(item) && item.replace(/\.[^.]+$/, '') === file);
         if (!name) return fail(`${collection}/${artist}/${file}: no está su original en source/collections (en este equipo)`, 404);
+        return sized(path.join(dir, name));
+      }
+      const sized = async (file: string) => {
         const sharp = (await import('sharp')).default;
-        const meta = await sharp(path.join(dir, name)).metadata();
+        const meta = await sharp(file).metadata();
         const { width, height } = (meta as { autoOrient?: { width: number; height: number } }).autoOrient ?? meta;
-        return { path: path.join(dir, name), width: width ?? 0, height: height ?? 0 };
+        return { path: file, width: width ?? 0, height: height ?? 0 };
+      };
+      // A collection's intro photo, source/collections/<collection>/<intro.photo>.<ext> beside the artists' folders
+      // (the generator's lookup); null when it is not on this machine.
+      const isImage = (name: string) => UPLOAD_EXT.test(path.extname(name).slice(1).toLowerCase());
+      async function introFile(collection: Collection) {
+        const stem = collection.intro?.photo, dir = path.join(sourceDir, collection.id);
+        const name = (await readdir(dir).catch(() => [] as string[])).find((item) => isImage(item) && item.replace(/\.[^.]+$/, '') === stem);
+        return name ? path.join(dir, name) : null;
+      }
+      async function introOriginal(collection: Collection) {
+        const file = await introFile(collection);
+        return file ? sized(file) : fail(`${collection.id}: no está la foto de entrada en source/collections (en este equipo)`, 404);
       }
       const cropInside = (crop: number[] | null | undefined, size: { width: number; height: number }, what: string) => {
         if (crop && (crop[0] + crop[2] > size.width || crop[1] + crop[3] > size.height)) fail(`encuadre de ${what}: el recorte se sale de la foto (${size.width} × ${size.height})`);
       };
+      // What «Encuadre» frames: a photo (collection, artist, file) or, with intro: true, a collection's intro photo.
+      async function frameTarget(catalog: Catalog, body: Record<string, unknown>) {
+        if (body.intro === undefined) {
+          const { collection, artist, photo, file } = findPhoto(catalog, body);
+          return { entry: photo as Photo | Intro, source: await original(collection.id, artist.id, file), what: file };
+        }
+        if (body.intro !== true || body.artist !== undefined || body.file !== undefined) fail('encuadre: intro debe ser true, sin artista ni foto');
+        const collection = catalog.collections.find((item) => item.id === id(body.collection, 'colección')) ?? fail('colección: no existe', 404);
+        const intro = collection.intro && typeof collection.intro === 'object' ? collection.intro : fail(`${collection.id}: no tiene página de entrada (intro)`, 404);
+        return { entry: intro as Photo | Intro, source: await introOriginal(collection), what: 'la foto de entrada' };
+      }
       // A photo entry named by collection, artist and file, from the request.
       const findPhoto = (catalog: Catalog, body: Record<string, unknown>) => {
         const collection = catalog.collections.find((item) => item.id === id(body.collection, 'colección')) ?? fail('colección: no existe', 404);
@@ -612,7 +644,11 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
             cover: typeof collection.cover === 'string' ? await versioned(path.join(publicDir, collection.id, collection.cover), `/__cms/img/${collection.id}/${collection.cover}`) : null,
             photobookBack: typeof collection.photobookBack === 'string' ? await versioned(path.join(publicDir, collection.id, collection.photobookBack), `/__cms/img/${collection.id}/${collection.photobookBack}`) : null,
             poem: collection.kind === 'letter' && typeof collection.poem === 'string' ? await readFile(letterFile(catalog, collection.id), 'utf8').then((text) => text.replace(/\r\n?/g, '\n').trim(), () => '') : null,
-            intro: collection.intro && typeof collection.intro === 'object' ? { text: collection.intro.text ?? '', thumb: await introThumb(collection) } : null,
+            // thumb: the text page (intro-l), photo: the photo page (intro-r), as generated.
+            intro: collection.intro && typeof collection.intro === 'object' ? {
+              text: collection.intro.text ?? '', thumb: await introPage(collection, collection.intro.left), photo: await introPage(collection, collection.intro.right),
+              focus: collection.intro.focus ?? null, crop: collection.intro.crop ?? null, hasPhoto: (await introFile(collection)) !== null,
+            } : null,
             artists: await Promise.all((collection.artists ?? []).map(async (artist) => ({
               id: artist.id, name: artist.name,
               photos: await Promise.all(artist.photos.map(async (photo) => ({
@@ -625,13 +661,8 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         };
       }
 
-      // The intro's text page as generated, versioned by its time so a redrawn page is fetched again.
-      async function introThumb(collection: Collection) {
-        const page = collection.intro?.right;
-        if (typeof page !== 'string') return null;
-        const time = await stat(path.join(publicDir, collection.id, page)).then((s) => Math.round(s.mtimeMs), () => null);
-        return time === null ? null : `/__cms/img/${collection.id}/${page}?v=${time}`;
-      }
+      // An intro page as generated, versioned by its time so a redrawn page is fetched again.
+      const introPage = (collection: Collection, page: unknown) => (typeof page === 'string' ? versioned(path.join(publicDir, collection.id, page), `/__cms/img/${collection.id}/${page}`) : null);
 
       // The intro's text page drawn by the generator itself (this copy's scripts/build-photobook-pages.mjs),
       // without writing anything: how much of its 2:3 box the text fills, and a small picture of it.
@@ -643,7 +674,7 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
       let font: Promise<unknown> | null = null;
       async function measureIntro(title: string, text: string, picture: boolean) {
         const gen = await (generator ??= import(pathToFileURL(path.join(root, 'scripts', 'build-photobook-pages.mjs')).href));
-        const box = gen.boxOn('portrait', 'r');
+        const box = gen.boxOn('portrait', 'l');
         let sheet;
         try {
           sheet = await gen.introTextPage(await (font ??= gen.loadFont(path.join(root, 'source', 'fonts', 'Archivo-Regular.ttf'))), title, text);
@@ -679,13 +710,12 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
       const notWhileBusy = () => { if (busy) fail('Se está guardando: espera a que termine para ver el encuadre.', 409); };
       async function framePreview(request: IncomingMessage) {
         notWhileBusy();
-        const body = keysOnly(await readJson(request), ['collection', 'artist', 'file', 'focus', 'crop', 'caption'], 'vista previa');
-        const { collection, artist, photo, file } = findPhoto((await readCatalog()).catalog, body);
-        const focus = body.focus === undefined ? photo.focus ?? null : focusOf(body.focus);
-        const crop = body.crop === undefined ? photo.crop ?? null : cropOf(body.crop);
-        const caption = body.caption === undefined ? photo.caption ?? '' : plain(body.caption, 'pie de foto', LIMITS.caption);
-        const source = await original(collection.id, artist.id, file);
-        cropInside(crop, source, file);
+        const body = keysOnly(await readJson(request), ['collection', 'artist', 'file', 'intro', 'focus', 'crop', 'caption'], 'vista previa');
+        const { entry, source, what } = await frameTarget((await readCatalog()).catalog, body);
+        const focus = body.focus === undefined ? entry.focus ?? null : focusOf(body.focus);
+        const crop = body.crop === undefined ? entry.crop ?? null : cropOf(body.crop);
+        const caption = body.caption === undefined ? entry.caption ?? '' : plain(body.caption, 'pie de foto', LIMITS.caption);
+        cropInside(crop, source, what);
         const gen = await (generator ??= import(pathToFileURL(path.join(root, 'scripts', 'build-photobook-pages.mjs')).href));
         const fontLoaded = await (font ??= gen.loadFont(path.join(root, 'source', 'fonts', 'Archivo-Regular.ttf')));
         const sharp = (await import('sharp')).default;
@@ -700,8 +730,8 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
       // The original, upright and at most 1600 px, for the framing view (originals can be 30 MB TIFFs).
       async function originalImage(query: URLSearchParams, response: ServerResponse) {
         notWhileBusy();
-        const { collection, artist, file } = findPhoto((await readCatalog()).catalog, { collection: query.get('collection'), artist: query.get('artist'), file: query.get('file') });
-        const source = await original(collection.id, artist.id, file);
+        const target = query.get('intro') === '1' ? { collection: query.get('collection'), intro: true } : { collection: query.get('collection'), artist: query.get('artist'), file: query.get('file') };
+        const { source } = await frameTarget((await readCatalog()).catalog, target);
         const sharp = (await import('sharp')).default;
         const body = await sharp(source.path).rotate().resize(1600, 1600, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
         response.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'no-cache' });
@@ -752,6 +782,50 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         pending.get(collection.id)!.add(saved);
         if (!artists.includes(artist)) { artists.push(artist); await writeCatalog(catalog); }
         return { saved, artist: { id: artist.id, name: artist.name } };
+      }
+
+      // «Cambiar foto de entrada» (S2 of odd/tasks/site-tweaks-2.md): the new photo saved as
+      // source/collections/<id>/intro.<ext>, the one it replaces (and any other intro.*) moved to
+      // source/.cms-rejected/<id>/ (kept, never deleted). Its framing was for the old photo, so it goes; the
+      // collection is pending, so the next Guardar redraws the page (and «Descartar subida» can set it aside).
+      async function uploadIntroPhoto(request: IncomingMessage, query: URLSearchParams) {
+        const { catalog } = await readCatalog();
+        const collection = catalog.collections.find((item) => item.id === id(query.get('collection'), 'colección')) ?? fail('colección: no existe', 404);
+        const intro = collection.intro && typeof collection.intro === 'object' ? collection.intro : fail(`${collection.id}: no tiene página de entrada (intro)`);
+        const filename = plain(query.get('filename') ?? '', 'archivo', 200, true);
+        const ext = path.extname(filename).slice(1).toLowerCase();
+        if (!UPLOAD_EXT.test(ext)) fail('Formato no admitido: jpg, jpeg, png, tif, tiff o webp');
+        const body = await readBody(request, MAX_UPLOAD);
+        checkKind(body, ext);
+        const dir = path.join(sourceDir, collection.id);
+        await mkdir(dir, { recursive: true });
+        // Written first under a name the generator skips, so a failed write moves nothing.
+        const temp = path.join(dir, `.cms-intro-${process.pid}.tmp`);
+        await writeFile(temp, body);
+        const moved: string[] = [];
+        try {
+          const stems = new Set(['intro', intro.photo]);
+          for (const name of await readdir(dir)) {
+            if (!isImage(name) || !stems.has(name.replace(/\.[^.]+$/, ''))) continue;
+            let target = path.join(rejectedDir, collection.id, name);
+            await mkdir(path.dirname(target), { recursive: true });
+            if (await exists(target)) target = target.replace(/(\.[^.]+)$/, `-${Date.now()}$1`);
+            await rename(path.join(dir, name), target);
+            moved.push(path.relative(root, target).split(path.sep).join('/'));
+          }
+          await rename(temp, path.join(dir, `intro.${ext}`));
+        } catch (error) {
+          await rm(temp, { force: true }).catch(() => {});
+          fail(`No se pudo guardar la foto de entrada (${error instanceof Error ? error.message : String(error)})${moved.length ? `; la anterior está en ${moved.join(', ')}` : ''}.`, 500);
+        }
+        intro.photo = 'intro';
+        delete intro.focus;
+        delete intro.crop;
+        await writeCatalog(catalog);
+        const saved = `source/collections/${collection.id}/intro.${ext}`;
+        if (!pending.has(collection.id)) pending.set(collection.id, new Set());
+        pending.get(collection.id)!.add(saved);
+        return { saved, moved };
       }
 
       // S16 «Nueva colección»: a photobook entry at the position given among the photobooks (the letter and the
@@ -950,6 +1024,7 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         const body = await readJson(request);
         const { catalog } = await readCatalog();
         const introBefore = new Map(catalog.collections.map((item) => [item.id, item.intro?.text]));
+        const introCropBefore = new Map(catalog.collections.map((item) => [item.id, JSON.stringify(item.intro?.crop)]));
         const photosOf = () => catalog.collections.flatMap((c) => (c.artists ?? []).flatMap((a) => a.photos.map((p) => ({ c, a, p }))));
         const cropBefore = new Map(photosOf().map(({ p }) => [p, JSON.stringify(p.crop)]));
         const hiddenBefore = new Set(catalog.polaroids?.hidden ?? []);
@@ -965,6 +1040,11 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         // A changed crop must lie inside its original, or the generator would stop on it.
         for (const { c, a, p } of photosOf()) {
           if (p.crop && JSON.stringify(p.crop) !== cropBefore.get(p)) cropInside(p.crop, await original(c.id, a.id, p.file!), p.file!);
+        }
+        // A changed intro crop must lie inside its photo.
+        for (const collection of catalog.collections) {
+          const crop = collection.intro?.crop;
+          if (crop && JSON.stringify(crop) !== introCropBefore.get(collection.id)) cropInside(crop, await introOriginal(collection), 'la foto de entrada');
         }
         // A changed intro text must fit its page, or the generator would stop on it.
         for (const collection of catalog.collections) {
@@ -1241,7 +1321,7 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
           if (route === 'GET /original') return await originalImage(url.searchParams, response);
           if (route === 'GET /history') return send(response, 200, await history());
           if (route === 'GET /site-img') return await siteImage(url.searchParams, request, response);
-          if (!['POST /upload', 'POST /save', 'POST /publish', 'POST /discard', 'POST /revert', 'POST /collection', 'POST /cover', 'POST /polaroid', 'POST /polaroid-trash', 'POST /about-photo', 'POST /recover'].includes(route)) fail('No existe', 404);
+          if (!['POST /upload', 'POST /save', 'POST /publish', 'POST /discard', 'POST /revert', 'POST /collection', 'POST /cover', 'POST /polaroid', 'POST /polaroid-trash', 'POST /about-photo', 'POST /intro-photo', 'POST /recover'].includes(route)) fail('No existe', 404);
           if (busy) fail('Hay otra operación en curso; espera a que termine.', 409);
           busy = true;
           try {
@@ -1259,6 +1339,7 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
             if (route === 'POST /polaroid-trash') return send(response, 200, await trashPolaroid(request));
             if (route === 'POST /about-photo') return send(response, 200, await aboutPhoto(request, url.searchParams));
             if (route === 'POST /upload') return send(response, 200, await upload(request, url.searchParams));
+            if (route === 'POST /intro-photo') return send(response, 200, await uploadIntroPhoto(request, url.searchParams));
             if (route === 'POST /save') return await save(request, response);
             if (route === 'POST /discard') return send(response, 200, await discard(request));
             if (route === 'POST /revert') return send(response, 200, await revert(request));

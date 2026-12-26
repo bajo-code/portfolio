@@ -19,8 +19,8 @@
 // Pages whose original and entry are unchanged are skipped (source/collections/.pages-cache.json).
 //
 // A collection's `intro` ({ photo, text, caption?, focus?, crop? }) is its intro spread, first after the cover:
-// the photo (source/collections/<id>/<photo>.jpg|…, beside the artists' folders) as a left page, intro-l.webp,
-// and the collection's title and the text set in Archivo inside a right page's 2:3 box, intro-r.webp; the
+// the collection's title and the text set in Archivo inside a left page's 2:3 box, intro-l.webp, then the photo
+// (source/collections/<id>/<photo>.jpg|…, beside the artists' folders) as a right page, intro-r.webp; the
 // script adds their paths (left, right) to the entry. Without an `intro` its pages go.
 // See source/collections/README.md.
 import sharp from 'sharp';
@@ -50,7 +50,7 @@ export function boxOn(kind, side) {
   return { left: side === 'l' ? LAYOUT.size - gutter - width : gutter, top, width, height };
 }
 // The intro's text page, in the sheet's pixels: the title line, then the paragraphs set ragged right from the
-// right page's 2:3 box's top left (the photo's box mirrored on the facing page), in the caption's colour.
+// left page's 2:3 box's top left (the photo's box mirrored on the facing page), in the caption's colour.
 export const INTRO = { title: { size: 40, tracking: 40 }, body: { size: 54, tracking: 0, leading: 84 }, gap: 2 };
 // The page's size as drawn.
 export const PAGE = 1024;
@@ -307,11 +307,11 @@ export async function composePage(file, photo, font, side) {
   return sharp({ create: { width: LAYOUT.size, height: LAYOUT.size, channels: 3, background: LAYOUT.paper } }).composite(layers).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 }
 
-// The intro's text page: a right page's sheet with the title line and the text, its paragraphs split at blank
+// The intro's text page: a left page's sheet with the title line and the text, its paragraphs split at blank
 // lines and wrapped at spaces to its 2:3 box's width. Throws when the text does not fit the box.
 // shortcut: no hyphenation or justification; a word wider than the box runs out of it (none is, in prose).
 export function introTextPage(font, title, text) {
-  const box = boxOn('portrait', 'r'), x = box.left, { body } = INTRO;
+  const box = boxOn('portrait', 'l'), x = box.left, { body } = INTRO;
   const lines = [];
   let baseline = box.top + INTRO.title.size;
   if (title?.trim()) {
@@ -379,11 +379,12 @@ async function main() {
       else {
         collection.intro = { ...owner, left: introPages[0], right: introPages[1] };
         const original = path.join(sourceDir, collectionId, name);
-        const hash = createHash('sha1').update(`${VERSION}\n${collection.title}\n${JSON.stringify(owner)}\n`).update(await readFile(original)).digest('hex');
+        // 'text-photo': the spread's order (text left, photo right), so a spread cached in the old order is redrawn alone.
+        const hash = createHash('sha1').update(`${VERSION}\ntext-photo\n${collection.title}\n${JSON.stringify(owner)}\n`).update(await readFile(original)).digest('hex');
         if (cache[introKey] === hash && (await Promise.all(introOutputs.map((out) => readFile(out).then(() => true, () => false)))).every(Boolean)) skipped++;
         else {
-          await writePage(await composePage(original, owner, font, 'l'), introOutputs[0], 'l');
-          await writePage(await introTextPage(font, collection.title, owner.text), introOutputs[1], 'r');
+          await writePage(await introTextPage(font, collection.title, owner.text), introOutputs[0], 'l');
+          await writePage(await composePage(original, owner, font, 'r'), introOutputs[1], 'r');
           cache[introKey] = hash;
           drawn++;
           console.log(`  ${introKey}`);

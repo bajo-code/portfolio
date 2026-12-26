@@ -19,7 +19,9 @@
 // drawn again, the framing (S14: the original, a preview drawn by the generator without writing, focus and
 // crop validated, saved and cleared) and the reorder (S15: originals renumbered, a failure halfway rolled
 // back, captions and framing following their photo, the old pages removed, the artists' order).
-// Screenshots of /admin/ (grid, table and framing) at 1440 × 900 go to the system temp directory (Chrome; CHROME to override).
+// Then S2 of odd/tasks/site-tweaks-2.md: the intro spread as text (intro-l) then photo (intro-r), the intro
+// photo's framing and «Cambiar foto de entrada» (the old photo moved to source/.cms-rejected/).
+// Screenshots of /admin/ (grid, table, framing and the intro's framing) at 1440 × 900 go to the system temp directory (Chrome; CHROME to override).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -467,10 +469,10 @@ setInterval(() => console.log('generando'), 50);
   // --- S11: the intro text. ---
   let stateMuestra = (await api('GET', 'state')).body.collections.find((c) => c.id === 'muestra');
   assert.equal(stateMuestra.intro.text, 'Primer párrafo de prueba.\n\nSegundo.');
-  assert.match(stateMuestra.intro.thumb, /^\/__cms\/img\/muestra\/intro-r\.webp\?v=\d+$/);
+  assert.match(stateMuestra.intro.thumb, /^\/__cms\/img\/muestra\/intro-l\.webp\?v=\d+$/, 'the text page is the left one (S2 of site-tweaks-2)');
   assert.equal((await fetch(`${base}${stateMuestra.intro.thumb}`)).headers.get('content-type'), 'image/webp');
   assert.equal((await api('GET', 'state')).body.collections.find((c) => c.id === 'otra').intro, null);
-  const introPage = path.join(root, 'public/collections/muestra/intro-r.webp');
+  const introPage = path.join(root, 'public/collections/muestra/intro-l.webp');
   const introTime = statSync(introPage).mtimeMs;
   const textBeforePreview = jsonText();
   let preview = await api('POST', 'intro-preview', { collection: 'muestra', text: 'Un texto corto.\n\nDos párrafos.' });
@@ -1043,10 +1045,77 @@ setInterval(() => console.log('generando'), 50);
   assert.ok(['l', 'r'].every((side) => existsSync(path.join(pagesDir, `04-dos-${side}.webp`))), 'shown again, its pages are drawn');
   ok('a hidden photo shown again gets its pages on the next Guardar');
 
+  // --- S2 (odd/tasks/site-tweaks-2.md): the intro spread is the text (intro-l), then the photo (intro-r); the photo
+  // is framed like any other and replaced with «Cambiar foto de entrada…», the old one moved aside, never deleted. ---
+  const introDir = path.join(root, 'source/collections/muestra');
+  const introPhotoFile = path.join(root, 'public/collections/muestra/intro-r.webp');
+  const introState = async () => (await api('GET', 'state')).body.collections.find((c) => c.id === 'muestra').intro;
+  const intro = await introState();
+  assert.match(intro.thumb, /^\/__cms\/img\/muestra\/intro-l\.webp\?v=\d+$/);
+  assert.match(intro.photo, /^\/__cms\/img\/muestra\/intro-r\.webp\?v=\d+$/);
+  assert.deepEqual([intro.focus, intro.crop, intro.hasPhoto], [null, null, true]);
+  assert.equal((await api('GET', 'state')).body.collections.find((c) => c.id === 'otra').intro, null);
+  const introOriginal = await fetch(`${base}/__cms/original?collection=muestra&intro=1`);
+  assert.equal(introOriginal.headers.get('content-type'), 'image/webp');
+  const introMeta = await sharp(Buffer.from(await introOriginal.arrayBuffer())).metadata();
+  assert.deepEqual([introMeta.width, introMeta.height], [400, 600]);
+  // The 400 × 600 photo (#556b2f) on the right page at 480: as tall as the 2:3 box, centred 1358 px from the spine (so about 106–360).
+  const isIntro = (rgb) => Math.abs(rgb[0] - 0x55) < 20 && Math.abs(rgb[1] - 0x6b) < 20 && Math.abs(rgb[2] - 0x2f) < 20;
+  const introTextBefore = muestra().intro.text;
+  const textBeforeIntroFrame = jsonText();
+  frame = await api('POST', 'frame-preview', { collection: 'muestra', intro: true });
+  assert.equal(frame.status, 200, JSON.stringify(frame.body));
+  assert.deepEqual([frame.body.width, frame.body.height], [400, 600]);
+  assert.ok(isIntro(await pagePixel(frame.body.pages.r, 230, 240)) && !isIntro(await pagePixel(frame.body.pages.r, 60, 240)), 'the intro photo drawn on the right page, toward the spine');
+  assert.equal(jsonText(), textBeforeIntroFrame, 'an intro preview writes nothing');
+  await rejects('intro preview naming a photo too', api('POST', 'frame-preview', { collection: 'muestra', intro: true, artist: 'ana_perez' }), 400, /intro debe ser true/);
+  await rejects('intro preview with a crop outside its photo', api('POST', 'frame-preview', { collection: 'muestra', intro: true, crop: [300, 0, 200, 100] }), 400, /se sale de la foto \(400 × 600\)/);
+  await rejects('intro preview of a collection without one', api('POST', 'frame-preview', { collection: 'otra', intro: true }), 404);
+  await rejects('intro original of a collection without one', raw('GET', '/__cms/original?collection=otra&intro=1'), 404);
+  await rejects('intro crop outside its photo', api('POST', 'save', { collections: [{ id: 'muestra', intro: { crop: [300, 0, 200, 100] } }] }), 400, /se sale de la foto/);
+  await rejects('intro focus out of range', api('POST', 'save', { collections: [{ id: 'muestra', intro: { focus: [2, 0] } }] }), 400, /focus/);
+  let introPhotoTime = statSync(introPhotoFile).mtimeMs;
+  await save([{ id: 'muestra', intro: { focus: [0.5, 0.25] } }]);
+  assert.deepEqual([muestra().intro.focus, muestra().intro.text], [[0.5, 0.25], introTextBefore], 'the framing saved, the text kept');
+  assert.deepEqual((await introState()).focus, [0.5, 0.25]);
+  assert.ok(statSync(introPhotoFile).mtimeMs > introPhotoTime, 'the photo page redrawn');
+  ok('intro photo framing: state (text page intro-l, photo page intro-r), the original, a right-page preview without writing, validated, saved and redrawn');
+
+  const introUpload = (query, bytes) => api('POST', `intro-photo?${new URLSearchParams(query)}`, bytes, { 'Content-Type': 'application/octet-stream' });
+  await rejects('intro photo for a collection without an intro', introUpload({ collection: 'otra', filename: 'a.png' }, png), 400, /no tiene página de entrada/);
+  await rejects('intro photo in an unsupported format', introUpload({ collection: 'muestra', filename: 'a.gif' }, png), 400, /Formato no admitido/);
+  await rejects('intro photo whose bytes are not its extension', introUpload({ collection: 'muestra', filename: 'a.jpg' }, png), 400, /no es una imagen/);
+  await rejects('intro photo of a bad collection id', introUpload({ collection: '../muestra', filename: 'a.png' }, png), 400);
+  assert.ok(existsSync(path.join(introDir, 'intro.jpg')), 'a refused upload moves nothing');
+  result = await introUpload({ collection: 'muestra', filename: 'Nueva foto.png' }, png);
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.deepEqual(result.body, { saved: 'source/collections/muestra/intro.png', moved: ['source/.cms-rejected/muestra/intro.jpg'] });
+  assert.ok(existsSync(path.join(root, 'source/.cms-rejected/muestra/intro.jpg')) && !existsSync(path.join(introDir, 'intro.jpg')) && existsSync(path.join(introDir, 'intro.png')), 'the old photo moved aside, the new one in its place');
+  assert.deepEqual(muestra().intro, { photo: 'intro', text: introTextBefore, left: 'intro-l.webp', right: 'intro-r.webp' }, 'the old photo\'s framing goes');
+  assert.deepEqual((await api('GET', 'state')).body.pending, ['muestra']);
+  await rejects('publish before the new intro photo is drawn', api('POST', 'publish', { summary: 'x' }), 409, /sin regenerar/);
+  introPhotoTime = statSync(introPhotoFile).mtimeMs;
+  await save([]);
+  assert.deepEqual((await api('GET', 'state')).body.pending, []);
+  assert.ok(statSync(introPhotoFile).mtimeMs > introPhotoTime, 'Guardar redrew the photo page');
+  {
+    // The new 500 × 500 photo (#40a050) on the 1024 px right page, round sheet x 1358 (497).
+    // From a buffer: sharp would keep the file open, and Windows cannot replace an open file.
+    const { data, info } = await sharp(readFileSync(introPhotoFile)).raw().toBuffer({ resolveWithObject: true });
+    const at = (x, y) => [...data.subarray((y * info.width + x) * info.channels, (y * info.width + x) * info.channels + 3)];
+    assert.ok(Math.abs(at(497, 512)[0] - 0x40) < 20 && Math.abs(at(497, 512)[1] - 0xa0) < 20, `the new photo on intro-r (${at(497, 512)})`);
+  }
+  result = await introUpload({ collection: 'muestra', filename: 'otra.jpg' }, new Uint8Array(await sample(300, 450, '#a04030').jpeg().toBuffer()));
+  assert.deepEqual(result.body, { saved: 'source/collections/muestra/intro.jpg', moved: ['source/.cms-rejected/muestra/intro.png'] });
+  assert.ok(['intro.jpg', 'intro.png'].every((name) => existsSync(path.join(root, 'source/.cms-rejected/muestra', name))), 'every replaced photo kept');
+  await save([]);
+  assert.deepEqual((await api('GET', 'state')).body.pending, []);
+  ok('«Cambiar foto de entrada»: validated, saved as intro.<ext>, the old one moved to source/.cms-rejected (never deleted), its framing cleared, pending until Guardar redraws intro-r');
+
   // --- A look at the panel. ---
   const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   if (existsSync(chrome)) {
-    for (const [name, query] of [['cms-admin-1440.png', ''], ['cms-admin-table-1440.png', '?vista=tabla'], ['cms-admin-frame-1440.png', '?encuadre=muestra/ana_perez/02-uno']]) {
+    for (const [name, query] of [['cms-admin-1440.png', ''], ['cms-admin-table-1440.png', '?vista=tabla'], ['cms-admin-frame-1440.png', '?encuadre=muestra/ana_perez/02-uno'], ['cms-admin-intro-frame-1440.png', '?encuadre=muestra/intro']]) {
       const shot = path.join(tmpdir(), name);
       const profile = path.join(tmp, 'chrome');
       spawnSync(chrome, ['--headless=new', '--no-first-run', `--user-data-dir=${profile}`, '--window-size=1440,900', '--hide-scrollbars', '--virtual-time-budget=8000', `--screenshot=${shot}`, `${base}/admin/${query}`], { stdio: 'ignore', timeout: 60000 });

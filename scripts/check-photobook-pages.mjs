@@ -3,8 +3,8 @@
 // `temporal` (source/collections/temporal/ and public/collections/temporal/, both removed with its
 // collection.json entry and cache keys at the end, even on failure): the measured Modern Color geometry
 // (boxes toward the spine, mirrored on the left and right sheets; a photo sized by its long side, whole) and caption, the -l/-r pages, collection.json's lists (names and captions kept, a new artist's
-// placeholder name), the cache, focus and crop, hidden, a removed original, and the intro spread (its photo
-// and text pages, removed with its entry). With the dev server up
+// placeholder name), the cache, focus and crop, hidden, a removed original, and the intro spread (its text
+// page, then its photo page, removed with its entry). With the dev server up
 // (TEST_URL, CHROME to override) it also opens the collection in headless Chrome: its pages in the
 // photobook, the hidden one left out, and the artist list. SHOT=<file.png> saves the first spread.
 import assert from 'node:assert/strict';
@@ -287,7 +287,8 @@ try {
   assert.ok(squarePages.every((f) => existsSync(f)), 'showing it again draws its pages');
   console.log('Runs: lists, names, captions, cache, owner edits, hidden (not drawn, shown again drawn) and a removed original passed.');
 
-  // The intro spread: its text set inside a right page's 2:3 box (616–2100 from the spine, top 224), on the paper.
+  // The intro spread, the text first and then the photo (S2 of odd/tasks/site-tweaks-2.md): its text set inside a
+  // left page's 2:3 box (616–2100 from the spine, so x 700–2184, top 224), on the paper; its photo in a right page's.
   const P = BOX.portrait;
   const introText = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.\n\nDuis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur: cigüeña, ñandú, canción.';
   {
@@ -298,9 +299,9 @@ try {
       const o = (y * 2800 + x) * 3;
       if ([0, 1, 2].some((i) => Math.abs(data[o + i] - paper[i]) > 30)) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); darkest = Math.min(darkest, data[o]); rows.add(y); }
     }
-    assert.ok(minX >= P.r[0] && maxX < P.r[2] && minY >= P.r[1] && maxY < P.r[3], `the text inside the right page's 2:3 box, its ink at x ${minX}–${maxX}, y ${minY}–${maxY}`);
-    assert.ok(minX - P.r[0] <= 6, `the text set from the box's left edge, at ${minX}`);
-    assert.ok(maxX > P.r[0] + (P.r[2] - P.r[0]) * 0.8, `the lines run across the box, to ${maxX}`);
+    assert.ok(minX >= P.l[0] && maxX < P.l[2] && minY >= P.l[1] && maxY < P.l[3], `the text inside the left page's 2:3 box, its ink at x ${minX}–${maxX}, y ${minY}–${maxY}`);
+    assert.ok(minX - P.l[0] <= 6, `the text set from the box's left edge, at ${minX}`);
+    assert.ok(maxX > P.l[0] + (P.l[2] - P.l[0]) * 0.8, `the lines run across the box, to ${maxX}`);
     near([darkest, darkest, darkest], ink, 3, 'the text in #2B2B2B');
     // Lines: runs of inked rows; the title, then the wrapped paragraphs.
     let lines = 0;
@@ -315,24 +316,24 @@ try {
   assert.match(run(), /^1 pages drawn, 3 unchanged, 0 removed; collection.json updated$/);
   assert.deepEqual((await temporal()).intro, { photo: 'intro', text: introText, left: 'intro-l.webp', right: 'intro-r.webp' }, 'the intro entry names its pages');
   {
-    const [photoBox, box] = [P.l, P.r].map((b) => b.map((v) => v * PAGE / 2800));
+    const [box, photoBox] = [P.l, P.r].map((b) => b.map((v) => v * PAGE / 2800));
     const inBox = (x, y, margin) => x >= box[0] - margin && x < box[2] + margin && y >= box[1] - margin && y < box[3] + margin;
-    const left = await pixels(introFile('l')), right = await pixels(introFile('r'));
-    for (const { info } of [left, right]) assert.deepEqual([info.width, info.height], [PAGE, PAGE], 'intro pages are 1024 × 1024');
+    const text = await pixels(introFile('l')), photo = await pixels(introFile('r'));
+    for (const { info } of [text, photo]) assert.deepEqual([info.width, info.height], [PAGE, PAGE], 'intro pages are 1024 × 1024');
     const at = ({ data }, x, y) => [...data.subarray((y * PAGE + x) * 3, (y * PAGE + x) * 3 + 3)];
-    near(at(left, 5, 5), paper, 3, 'intro-l outer edge is paper');
-    assert.ok(at(left, PAGE - 1, 5)[0] < paper[0] - 25, 'intro-l shaded along its spine');
-    const midX = (photoBox[0] + photoBox[2]) / 2;
-    for (const [x, y] of [[photoBox[0] + 4, 512], [photoBox[2] - 5, 512], [midX, photoBox[1] + 4], [midX, photoBox[3] - 5]]) near(at(left, Math.round(x), Math.round(y)), ORANGE, 20, `intro photo fills a left page's 2:3 box at (${x}, ${y})`);
-    for (const [x, y] of [[photoBox[0] - 4, 512], [photoBox[2] + 4, 512], [midX, photoBox[1] - 4], [midX, photoBox[3] + 4]]) near(at(left, Math.round(x), Math.round(y)), paper, 6, `paper round the intro photo at (${x}, ${y})`);
-    near(at(right, PAGE - 6, 5), paper, 3, 'intro-r outer edge is paper');
-    assert.ok(at(right, 0, 5)[0] < paper[0] - 25, 'intro-r shaded along its spine');
+    near(at(text, 5, 5), paper, 3, 'intro-l outer edge is paper');
+    assert.ok(at(text, PAGE - 1, 5)[0] < paper[0] - 25, 'intro-l shaded along its spine');
     let inked = 0;
-    for (let y = 0; y < PAGE; y++) for (let x = 28; x < PAGE; x++) {
-      const dark = at(right, x, y)[0] < paper[0] - 60;
-      if (dark) { inked++; assert.ok(inBox(x, y, 2), `intro-r ink only inside the right page's 2:3 box, not at (${x}, ${y})`); }
+    for (let y = 0; y < PAGE; y++) for (let x = 0; x < PAGE - 28; x++) {
+      const dark = at(text, x, y)[0] < paper[0] - 60;
+      if (dark) { inked++; assert.ok(inBox(x, y, 2), `intro-l ink only inside the left page's 2:3 box, not at (${x}, ${y})`); }
     }
-    assert.ok(inked > 2000, `intro-r has its text (${inked} inked pixels)`);
+    assert.ok(inked > 2000, `intro-l has its text (${inked} inked pixels)`);
+    near(at(photo, PAGE - 6, 5), paper, 3, 'intro-r outer edge is paper');
+    assert.ok(at(photo, 0, 5)[0] < paper[0] - 25, 'intro-r shaded along its spine');
+    const midX = (photoBox[0] + photoBox[2]) / 2;
+    for (const [x, y] of [[photoBox[0] + 4, 512], [photoBox[2] - 5, 512], [midX, photoBox[1] + 4], [midX, photoBox[3] - 5]]) near(at(photo, Math.round(x), Math.round(y)), ORANGE, 20, `intro photo fills a right page's 2:3 box at (${x}, ${y})`);
+    for (const [x, y] of [[photoBox[0] - 4, 512], [photoBox[2] + 4, 512], [midX, photoBox[1] - 4], [midX, photoBox[3] + 4]]) near(at(photo, Math.round(x), Math.round(y)), paper, 6, `paper round the intro photo at (${x}, ${y})`);
   }
   assert.match(run(), /^0 pages drawn, 4 unchanged, 0 removed$/);
   config2 = await readJson();
@@ -341,7 +342,7 @@ try {
   assert.match(run(), /^0 pages drawn, 3 unchanged, 1 removed$/);
   assert.ok(!existsSync(introFile('l')) && !existsSync(introFile('r')), 'without its entry, the intro pages are gone');
   assert.equal(JSON.stringify((await readJson()).collections[0]), entreBefore, 'Entre tupés untouched');
-  console.log('Intro: photo in a left page\'s 2:3 box, text in a right page\'s, intro-l/-r drawn, cached, removed with its entry passed.');
+  console.log('Intro: text in a left page\'s 2:3 box, photo in a right page\'s, intro-l/-r drawn, cached, removed with its entry passed.');
 } finally {
   socket?.close();
   chrome?.kill();

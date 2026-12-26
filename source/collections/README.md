@@ -54,7 +54,7 @@ Run the script again after editing an entry: that page alone is redrawn.
 ## The intro spread
 
 The first spread after the cover, in the photobook of every artist («Todos»; with an artist picked it
-starts with that artist): the photo on the left page, the collection's title and a text on the right.
+starts with that artist): the collection's title and a text on the left page, then the photo on the right.
 Put the photo in the collection's folder (not an artist's) and give the collection, in collection.json:
 
 ```json
@@ -62,12 +62,14 @@ Put the photo in the collection's folder (not an artist's) and give the collecti
 ```
 
 - `photo`: the photo's file name without the extension (`intro` for `intro.png`).
-- `text`: the right page's text, a blank line (`\n\n`) between paragraphs; the script breaks the lines
-  inside a right page's 2:3 box (the photo's box, mirrored), in Archivo. If it does not fit, the run stops and says so: shorten it.
+- `text`: the left page's text, a blank line (`\n\n`) between paragraphs; the script breaks the lines
+  inside a left page's 2:3 box (the photo's box, mirrored), in Archivo. If it does not fit, the run stops and says so: shorten it.
 - `caption`, `focus`, `crop`: as on a photo, for the photo.
 
-The pages are `public/collections/<collection>/intro-l.webp` and `intro-r.webp`; the script adds their
-paths to the entry (`left`, `right`). Remove `intro` and run the script: its pages go.
+The pages are `public/collections/<collection>/intro-l.webp` (the text) and `intro-r.webp` (the photo);
+the script adds their paths to the entry (`left`, `right`). Remove `intro` and run the script: its pages go.
+The CMS edits the text, the photo's framing («Encuadre…») and the photo itself («Cambiar foto de entrada…»:
+saved here as `intro.<ext>`, the one it replaces moved to `source/.cms-rejected/<collection>/`, never deleted).
 
 ## Taking a photo out
 
