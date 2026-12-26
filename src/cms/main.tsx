@@ -1,0 +1,386 @@
+// The local CMS panel (admin/index.html, served at /admin/ by the dev server only; scripts/cms/plugin.ts
+// is its API). Edits are kept here until Guardar, which uploads the new images, writes collection.json
+// and regenerates the pages; Publicar commits public/collections and pushes it to main.
+import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js';
+import { createStore, reconcile } from 'solid-js/store';
+import { render } from 'solid-js/web';
+import { matchArtist, slug, type ArtistRef } from '../../scripts/cms/match';
+import './cms.css';
+
+type Photo = { file: string | null; caption: string; hidden: boolean; thumb: string | null };
+type Artist = { id: string; name: string; photos: Photo[] };
+type Collection = { id: string; title: string; year: string; kind: string; soon: boolean; hasSource: boolean; artists: Artist[] };
+type State = { pagesUrl: string; maxUpload: number; collections: Collection[] };
+type Upload = { key: number; collection: string; artistId: string | null; newArtist: string | null; confirmNew: boolean; file: File; preview: string | null };
+type PhotoEdit = { hidden?: boolean; caption?: string };
+type PublishStatus = { files: { status: string; path: string }[]; stagedOther: string[]; aheadOther: string[]; branch: string; pagesUrl: string };
+
+const ACCEPT = /\.(jpe?g|png|tiff?|webp)$/i;
+const PREVIEWABLE = /\.(jpe?g|png|webp)$/i;
+const photoKey = (collection: string, artist: string, file: string) => `${collection}|${artist}|${file}`;
+
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/__cms/${path}`, init);
+  const body = await response.json().catch(() => ({ error: `HTTP ${response.status}` }));
+  if (!response.ok) throw Object.assign(new Error(body.error ?? `HTTP ${response.status}`), { body });
+  return body as T;
+}
+
+function App() {
+  const [data, setData] = createSignal<State | null>(null);
+  const [edits, setEdits] = createStore<{ titles: Record<string, string>; years: Record<string, string>; photos: Record<string, PhotoEdit>; uploads: Upload[] }>({ titles: {}, years: {}, photos: {}, uploads: [] });
+  const [busy, setBusy] = createSignal(false);
+  const [log, setLog] = createSignal('');
+  const [error, setError] = createSignal('');
+  const [notice, setNotice] = createSignal('');
+  const [regenerate, setRegenerate] = createSignal<string[]>([]);
+  const [summary, setSummary] = createSignal('actualiza las colecciones');
+  let uploadKey = 0;
+
+  const load = async () => setData(await api<State>('state'));
+  onMount(() => load().catch((e: Error) => setError(`No se pudo cargar: ${e.message}`)));
+
+  const titleOf = (c: Collection) => edits.titles[c.id] ?? c.title;
+  const yearOf = (c: Collection) => edits.years[c.id] ?? c.year;
+  const editOf = (c: Collection, a: Artist, p: Photo): PhotoEdit | undefined => (p.file ? edits.photos[photoKey(c.id, a.id, p.file)] : undefined);
+  const hiddenOf = (c: Collection, a: Artist, p: Photo) => editOf(c, a, p)?.hidden ?? p.hidden;
+  const captionOf = (c: Collection, a: Artist, p: Photo) => editOf(c, a, p)?.caption ?? p.caption;
+  const editPhoto = (c: Collection, a: Artist, p: Photo, change: PhotoEdit) => {
+    if (!p.file) return;
+    const key = photoKey(c.id, a.id, p.file);
+    setEdits('photos', key, (before) => ({ ...before, ...change }));
+    setNotice('');
+  };
+
+  // The changes as the API takes them: only what differs from the saved data.
+  const changes = createMemo(() => (data()?.collections ?? []).flatMap((c) => {
+    const entry: { id: string; title?: string; year?: string; photos?: { artist: string; file: string; hidden?: boolean; caption?: string }[] } = { id: c.id };
+    if (edits.titles[c.id] !== undefined && edits.titles[c.id].trim() !== c.title) entry.title = edits.titles[c.id];
+    if (edits.years[c.id] !== undefined && edits.years[c.id].trim() !== c.year) entry.year = edits.years[c.id];
+    const photos = c.artists.flatMap((a) => a.photos.flatMap((p) => {
+      const edit = p.file ? edits.photos[photoKey(c.id, a.id, p.file)] : undefined;
+      if (!edit || !p.file) return [];
+      const change: { artist: string; file: string; hidden?: boolean; caption?: string } = { artist: a.id, file: p.file };
+      if (edit.hidden !== undefined && edit.hidden !== p.hidden) change.hidden = edit.hidden;
+      if (edit.caption !== undefined && edit.caption.trim() !== p.caption) change.caption = edit.caption.trim();
+      return Object.keys(change).length > 2 ? [change] : [];
+    }));
+    if (photos.length) entry.photos = photos;
+    return Object.keys(entry).length > 1 ? [entry] : [];
+  }));
+  const count = createMemo(() => changes().reduce((n, c) => n + (c.title !== undefined ? 1 : 0) + (c.year !== undefined ? 1 : 0) + (c.photos?.length ?? 0), 0) + edits.uploads.length);
+  const invalid = createMemo(() => (data()?.collections ?? []).filter((c) => !titleOf(c).trim()).map((c) => c.id));
+
+  // A one-line description of what is about to be saved, the publish commit's default summary.
+  const describe = () => {
+    const photos = changes().flatMap((c) => c.photos ?? []);
+    const parts = [
+      [photos.filter((p) => p.hidden === true).length, 'foto oculta', 'fotos ocultas'],
+      [photos.filter((p) => p.hidden === false).length, 'foto visible', 'fotos visibles'],
+      [photos.filter((p) => p.caption !== undefined).length, 'pie de foto', 'pies de foto'],
+      [changes().filter((c) => c.title !== undefined || c.year !== undefined).length, 'título', 'títulos'],
+      [edits.uploads.length, 'imagen nueva', 'imágenes nuevas'],
+    ] as const;
+    return parts.filter(([n]) => n).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`).join(', ') || 'actualiza las colecciones';
+  };
+
+  const appendLog = (text: string) => setLog((before) => before + text);
+
+  async function save() {
+    if (busy() || !count() || invalid().length) return;
+    setBusy(true); setLog(''); setError(''); setNotice('');
+    const description = describe();
+    try {
+      for (const upload of edits.uploads.slice()) {
+        const query = new URLSearchParams({ collection: upload.collection, filename: upload.file.name });
+        if (upload.artistId) query.set('artist', upload.artistId);
+        else { query.set('newArtist', upload.newArtist ?? ''); if (upload.confirmNew) query.set('confirmNew', '1'); }
+        appendLog(`Subiendo ${upload.file.name}…\n`);
+        const saved = await api<{ saved: string }>(`upload?${query}`, { method: 'POST', body: upload.file, headers: { 'Content-Type': upload.file.type || 'application/octet-stream' } })
+          .catch((e: Error) => { throw new Error(`${upload.file.name}: ${e.message}`); });
+        appendLog(`  → ${saved.saved}\n`);
+        setRegenerate((ids) => [...new Set([...ids, upload.collection])]);
+        removeUpload(upload.key);
+      }
+      const response = await fetch('/__cms/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ collections: changes(), regenerate: regenerate() }) });
+      if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `HTTP ${response.status}`);
+      let done: { ok: boolean; code?: number; text?: string } | null = null;
+      let buffer = '';
+      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+      for (;;) {
+        const { value, done: end } = await reader.read();
+        if (end) break;
+        buffer += value;
+        for (let i = buffer.indexOf('\n'); i >= 0; i = buffer.indexOf('\n')) {
+          const line = JSON.parse(buffer.slice(0, i));
+          buffer = buffer.slice(i + 1);
+          if (line.type === 'log') appendLog(line.text); else done = line;
+        }
+      }
+      // collection.json is written by now, whatever the generator did.
+      setEdits('titles', reconcile({})); setEdits('years', reconcile({})); setEdits('photos', reconcile({}));
+      setRegenerate([]);
+      setSummary(description);
+      await load();
+      if (!done?.ok) throw new Error(`collection.json se guardó, pero el generador de páginas falló (código ${done?.code ?? '?'}${done?.text ? `: ${done.text}` : ''}). Mira el registro.`);
+      setNotice('Guardado. Páginas regeneradas.');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function removeUpload(key: number) {
+    const upload = edits.uploads.find((item) => item.key === key);
+    if (upload?.preview) URL.revokeObjectURL(upload.preview);
+    setEdits('uploads', (list) => list.filter((item) => item.key !== key));
+  }
+  const addUploads = (items: Omit<Upload, 'key'>[]) => { setEdits('uploads', (list) => [...list, ...items.map((item) => ({ ...item, key: ++uploadKey }))]); setNotice(''); };
+
+  // Publicar
+  let dialog!: HTMLDialogElement;
+  const [status, setStatus] = createSignal<PublishStatus | null>(null);
+  const [publishError, setPublishError] = createSignal('');
+  const [published, setPublished] = createSignal<{ commit: string; message: string; log: string; pagesUrl: string } | null>(null);
+  async function openPublish() {
+    setPublishError(''); setPublished(null); setStatus(null);
+    dialog.showModal();
+    try { setStatus(await api<PublishStatus>('publish')); } catch (e) { setPublishError((e as Error).message); }
+  }
+  async function publish(event: SubmitEvent) {
+    event.preventDefault();
+    const text = (new FormData(event.target as HTMLFormElement).get('summary') as string) ?? '';
+    setBusy(true); setPublishError('');
+    try {
+      setPublished(await api('publish', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ summary: text }) }));
+      setStatus(await api<PublishStatus>('publish').catch(() => null));
+    } catch (e) {
+      const body = (e as { body?: { log?: string } }).body;
+      setPublishError(`${(e as Error).message}${body?.log ? `\n\n${body.log}` : ''}`);
+    } finally { setBusy(false); }
+  }
+  const blocked = () => {
+    const s = status();
+    return !s || !s.files.length || s.stagedOther.length > 0 || s.aheadOther.length > 0;
+  };
+
+  const onKey = (event: KeyboardEvent) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') { event.preventDefault(); void save(); }
+  };
+  const onLeave = (event: BeforeUnloadEvent) => { if (count() || busy()) event.preventDefault(); };
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('beforeunload', onLeave);
+  onCleanup(() => { window.removeEventListener('keydown', onKey); window.removeEventListener('beforeunload', onLeave); });
+
+  return (
+    <>
+      <header class="bar">
+        <div class="brand"><span class="brand-name">bajoelencuadre</span> <span class="brand-sub">CMS local</span></div>
+        <p class="status" role="status" classList={{ 'is-dirty': count() > 0 }}>
+          {busy() ? 'Trabajando…' : count() ? `● ${count()} ${count() === 1 ? 'cambio sin guardar' : 'cambios sin guardar'}` : notice() || 'Todo guardado'}
+        </p>
+        <div class="actions">
+          <button type="button" class="primary" onClick={save} disabled={busy() || !count() || invalid().length > 0} aria-keyshortcuts="Control+S" title="Guardar (Ctrl+S)">Guardar</button>
+          <button type="button" onClick={openPublish} disabled={busy() || count() > 0} title={count() ? 'Guarda antes de publicar' : 'Subir el contenido a GitHub'}>Publicar</button>
+        </div>
+      </header>
+      <div class="layout">
+        <nav class="side" aria-label="Colecciones">
+          <h2 class="side-title">Colecciones</h2>
+          <ul>
+            <For each={data()?.collections ?? []}>{(c) => (
+              <li><a href={`#c-${c.id}`}>{titleOf(c) || '(sin título)'}<span>{c.artists.reduce((n, a) => n + a.photos.length, 0) || ''}</span></a></li>
+            )}</For>
+          </ul>
+          <Show when={error()}><p class="error" role="alert">{error()}</p></Show>
+          <Show when={log()}>
+            <h2 class="side-title">Registro</h2>
+            <pre class="log" aria-live="polite">{log()}</pre>
+          </Show>
+        </nav>
+        <main class="main">
+          <Show when={data()} fallback={<p class="empty">{error() ? '' : 'Cargando…'}</p>}>
+            <For each={data()!.collections}>{(c) => (
+              <section class="collection" id={`c-${c.id}`} aria-labelledby={`h-${c.id}`}>
+                <div class="collection-head">
+                  <p class="kind" id={`h-${c.id}`}>{c.id}{c.kind !== 'photobook' ? ` · ${c.kind}` : ''}{c.soon ? ' · próximamente' : ''}</p>
+                  <label class="field title-field">
+                    <span>Título</span>
+                    <input value={titleOf(c)} maxLength={120} required aria-invalid={!titleOf(c).trim()} onInput={(e) => { setEdits('titles', c.id, e.currentTarget.value); setNotice(''); }} />
+                  </label>
+                  <label class="field">
+                    <span>Subtítulo (Año)</span>
+                    <input value={yearOf(c)} maxLength={60} onInput={(e) => { setEdits('years', c.id, e.currentTarget.value); setNotice(''); }} />
+                  </label>
+                  <Show when={!titleOf(c).trim()}><p class="error">El título no puede quedar vacío.</p></Show>
+                </div>
+                <For each={c.artists}>{(a) => (
+                  <div class="artist">
+                    <h3>{a.name} <span class="muted">{a.id} · {a.photos.length} {a.photos.length === 1 ? 'foto' : 'fotos'}</span></h3>
+                    <ul class="grid">
+                      <For each={a.photos}>{(p) => (
+                        <li class="card" classList={{ 'is-hidden': hiddenOf(c, a, p), 'is-changed': !!p.file && !!changes().find((x) => x.id === c.id)?.photos?.some((x) => x.artist === a.id && x.file === p.file) }}>
+                          <div class="thumb">
+                            <Show when={p.thumb} fallback={<span class="muted">sin página</span>}>
+                              <img src={p.thumb!} alt={`${a.name}, ${p.file ?? ''}`} loading="lazy" decoding="async" width="160" height="160" />
+                            </Show>
+                            <Show when={hiddenOf(c, a, p)}><span class="badge">Oculta</span></Show>
+                          </div>
+                          <p class="file" title={p.file ?? 'página hecha a mano'}>{p.file ?? 'hecha a mano'}</p>
+                          <div class="caption">
+                            <input value={captionOf(c, a, p)} placeholder="Añadir pie de foto" maxLength={120} disabled={!p.file} aria-label={`Pie de foto de ${p.file}`}
+                              onInput={(e) => editPhoto(c, a, p, { caption: e.currentTarget.value })} />
+                            <Show when={captionOf(c, a, p)}>
+                              <button type="button" class="icon" aria-label={`Quitar el pie de foto de ${p.file}`} title="Quitar pie de foto" onClick={() => editPhoto(c, a, p, { caption: '' })}>×</button>
+                            </Show>
+                          </div>
+                          <div class="card-actions">
+                            <Show when={hiddenOf(c, a, p)} fallback={<>
+                              <button type="button" disabled={!p.file} onClick={() => editPhoto(c, a, p, { hidden: true })}>Ocultar</button>
+                              <button type="button" class="quiet" disabled={!p.file} title="Borrar la oculta: el archivo no se borra" onClick={() => editPhoto(c, a, p, { hidden: true })}>Borrar</button>
+                            </>}>
+                              <button type="button" disabled={!p.file} onClick={() => editPhoto(c, a, p, { hidden: false })}>Mostrar</button>
+                            </Show>
+                          </div>
+                        </li>
+                      )}</For>
+                    </ul>
+                  </div>
+                )}</For>
+                <Show when={c.kind === 'photobook'}>
+                  <AddImage collection={c} pending={edits.uploads.filter((u) => u.collection === c.id)} maxUpload={data()!.maxUpload} onAdd={addUploads} onRemove={removeUpload} />
+                </Show>
+              </section>
+            )}</For>
+          </Show>
+        </main>
+      </div>
+
+      <dialog ref={dialog} class="dialog" aria-labelledby="publish-title">
+        <form method="dialog" class="dialog-close"><button type="submit" class="icon" aria-label="Cerrar">×</button></form>
+        <h2 id="publish-title">Publicar en GitHub</h2>
+        <Show when={published()} fallback={
+          <Show when={status()} fallback={<p class="muted">{publishError() ? '' : 'Comprobando git…'}</p>}>
+            {(s) => (
+              <form onSubmit={publish}>
+                <p>Rama <strong>{s().branch}</strong> → <code>origin/main</code>. Se hará commit solo de <code>public/collections/</code>:</p>
+                <Show when={s().files.length} fallback={<p class="muted">No hay nada que publicar.</p>}>
+                  <ul class="files"><For each={s().files}>{(f) => <li><code>{f.status}</code> {f.path}</li>}</For></ul>
+                </Show>
+                <Show when={s().stagedOther.length}><p class="error">Hay otros archivos preparados (staged): {s().stagedOther.join(', ')}. No se publicará hasta sacarlos del índice.</p></Show>
+                <Show when={s().aheadOther.length}><p class="error">La rama tiene commits sin publicar que tocan otros archivos ({s().aheadOther.slice(0, 5).join(', ')}). Publica desde main al día.</p></Show>
+                <label class="field"><span>Mensaje del commit: content: …</span><input name="summary" value={summary()} maxLength={100} /></label>
+                <div class="dialog-actions">
+                  <button type="submit" class="primary" disabled={busy() || blocked()}>Confirmar y publicar</button>
+                  <button type="button" onClick={() => dialog.close()}>Cancelar</button>
+                </div>
+              </form>
+            )}
+          </Show>
+        }>
+          {(result) => (
+            <div>
+              <p>Publicado: <code>{result().commit}</code> «{result().message}». GitHub Pages se actualizará en unos minutos:</p>
+              <p><a href={result().pagesUrl} target="_blank" rel="noopener">{result().pagesUrl}</a></p>
+              <pre class="log">{result().log}</pre>
+            </div>
+          )}
+        </Show>
+        <Show when={publishError()}><pre class="error" role="alert">{publishError()}</pre></Show>
+      </dialog>
+    </>
+  );
+}
+
+// «Añadir imagen»: files picked or dropped, and the artist they go to, with the existing ones suggested
+// and near matches of a typed name asked about so no duplicate is made by accident.
+function AddImage(props: { collection: Collection; pending: Upload[]; maxUpload: number; onAdd: (items: Omit<Upload, 'key'>[]) => void; onRemove: (key: number) => void }) {
+  const [files, setFiles] = createSignal<File[]>([]);
+  const [rejected, setRejected] = createSignal<string[]>([]);
+  const [artist, setArtist] = createSignal('');
+  const [confirmNew, setConfirmNew] = createSignal(false);
+  const [over, setOver] = createSignal(false);
+  const listId = `artists-${props.collection.id}`;
+  // The batch's new artists count as existing, so a second image for one is not a near match of it.
+  const known = createMemo<ArtistRef[]>(() => {
+    const pendingNew = props.pending.filter((u) => u.newArtist).map((u) => ({ id: slug(u.newArtist!), name: u.newArtist! }));
+    return [...props.collection.artists.map((a) => ({ id: a.id, name: a.name })), ...pendingNew.filter((n, i) => pendingNew.findIndex((m) => m.id === n.id) === i && !props.collection.artists.some((a) => a.id === n.id))];
+  });
+  const match = createMemo(() => matchArtist(artist(), known()));
+  const existing = () => { const exact = match().exact; return exact && props.collection.artists.some((a) => a.id === exact.id) ? exact : null; };
+  const ready = () => files().length > 0 && artist().trim() !== '' && slug(artist()) !== '' && (match().exact !== null || !match().near.length || confirmNew());
+
+  const pick = (list: FileList | null) => {
+    const all = [...(list ?? [])];
+    setRejected(all.filter((f) => !ACCEPT.test(f.name) || f.size > props.maxUpload).map((f) => `${f.name}: ${ACCEPT.test(f.name) ? `más de ${Math.round(props.maxUpload / 1048576)} MB` : 'formato no admitido'}`));
+    setFiles(all.filter((f) => ACCEPT.test(f.name) && f.size <= props.maxUpload));
+  };
+  const add = () => {
+    if (!ready()) return;
+    const exact = match().exact;
+    const target = existing();
+    const pendingNew = exact && !target ? props.pending.find((u) => u.newArtist && slug(u.newArtist) === exact.id) : undefined;
+    props.onAdd(files().map((file) => ({
+      collection: props.collection.id, file, preview: PREVIEWABLE.test(file.name) ? URL.createObjectURL(file) : null,
+      artistId: target?.id ?? null,
+      newArtist: target ? null : pendingNew?.newArtist ?? artist().trim(),
+      confirmNew: pendingNew?.confirmNew ?? confirmNew(),
+    })));
+    setFiles([]); setArtist(''); setConfirmNew(false); setRejected([]);
+  };
+
+  return (
+    <div class="add">
+      <h3>Añadir imagen</h3>
+      <div class="add-row">
+        <label class="drop" classList={{ 'is-over': over() }}
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+          onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer?.files ?? null); }}>
+          <input type="file" multiple accept=".jpg,.jpeg,.png,.tif,.tiff,.webp" class="visually-hidden" onChange={(e) => pick(e.currentTarget.files)} />
+          <span>{files().length ? files().map((f) => f.name).join(', ') : 'Arrastra imágenes aquí o pulsa para elegir'}</span>
+          <small class="muted">jpg, png, tif o webp · hasta {Math.round(props.maxUpload / 1048576)} MB</small>
+        </label>
+        <div class="artist-pick">
+          <label class="field">
+            <span>Artista</span>
+            <input value={artist()} list={listId} autocomplete="off" placeholder="Nombre del artista" maxLength={80}
+              onInput={(e) => { setArtist(e.currentTarget.value); setConfirmNew(false); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
+          </label>
+          <datalist id={listId}><For each={known()}>{(a) => <option value={a.name} label={a.id} />}</For></datalist>
+          <div class="hint" aria-live="polite">
+            <Show when={artist().trim()}>
+              <Show when={match().exact} fallback={
+                <Show when={match().near.length} fallback={<p>Artista nuevo: se creará «{artist().trim()}» (carpeta <code>{slug(artist()) || '—'}</code>).</p>}>
+                  <p>¿Querías decir <For each={match().near}>{(a, i) => <>{i() ? ' o ' : ''}<button type="button" class="link" onClick={() => setArtist(a.name)}>{a.name}</button></>}</For>?</p>
+                  <label class="check"><input type="checkbox" checked={confirmNew()} onChange={(e) => setConfirmNew(e.currentTarget.checked)} /> No, crear «{artist().trim()}» como artista nuevo</label>
+                </Show>
+              }>{(exact) => <p>Se añadirá a <strong>{exact().name}</strong> <span class="muted">({exact().id}{existing() ? '' : ', nuevo en esta tanda'})</span>.</p>}</Show>
+            </Show>
+          </div>
+          <button type="button" class="primary" disabled={!ready()} onClick={add}>Añadir {files().length > 1 ? `${files().length} imágenes` : 'imagen'}</button>
+        </div>
+      </div>
+      <Show when={rejected().length}><p class="error">{rejected().join(' · ')}</p></Show>
+      <Show when={props.pending.length}>
+        <p class="muted">Pendientes de guardar (se guardan en <code>source/collections/{props.collection.id}/…</code> al pulsar Guardar):</p>
+        <ul class="grid">
+          <For each={props.pending}>{(u) => (
+            <li class="card is-changed">
+              <div class="thumb">
+                <Show when={u.preview} fallback={<span class="muted">{u.file.name.split('.').pop()?.toUpperCase()}</span>}><img src={u.preview!} alt={u.file.name} width="160" height="160" /></Show>
+                <span class="badge">Nueva</span>
+              </div>
+              <p class="file" title={u.file.name}>{u.file.name}</p>
+              <p class="file">→ {u.artistId ? props.collection.artists.find((a) => a.id === u.artistId)?.name : `${u.newArtist} (nuevo)`}</p>
+              <div class="card-actions"><button type="button" class="quiet" onClick={() => props.onRemove(u.key)}>Quitar</button></div>
+            </li>
+          )}</For>
+        </ul>
+      </Show>
+    </div>
+  );
+}
+
+render(() => <App />, document.getElementById('cms')!);

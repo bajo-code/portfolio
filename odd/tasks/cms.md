@@ -15,8 +15,9 @@ titles) and publish to GitHub. Runs with the dev server; nothing of it ships in 
 - S9 (L1) «Guarda este panel de control en algun lado … Va a ser mi CMS para editar metadata rapido y eficiente» — kept in the repo, documented in README.
 
 ## Tasks
-- T1 S1-S9 — CMS panel, API, publish, checks, docs — worker — commit: pending
+- [x] T1 S1-S9 — CMS panel, API, publish, checks, docs — worker — commit: pending
 
 ## Log
 - L1 (user, verbatim): «genera una pequeña interaz estilo CMS que me permita ocultar fotos, añadir los pie de pagina, editar o borrar, añadir imagen y seleccionar artista (se crea si no existia y con sugerencias por si se añade un nombre que ya esta). Guarda este panel de control en algun lado y que me permita editar el nombre de los titulos, subtitulos de las colecciones. Va a ser mi CMS para editar metadata rapido y eficiente»
 - L2 (user answers): where «Solo en local (recomendado)»; delete «ocultar»; save «guarda los cambios ya sea ocultar las iamgenes, añadir, editar o borrar/ocultar pies de foto, imagenes, titulos, etc. Ademas añade un boton publicar para subir a github».
+- L3 T1 done: `bun run cms` → /admin/ (scripts/cms/plugin.ts dev-only plugin, admin/index.html, src/cms/); subtitle = `year` (no subtitle field); Borrar hides; uploads batched until Guardar; Publicar commits public/collections only, fast-forward only, refuses staged non-content files and branches with non-content commits ahead of origin/main. Checked by scripts/check-cms.mjs on a temporary copy with a bare remote; dist has no admin/CMS strings.

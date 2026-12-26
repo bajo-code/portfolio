@@ -12,7 +12,8 @@
     "typecheck": "bun --bun tsc",
     "lint": "bun --bun oxlint src scripts vite.config.ts",
     "build": "bun --bun tsc && bun --bun vite build",
-    "preview": "bun --bun vite preview --host 127.0.0.1"
+    "preview": "bun --bun vite preview --host 127.0.0.1",
+    "cms": "bun --bun vite --host 127.0.0.1 --open /admin/"
   },
   "dependencies": {
     "@solidjs/router": "^1.0.0",

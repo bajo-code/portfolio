@@ -52,6 +52,7 @@ Every push to `main` builds and publishes `dist/` to GitHub Pages (`.github/work
 | `public/fonts/` | The self-hosted type as woff2: ITC Fenice (Regular and Oblique), Cormorant Garamond and Inter Tight; see its README. |
 | `source/collections/` | The originals of the photobook pages, `<collection>/<artist>/NN-name.jpg`, kept out of git (see its README); `source/fonts/` the captions' font (Archivo Regular, OFL). |
 | `scripts/` | The data scripts and the checks (below). |
+| `admin/index.html`, `src/cms/`, `scripts/cms/` | The local CMS (below): the panel's page and Solid UI, and its dev-server plugin and API (`plugin.ts`) with the artist matching (`match.ts`). Not in the build. |
 
 ## The catalog
 
@@ -105,6 +106,25 @@ left page) and `intro-r.webp` (the title and text in Archivo inside a right page
 The pages of «Entre tupés, creepers y rockabilly» were made by hand before this; since its 158 originals
 were added they are all generated (`specs/DECISIONS.md`, The data).
 
+## CMS
+
+A local panel to edit the collections' metadata and publish it, on the dev server only:
+
+```bash
+bun run cms   # dev server, opens http://127.0.0.1:<port>/admin/ (5173, or the next free port)
+```
+
+It also answers at `/admin/` under `bun run dev`. It is local only: no login, the API (`/__cms/`) answers only requests whose Host and Origin are this machine, and neither the panel nor the API is in `dist/` (a dev-server plugin, `scripts/cms/plugin.ts`). Per collection it shows the title and the subtitle (the `year` line under the title, «Año») and each artist's photos as thumbnails of their generated pages:
+
+- **Ocultar / Mostrar**: toggles the photo's `hidden` (the photobook leaves it out).
+- **Pie de foto**: type to add or edit the `caption`, × clears it (plain text, up to 120 characters).
+- **Borrar**: hides the photo; it never deletes a file (the original and its pages stay; Mostrar brings it back).
+- **Añadir imagen**: pick or drop jpg, png, tif or webp files (up to 100 MB each) and type the artist. Existing artists are suggested; a name that is close to one (accents, case, spacing, a typo or two) asks «¿Querías decir …?», and creating it anyway needs a tick. A new name creates the artist (its folder id made from the name, `Lúa Gómez` → `lua_gomez`). On Guardar the file goes to `source/collections/<collection>/<artist>/NN-<name>.<ext>` with the next `NN`.
+- **Guardar** (Ctrl+S): changes wait in the page until then (the bar counts them; leaving the page asks first). It uploads the new images, writes `collection.json` (validated, through a temporary file and a rename, every other field kept) and runs `bun scripts/build-photobook-pages.mjs <id>` for the collections touched, its output shown as it runs.
+- **Publicar**: shows the changes under `public/collections/` that would be committed and asks to confirm; then `git add` of that folder only, commit `content: <summary>`, `git fetch`, and `git push origin HEAD:main` only as a fast-forward (never forced). It refuses, saying why, when there is nothing to commit, when other files are staged, when `origin/main` has commits this copy lacks, or when the branch carries unpublished commits that touch other files (publish from an up-to-date `main`). The site is then rebuilt at https://bajo-code.github.io/portfolio/.
+
+`CMS_ROOT=<folder>` points the panel at another copy of the project (`check-cms.mjs` uses a temporary one).
+
 ## Checks
 
 The browser checks run against the dev server in headless Chrome. The roll check is Playwright-driven and needs `playwright-core`; point `PLAYWRIGHT_CORE` at the module if it isn't on this project's resolution path. The dev server exposes the scene as `window.scene` for them, and Shift+D opens a slow-motion panel for review.
@@ -113,6 +133,7 @@ The browser checks run against the dev server in headless Chrome. The roll check
 bun run dev
 PLAYWRIGHT_CORE=../leafthrough/node_modules/playwright-core/index.mjs bun scripts/check-photobook-roll.mjs http://127.0.0.1:5173/ <collection id>
 bun scripts/check-info-rows.mjs
+bun scripts/check-cms.mjs             # starts its own dev server on a temporary copy
 bun scripts/check-legacy-links.mjs
 bun scripts/check-scrollbar.mjs
 bun scripts/check-frame-avatar.mjs
@@ -131,6 +152,7 @@ bun scripts/check-polaroids.mjs
 | --- | --- |
 | `check-photobook-roll.mjs [url] [collection id]` | The photobook's direct lift from the row to the reader and back, on three screen sizes: no pause, a size that never moves back, a flat landing and an exact return (the first collection without an id). |
 | `check-info-rows.mjs` | Node only, no browser or server: the info table's rows (`infoRows`, collection.ts) for dates, «Próximamente», and the artist row only while reading. |
+| `check-cms.mjs` | The CMS end to end on a temporary copy (collection.json, sample originals, a git repository with a local bare remote), never the real data: hide and show, captions added, edited and cleared, Borrar hiding without deleting, title and subtitle, uploads to an existing artist, a near-duplicate name (asked about) and a new artist, Guardar regenerating the pages, Publicar committing only `public/collections/` and pushing fast-forward, refusing a non-fast-forward, nothing to commit and staged non-content files; the API refusing a foreign Origin or Host, traversal and bad input. Screenshot `cms-admin-1440.png` in the temp directory. |
 | `check-legacy-links.mjs` | Node only: where older links, former collection ids and paths with a trailing slash move to (`moveLegacyLinks`, collection.ts), at the root and under `/portfolio/`. |
 | `check-scrollbar.mjs` | Node only: the lists' custom scroll bar thumb (`syncScrollbar`, main.tsx) at the top, the bottom and with nothing to scroll. |
 | `check-frame-avatar.mjs` | Node only: the frame's `.glb` resolves, its `Portrait` material has its embedded JPEG, and the `avatar` is an MP4. |

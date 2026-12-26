@@ -1,0 +1,86 @@
+/* The local CMS panel (admin/index.html): the site's type (Inter Tight, Cormorant Garamond) and grey. */
+@font-face { font-family: 'Cormorant Garamond'; font-weight: 400; font-display: swap; src: url('/fonts/cormorant-garamond-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 400; font-display: swap; src: url('/fonts/inter-tight-400.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Tight'; font-weight: 500; font-display: swap; src: url('/fonts/inter-tight-500.woff2') format('woff2'); }
+
+:root { --bg: #efefef; --panel: #fff; --ink: #111; --muted: #6b6b6b; --line: #d9d9d9; --accent: #111; --warn: #b3261e; color-scheme: light; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 'Inter Tight', Arial, sans-serif; }
+button, input { font: inherit; color: inherit; }
+code { font-size: .92em; }
+.muted { color: var(--muted); font-weight: 400; }
+.error { color: var(--warn); white-space: pre-wrap; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+button { border: 1px solid var(--ink); background: var(--panel); border-radius: 0; padding: 6px 12px; cursor: pointer; }
+button:hover:not(:disabled) { background: #f4f4f4; }
+button:disabled { opacity: .4; cursor: default; }
+button.primary { background: var(--ink); color: #fff; }
+button.primary:hover:not(:disabled) { background: #333; }
+button.quiet { border-color: var(--line); color: var(--muted); }
+button.icon { border: 0; background: none; padding: 0 6px; font-size: 18px; line-height: 1; }
+button.link { border: 0; background: none; padding: 0; text-decoration: underline; font-weight: 500; }
+
+.bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 24px; padding: 12px 24px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand-name { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 22px; text-transform: uppercase; letter-spacing: -.02em; }
+.brand-sub { color: var(--muted); margin-left: 6px; }
+.status { margin: 0 auto 0 0; color: var(--muted); }
+.status.is-dirty { color: var(--ink); font-weight: 500; }
+.actions { display: flex; gap: 8px; }
+
+.layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); align-items: start; }
+.side { position: sticky; top: 57px; max-height: calc(100vh - 57px); overflow: auto; padding: 20px 16px 24px 24px; }
+.side-title { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .2em; color: var(--muted); margin: 0 0 8px; }
+.side ul { list-style: none; margin: 0 0 24px; padding: 0; }
+.side a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; color: inherit; text-decoration: none; }
+.side a:hover { background: var(--panel); }
+.side a span { color: var(--muted); }
+.log { margin: 0; padding: 10px; background: var(--panel); border: 1px solid var(--line); font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; max-height: 45vh; overflow: auto; }
+
+.main { padding: 20px 24px 80px 8px; }
+.empty { color: var(--muted); }
+.collection { background: var(--panel); padding: 20px 24px 24px; margin-bottom: 20px; scroll-margin-top: 72px; }
+.collection-head { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 4px 16px; margin-bottom: 8px; }
+.collection-head .kind, .collection-head .error { grid-column: 1 / -1; margin: 0; }
+.kind { color: var(--muted); font-size: 12px; }
+.field { display: grid; gap: 4px; }
+.field > span { font-size: 11px; text-transform: uppercase; letter-spacing: .2em; color: var(--muted); }
+.field input { border: 0; border-bottom: 1px solid var(--line); padding: 4px 0; background: none; }
+.field input:focus { border-bottom-color: var(--ink); outline: none; }
+.field input[aria-invalid='true'] { border-bottom-color: var(--warn); }
+.title-field input { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 30px; line-height: 1.1; text-transform: uppercase; letter-spacing: -.02em; }
+
+.artist { margin-top: 20px; }
+h3 { font-size: 15px; font-weight: 500; margin: 0 0 10px; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); gap: 12px; }
+.card { border: 1px solid var(--line); padding: 6px; display: grid; gap: 6px; align-content: start; }
+.card.is-changed { border-color: var(--ink); }
+.card.is-hidden .thumb img { opacity: .3; filter: grayscale(1); }
+.thumb { position: relative; aspect-ratio: 1; background: var(--bg); display: grid; place-items: center; overflow: hidden; }
+.thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.badge { position: absolute; top: 6px; left: 6px; background: var(--ink); color: #fff; font-size: 11px; padding: 1px 6px; }
+.file { margin: 0; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caption { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.caption:focus-within { border-bottom-color: var(--ink); }
+.caption input { flex: 1; min-width: 0; border: 0; padding: 4px 0; background: none; font-size: 13px; }
+.caption input:focus { outline: none; }
+.card-actions { display: flex; gap: 6px; }
+.card-actions button { flex: 1; padding: 4px 6px; font-size: 12px; }
+
+.add { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; }
+.add-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-bottom: 12px; }
+.drop { display: grid; place-content: center; text-align: center; gap: 4px; min-height: 140px; border: 1px dashed #aaa; padding: 16px; cursor: pointer; background: #fafafa; }
+.drop.is-over, .drop:focus-within { border-color: var(--ink); background: #f2f2f2; }
+.artist-pick { display: grid; gap: 8px; align-content: start; }
+.hint p { margin: 0; }
+.check { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.artist-pick > button { justify-self: start; }
+
+.dialog { border: 0; padding: 24px; width: min(640px, 92vw); max-height: 85vh; overflow: auto; }
+.dialog::backdrop { background: rgb(0 0 0 / .35); }
+.dialog h2 { margin: 0 0 12px; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 400; font-size: 28px; text-transform: uppercase; }
+.dialog-close { position: absolute; top: 12px; right: 12px; margin: 0; }
+.files { max-height: 30vh; overflow: auto; padding-left: 18px; font-size: 13px; }
+.dialog-actions { display: flex; gap: 8px; margin-top: 16px; }
+.dialog .field { margin-top: 12px; }

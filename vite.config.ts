@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import solid from 'vite-plugin-solid';
+import { cms } from './scripts/cms/plugin';
 
 // The gallery shows nothing until every photobook has its cover, and the browser would learn of those
 // files only once the script has run and fetched collection.json. A preload for each lets them
@@ -182,7 +183,8 @@ function polaroids(): Plugin {
 
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
-  plugins: [solid(), preloadArtwork(), spaFallback(), polaroids()],
+  // cms: the local panel at /admin/ and its API (dev server only; scripts/cms/plugin.ts).
+  plugins: [solid(), preloadArtwork(), spaFallback(), polaroids(), cms()],
   build: {
     // Every browser with WebGL2 runs this; no lowering to older syntax.
     target: 'es2022',
