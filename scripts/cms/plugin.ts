@@ -256,7 +256,6 @@ function validateCatalog(catalog: Catalog) {
     if (typeof collection.id !== 'string' || ids.has(collection.id)) fail(`collection.json: id repetido o vacío (${collection.id})`, 500);
     ids.add(collection.id);
     if (typeof collection.title !== 'string' || !collection.title.trim()) fail(`collection.json: ${collection.id} sin título`, 500);
-    if (rank(collection) < rank(catalog.collections[catalog.collections.indexOf(collection) - 1] ?? collection)) fail('collection.json: la carta y el marco deben ir al final', 500);
     for (const artist of collection.artists ?? []) {
       if (!ID.test(artist.id) || typeof artist.name !== 'string' || !artist.name.trim() || !Array.isArray(artist.photos)) fail(`collection.json: artista ${artist.id} no válido`, 500);
     }
@@ -339,6 +338,8 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
       // can never commit a leftover, and is removed if the write fails.
       const writeCatalog = async (catalog: Catalog) => {
         validateCatalog(catalog);
+        // R3-003: the site sorts the row itself (photobooks, letter, frame); written in that order, a hand-made one too.
+        catalog.collections = rowOrder(catalog.collections);
         const temp = path.join(root, `.cms-collection.json.${process.pid}.tmp`);
         try {
           await writeFile(temp, `${JSON.stringify(catalog, null, 2)}\n`);
@@ -396,8 +397,18 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
       // and every rename, appended before it is made.
       type Journal = { plans: { collection: string; artist: string; after: string[] }[]; moves: { dir: string; from: string; to: string }[] };
       let journal: Journal | null = null;
-      const writeJournal = () => writeFile(journalPath, JSON.stringify(journal));
-      const readJournal = async () => JSON.parse(await readFile(journalPath, 'utf8').catch(() => 'null')) as Journal | null;
+      // Through a temporary file and a rename, so a crash never leaves half a journal.
+      const writeJournal = () => writeAtomic(journalPath, JSON.stringify(journal));
+      // 'corrupt': there but unreadable (an older panel wrote it in place and was cut off).
+      const readJournal = async (): Promise<Journal | 'corrupt' | null> => {
+        const text = await readFile(journalPath, 'utf8').catch(() => null);
+        if (text === null) return null;
+        try {
+          const saved = JSON.parse(text) as Journal;
+          if (Array.isArray(saved?.plans) && Array.isArray(saved?.moves)) return saved;
+        } catch { /* corrupt, below */ }
+        return 'corrupt';
+      };
       // A rename recorded first, in the folder of source/collections it names.
       async function journalMove(dir: string, from: string, to: string) {
         journal!.moves.push({ dir: path.relative(sourceDir, dir).split(path.sep).join('/'), from, to });
@@ -412,9 +423,25 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
       // Puts an interrupted renumbering back: if collection.json already has the planned lists the save
       // finished and only the journal goes; otherwise every recorded rename is undone, newest first (a rename
       // that never happened, or was already undone, is skipped). Returns what it could not put back.
-      async function recover() {
+      // R4-003: an unreadable journal falls back to the temporary names, which carry the original's name
+      // (.cms-reorder-<pid>-<n>-<original>.tmp): each is put back, and the journal set aside, saying what is unknown.
+      async function recover(): Promise<{ restored: number; failed: string[]; warning?: string }> {
         const saved = await readJournal();
         if (!saved) return { restored: 0, failed: [] as string[] };
+        if (saved === 'corrupt') {
+          const failed: string[] = [];
+          let restored = 0;
+          for (const stray of await strays()) {
+            const file = path.join(root, stray);
+            const name = /^\.cms-reorder-\d+-\d+-(.+)\.tmp$/.exec(path.basename(file))?.[1];
+            if (!name || (await exists(path.join(path.dirname(file), name)))) { failed.push(`${stray} (${name ? `ya existe ${name}` : 'no lleva el nombre original'})`); continue; }
+            await rename(file, path.join(path.dirname(file), name)).then(() => restored++, (error: Error) => failed.push(`${stray} → ${name} (${error.message})`));
+          }
+          if (failed.length) return { restored, failed };
+          const aside = journalPath.replace(/\.json$/, `.ilegible-${Date.now()}.json`);
+          await rename(journalPath, aside);
+          return { restored, failed, warning: `El diario de la renumeración estaba ilegible (apartado como source/collections/${path.basename(aside)}): se ${restored === 1 ? 'devolvió 1 nombre' : `devolvieron ${restored} nombres`} desde los nombres temporales. Los renombrados que ya se habían completado no constan en él: revisa los números de esas carpetas antes de reordenar.` };
+        }
         const { catalog } = await readCatalog();
         const finished = saved.plans.every((plan) => {
           const files = catalog.collections.find((c) => c.id === plan.collection)?.artists?.find((a) => a.id === plan.artist)?.photos.map((p) => p.file);
@@ -439,8 +466,9 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         const [saved, left] = await Promise.all([exists(journalPath), strays()]);
         return saved || left.length ? { journal: saved, strays: left } : null;
       }
-      void recover().then(({ restored, failed }) => {
-        if (restored) server.config.logger.warn(`CMS: renumeración interrumpida recuperada (${restored} nombres devueltos)`);
+      void recover().then(({ restored, failed, warning }) => {
+        if (warning) server.config.logger.warn(`CMS: ${warning}`);
+        else if (restored) server.config.logger.warn(`CMS: renumeración interrumpida recuperada (${restored} nombres devueltos)`);
         if (failed.length) server.config.logger.error(`CMS: no se pudo recuperar la renumeración: ${failed.join('; ')}`);
       }, (error: Error) => server.config.logger.error(`CMS: recuperación: ${error.message}`));
 
@@ -473,7 +501,8 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
           return failed;
         };
         try {
-          const temp = (i: number) => `.cms-reorder-${process.pid}-${i}.tmp`;
+          // The original's name inside, so a lost journal can still put it back (recover).
+          const temp = (i: number) => `.cms-reorder-${process.pid}-${i}-${steps[i].from}.tmp`;
           for (const [i, step] of steps.entries()) await move(step.from, temp(i));
           for (const [i, step] of steps.entries()) {
             if (await exists(path.join(dir, step.to))) throw new Error(`ya existe ${step.to}`);
@@ -490,9 +519,12 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
       // the pipes can't write into a finished response), it gets SIGTERM, SIGKILL after a grace period, and
       // the promise settles when it has exited (or after a second grace, if even SIGKILL is not seen), so
       // the busy flag is freed only once it is gone.
-      const runProcess = (command: string, args: string[], ms: number, onOutput: (text: string, isError: boolean) => void) =>
+      const runProcess = (command: string, args: string[], ms: number, onOutput: (text: string, isError: boolean) => void, input?: string) =>
         new Promise<{ code: number; timedOut: boolean; error?: string }>((resolve) => {
           const child = spawn(command, args, { cwd: root, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+          // A child that exits without reading it must not crash the server (EPIPE).
+          child.stdin.on('error', () => {});
+          if (input !== undefined) child.stdin.end(input);
           let settled = false;
           let timedOut = false;
           let exited = false;
@@ -522,15 +554,17 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
           child.on('exit', () => { exited = true; if (timedOut) finish({ code: -1, timedOut }); });
           child.on('close', (code) => finish({ code: timedOut ? -1 : code ?? -1, timedOut }));
         });
-      const git = async (...args: string[]) => {
+      // `input` goes to git's stdin (the paths of --pathspec-from-file=-); `stdout` alone is for parsing.
+      const gitWith = async (args: string[], input?: string) => {
         let stdout = '';
         let stderr = '';
         const ms = gitTimeout();
-        const result = await runProcess('git', ['-c', 'core.quotepath=false', ...args], ms, (text, isError) => { if (isError) stderr += text; else stdout += text; });
+        const result = await runProcess('git', ['-c', 'core.quotepath=false', ...args], ms, (text, isError) => { if (isError) stderr += text; else stdout += text; }, input);
         if (result.error) stderr += `\n${result.error}`;
         if (result.timedOut) stderr += `\ngit ${args[0]}: sin respuesta en ${ms / 1000} s; cancelado.`;
-        return { code: result.code, out: `${stdout}${stderr}`.trimEnd() }; // not trimStart: porcelain's first column can be a space
+        return { code: result.code, out: `${stdout}${stderr}`.trimEnd(), stdout }; // not trimStart: porcelain's first column can be a space
       };
+      const git = (...args: string[]) => gitWith(args);
       const readBody = (request: IncomingMessage, max: number) => new Promise<Buffer>((resolve, reject) => {
         if (Number(request.headers['content-length'] ?? 0) > max) return reject(new HttpError(413, `Archivo demasiado grande (máx. ${Math.round(max / 1048576)} MB)`));
         const chunks: Buffer[] = [];
@@ -814,9 +848,15 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         if (options.scanPolaroids(() => {}, polaroidsDir).some((photo) => photo.id === photoId)) fail(`Ya hay una polaroid ${photoId}: elige otro nombre o quítala antes`, 409);
         const body = await readBody(request, MAX_UPLOAD);
         checkKind(body, ext);
+        // R1-001: it is published, so re-encoded (upright first) in its own format at high quality: sharp keeps no
+        // EXIF, GPS, XMP or ICC (converted to sRGB) unless asked.
+        const sharp = (await import('sharp')).default;
+        const image = sharp(body).rotate();
+        const clean = await (ext === 'png' ? image.png() : ext === 'webp' ? image.webp({ quality: 95 }) : ext === 'avif' ? image.avif({ quality: 80 }) : image.jpeg({ quality: 95 })).toBuffer()
+          .catch((error: Error) => fail(`No se puede leer la imagen (${error.message})`));
         await mkdir(polaroidsDir, { recursive: true });
         const file = `${photoId}.${ext.replace('jpeg', 'jpg')}`;
-        await writeFile(path.join(polaroidsDir, file), body, { flag: 'wx' });
+        await writeFile(path.join(polaroidsDir, file), clean, { flag: 'wx' });
         return { saved: `public/polaroids/${file}`, id: photoId };
       }
 
@@ -855,15 +895,26 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         return { saved: HERO, original: [width, height], upscaled: width < HERO_SIZE.width || height < HERO_SIZE.height };
       }
 
-      // The panel's pictures of the rest of the site: a Polaroid's scan or the about photo, small.
-      async function siteImage(query: URLSearchParams, response: ServerResponse) {
+      // The panel's pictures of the rest of the site: a Polaroid's scan or the about photo, small; made once per
+      // version of the file (its time and size, also the ETag) and kept in memory, one per file.
+      const thumbs = new Map<string, { etag: string; body: Promise<Buffer> }>();
+      async function siteImage(query: URLSearchParams, request: IncomingMessage, response: ServerResponse) {
         const file = query.get('file') ?? '';
         const polaroid = file.startsWith('polaroids/') && options.scanPolaroids(() => {}, polaroidsDir).find((item) => `polaroids/${item.file}` === file);
         if (!polaroid && file !== 'images/about-hero.webp') fail('Ruta no válida', 403);
-        const sharp = (await import('sharp')).default;
-        const source = await readFile(path.join(root, 'public', file)).catch(() => fail('No existe', 404));
-        const body = await sharp(source).rotate().resize(480, 480, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer();
-        response.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'no-cache' });
+        const full = path.join(root, 'public', file);
+        const info = await stat(full).catch(() => fail('No existe', 404));
+        const etag = `"${Math.round(info.mtimeMs)}-${info.size}"`;
+        if (thumbs.get(file)?.etag !== etag) {
+          const sharp = (await import('sharp')).default;
+          const body = readFile(full).then((source) => sharp(source).rotate().resize(480, 480, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer());
+          thumbs.set(file, { etag, body });
+          body.catch(() => { if (thumbs.get(file)?.body === body) thumbs.delete(file); });
+        }
+        const headers = { 'Content-Type': 'image/webp', 'Cache-Control': 'no-cache', ETag: etag };
+        if (request.headers['if-none-match'] === etag) { response.writeHead(304, headers); response.end(); return; }
+        const body = await thumbs.get(file)!.body;
+        response.writeHead(200, headers);
         response.end(body);
       }
 
@@ -903,12 +954,14 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         const introBefore = new Map(catalog.collections.map((item) => [item.id, item.intro?.text]));
         const photosOf = () => catalog.collections.flatMap((c) => (c.artists ?? []).flatMap((a) => a.photos.map((p) => ({ c, a, p }))));
         const cropBefore = new Map(photosOf().map(({ p }) => [p, JSON.stringify(p.crop)]));
+        const hiddenBefore = new Set(catalog.polaroids?.hidden ?? []);
         const { touched, reorders, letterPoem } = applyChanges(catalog, body);
-        const hidden = catalog.polaroids?.hidden ?? [];
-        if (hidden.length) {
+        // R3-002/R4-002: only the ids being hidden now must be in the folder; stored ones whose file has gone are dropped.
+        if (catalog.polaroids?.hidden?.length) {
           const ids = new Set(options.scanPolaroids(() => {}, polaroidsDir).map((photo) => photo.id));
-          const unknown = hidden.filter((item) => !ids.has(item));
+          const unknown = catalog.polaroids.hidden.filter((item) => !ids.has(item) && !hiddenBefore.has(item));
           if (unknown.length) fail(`polaroids: no están en public/polaroids: ${unknown.join(', ')}`, 404);
+          catalog.polaroids.hidden = catalog.polaroids.hidden.filter((item) => ids.has(item));
         }
         const poemFile = letterPoem && letterFile(catalog, letterPoem.collection);
         // A changed crop must lie inside its original, or the generator would stop on it.
@@ -1047,17 +1100,28 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         return { ...deployState(runs.map((run) => ({ status: run.status, conclusion: run.conclusion, url: run.html_url }))), source: 'api' };
       }
 
-      // What Publicar would commit: the content's changes only, and anything that stops it.
+      // What Publicar would commit: the content's changes only (not a hidden Polaroid's file: it stays on this
+      // machine), and anything that stops it.
       async function publishStatus() {
-        const status = await git('status', '--porcelain=v1', '--untracked-files=all', '--', ...CONTENT_SPECS);
+        const status = await git('status', '--porcelain=v1', '-z', '--untracked-files=all', '--', ...CONTENT_SPECS);
         if (status.code) fail(`git status: ${status.out}`, 500);
+        // R4-001: -z gives the names unquoted, each ending in NUL; a rename or copy is followed by its old name.
+        const entries = status.stdout.split('\0');
+        const files: { status: string; path: string; from?: string }[] = [];
+        for (let i = 0; i < entries.length; i++) {
+          const row = entries[i];
+          if (!row) continue;
+          files.push({ status: row.slice(0, 2).trim(), path: row.slice(3), ...(/[RC]/.test(row.slice(0, 2)) ? { from: entries[++i] } : {}) });
+        }
+        const hidden = new Set((await readCatalog()).catalog.polaroids?.hidden ?? []);
+        const hiddenFiles = new Set(options.scanPolaroids(() => {}, polaroidsDir).filter((photo) => hidden.has(photo.id)).map((photo) => `public/polaroids/${photo.file}`));
         const staged = await git('diff', '--cached', '--name-only');
         // --diff-merges=first-parent: a merge commit's own changes count too (git log shows none by default).
         const ahead = await git('log', '--diff-merges=first-parent', '--name-only', '--format=', 'origin/main..HEAD');
         const commits = await git('log', '--format=%h %s', 'origin/main..HEAD');
         const outside = (out: string) => [...new Set(out.split('\n').filter((file) => file && !isContent(file)))];
         return {
-          files: status.out.split('\n').filter(Boolean).map((row) => ({ status: row.slice(0, 2).trim(), path: row.slice(3) })),
+          files: files.filter((file) => !hiddenFiles.has(file.path)),
           stagedOther: outside(staged.out),
           // Commits on this branch that main lacks would go out with the push; only content ones may
           // (such as a Publicar whose push failed after its commit).
@@ -1112,7 +1176,7 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         const files = (await git('diff-tree', '--root', '--no-commit-id', '--name-only', '-r', sha)).out.split('\n').filter(Boolean);
         const other = files.filter((file) => !isContent(file));
         if (!files.length || other.length) fail(`Ese commit toca otros archivos (${other.slice(0, 5).join(', ')}${other.length > 5 ? '…' : ''}): solo se deshacen desde aquí los de contenido (${CONTENT_SHOWN}).`, 409);
-        if ((await git('status', '--porcelain', '--untracked-files=all', '--', ...CONTENT_SPECS)).out) fail(`Hay cambios sin publicar en el contenido (${CONTENT_SHOWN}): publícalos antes de deshacer otro commit.`, 409);
+        if ((await publishStatus()).files.length) fail(`Hay cambios sin publicar en el contenido (${CONTENT_SHOWN}): publícalos antes de deshacer otro commit.`, 409);
         if ((await git('diff', '--cached', '--name-only')).out) fail('Hay archivos preparados (staged): sácalos del índice antes de deshacer.', 409);
         if (await changesPhotos(sha)) fail('Ese commit reordenó, añadió o quitó fotos: los originales de source/ no están en git, así que deshacerlo dejaría la lista desalineada y el siguiente Guardar perdería pies, encuadres y ocultas. Cámbialo desde el panel.', 409);
         const short = sha.slice(0, 7);
@@ -1140,21 +1204,22 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
         const ahead = (await git('log', '--diff-merges=first-parent', '--name-only', '--format=', 'origin/main..HEAD')).out.split('\n').filter((file) => file && !isContent(file));
         if (ahead.length) fail(`Esta rama (${before.branch}) tiene commits sin publicar que tocan otros archivos (${ahead.slice(0, 5).join(', ')}${ahead.length > 5 ? '…' : ''}); publica desde main al día. No se ha hecho commit ni push.`, 409);
         const steps: string[] = [];
-        const run = async (...args: string[]) => {
-          const result = await git(...args);
-          steps.push(`$ git ${args.join(' ')}\n${result.out}`);
+        const run = async (args: string[], paths?: string[]) => {
+          // R4-001/R4-005: paths on stdin, NUL-separated and literal, so no quoting and no command-line limit.
+          const result = await gitWith(paths ? [...args, '--pathspec-from-file=-', '--pathspec-file-nul'] : args, paths?.map((file) => `:(literal)${file}\0`).join(''));
+          steps.push(`$ git ${args.join(' ')}${paths ? ` (${paths.length} rutas)` : ''}\n${result.out}`);
           if (result.code) fail(`git ${args[0]} falló`, 500, { log: steps.join('\n') });
           return result.out;
         };
         if (before.files.length) {
-          // The changed paths themselves: git add stops on a pathspec that matches nothing (no Polaroids yet).
-          const paths = before.files.flatMap((file) => file.path.split(' -> '));
-          await run('add', '--all', '--', ...paths);
-          await run('commit', '-m', `content: ${summary}`, '--', ...paths);
+          // The changed paths themselves: git add stops on a pathspec that matches nothing (no Polaroids yet, or a
+          // rename's old name, already out of the index); the commit takes both names of a rename.
+          await run(['add', '--all'], before.files.map((file) => file.path));
+          await run(['commit', '-m', `content: ${summary}`], before.files.flatMap((file) => (file.from ? [file.path, file.from] : [file.path])));
         }
-        const sha = await run('rev-parse', 'HEAD');
+        const sha = await run(['rev-parse', 'HEAD']);
         const commit = sha.slice(0, 7);
-        const message = await run('log', '-1', '--format=%s');
+        const message = await run(['log', '-1', '--format=%s']);
         const pushed = await git('push', 'origin', 'HEAD:main');
         steps.push(`$ git push origin HEAD:main\n${pushed.out}`);
         if (pushed.code) fail(`git push falló: el commit ${commit} quedó en local, sin subir. Vuelve a pulsar Publicar para subirlo (no hará otro commit). Mira el registro.`, 502, { log: steps.join('\n') });
@@ -1177,7 +1242,7 @@ export function cms(options: { scanPolaroids: (warn: (message: string) => void, 
           if (route === 'POST /frame-preview') return send(response, 200, await framePreview(request));
           if (route === 'GET /original') return await originalImage(url.searchParams, response);
           if (route === 'GET /history') return send(response, 200, await history());
-          if (route === 'GET /site-img') return await siteImage(url.searchParams, response);
+          if (route === 'GET /site-img') return await siteImage(url.searchParams, request, response);
           if (!['POST /upload', 'POST /save', 'POST /publish', 'POST /discard', 'POST /revert', 'POST /collection', 'POST /cover', 'POST /polaroid', 'POST /polaroid-trash', 'POST /about-photo', 'POST /recover'].includes(route)) fail('No existe', 404);
           if (busy) fail('Hay otra operación en curso; espera a que termine.', 409);
           busy = true;

@@ -89,8 +89,9 @@ function spaFallback(): Plugin {
 // webp or avif; 2025-juan-y-ana.jpg is «Juan y Ana», 2025), ordered by year then name, is the
 // module virtual:polaroids (src/virtual.d.ts). The page draws them at two sizes, as AVIF with a WebP
 // twin, made with sharp: on request in development (kept in memory), into dist/polaroids/img/ by the
-// build, which leaves the originals out. Adding, removing or replacing a file reloads the page in
-// development. A file named otherwise is left out with a warning.
+// build, which leaves the originals out. Adding, removing or replacing a file (or changing collection.json's
+// `polaroids`) reloads the site's pages in development, not the CMS's /admin/. A file named otherwise is left
+// out with a warning.
 const polaroidsDir = resolve('public/polaroids');
 const polaroidName = /^(\d{4})-([\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*)\.(jpe?g|png|webp|avif)$/iu;
 const polaroidWidths = [480, 1200];
@@ -128,6 +129,7 @@ function polaroids(): Plugin {
   const id = 'virtual:polaroids';
   let base = '/';
   let outDir = '';
+  let serve = false;
   let warn = (message: string) => console.warn(message);
   const images = new Map<string, Promise<Buffer>>();
   const url = (photo: PolaroidFile, width: number, format: string) => `${base}polaroids/img/${photo.id}-${width}.${format}`;
@@ -136,6 +138,7 @@ function polaroids(): Plugin {
     configResolved(config) {
       base = config.base;
       if (config.command === 'build') outDir = config.build.outDir;
+      serve = config.command === 'serve';
       warn = (message) => config.logger.warn(message);
     },
     resolveId: (source) => (source === id ? `\0${id}` : undefined),
@@ -148,17 +151,26 @@ function polaroids(): Plugin {
         src: url(photo, polaroidWidths[0], 'webp'),
         large: url(photo, polaroidWidths.at(-1)!, 'webp'),
       }));
-      return `export default ${JSON.stringify(photos)};`;
+      // In development only the pages that loaded the list (the site's) reload on a change, never /admin/ mid-edit.
+      const reload = serve ? "\nif (import.meta.hot) import.meta.hot.on('polaroids:changed', () => location.reload());" : '';
+      return `export default ${JSON.stringify(photos)};${reload}`;
     },
     configureServer(server) {
+      const catalogPath = resolve('public/collections/collection.json');
+      const polaroidsField = () => { try { return JSON.stringify(JSON.parse(readFileSync(catalogPath, 'utf8')).polaroids); } catch { return null; } };
+      let lastField = polaroidsField();
       server.watcher.add(polaroidsDir);
       server.watcher.on('all', (_event, path) => {
-        // collection.json too: it lists the hidden ones.
-        if (resolve(path, '..') !== polaroidsDir && resolve(path) !== resolve('public/collections/collection.json')) return;
+        // collection.json too, when its `polaroids` (the hidden ones, the switch) changed; any other edit is not ours.
+        if (resolve(path) === catalogPath) {
+          const field = polaroidsField();
+          if (field === null || field === lastField) return;
+          lastField = field;
+        } else if (resolve(path, '..') !== polaroidsDir) return;
         images.clear();
         const module = server.moduleGraph.getModuleById(`\0${id}`);
         if (module) server.moduleGraph.invalidateModule(module);
-        server.ws.send({ type: 'full-reload' });
+        server.ws.send({ type: 'custom', event: 'polaroids:changed' });
       });
       server.middlewares.use((request, response, next) => {
         const match = request.url?.split('?')[0].match(/\/polaroids\/img\/(.+)-(\d+)\.(avif|webp)$/);

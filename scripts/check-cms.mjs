@@ -22,7 +22,7 @@
 // Screenshots of /admin/ (grid, table and framing) at 1440 × 900 go to the system temp directory (Chrome; CHROME to override).
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -31,14 +31,14 @@ import sharp from 'sharp';
 import { planPaste, suggestCaption } from './cms/caption.ts';
 import { latest } from './cms/latest.ts';
 import { matchArtist, slug } from './cms/match.ts';
-import { deployState, isContent, isLoopback, privateMetadata, renumberPlan } from './cms/plugin.ts';
+import { deployState, isContent, isLoopback, privateMetadata, renumberPlan, rowOrder } from './cms/plugin.ts';
 import { shownPolaroids } from '../vite.config.ts';
 
 const project = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = mkdtempSync(path.join(tmpdir(), 'cms-'));
 const root = path.join(tmp, 'site');
 const remote = path.join(tmp, 'remote.git');
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const git = (cwd, ...args) => execFileSync('git', ['-c', 'core.quotepath=false', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const json = () => JSON.parse(readFileSync(path.join(root, 'public/collections/collection.json'), 'utf8'));
 const jsonText = () => readFileSync(path.join(root, 'public/collections/collection.json'), 'utf8');
 const muestra = () => json().collections.find((c) => c.id === 'muestra');
@@ -138,6 +138,11 @@ for (const file of ['public/collections/collection.json', 'public/collections/x/
 for (const file of ['public/polaroids/README.md', 'public/polaroids/sub/2024-x.jpg', 'public/polaroids/x.js', 'public/images/logo.png', 'public/collections', 'src/main.tsx', 'vite.config.ts', 'README.md', 'public/site.json']) assert.equal(isContent(file), false, file);
 ok('isContent: collections, Polaroid images and the about photo; not the Polaroids README, other images, code or docs');
 
+// R3-003: the CMS writes the row in the site's order (photobooks, letter, frame); the real data already is, so a write moves nothing.
+const realCollections = JSON.parse(readFileSync(path.join(project, 'public/collections/collection.json'), 'utf8')).collections;
+assert.deepEqual(rowOrder(realCollections).map((c) => c.id), realCollections.map((c) => c.id));
+ok('rowOrder: the real collection.json is already in row order (a CMS write keeps it)');
+
 // --- The temporary project. ---
 mkdirSync(path.join(root, 'scripts'), { recursive: true });
 mkdirSync(path.join(root, 'source/fonts'), { recursive: true });
@@ -194,6 +199,10 @@ const server = await createServer({ configFile: path.join(project, 'vite.config.
 await server.listen();
 const base = server.resolvedUrls.local[0].replace(/\/$/, '');
 const { port } = new URL(base);
+// R4-004: what the dev server tells the open tabs.
+const sent = [];
+const wsSend = server.ws.send.bind(server.ws);
+server.ws.send = (...args) => { sent.push(args[0]); return wsSend(...args); };
 
 // node:http, so Host and Origin can be anything.
 const raw = (method, url, { headers = {}, body } = {}) => new Promise((resolve, reject) => {
@@ -247,6 +256,19 @@ try {
   const thumb = await fetch(`${base}${m.artists[0].photos[0].thumb}`);
   assert.equal(thumb.headers.get('content-type'), 'image/webp');
   ok('state lists the collections, artists and photos with their page thumbnails');
+
+  // R4-004: collection.json touched without a change to `polaroids` (a caption saved) reloads no tab; a change to
+  // the Polaroids reloads only the pages that loaded their list (the site's), never a full reload of /admin.
+  server.watcher.emit('all', 'change', path.join(project, 'public/collections/collection.json'));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.deepEqual(sent, [], 'nothing sent for collection.json without a Polaroids change');
+  server.watcher.emit('all', 'add', path.join(project, 'public/polaroids/2099-prueba.jpg'));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.deepEqual(sent.map((message) => message.event ?? message.type), ['polaroids:changed']);
+  sent.length = 0;
+  const virtualPolaroids = await (await fetch(`${base}/@id/__x00__virtual:polaroids`)).text();
+  assert.match(virtualPolaroids, /polaroids:changed[\s\S]*location\.reload/, 'the site\'s list reloads its own page');
+  ok('R4-004: no reload for collection.json without a Polaroids change; a Polaroids change only reloads pages showing them (not /admin)');
 
   // --- Security at the API boundary. ---
   await rejects('foreign Origin', raw('GET', '/__cms/state', { headers: { Origin: 'http://evil.example' } }), 403);
@@ -563,6 +585,12 @@ setInterval(() => console.log('generando'), 50);
   await rejects('order missing one', api('POST', 'save', { collections: [], order: ['muestra', 'otra'] }), 400, /orden de colecciones/);
   await save([], { order: ['muestra', 'otra', 'nueva'] });
   assert.deepEqual(ids(), ['muestra', 'otra', 'nueva', 'letter', 'about']);
+  // R3-003: a collection.json with the letter first (edited by hand) is put in row order on write, not refused.
+  const shuffled = json();
+  shuffled.collections = [shuffled.collections[3], ...shuffled.collections.filter((_, i) => i !== 3)];
+  writeFileSync(path.join(root, 'public/collections/collection.json'), `${JSON.stringify(shuffled, null, 2)}\n`);
+  await save([{ id: 'otra', title: 'Otra' }]);
+  assert.deepEqual(ids(), ['muestra', 'otra', 'nueva', 'letter', 'about']);
   await rejects('lock the frame', api('POST', 'save', { collections: [{ id: 'about', soon: true }] }), 400, /marco/);
   await rejects('lock not a boolean', api('POST', 'save', { collections: [{ id: 'nueva', soon: 'no' }] }), 400, /próximamente/);
   await save([{ id: 'nueva', soon: false }, { id: 'letter', soon: false }]);
@@ -588,13 +616,26 @@ setInterval(() => console.log('generando'), 50);
   let site = (await api('GET', 'state')).body.polaroids;
   assert.deepEqual(site.files.map((p) => [p.id, p.name, p.year, p.hidden]), [['2023-ana', 'Ana', 2023, false], ['2024-maría-josé', 'María José', 2024, false]]);
   assert.equal((await fetch(`${base}${site.files[1].thumb}`)).headers.get('content-type'), 'image/webp');
+  // R4-006: the thumbnail is made once per file version and revalidated by its ETag.
+  const thumbEtag = (await fetch(`${base}${site.files[1].thumb}`)).headers.get('etag');
+  assert.ok(thumbEtag, 'an ETag');
+  assert.equal((await fetch(`${base}${site.files[1].thumb}`, { headers: { 'If-None-Match': thumbEtag } })).status, 304);
+  // R1-001: an upload loses its EXIF (GPS, Artist), turned upright first.
+  const withGps = await sample(400, 200, '#777').jpeg().withExif({ IFD0: { Artist: 'Diego Bajo' }, IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '40/1 25/1 0/1' } }).toBuffer();
+  const rotated = await sharp(withGps).keepExif().withMetadata({ orientation: 6 }).jpeg().toBuffer();
+  assert.deepEqual(privateMetadata((await sharp(rotated).metadata()).exif).sort(), ['Artist', 'GPS'], 'the sample carries them');
+  result = await polaroid({ year: '2021', name: 'Con GPS', filename: 'gps.jpg' }, new Uint8Array(rotated));
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  const stripped = await sharp(readFileSync(path.join(polaroidsDir, '2021-con-gps.jpg'))).metadata();
+  assert.deepEqual([stripped.format, stripped.exif, stripped.xmp, stripped.width, stripped.height, stripped.orientation], ['jpeg', undefined, undefined, 200, 400, undefined]);
+  site = (await api('GET', 'state')).body.polaroids;
   await rejects('a site image outside the list', raw('GET', '/__cms/site-img?file=..%2F..%2FREADME.md'), 403);
   await rejects('hide an unknown polaroid', api('POST', 'save', { collections: [], polaroids: { hidden: ['2020-nadie'] } }), 404, /2020-nadie/);
   await rejects('hide by a bad id', api('POST', 'save', { collections: [], polaroids: { hidden: ['../x'] } }), 400, /hidden/);
   await rejects('open not a boolean', api('POST', 'save', { collections: [], polaroids: { open: 'yes' } }), 400, /open/);
   await save([], { polaroids: { open: true, hidden: ['2024-maría-josé'] } });
   assert.deepEqual(json().polaroids, { open: true, hidden: ['2024-maría-josé'] });
-  assert.deepEqual(shownPolaroids(() => {}, polaroidsDir, path.join(root, 'public/collections/collection.json')).map((p) => p.id), ['2023-ana'], 'the site leaves the hidden one out');
+  assert.deepEqual(shownPolaroids(() => {}, polaroidsDir, path.join(root, 'public/collections/collection.json')).map((p) => p.id), ['2021-con-gps', '2023-ana'], 'the site leaves the hidden one out');
   await rejects('remove a file that is not a polaroid', api('POST', 'polaroid-trash', { file: 'README.md' }), 404);
   await rejects('remove by traversal', api('POST', 'polaroid-trash', { file: '../collections/collection.json' }), 404);
   result = await api('POST', 'polaroid-trash', { file: '2024-maría-josé.jpg' });
@@ -602,6 +643,13 @@ setInterval(() => console.log('generando'), 50);
   assert.equal(result.body.moved, 'source/.cms-rejected/polaroids/2024-maría-josé.jpg');
   assert.ok(existsSync(path.join(root, result.body.moved)) && !existsSync(path.join(polaroidsDir, '2024-maría-josé.jpg')), 'moved, not deleted');
   assert.deepEqual(json().polaroids.hidden, [], 'and out of the hidden list');
+  // R3-002/R4-002: a hidden id whose file has gone (moved by hand) no longer stops Guardar: it is pruned; a new unknown id still refused.
+  const staleHidden = json();
+  staleHidden.polaroids.hidden = ['2019-perdida'];
+  writeFileSync(path.join(root, 'public/collections/collection.json'), `${JSON.stringify(staleHidden, null, 2)}\n`);
+  await rejects('hide an unknown polaroid beside a stale one', api('POST', 'save', { collections: [], polaroids: { hidden: ['2019-perdida', '2020-nadie'] } }), 404, /2020-nadie/);
+  await save([{ id: 'otra', title: 'Otra' }]);
+  assert.deepEqual(json().polaroids.hidden, [], 'the stale id pruned');
   ok('Polaroids: uploads named YYYY-name (validated, no duplicate), listed, hidden from the site, removed to source/.cms-rejected, opened');
 
   await rejects('letter poem with a control character', api('POST', 'save', { collections: [], letter: { poem: 'a\u0007b' } }), 400, /texto plano/);
@@ -631,11 +679,23 @@ setInterval(() => console.log('generando'), 50);
   ok('/about: credits, poem and author validated and saved; the photo cut to 2560 × 1920 as AVIF and WebP');
 
   // --- Publicar. ---
+  // R4-001: a Polaroid with accents (git C-quotes it in porcelain); R4-005: hundreds of paths (past Windows'
+  // command line); R1-001: a hidden Polaroid stays local.
+  assert.equal((await polaroid({ year: '2024', name: 'María José', filename: 'mj.jpg' }, scan)).status, 200);
+  assert.equal((await polaroid({ year: '2022', name: 'Oculta', filename: 'o.jpg' }, scan)).status, 200);
+  await save([], { polaroids: { hidden: ['2022-oculta'] } });
+  const newThumb = (await api('GET', 'state')).body.polaroids.files.find((p) => p.id === '2024-maría-josé').thumb;
+  assert.notEqual((await fetch(`${base}${newThumb}`)).headers.get('etag'), thumbEtag, 'a new file, a new ETag');
+  const bulkDir = path.join(root, 'public/collections/muestra/bulk');
+  mkdirSync(bulkDir);
+  const bulk = Array.from({ length: 500 }, (_, i) => `public/collections/muestra/bulk/un-nombre-largo-de-archivo-para-pasar-del-limite-de-la-linea-de-ordenes-${String(i).padStart(3, '0')}.txt`);
+  for (const file of bulk) writeFileSync(path.join(root, file), 'x\n');
   writeFileSync(path.join(root, 'README.md'), 'cambiado sin preparar\n');
   writeFileSync(path.join(polaroidsDir, 'README.md'), 'cambiado\n');
   let status = await api('GET', 'publish');
   assert.ok(status.body.files.length && status.body.files.every((f) => isContent(f.path)), JSON.stringify(status.body.files));
-  for (const file of ['public/polaroids/2023-ana.avif', 'public/images/about-hero.avif', 'public/images/about-hero.webp', 'public/collections/letter/poem.txt']) assert.ok(status.body.files.some((f) => f.path === file), `${file} listed`);
+  for (const file of ['public/polaroids/2023-ana.avif', 'public/polaroids/2024-maría-josé.jpg', 'public/images/about-hero.avif', 'public/images/about-hero.webp', 'public/collections/letter/poem.txt', bulk[0]]) assert.ok(status.body.files.some((f) => f.path === file), `${file} listed`);
+  assert.ok(!status.body.files.some((f) => f.path.includes('2022-oculta')), 'the hidden Polaroid is not listed');
   assert.deepEqual(status.body.stagedOther, []);
   result = await api('POST', 'publish', { summary: 'prueba del CMS' });
   assert.equal(result.status, 200, JSON.stringify(result.body));
@@ -644,7 +704,9 @@ setInterval(() => console.log('generando'), 50);
   assert.equal(git(remote, 'rev-parse', 'main'), git(root, 'rev-parse', 'HEAD'));
   const committed = git(root, 'show', '--name-only', '--format=', 'HEAD').split('\n');
   assert.ok(committed.length && committed.every(isContent), committed.join(', '));
-  for (const file of ['public/polaroids/2023-ana.avif', 'public/images/about-hero.webp']) assert.ok(committed.includes(file), `${file} committed`);
+  for (const file of ['public/polaroids/2023-ana.avif', 'public/polaroids/2024-maría-josé.jpg', 'public/polaroids/2021-con-gps.jpg', 'public/images/about-hero.webp', ...bulk]) assert.ok(committed.includes(file), `${file} committed`);
+  assert.ok(!committed.includes('public/polaroids/2022-oculta.jpg'), 'the hidden Polaroid not committed');
+  assert.match(git(root, 'status', '--porcelain', '--', 'public/polaroids'), /^\?\? public\/polaroids\/2022-oculta\.jpg$/m, 'it stays local, untracked');
   assert.equal(git(remote, 'show', 'main:README.md'), 'prueba');
   assert.equal(git(remote, 'show', 'main:public/polaroids/README.md'), 'polaroids');
   assert.match(git(root, 'status', '--porcelain'), /README\.md/);
@@ -915,6 +977,19 @@ setInterval(() => console.log('generando'), 50);
   await rejects('recover a stray without a journal', api('POST', 'recover', {}), 500, /cms-reorder-999-0\.tmp.*a mano/);
   await rejects('save with a stray', api('POST', 'save', { collections: [] }), 409, /cms-reorder-999-0/);
   unlinkSync(stray);
+  // R4-003: a journal cut off mid-write can't be read: «Recuperar nombres» falls back to the temporary names,
+  // which carry the original's name, puts them back, sets the journal aside and says so.
+  renameSync(path.join(artistDir, '03-tres-foto.png'), path.join(artistDir, '.cms-reorder-999-0-03-tres-foto.png.tmp'));
+  writeFileSync(journalFile, '{"plans":[{"coll');
+  assert.equal((await api('GET', 'state')).body.recovery.journal, true);
+  await rejects('save with a corrupt journal', api('POST', 'save', { collections: [] }), 409, /Recuperar nombres/);
+  result = await api('POST', 'recover', {});
+  assert.equal(result.status, 200, JSON.stringify(result.body));
+  assert.match(result.body.warning, /ilegible.*1 nombre/);
+  assert.deepEqual(readdirSync(artistDir).sort(), anaBefore, 'the name back');
+  assert.ok(!existsSync(journalFile), 'the journal set aside');
+  assert.equal((await api('GET', 'state')).body.recovery, null);
+  ok('R4-003: a corrupt journal is recovered from the temporary names, with a clear message, instead of blocking');
   rmSync(betoDir, { recursive: true });
   const withoutBeto = json();
   withoutBeto.collections.find((c) => c.id === 'muestra').artists = withoutBeto.collections.find((c) => c.id === 'muestra').artists.filter((a) => a.id !== 'beto');
@@ -947,6 +1022,7 @@ setInterval(() => console.log('generando'), 50);
   const cacheKeys = Object.keys(JSON.parse(readFileSync(path.join(root, 'source/collections/.pages-cache.json'), 'utf8'))).filter((key) => key.startsWith('muestra/ana_perez/')).sort();
   assert.deepEqual(cacheKeys, ['muestra/ana_perez/01-cuatro', 'muestra/ana_perez/02-uno', 'muestra/ana_perez/03-tres-foto']);
   assert.ok(!readdirSync(artistDir).some((name) => name.startsWith('.')), 'no temporary name left');
+  assert.ok(!readdirSync(path.join(root, 'source')).some((name) => name.endsWith('.tmp')), 'nor a journal\'s temporary file');
   assert.equal((await api('GET', 'health')).body.blocking, 0);
   ok('reorder: originals renumbered, entries moved with their caption, framing and hidden, old pages and cache keys gone, the artists reordered');
   // R3-001/R4-001: the reorder's commit cannot be undone (the originals keep their new names outside git).

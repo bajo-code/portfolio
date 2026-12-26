@@ -92,15 +92,26 @@ update the section it belongs to rather than appending a dated entry.
   the site's own lock, at a chosen place among the photobooks; a neutral `collection-NN` id offered),
   covers and back pages through `scripts/optimize-images.mjs` (the old files set aside first, because it
   makes the small copy only when missing, and put back if it fails), the row's order (photobooks only;
-  the letter and the frame stay last, as `loadCatalog` sorts them anyway); Polaroids uploaded as
-  `YYYY-name`, hidden (`polaroids.hidden`, which the site's scan and the build leave out), removed to
-  `source/.cms-rejected/polaroids/`, opened (`polaroids.open`); the letter's `poem.txt` and lock; the
-  about page's credits, poem and photo (sharp, 2560 × 1920 AVIF and WebP). Publicar's allowlist is
-  `public/collections/`, the Polaroids' images (not their README) and `about-hero.*`; `git add` gets the
-  changed paths themselves, since a pathspec matching nothing (no Polaroids yet) stops it. Renumbering
-  writes each rename to a journal before making it; on a failure every undo is tried and every failure
-  reported, and a leftover journal or `.cms-reorder-*` name blocks every change until «Recuperar nombres»
-  (also tried at startup). The framing refuses while Guardar runs, and a newer preview aborts the older.
+  the letter and the frame stay last, as `loadCatalog` sorts them anyway; every write puts the row in that
+  order rather than refusing a hand-edited one); Polaroids uploaded as `YYYY-name` and re-encoded by sharp
+  (upright, same format, high quality, no EXIF/GPS/XMP left, since they are published), hidden
+  (`polaroids.hidden`, which the site's scan and the build leave out, and whose files Publicar leaves
+  local), removed to `source/.cms-rejected/polaroids/`, opened (`polaroids.open`); Guardar checks only the
+  ids being hidden against the folder and drops stored ones whose file is gone. The letter's `poem.txt` and
+  lock; the about page's credits, poem and photo (sharp, 2560 × 1920 AVIF and WebP). Publicar's allowlist is
+  `public/collections/`, the Polaroids' images (not their README) and `about-hero.*`; it reads
+  `git status --porcelain=v1 -z` (names unquoted, renames with both names) and hands `git add` and
+  `git commit` the changed paths themselves on stdin (`--pathspec-from-file=- --pathspec-file-nul`, each
+  `:(literal)`), since a pathspec matching nothing (no Polaroids yet) stops `git add`, accented names came
+  quoted, and hundreds of paths passed Windows' command-line limit. Renumbering writes each rename to a
+  journal (through a temporary file and a rename) before making it, and its temporary names carry the
+  original's name; on a failure every undo is tried and every failure reported, and a leftover journal or
+  `.cms-reorder-*` name blocks every change until «Recuperar nombres» (also tried at startup); an
+  unreadable journal is set aside and the temporary names put back, saying what it cannot know. The
+  framing refuses while Guardar runs, and a newer preview aborts the older. The Polaroids' and the about
+  photo's thumbnails are made once per file version (time and size, also the ETag). In development a
+  change to the Polaroids (the folder, or `polaroids` in collection.json; any other edit of it is ignored)
+  reloads only the site's pages (an event the list module listens for), never /admin/.
 
 ## Decisions to keep
 

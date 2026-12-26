@@ -31,7 +31,7 @@ type PhotoEdit = { hidden?: boolean; caption?: string; focus?: number[] | null; 
 type PhotoChange = { artist: string; file: string; hidden?: boolean; caption?: string; focus?: number[] | null; crop?: number[] | null };
 type FramePreview = { width: number; height: number; boxes: { landscape: number[]; portrait: number[] }; pages: { l: string; r: string } };
 type Commit = { sha: string; short: string; date: string; subject: string; files: number; pushed: boolean; revertible: boolean };
-type PublishStatus = { files: { status: string; path: string }[]; stagedOther: string[]; aheadOther: string[]; ahead: string[]; branch: string; pagesUrl: string };
+type PublishStatus = { files: { status: string; path: string; from?: string }[]; stagedOther: string[]; aheadOther: string[]; ahead: string[]; branch: string; pagesUrl: string };
 type Failed = { collection: string; reason: string; uploads: { file: string; unreadable: boolean }[] };
 type Health = { items: { kind: 'caption' | 'pages' | 'size' | 'metadata'; text: string; block?: boolean }[]; blocking: number };
 type Deploy = { state: 'waiting' | 'queued' | 'in_progress' | 'success' | 'failure'; url: string | null; error?: string };
@@ -343,7 +343,7 @@ function App() {
   }
   const sendFile = <T,>(path: string, query: Record<string, string>, file: File) =>
     api<T>(`${path}?${new URLSearchParams({ ...query, filename: file.name })}`, { method: 'POST', body: file, headers: { 'Content-Type': file.type || 'application/octet-stream' } });
-  const recoverNames = () => act(async () => { const r = await api<{ restored: number }>('recover', JSON_POST({})); return `Nombres recuperados (${r.restored}).`; });
+  const recoverNames = () => act(async () => { const r = await api<{ restored: number; warning?: string }>('recover', JSON_POST({})); return r.warning ?? `Nombres recuperados (${r.restored}).`; });
 
   // S16 «Nueva colección», written at once (so its cover can be uploaded); locked as «Próximamente».
   let newDialog!: HTMLDialogElement;
@@ -805,7 +805,7 @@ function App() {
               <form onSubmit={publish}>
                 <p>Rama <strong>{s().branch}</strong> → <code>origin/main</code>. Se hará commit solo del contenido (<code>public/collections/</code>, las imágenes de <code>public/polaroids/</code> y <code>public/images/about-hero.*</code>):</p>
                 <Show when={s().files.length} fallback={<p class="muted">{s().ahead.length ? 'Sin cambios nuevos.' : 'No hay nada que publicar.'}</p>}>
-                  <ul class="files"><For each={s().files}>{(f) => <li><code>{f.status}</code> {f.path}</li>}</For></ul>
+                  <ul class="files"><For each={s().files}>{(f) => <li><code>{f.status}</code> {f.from ? `${f.from} → ` : ''}{f.path}</li>}</For></ul>
                 </Show>
                 <Show when={s().ahead.length}>
                   <p>Commits en local sin subir (se subirán también):</p>
